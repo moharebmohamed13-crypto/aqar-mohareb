@@ -457,7 +457,7 @@ body { font-size: calc(15px * var(--fs)); }
 .about-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; }
 .about-stats:empty { display: none; }
 .about-stats div { padding: 12px 8px; border-radius: 14px; background: var(--chip); text-align: center; }
-.about-stats b { display: block; font-family: var(--display); font-size: 24px; color: var(--gold-dark); line-height: 1.2; }
+.about-stats b { display: block; direction: ltr; unicode-bidi: isolate; font-family: var(--display); font-size: 24px; color: var(--gold-dark); line-height: 1.2; }
 .about-stats small { font-size: 12px; color: var(--muted); }
 .about-body .btn { align-self: flex-start; }
 @media (min-width: 700px) { .about-card { grid-template-columns: 200px 1fr; padding: 28px; } .about-photo { width: 190px; height: 190px; } }
