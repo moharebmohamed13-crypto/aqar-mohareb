@@ -46,9 +46,6 @@ if (!c) {
           <h1>${esc(c.title)}</h1>
           <a href="village.html?v=${encodeURIComponent(v.slug || v.id)}" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} قرية ${esc(v.name || '')}</a>
         </div>
-        ${rent && can ? `<div class="stay am-up am-d1"><span class="ic">${calIcon()}</span>
-          <span>${stay ? `<b>${fmtRange(stay.from, stay.to)} · ${num(n)} ليالي</b><small>${num(stay.guests)} أفراد · الإجمالي ${money(pr.total)}</small>` : `<b>اختار تواريخ الإقامة</b><small>شوف الأيام المتاحة في التقويم</small>`}</span>
-          <button class="btn btn-sm" type="button" data-cal style="background:transparent;border-color:#5A554B;color:var(--gold)">${stay ? 'تغيير' : 'التقويم'}</button></div>` : ''}
         <div class="spec-grid am-list">${specs.map(([ic, val, l]) => `<div class="spec">${icon(ic)}<b>${esc(val)}</b><small>${l}</small></div>`).join('')}</div>
         ${rent && SHOW('rentInfo') ? `<div class="rent-info am-up">
           <h2 class="h3">${esc(T('rentInfoTitle'))}</h2>
@@ -83,24 +80,25 @@ if (!c) {
     wireSlider(page);
   }
 
-  const openCal = () => calendarSheet(c, {
+  const openCal = (next) => calendarSheet(c, {
     from: stay?.from, to: stay?.to, guests: stay?.guests, villageName: v.name,
     onDone: (r) => {
       stay = r;
       history.replaceState(null, '', `chalet.html?id=${c.id}&from=${r.from}&to=${r.to}&g=${r.guests}`);
       render();
+      if (next) setTimeout(next, 0);
     },
   });
 
   function openRequest() {
-    if (rent && !stay) return openCal();
+    if (rent && !stay) return openCal(openRequest);
     const n = stay ? nightsBetween(stay.from, stay.to) : 0;
     const pr = stay ? stayPrice(c, stay.from, stay.to) : null;
     const sh = sheet(`<div class="sheet-handle"></div>
       <div class="sheet-top"><h2>${rent ? 'طلب الحجز' : 'طلب معاينة'}</h2><button class="x-btn" type="button" data-close aria-label="إغلاق" style="background:var(--chip)">${x()}</button></div>
       <form class="sheet-pad" id="rq" style="display:flex;flex-direction:column;gap:12px" novalidate>
         <div class="sum"><img src="${esc(img(c.cover_image))}" alt=""><div><b>${esc(c.title)}</b><span>${esc(v.name || '')} · ${esc(c.code)}</span>
-          ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)} · ${num(n)} ليالي · ${num(stay.guests)} أفراد</span><b>${money(pr.total)}${pr.hk ? ' <small style="font-weight:400;color:var(--muted)">شامل هاوس كيبنج</small>' : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
+          ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)} · ${num(n)} ليالي · ${num(stay.guests)} أفراد <button type="button" class="linklike" data-recal style="padding:0;border:0;background:none;color:var(--gold-dark);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline">تغيير</button></span><b>${money(pr.total)}${pr.hk ? ' <small style="font-weight:400;color:var(--muted)">شامل هاوس كيبنج</small>' : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
         ${stay ? `<div class="price-note-box" style="margin:0">${esc(T('checkin'))} · ${esc(T('checkout'))}</div>` : ''}
         ${pr && (pr.deposit || pr.wkN) ? `<div class="price-note-box" style="margin:0">${pr.deposit ? `<b>تأمين مسترد ${money(pr.deposit)}</b> — ${esc(T('depositNote'))}` : ''}${pr.deposit && pr.wkN ? '<br>' : ''}${pr.wkN ? esc(T('seasonNote')) : ''}</div>` : ''}
         <label class="field">الاسم<input name="name" autocomplete="name" required minlength="2" maxlength="80" placeholder="اسمك بالكامل"></label>
@@ -112,6 +110,8 @@ if (!c) {
         <a class="btn btn-soft btn-block" href="${waLink(s, waMessage(s, c, v) + (stay ? `\nمن ${stay.from} لـ ${stay.to} · ${stay.guests} أفراد` : ''))}" target="_blank" rel="noopener">${icon('whatsapp')} أو كمّل على واتساب</a>
       </form>`, { label: 'طلب الحجز' });
     const f = $('#rq', sh.el);
+    const rc = $('[data-recal]', sh.el);
+    if (rc) rc.addEventListener('click', () => { sh.close(); openCal(openRequest); });
     const err = $('#rq-err', sh.el);
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
