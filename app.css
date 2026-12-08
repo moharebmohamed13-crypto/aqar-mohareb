@@ -484,3 +484,8 @@ body { font-size: calc(15px * var(--fs)); }
 .rv-done h3 { margin: 0; font-family: var(--display); }
 .rv-ok { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; background: var(--ok-bg); color: var(--ok-fg); display: flex; align-items: center; justify-content: center; font-size: 28px; }
 @media (min-width: 700px) { .rv { flex-basis: 320px; } }
+
+/* ============ عرض الصور: الصورة كاملة من غير قص ============ */
+.slider, .sheet-img, .gal { background: #161616; }
+.slider .slides img, .sheet-img img, .gal img { object-fit: contain; }
+.sheet-img { height: auto; aspect-ratio: 4 / 3; max-height: 62vh; }
