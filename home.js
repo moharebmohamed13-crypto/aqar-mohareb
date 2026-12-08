@@ -62,7 +62,7 @@ const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 const { data: reviews } = await sb.from('reviews').select('id, name, place, body, rating, image')
   .eq('status', 'approved').order('sort_order').order('created_at', { ascending: false }).limit(30);
 if (reviews && reviews.length) {
-  $('#rh').textContent = s.reviews_title || 'الناس بتقول إيه عن محارب';
+  $('#rh').textContent = s.reviews_title || 'آراء العملاء';
   const avg = reviews.reduce((a, r) => a + r.rating, 0) / reviews.length;
   $('#reviews-sum').innerHTML = `<span class="rv-stars">${stars(Math.round(avg))}</span> ${num(avg.toFixed(1))} من ٥ · ${num(reviews.length)} ${reviews.length > 10 ? 'رأي' : 'آراء'}`;
   $('#reviews').innerHTML = reviews.map((r) => `
