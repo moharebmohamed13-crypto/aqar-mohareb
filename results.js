@@ -75,6 +75,6 @@ list.addEventListener('click', (e) => {
   const id = peek?.dataset.peek || dates?.dataset.dates;
   const c = items.find((x) => x.id === id);
   if (!c) return;
-  if (peek) chaletPreview(c, { villageName: c.villages?.name, detailsHref: `chalet.html?id=${c.id}`, onDates: c.status === 'available' ? openDates : null });
+  if (peek) { location.href = `chalet.html?id=${c.id}`; return; }
   if (dates) openDates(c);
 });
