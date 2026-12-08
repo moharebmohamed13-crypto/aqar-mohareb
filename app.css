@@ -495,3 +495,13 @@ body { font-size: calc(15px * var(--fs)); }
 .scrim:has(.sheet-img) .sheet { max-width: 720px; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; margin: 0 auto; }
 .scrim:has(.sheet-img) .sheet-handle { display: none; }
 .scrim:has(.sheet-img) .sheet-img { max-height: 55vh; }
+
+/* ============ صفحة الشاليه: أقسام متناسقة بنفس الشكل ============ */
+.c-layout .block { margin-top: 26px; gap: 12px; }
+.c-layout .h3 { font-size: 17px; font-weight: 600; }
+.c-layout .spec, .c-layout .feat { min-height: 70px; background: #fff !important; border: 1px solid var(--line); border-radius: var(--r); }
+.c-layout .feat { font-size: 12px; font-weight: 500; }
+.c-layout .spec b { font-size: 14px; font-weight: 500; }
+.c-layout .prose { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
+.c-layout .rows div { padding: 13px 14px; }
+@media (min-width: 900px) { .c-side .dock { margin-top: 0; } }
