@@ -111,7 +111,7 @@ function reviewForm() {
       m.textContent = er.message.includes('too_many') ? 'فيه ضغط دلوقتي، جرّب كمان شوية.' : 'حصلت مشكلة، اتأكد إنك كتبت اسمك ورأيك وجرّب تاني.';
       btn.disabled = false; btn.textContent = 'ابعت رأيي'; return;
     }
-    f.innerHTML = '<div class="rv-done"><div class="rv-ok">✓</div><h3>شكرًا ليك! 🌊</h3><p class="muted">رأيك وصل، وهيظهر في الموقع بعد مراجعته.</p><button class="btn btn-dark btn-block" type="button" data-close>تمام</button></div>';
+    f.innerHTML = '<div class="rv-done"><div class="rv-ok">✓</div><h3>شكرًا ليك</h3><p class="muted">رأيك وصل، وهيظهر في الموقع بعد مراجعته.</p><button class="btn btn-dark btn-block" type="button" data-close>تمام</button></div>';
   });
 }
 $('#write-review').addEventListener('click', reviewForm);

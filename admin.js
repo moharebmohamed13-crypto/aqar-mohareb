@@ -917,7 +917,7 @@ async function reviewsView() {
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
           <input readonly data-linkbox value="${esc(linkFor(linkCh))}" dir="ltr" style="flex:1;min-width:220px;min-height:44px;padding:0 12px;border:1px solid #E4DFD5;border-radius:12px;background:#FAF9F6">
           <button class="btn btn-outline" type="button" data-copy>نسخ اللينك</button>
-          <a class="btn btn-dark" target="_blank" rel="noopener" data-wa href="https://wa.me/?text=${encodeURIComponent('أهلًا! اتشرفنا بالتعامل معاك 🌊 لو تحب، اكتبلنا رأيك في تجربتك مع عقار محارب من هنا (دقيقة واحدة): ' + linkFor(linkCh))}">${icon('whatsapp')} ابعته على واتساب</a>
+          <a class="btn btn-dark" target="_blank" rel="noopener" data-wa href="https://wa.me/?text=${encodeURIComponent('أهلًا! اتشرفنا بالتعامل معاك. لو تحب، اكتبلنا رأيك في تجربتك مع عقار محارب من هنا (دقيقة واحدة): ' + linkFor(linkCh))}">${icon('whatsapp')} ابعته على واتساب</a>
         </div>
       </section>
       <div class="tabs" role="tablist" style="margin-bottom:16px;max-width:620px">
@@ -983,7 +983,7 @@ async function reviewsView() {
     linkCh = e.target.value;
     const L = linkFor(linkCh);
     $('[data-linkbox]', main).value = L;
-    $('[data-wa]', main).href = 'https://wa.me/?text=' + encodeURIComponent('أهلًا! اتشرفنا بالتعامل معاك 🌊 لو تحب، اكتبلنا رأيك في تجربتك مع عقار محارب من هنا (دقيقة واحدة): ' + L);
+    $('[data-wa]', main).href = 'https://wa.me/?text=' + encodeURIComponent('أهلًا! اتشرفنا بالتعامل معاك. لو تحب، اكتبلنا رأيك في تجربتك مع عقار محارب من هنا (دقيقة واحدة): ' + L);
   });
   main.addEventListener('click', async (e) => {
     const f = e.target.closest('[data-f]');

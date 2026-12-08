@@ -73,7 +73,7 @@ if (!c) {
         ${feats.length ? `<div class="block"><h2 class="h3">مميزات الشاليه</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat" style="background:#fff;border:1px solid var(--line)">${icon(f.icon)}${esc(f.name)}</div>`).join('')}</div></div>` : ''}
         ${c.description ? `<div class="block"><h2 class="h3">عن الشاليه</h2><p class="prose">${esc(c.description)}</p></div>` : ''}
         ${rvHtml}
-        <div class="block" style="margin-top:${rvs.length ? '10px' : '26px'}"><button type="button" class="btn btn-soft btn-block" data-write>✍️ ${rvs.length ? 'اكتب رأيك في الشاليه ده' : 'أجّرت الشاليه ده؟ اكتب رأيك'}</button></div>
+        <div class="block" style="margin-top:${rvs.length ? '10px' : '26px'}"><button type="button" class="btn btn-soft btn-block" data-write>${rvs.length ? 'اكتب رأيك في الشاليه ده' : 'أجّرت الشاليه ده؟ اكتب رأيك'}</button></div>
         ${rent ? `<div class="block"><h2 class="h3">قبل ما تحجز</h2><div class="rows">
           <div><span style="color:var(--ink)">${esc(T('checkin'))}</span></div>
           <div><span style="color:var(--ink)">${esc(T('checkout'))}</span></div>
