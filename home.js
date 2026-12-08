@@ -1,5 +1,5 @@
-import { sb, img, esc, num, T, SHOW } from './lib.js?v=19';
-import { $, bar, footer } from './ui.js?v=19';
+import { sb, img, esc, num, T, SHOW, waLink } from './lib.js?v=19';
+import { $, bar, footer, sheet } from './ui.js?v=19';
 
 const s = await bar({ float: true });
 footer(s);
@@ -43,3 +43,67 @@ $('#search').addEventListener('submit', (e) => {
   p.set('step', !v ? 1 : !o ? 2 : 3);
   location.href = `book.html?${p}`;
 });
+
+// ============ مين محارب ============
+if (s.about_visible && (s.about_text || '').trim()) {
+  $('#ah').textContent = s.about_title || 'مين محارب؟';
+  $('#about-text').textContent = s.about_text;
+  if (s.about_photo) { const ph = $('#about-photo'); ph.src = img(s.about_photo); ph.hidden = false; }
+  const stats = Array.isArray(s.about_stats) ? s.about_stats.filter((x) => x && (x.n || x.t)) : [];
+  $('#about-stats').innerHTML = stats.map((x) => `<div><b>${esc(x.n || '')}</b><small>${esc(x.t || '')}</small></div>`).join('');
+  if (s.whatsapp) { const wa = $('#about-wa'); wa.href = waLink(s, 'أهلًا يا محارب، شفت موقعك وعايز أستفسر'); wa.hidden = false; }
+  $('#about-sec').hidden = false;
+}
+
+// ============ آراء العملاء ============
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+const { data: reviews } = await sb.from('reviews').select('id, name, place, body, rating, image')
+  .eq('status', 'approved').order('sort_order').order('created_at', { ascending: false }).limit(30);
+if (reviews && reviews.length) {
+  $('#rh').textContent = s.reviews_title || 'آراء عملائنا';
+  const avg = reviews.reduce((a, r) => a + r.rating, 0) / reviews.length;
+  $('#reviews-sum').innerHTML = `<span class="rv-stars">${stars(Math.round(avg))}</span> ${num(avg.toFixed(1))} من ٥ · ${num(reviews.length)} ${reviews.length > 10 ? 'رأي' : 'آراء'}`;
+  $('#reviews').innerHTML = reviews.map((r) => `
+    <figure class="rv">
+      <span class="rv-stars" aria-label="${r.rating} من 5">${stars(r.rating)}</span>
+      <blockquote>${esc(r.body)}</blockquote>
+      ${r.image ? `<img class="rv-img" src="${esc(img(r.image))}" alt="سكرين شوت من رسالة العميل" loading="lazy">` : ''}
+      <figcaption><span class="rv-av">${esc((r.name || '?').trim().charAt(0))}</span><span><b>${esc(r.name)}</b>${r.place ? `<small>${esc(r.place)}</small>` : ''}</span></figcaption>
+    </figure>`).join('');
+  $('#reviews-sec').hidden = false;
+}
+
+// العميل يكتب رأيه — ابعتله لينك: index.html#review
+function reviewForm() {
+  let rating = 5;
+  const sh = sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><h2>اكتب رأيك</h2><button class="bar-btn" type="button" data-close aria-label="إغلاق" style="color:var(--ink)">✕</button></div>
+    <form class="sheet-pad rv-form" id="rvf">
+      <p class="muted" style="margin:0 0 4px;font-size:13px">رأيك بيفرق معانا وبيساعد غيرك يختار. هيظهر في الموقع بعد مراجعته.</p>
+      <div class="rv-pick" role="radiogroup" aria-label="التقييم">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" data-n="${n}" aria-label="${n} من 5">★</button>`).join('')}</div>
+      <label class="field">اسمك<input name="name" required minlength="2" maxlength="60" placeholder="مثلاً: أحمد محمد" autocomplete="name"></label>
+      <label class="field">القرية أو المدينة (اختياري)<input name="place" maxlength="80" placeholder="مثلاً: لاهاسيندا — القاهرة"></label>
+      <label class="field">رأيك<textarea name="body" required minlength="5" maxlength="600" rows="4" placeholder="احكيلنا تجربتك…"></textarea></label>
+      <button class="btn btn-gold btn-block" type="submit">ابعت رأيي</button>
+      <p class="rv-err" id="rv-err" hidden></p>
+    </form>`, { label: 'اكتب رأيك', onClose: () => { if (location.hash === '#review') history.replaceState(null, '', location.pathname + location.search); } });
+  const f = sh.el.querySelector('#rvf');
+  const paint = () => f.querySelectorAll('[data-n]').forEach((b) => { const on = Number(b.dataset.n) <= rating; b.classList.toggle('on', on); b.setAttribute('aria-checked', Number(b.dataset.n) === rating); });
+  paint();
+  f.querySelector('.rv-pick').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) { rating = Number(b.dataset.n); paint(); } });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(f);
+    const btn = f.querySelector('[type=submit]');
+    btn.disabled = true; btn.textContent = 'بيتبعت…';
+    const { error: er } = await sb.rpc('submit_review', { p_name: fd.get('name'), p_body: fd.get('body'), p_rating: rating, p_place: fd.get('place') || null });
+    if (er) {
+      const m = $('#rv-err', sh.el); m.hidden = false;
+      m.textContent = er.message.includes('too_many') ? 'فيه ضغط دلوقتي، جرّب كمان شوية.' : 'حصلت مشكلة، اتأكد إنك كتبت اسمك ورأيك وجرّب تاني.';
+      btn.disabled = false; btn.textContent = 'ابعت رأيي'; return;
+    }
+    f.innerHTML = '<div class="rv-done"><div class="rv-ok">✓</div><h3>شكرًا ليك! 🌊</h3><p class="muted">رأيك وصل، وهيظهر في الموقع بعد مراجعته.</p><button class="btn btn-dark btn-block" type="button" data-close>تمام</button></div>';
+  });
+}
+$('#write-review').addEventListener('click', reviewForm);
+if (location.hash === '#review') reviewForm();

@@ -446,3 +446,41 @@ body { font-size: calc(15px * var(--fs)); }
   .gal { height: var(--gal-h-d); }
   .c-head h1 { font-size: calc(30px * var(--fs)); }
 }
+
+/* ============ مين محارب ============ */
+.about-card { display: grid; gap: 18px; align-items: center; padding: 20px; border-radius: 22px; background: #fff; border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(26,26,26,.05); }
+.about-photo { width: 140px; height: 140px; border-radius: 50%; object-fit: cover; margin-inline: auto; border: 3px solid var(--gold-soft); box-shadow: 0 0 0 1px var(--gold); }
+.about-body { display: flex; flex-direction: column; gap: 10px; }
+.about-body .line { width: 30px; height: 2px; background: var(--gold); }
+.about-body .h2 { margin: 0; font-size: 26px; font-weight: 700; }
+.about-body p { margin: 0; color: var(--ink-2); line-height: 1.9; white-space: pre-line; }
+.about-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; }
+.about-stats:empty { display: none; }
+.about-stats div { padding: 12px 8px; border-radius: 14px; background: var(--chip); text-align: center; }
+.about-stats b { display: block; font-family: var(--display); font-size: 24px; color: var(--gold-dark); line-height: 1.2; }
+.about-stats small { font-size: 12px; color: var(--muted); }
+.about-body .btn { align-self: flex-start; }
+@media (min-width: 700px) { .about-card { grid-template-columns: 200px 1fr; padding: 28px; } .about-photo { width: 190px; height: 190px; } }
+
+/* ============ آراء العملاء ============ */
+.rv-row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 16px 10px; scrollbar-width: none; max-width: 1080px; margin: 0 auto; }
+.rv-row::-webkit-scrollbar { display: none; }
+.rv { flex: 0 0 82%; max-width: 340px; scroll-snap-align: start; margin: 0; padding: 18px; border-radius: 18px; background: #fff; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 6px 18px rgba(26,26,26,.04); }
+.rv blockquote { margin: 0; color: var(--ink-2); line-height: 1.85; flex: 1; }
+.rv blockquote::before { content: '“'; display: block; font-family: var(--display); font-size: 40px; line-height: .6; color: var(--gold); }
+.rv-img { width: 100%; max-height: 220px; object-fit: cover; object-position: top; border-radius: 12px; border: 1px solid var(--line); }
+.rv-stars { color: var(--gold); letter-spacing: 2px; font-size: 16px; }
+.rv figcaption { display: flex; align-items: center; gap: 10px; }
+.rv figcaption small { display: block; font-size: 12px; color: var(--muted); }
+.rv-av { width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: var(--gold); display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 700; flex-shrink: 0; }
+#reviews-sum { display: flex; align-items: center; gap: 6px; }
+.rv-form { display: flex; flex-direction: column; gap: 12px; padding-bottom: 22px; }
+.rv-pick { display: flex; gap: 6px; justify-content: center; direction: ltr; }
+.rv-pick button { width: 46px; height: 46px; border: 0; background: none; font-size: 34px; color: var(--line-2); cursor: pointer; padding: 0; transition: transform .15s; }
+.rv-pick button.on { color: var(--gold); }
+.rv-pick button:active { transform: scale(.9); }
+.rv-err { margin: 0; color: #9B3B2E; font-size: 13px; }
+.rv-done { text-align: center; display: flex; flex-direction: column; gap: 8px; padding: 10px 0; }
+.rv-done h3 { margin: 0; font-family: var(--display); }
+.rv-ok { width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; background: var(--ok-bg); color: var(--ok-fg); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+@media (min-width: 700px) { .rv { flex-basis: 320px; } }

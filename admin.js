@@ -121,15 +121,21 @@ const NAV = [
   ['calendar', '#/calendar', 'تقويم الحجوزات', 'grid'],
   ['villages', '#/villages', 'القرى', 'lagoon'],
   ['chalets', '#/chalets', 'الشاليهات', 'roof'],
+  ['reviews', '#/reviews', 'آراء العملاء', 'star'],
   ['settings', '#/settings', 'إعدادات الموقع', 'star'],
   ['appearance', '#/appearance', 'شكل الموقع والمقاسات', 'image'],
 ];
 let pendingCount = 0;
+let rvPending = 0;
 async function refreshPending() {
   const { count } = await sb.from('booking_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending');
   pendingCount = count || 0;
   const b = document.getElementById('pending-badge');
   if (b) { b.textContent = pendingCount; b.hidden = !pendingCount; }
+  const { count: rc } = await sb.from('reviews').select('id', { count: 'exact', head: true }).eq('status', 'pending');
+  rvPending = rc || 0;
+  const rb = document.getElementById('rv-badge');
+  if (rb) { rb.textContent = rvPending; rb.hidden = !rvPending; }
 }
 function shell(active, inner) {
   app.innerHTML = `
@@ -141,7 +147,7 @@ function shell(active, inner) {
     <aside class="side" id="side">
       <a class="brand" href="#/chalets"><img src="${ROOT}logo-icon.png" alt=""><span><span class="brand-name">عقار محارب</span><small>لوحة التحكم</small></span></a>
       <nav aria-label="قائمة الأدمن">
-        ${NAV.map(([k, h, t, ic]) => `<a href="${h}" class="${k === active ? 'active' : ''}">${icon(ic)}${t}${k === 'requests' ? `<span id="pending-badge" class="nav-badge" ${pendingCount ? '' : 'hidden'}>${pendingCount}</span>` : ''}</a>`).join('')}
+        ${NAV.map(([k, h, t, ic]) => `<a href="${h}" class="${k === active ? 'active' : ''}">${icon(ic)}${t}${k === 'requests' ? `<span id="pending-badge" class="nav-badge" ${pendingCount ? '' : 'hidden'}>${pendingCount}</span>` : ''}${k === 'reviews' ? `<span id="rv-badge" class="nav-badge" ${rvPending ? '' : 'hidden'}>${rvPending}</span>` : ''}</a>`).join('')}
         <a href="${ROOT}index.html" target="_blank" rel="noopener">${icon('eye')}عرض الموقع</a>
       </nav>
       <div class="side-foot">
@@ -723,6 +729,19 @@ async function settingsView() {
           </div>
         </div>
       </section>
+      <section class="box"><h2>قسم «مين محارب»</h2><p class="hint">بيظهر في الصفحة الرئيسية تحت القرى — لما تعلّم «ظاهر» ويكون فيه كلام</p>
+        <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><input type="checkbox" name="about_visible" style="width:20px;height:20px;min-height:0;padding:0;accent-color:#8A6D35" ${s.about_visible ? 'checked' : ''}> ظاهر في الموقع</label>
+        <div class="form-cols">
+          <div class="col-main"><div class="hint" style="margin-bottom:6px">صورتك (مربعة أحسن)</div><div id="about-img"></div></div>
+          <div class="col-main">
+            <label class="field">العنوان<input name="about_title" value="${val('about_title')}" placeholder="مين محارب؟"></label>
+            <label class="field">الكلام عنك<textarea name="about_text" rows="6" placeholder="عرّف الزبون بيك وبخبرتك في راس سدر…">${val('about_text')}</textarea></label>
+          </div>
+        </div>
+        <div class="hint" style="margin:12px 0 6px">أرقام بتظهر في مربعات (اللي تسيبه فاضي مش هيظهر) — <b>حط أرقام حقيقية بس</b></div>
+        <div class="g3" id="about-stats">${[0, 1, 2].map((i) => { const x = (s.about_stats || [])[i] || {}; return `<div style="display:flex;gap:6px"><input name="stat_n${i}" value="${esc(x.n || '')}" placeholder="75+" style="width:80px;min-height:44px;padding:0 10px;border:1px solid #E4DFD5;border-radius:12px"><input name="stat_t${i}" value="${esc(x.t || '')}" placeholder="قرية في راس سدر" style="flex:1;min-height:44px;padding:0 10px;border:1px solid #E4DFD5;border-radius:12px"></div>`; }).join('')}</div>
+        <label class="field" style="margin-top:12px">عنوان قسم الآراء<input name="reviews_title" value="${val('reviews_title')}" placeholder="آراء عملائنا"></label>
+      </section>
       <section class="box"><h2>بيانات التواصل</h2>
         <div class="g3">
           <label class="field">رقم التليفون<input type="tel" name="phone" value="${val('phone')}" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx"></label>
@@ -754,6 +773,7 @@ async function settingsView() {
   </form>`;
   const heroList = [...new Set([s.hero_image, ...(s.hero_images || [])].filter(Boolean))];
   const imgs = imageManager($('#imgs', main), { images: heroList, folder: 'hero', current: s.hero_image, currentLabel: 'ظاهرة الآن', pickMode: true });
+  const aboutImg = imageManager($('#about-img', main), { images: s.about_photo ? [s.about_photo] : [], folder: 'about' });
   const form = $('#f', main);
   $('#wa-test', main).addEventListener('click', async () => {
     const { error: te } = await sb.rpc('test_admin_wa');
@@ -764,7 +784,10 @@ async function settingsView() {
     e.preventDefault();
     const fd = new FormData(form);
     const row = { hero_image: imgs.current, hero_images: imgs.list };
-    ['hero_title', 'hero_subtitle', 'phone', 'whatsapp', 'address', 'whatsapp_message', 'facebook', 'instagram', 'tiktok'].forEach((k) => { row[k] = sOrNull(fd.get(k)); });
+    ['hero_title', 'hero_subtitle', 'phone', 'whatsapp', 'address', 'whatsapp_message', 'facebook', 'instagram', 'tiktok', 'about_title', 'about_text', 'reviews_title'].forEach((k) => { row[k] = sOrNull(fd.get(k)); });
+    row.about_visible = !!fd.get('about_visible');
+    row.about_photo = aboutImg.list[0] || null;
+    row.about_stats = [0, 1, 2].map((i) => ({ n: String(fd.get('stat_n' + i) || '').trim(), t: String(fd.get('stat_t' + i) || '').trim() })).filter((x) => x.n || x.t);
     form.classList.add('busy');
     const { error: er } = await sb.from('site_settings').update(row).eq('id', 1);
     let ph = sOrNull(fd.get('wa_phone'));
@@ -849,6 +872,116 @@ async function requestsView() {
   draw();
 }
 
+// ============ آراء العملاء ============
+const RVS = { pending: ['مستني موافقتك', 'badge-warn'], approved: ['ظاهر في الموقع', 'badge-ok'], hidden: ['مخفي', 'badge-off'] };
+const rvStars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+async function reviewsView() {
+  const main = shell('reviews', '<div class="skeleton"></div>');
+  let filter = 'pending';
+  const link = new URL('index.html#review', ROOT).href;
+  const load = async () => {
+    const { data, error } = await sb.from('reviews').select('*').order('sort_order').order('created_at', { ascending: false }).limit(500);
+    if (error) { fail(error); return []; }
+    return data;
+  };
+  let rows = await load();
+  if (!rows.some((r) => r.status === 'pending')) filter = 'approved';
+  const draw = () => {
+    const list = filter === 'all' ? rows : rows.filter((r) => r.status === filter);
+    const c = (k) => rows.filter((r) => k === 'all' || r.status === k).length;
+    main.innerHTML = `
+      <div class="admin-top"><div><h1>آراء العملاء</h1><p>الرأي اللي العميل بيكتبه من الموقع مش بيظهر غير لما توافق عليه</p></div><button class="btn btn-gold" type="button" data-new>+ إضافة رأي</button></div>
+      <section class="box" style="margin-bottom:16px">
+        <h2 style="margin-top:0">اجمع آراء من عملائك</h2>
+        <p class="hint" style="margin:0 0 10px">بعد ما العميل يخلص إقامته أو يستلم وحدته، ابعتله اللينك ده على واتساب — بيفتحله صفحة يكتب فيها رأيه ويقيّم بالنجوم.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input readonly value="${esc(link)}" dir="ltr" style="flex:1;min-width:220px;min-height:44px;padding:0 12px;border:1px solid #E4DFD5;border-radius:12px;background:#FAF9F6">
+          <button class="btn btn-outline" type="button" data-copy>نسخ اللينك</button>
+          <a class="btn btn-dark" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('أهلًا! اتشرفنا بالتعامل معاك 🌊 لو تحب، اكتبلنا رأيك في تجربتك مع عقار محارب من هنا (دقيقة واحدة): ' + link)}">${icon('whatsapp')} ابعته على واتساب</a>
+        </div>
+      </section>
+      <div class="tabs" role="tablist" style="margin-bottom:16px;max-width:620px">
+        ${[['pending', 'جديدة'], ['approved', 'ظاهرة'], ['hidden', 'مخفية'], ['all', 'الكل']].map(([k, t]) => `<button role="tab" type="button" data-f="${k}" aria-selected="${filter === k}">${t} (${num(c(k))})</button>`).join('')}
+      </div>
+      <div class="req-grid">${list.length ? list.map((r) => {
+        const [lbl, cls] = RVS[r.status];
+        return `<article class="box req" data-id="${r.id}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(r.name)}</b><span class="badge ${cls}">${lbl}</span></div>
+          <div class="muted" style="font-size:13px">${esc(r.place || '')}${r.place ? ' · ' : ''}${new Date(r.created_at).toLocaleDateString('ar-EG', { dateStyle: 'medium' })} · ${r.source === 'site' ? 'من الموقع' : 'أضفته إنت'}</div>
+          <div style="color:#C9A96A;letter-spacing:2px;font-size:18px">${rvStars(r.rating)}</div>
+          <p style="margin:0;line-height:1.85;white-space:pre-line">${esc(r.body)}</p>
+          ${r.image ? `<img src="${esc(img(r.image))}" alt="" style="max-height:200px;border-radius:12px;object-fit:cover;object-position:top">` : ''}
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${r.status !== 'approved' ? `<button class="btn btn-dark" style="flex:1;background:#2F5A3A" type="button" data-st="approved">${r.status === 'pending' ? 'موافقة وإظهار' : 'إظهار'}</button>` : `<button class="btn btn-outline" style="flex:1" type="button" data-st="hidden">إخفاء</button>`}
+            <button class="btn btn-outline" type="button" data-edit>تعديل</button>
+            <button class="icon-btn danger" type="button" data-del aria-label="حذف" title="حذف"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+          </div>
+        </article>`;
+      }).join('') : `<div class="empty">${filter === 'pending' ? 'مفيش آراء جديدة — ابعت لينك الآراء لعملائك' : 'مفيش آراء هنا'}</div>`}</div>`;
+  };
+  const editor = (r) => {
+    const d = document.createElement('dialog');
+    d.style.cssText = 'max-width:520px;width:calc(100% - 24px);border:0;border-radius:18px;padding:20px';
+    d.innerHTML = `<form method="dialog" id="rvf" style="display:flex;flex-direction:column;gap:12px">
+      <h3 style="margin:0">${r ? 'تعديل الرأي' : 'إضافة رأي'}</h3>
+      <p class="hint" style="margin:0">اكتب كلام العميل زي ما قاله بالظبط، وخد إذنه قبل ما تحط اسمه (أو اكتب أول حرف بس).</p>
+      <label class="field">اسم العميل<input name="name" required maxlength="60" value="${esc(r?.name || '')}" placeholder="مثلاً: أ. محمد"></label>
+      <label class="field">القرية أو المدينة<input name="place" maxlength="80" value="${esc(r?.place || '')}" placeholder="مثلاً: لاهاسيندا — القاهرة"></label>
+      <label class="field">التقييم<select name="rating">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${(r?.rating || 5) === n ? 'selected' : ''}>${rvStars(n)}</option>`).join('')}</select></label>
+      <label class="field">الرأي<textarea name="body" required maxlength="600" rows="5">${esc(r?.body || '')}</textarea></label>
+      <div><div class="hint" style="margin-bottom:6px">سكرين شوت (اختياري) — امسح منه رقم التليفون والصورة الشخصية قبل الرفع</div>
+        <input type="file" name="file" accept="image/jpeg,image/png,image/webp">
+        ${r?.image ? `<label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px"><input type="checkbox" name="rmimg"> امسح السكرين شوت الحالي</label>` : ''}</div>
+      <label class="field">الترتيب (الأصغر يظهر الأول)<input type="number" name="sort_order" value="${r?.sort_order ?? 0}"></label>
+      <div style="display:flex;gap:8px"><button class="btn btn-gold" style="flex:1" type="submit" value="ok">حفظ${r ? '' : ' وإظهار'}</button><button class="btn btn-outline" type="button" data-x>إلغاء</button></div>
+    </form>`;
+    document.body.appendChild(d);
+    d.querySelector('[data-x]').onclick = () => d.close();
+    d.addEventListener('close', () => d.remove());
+    d.querySelector('#rvf').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const row = { name: String(fd.get('name')).trim(), place: sOrNull(fd.get('place')), body: String(fd.get('body')).trim(), rating: Number(fd.get('rating')), sort_order: Number(fd.get('sort_order')) || 0 };
+      e.target.classList.add('busy');
+      try {
+        const file = fd.get('file');
+        if (file && file.size) row.image = await upload(file, 'reviews');
+        else if (fd.get('rmimg')) row.image = null;
+      } catch (er) { e.target.classList.remove('busy'); return fail(er, er.message || 'مشكلة في رفع الصورة'); }
+      const { error } = r ? await sb.from('reviews').update(row).eq('id', r.id) : await sb.from('reviews').insert({ ...row, status: 'approved', source: 'admin' });
+      e.target.classList.remove('busy');
+      if (error) return fail(error, 'اتأكد إن الاسم حرفين على الأقل والرأي ٥ حروف على الأقل');
+      d.close(); toast(r ? 'اتحفظ الرأي ✓' : 'اتضاف الرأي وظهر في الموقع ✓');
+      rows = await load(); draw(); refreshPending();
+    });
+    d.showModal();
+  };
+  main.addEventListener('click', async (e) => {
+    const f = e.target.closest('[data-f]');
+    if (f) { filter = f.dataset.f; draw(); return; }
+    if (e.target.closest('[data-new]')) return editor(null);
+    if (e.target.closest('[data-copy]')) { try { await navigator.clipboard.writeText(link); toast('اتنسخ اللينك ✓'); } catch { toast('انسخ اللينك يدوي من المربع', true); } return; }
+    const card = e.target.closest('[data-id]');
+    if (!card) return;
+    const r = rows.find((x) => x.id === Number(card.dataset.id));
+    if (e.target.closest('[data-edit]')) return editor(r);
+    const st = e.target.closest('[data-st]');
+    if (st) {
+      card.classList.add('busy');
+      const { error } = await sb.from('reviews').update({ status: st.dataset.st }).eq('id', r.id);
+      if (error) { card.classList.remove('busy'); return fail(error); }
+      toast(st.dataset.st === 'approved' ? 'الرأي ظهر في الموقع ✓' : 'الرأي اتخفى');
+    } else if (e.target.closest('[data-del]')) {
+      if (!(await confirmBox('حذف الرأي؟', `هيتمسح رأي «${r.name}» نهائيًا. لو عايز تشيله من الموقع بس، دوس «إخفاء».`))) return;
+      const { error } = await sb.from('reviews').delete().eq('id', r.id);
+      if (error) return fail(error);
+      toast('اتمسح الرأي');
+    } else return;
+    rows = await load(); draw(); refreshPending();
+  });
+  draw();
+}
+
 // ============ تقويم الحجوزات ============
 async function calendarView() {
   const main = shell('calendar', '<div class="skeleton"></div>');
@@ -927,6 +1060,7 @@ async function route() {
   if ((m = h.match(/^#\/villages\/(new|[0-9a-f-]{36})$/))) return villageForm(m[1] === 'new' ? null : m[1]);
   if (h === '#/villages') return villagesList();
   if (h === '#/settings') return settingsView();
+  if (h === '#/reviews') return reviewsView();
   if (h === '#/appearance') return appearanceView();
   if (h === '#/requests') return requestsView();
   if (h.startsWith('#/calendar')) return calendarView();

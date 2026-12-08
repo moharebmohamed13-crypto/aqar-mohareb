@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Poppins:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=19">
+<link rel="stylesheet" href="app.css?v=20">
 </head>
 <body>
 <header id="bar" class="bar"></header>
@@ -47,8 +47,32 @@
     <div class="vgrid am-list" id="villages"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
     <button class="more-btn" type="button" id="more" hidden><span id="more-t">عرض جميع القرى</span> <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
   </section>
+  <section class="sec wrap about" id="about-sec" aria-labelledby="ah" hidden>
+    <div class="about-card">
+      <img class="about-photo" id="about-photo" alt="" hidden>
+      <div class="about-body">
+        <span class="line"></span>
+        <h2 class="h2" id="ah">مين محارب؟</h2>
+        <p id="about-text"></p>
+        <div class="about-stats" id="about-stats"></div>
+        <a class="btn btn-gold" id="about-wa" target="_blank" rel="noopener" hidden>كلمني على واتساب</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec reviews" id="reviews-sec" aria-labelledby="rh" hidden>
+    <div class="wrap">
+      <div class="vhead">
+        <span class="line"></span>
+        <h2 class="h2" id="rh">آراء عملائنا</h2>
+        <p id="reviews-sum"></p>
+      </div>
+    </div>
+    <div class="rv-row" id="reviews"></div>
+    <div class="wrap"><button class="more-btn" type="button" id="write-review">✍️ اكتب رأيك في تعاملك معانا</button></div>
+  </section>
 </main>
 <footer id="contact"></footer>
-<script type="module" src="home.js?v=19"></script>
+<script type="module" src="home.js?v=20"></script>
 </body>
 </html>
