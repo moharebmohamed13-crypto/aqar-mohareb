@@ -50,6 +50,10 @@ if (s.about_visible && (s.about_text || '').trim()) {
   $('#about-text').textContent = s.about_text;
   if (s.about_photo) { const ph = $('#about-photo'); ph.src = img(s.about_photo); ph.hidden = false; }
   const stats = Array.isArray(s.about_stats) ? s.about_stats.filter((x) => x && (x.n || x.t)) : [];
+  if (s.about_clients_auto) {
+    const { data: cc } = await sb.rpc('client_count');
+    if (cc > 0) stats.push({ n: `${num(cc)}+`, t: s.about_clients_label || 'عميل اتعامل معانا' });
+  }
   $('#about-stats').innerHTML = stats.map((x) => `<div><b>${esc(x.n || '')}</b><small>${esc(x.t || '')}</small></div>`).join('');
   if (s.whatsapp) { const wa = $('#about-wa'); wa.href = waLink(s, 'أهلًا يا محارب، شفت موقعك وعايز أستفسر'); wa.hidden = false; }
   $('#about-sec').hidden = false;

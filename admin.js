@@ -740,6 +740,14 @@ async function settingsView() {
         </div>
         <div class="hint" style="margin:12px 0 6px">أرقام بتظهر في مربعات (اللي تسيبه فاضي مش هيظهر) — <b>حط أرقام حقيقية بس</b></div>
         <div class="g3" id="about-stats">${[0, 1, 2].map((i) => { const x = (s.about_stats || [])[i] || {}; return `<div style="display:flex;gap:6px"><input name="stat_n${i}" value="${esc(x.n || '')}" placeholder="75+" style="width:80px;min-height:44px;padding:0 10px;border:1px solid #E4DFD5;border-radius:12px"><input name="stat_t${i}" value="${esc(x.t || '')}" placeholder="قرية في راس سدر" style="flex:1;min-height:44px;padding:0 10px;border:1px solid #E4DFD5;border-radius:12px"></div>`; }).join('')}</div>
+        <div class="box" style="margin-top:12px;background:#FAF9F6">
+          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="about_clients_auto" style="width:20px;height:20px;min-height:0;padding:0;accent-color:#8A6D35" ${s.about_clients_auto ? 'checked' : ''}> مربع «عدد العملاء» يتحسب تلقائي من الحجوزات</label>
+          <p class="hint" style="margin:6px 0 10px">كل عميل (رقم موبايل) ليه حجز مقبول بيتزود لوحده. اكتب عدد عملائك من قبل الموقع علشان يتضافوا عليه. دلوقتي: <b id="cc-now">…</b></p>
+          <div class="g3">
+            <label class="field">عملاء قبل الموقع<input type="number" min="0" name="about_clients_base" value="${s.about_clients_base ?? 0}"></label>
+            <label class="field">الكلام تحت الرقم<input name="about_clients_label" value="${val('about_clients_label')}" placeholder="عميل اتعامل معانا"></label>
+          </div>
+        </div>
         <label class="field" style="margin-top:12px">عنوان قسم الآراء<input name="reviews_title" value="${val('reviews_title')}" placeholder="آراء عملائنا"></label>
       </section>
       <section class="box"><h2>بيانات التواصل</h2>
@@ -774,6 +782,7 @@ async function settingsView() {
   const heroList = [...new Set([s.hero_image, ...(s.hero_images || [])].filter(Boolean))];
   const imgs = imageManager($('#imgs', main), { images: heroList, folder: 'hero', current: s.hero_image, currentLabel: 'ظاهرة الآن', pickMode: true });
   const aboutImg = imageManager($('#about-img', main), { images: s.about_photo ? [s.about_photo] : [], folder: 'about' });
+  sb.rpc('client_count').then(({ data }) => { const el = $('#cc-now', main); if (el) el.textContent = `${num(data ?? 0)} عميل`; });
   const form = $('#f', main);
   $('#wa-test', main).addEventListener('click', async () => {
     const { error: te } = await sb.rpc('test_admin_wa');
@@ -786,6 +795,9 @@ async function settingsView() {
     const row = { hero_image: imgs.current, hero_images: imgs.list };
     ['hero_title', 'hero_subtitle', 'phone', 'whatsapp', 'address', 'whatsapp_message', 'facebook', 'instagram', 'tiktok', 'about_title', 'about_text', 'reviews_title'].forEach((k) => { row[k] = sOrNull(fd.get(k)); });
     row.about_visible = !!fd.get('about_visible');
+    row.about_clients_auto = !!fd.get('about_clients_auto');
+    row.about_clients_base = Math.max(0, Number(fd.get('about_clients_base')) || 0);
+    row.about_clients_label = sOrNull(fd.get('about_clients_label'));
     row.about_photo = aboutImg.list[0] || null;
     row.about_stats = [0, 1, 2].map((i) => ({ n: String(fd.get('stat_n' + i) || '').trim(), t: String(fd.get('stat_t' + i) || '').trim() })).filter((x) => x.n || x.t);
     form.classList.add('busy');

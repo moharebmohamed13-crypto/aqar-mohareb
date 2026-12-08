@@ -65,3 +65,16 @@ alter table public.site_settings add column if not exists about_text text;
 alter table public.site_settings add column if not exists about_stats jsonb not null default '[]'::jsonb;  -- [{"n":"75+","t":"قرية"}]
 -- قسم الآراء يظهر لما يبقى فيه رأي واحد على الأقل متوافق عليه
 alter table public.site_settings add column if not exists reviews_title text default 'آراء عملائنا';
+
+-- عدد العملاء التلقائي في قسم "مين محارب"
+alter table public.site_settings add column if not exists about_clients_auto boolean not null default false;
+alter table public.site_settings add column if not exists about_clients_base int not null default 0 check (about_clients_base >= 0);
+alter table public.site_settings add column if not exists about_clients_label text default 'عميل اتعامل معانا';
+create or replace function public.client_count() returns int
+language sql stable security definer set search_path = ''
+as $$
+  select coalesce((select about_clients_base from public.site_settings where id = 1), 0)
+       + (select count(distinct regexp_replace(phone, '^(\+?20|0020)', '0')) from public.booking_requests where status = 'accepted')::int;
+$$;
+revoke execute on function public.client_count() from public;
+grant execute on function public.client_count() to anon, authenticated;
