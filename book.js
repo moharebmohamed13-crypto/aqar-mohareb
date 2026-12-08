@@ -15,15 +15,33 @@ if (st.step > 2 && !st.o) st.step = 2;
 const body = $('#body');
 const next = $('#next');
 
+// شريط الاختيارات: كل اختيار بيظهر فوق بعلامة صح، والدوس عليه يرجّع للخطوة دي
+const unitLabel = (r) => (r === 'all' ? 'كل الأنواع' : (UNITS.find((u) => String(u.rooms) === String(r)) || {}).name || '');
+function drawBar() {
+  const v = V.find((x) => x.id === st.v);
+  const items = [
+    { step: 1, done: st.step > 1 || !!st.v, label: v ? v.name : 'القرية' },
+    { step: 2, done: st.step > 2 || (st.step === 2 && !!st.o), label: st.o ? (st.o === 'rent' ? 'إيجار' : 'بيع') : 'إيجار ولا بيع' },
+    { step: 3, done: st.step === 3 && st.r !== '', label: st.r !== '' && st.step === 3 ? unitLabel(st.r) : 'نوع الوحدة' },
+  ];
+  $('#pickbar').innerHTML = items.map((it) => {
+    const cls = it.done ? 'pk done' : it.step === st.step ? 'pk now' : 'pk next';
+    const tick = it.done ? '<span class="tk" aria-hidden="true">✓</span>' : '';
+    return it.done && it.step !== st.step
+      ? `<button type="button" class="${cls}" data-go="${it.step}" aria-label="غيّر ${it.label}">${tick}${it.label}</button>`
+      : `<span class="${cls}"${it.step === st.step ? ' aria-current="step"' : ''}>${tick}${it.label}</span>`;
+  }).join('<span class="pk-sep" aria-hidden="true">‹</span>');
+}
+document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) go(Number(g.dataset.go)); });
+
 async function render() {
   const back = st.step === 1 ? 'index.html' : null;
   await bar({ back: back || '#', title: 'احجز شاليه', close: 'index.html' });
   const backBtn = $('#bar .bar-btn');
   if (st.step > 1) backBtn.addEventListener('click', (e) => { e.preventDefault(); go(st.step - 1); });
 
-  $$('.steps span').forEach((s, i) => s.classList.toggle('on', i < st.step));
+  drawBar();
   const village = V.find((x) => x.id === st.v);
-  $('#note').textContent = [`الخطوة ${num(st.step)} من ٣`, st.step > 1 && village?.name, st.step > 2 && (st.o === 'rent' ? 'إيجار' : 'بيع')].filter(Boolean).join(' · ');
   const t = $('#title');
   t.classList.remove('am-up'); void t.offsetWidth; t.classList.add('am-up');
 
@@ -43,7 +61,7 @@ async function render() {
   }
 
   if (st.step === 2) {
-    t.textContent = 'اختار نوع العملية';
+    t.textContent = 'هتأجّر ولا تشتري؟';
     const cs = village?.chalets || [];
     const nRent = cs.filter((c) => c.offer_type === 'rent').length;
     const nSale = cs.filter((c) => c.offer_type === 'sale').length;
@@ -64,7 +82,7 @@ async function render() {
   }
 
   if (st.step === 3) {
-    t.textContent = 'اختار نوع الوحدة';
+    t.textContent = 'نوع الوحدة إيه؟';
     const cs = (village?.chalets || []).filter((c) => c.offer_type === st.o);
     const count = (r) => cs.filter((c) => (r === 4 ? c.rooms >= 4 : c.rooms === r)).length;
     body.innerHTML = `<div class="opts am-list" role="radiogroup" aria-label="نوع الوحدة">
@@ -106,6 +124,7 @@ body.addEventListener('click', (e) => {
   if (b.dataset.r) st.r = b.dataset.r;
   $$('.opt', body).forEach((x) => x.setAttribute('aria-checked', x === b));
   next.disabled = false;
+  drawBar();
 });
 
 next.addEventListener('click', () => {

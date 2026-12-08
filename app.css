@@ -533,3 +533,15 @@ body { font-size: calc(15px * var(--fs)); }
 .rcard .ttl { font-size: 15px; }
 @media (min-width: 640px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1000px) { .list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ============ شريط الاختيارات في خطوات الحجز ============ */
+.pick-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.pk { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.pk.done { background: #F3EBD9; color: #6E5628; border: 1px solid #E7D9BC; }
+button.pk.done { cursor: pointer; }
+button.pk.done:hover { border-color: var(--gold); }
+.pk.now { background: var(--ink); color: #fff; border: 1px solid var(--ink); }
+.pk.next { background: #fff; color: #8F897D; border: 1px dashed #DDD6CA; }
+.pk .tk { width: 18px; height: 18px; border-radius: 50%; background: var(--gold-dark); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+.pk.now .tk { background: var(--gold); color: var(--ink); }
+.pk-sep { color: #C9C2B5; font-size: 12px; }
