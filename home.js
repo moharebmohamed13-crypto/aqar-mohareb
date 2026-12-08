@@ -62,7 +62,7 @@ const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 const { data: reviews } = await sb.from('reviews').select('id, name, place, body, rating, image')
   .eq('status', 'approved').order('sort_order').order('created_at', { ascending: false }).limit(30);
 if (reviews && reviews.length) {
-  $('#rh').textContent = s.reviews_title || 'آراء عملائنا';
+  $('#rh').textContent = s.reviews_title || 'الناس بتقول إيه عن محارب';
   const avg = reviews.reduce((a, r) => a + r.rating, 0) / reviews.length;
   $('#reviews-sum').innerHTML = `<span class="rv-stars">${stars(Math.round(avg))}</span> ${num(avg.toFixed(1))} من ٥ · ${num(reviews.length)} ${reviews.length > 10 ? 'رأي' : 'آراء'}`;
   $('#reviews').innerHTML = reviews.map((r) => `
@@ -73,20 +73,26 @@ if (reviews && reviews.length) {
       <figcaption><span class="rv-av">${esc((r.name || '?').trim().charAt(0))}</span><span><b>${esc(r.name)}</b>${r.place ? `<small>${esc(r.place)}</small>` : ''}</span></figcaption>
     </figure>`).join('');
   $('#reviews-sec').hidden = false;
+} else {
+  // لسه مفيش آراء: سطر صغير بس يخلّي أي حد يكتب أول رأي
+  const sec = $('#reviews-sec');
+  sec.querySelector('.vhead').hidden = true;
+  $('#reviews').hidden = true;
+  sec.hidden = false;
 }
 
 // العميل يكتب رأيه — ابعتله لينك: index.html#review
 function reviewForm() {
   let rating = 5;
   const sh = sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><h2>اكتب رأيك</h2><button class="bar-btn" type="button" data-close aria-label="إغلاق" style="color:var(--ink)">✕</button></div>
+    <div class="sheet-top"><h2>إيه رأيك في تعاملك مع محارب؟</h2><button class="bar-btn" type="button" data-close aria-label="إغلاق" style="color:var(--ink)">✕</button></div>
     <form class="sheet-pad rv-form" id="rvf">
-      <p class="muted" style="margin:0 0 4px;font-size:13px">رأيك بيفرق معانا وبيساعد غيرك يختار. هيظهر في الموقع بعد مراجعته.</p>
+      <p class="muted" style="margin:0 0 4px;font-size:13px">في الرد، والأمانة، والمتابعة… رأيك بيساعد غيرك. هيظهر بعد مراجعته.</p>
       <div class="rv-pick" role="radiogroup" aria-label="التقييم">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" data-n="${n}" aria-label="${n} من 5">★</button>`).join('')}</div>
       <label class="field">اسمك<input name="name" required minlength="2" maxlength="60" placeholder="مثلاً: أحمد محمد" autocomplete="name"></label>
       <label class="field">القرية أو المدينة (اختياري)<input name="place" maxlength="80" placeholder="مثلاً: لاهاسيندا — القاهرة"></label>
       <label class="field">رقم الموبايل (اختياري — مش هيظهر لحد)<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
-      <label class="field">رأيك<textarea name="body" required minlength="5" maxlength="600" rows="4" placeholder="احكيلنا تجربتك…"></textarea></label>
+      <label class="field">رأيك<textarea name="body" required minlength="5" maxlength="600" rows="4" placeholder="احكيلنا تجربتك مع محارب…"></textarea></label>
       <button class="btn btn-gold btn-block" type="submit">ابعت رأيي</button>
       <p class="rv-err" id="rv-err" hidden></p>
     </form>`, { label: 'اكتب رأيك', onClose: () => { if (location.hash === '#review') history.replaceState(null, '', location.pathname + location.search); } });
