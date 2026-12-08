@@ -84,3 +84,8 @@ alter table public.reviews add column if not exists chalet_id uuid references pu
 create index if not exists reviews_chalet_idx on public.reviews (chalet_id) where status = 'approved';
 drop function if exists public.submit_review(text, text, int, text);
 -- submit_review(p_name, p_body, p_rating, p_place, p_chalet) — نفس المنطق اللي فوق + بيسجل الشاليه (اتطبق على قاعدة البيانات)
+
+-- رقم موبايل كاتب الرأي (اختياري) في جدول لوحده، الأدمن بس اللي يشوفه
+create table if not exists public.review_contacts (review_id bigint primary key references public.reviews(id) on delete cascade, phone text not null);
+alter table public.review_contacts enable row level security;
+-- policies: admin select/delete · submit_review(..., p_chalet, p_phone) بيسجل الرقم هنا (اتطبق على قاعدة البيانات)

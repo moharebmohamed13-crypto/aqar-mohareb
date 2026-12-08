@@ -85,6 +85,7 @@ function reviewForm() {
       <div class="rv-pick" role="radiogroup" aria-label="التقييم">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" data-n="${n}" aria-label="${n} من 5">★</button>`).join('')}</div>
       <label class="field">اسمك<input name="name" required minlength="2" maxlength="60" placeholder="مثلاً: أحمد محمد" autocomplete="name"></label>
       <label class="field">القرية أو المدينة (اختياري)<input name="place" maxlength="80" placeholder="مثلاً: لاهاسيندا — القاهرة"></label>
+      <label class="field">رقم الموبايل (اختياري — مش هيظهر لحد)<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
       <label class="field">رأيك<textarea name="body" required minlength="5" maxlength="600" rows="4" placeholder="احكيلنا تجربتك…"></textarea></label>
       <button class="btn btn-gold btn-block" type="submit">ابعت رأيي</button>
       <p class="rv-err" id="rv-err" hidden></p>
@@ -98,7 +99,7 @@ function reviewForm() {
     const fd = new FormData(f);
     const btn = f.querySelector('[type=submit]');
     btn.disabled = true; btn.textContent = 'بيتبعت…';
-    const { error: er } = await sb.rpc('submit_review', { p_name: fd.get('name'), p_body: fd.get('body'), p_rating: rating, p_place: fd.get('place') || null, p_chalet: /^[0-9a-f-]{36}$/i.test(new URLSearchParams(location.search).get('chalet') || '') ? new URLSearchParams(location.search).get('chalet') : null });
+    const { error: er } = await sb.rpc('submit_review', { p_name: fd.get('name'), p_body: fd.get('body'), p_rating: rating, p_place: fd.get('place') || null, p_phone: fd.get('phone') || null, p_chalet: /^[0-9a-f-]{36}$/i.test(new URLSearchParams(location.search).get('chalet') || '') ? new URLSearchParams(location.search).get('chalet') : null });
     if (er) {
       const m = $('#rv-err', sh.el); m.hidden = false;
       m.textContent = er.message.includes('too_many') ? 'فيه ضغط دلوقتي، جرّب كمان شوية.' : 'حصلت مشكلة، اتأكد إنك كتبت اسمك ورأيك وجرّب تاني.';

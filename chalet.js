@@ -73,6 +73,7 @@ if (!c) {
         ${feats.length ? `<div class="block"><h2 class="h3">مميزات الشاليه</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat" style="background:#fff;border:1px solid var(--line)">${icon(f.icon)}${esc(f.name)}</div>`).join('')}</div></div>` : ''}
         ${c.description ? `<div class="block"><h2 class="h3">عن الشاليه</h2><p class="prose">${esc(c.description)}</p></div>` : ''}
         ${rvHtml}
+        <div class="block" style="margin-top:${rvs.length ? '10px' : '26px'}"><button type="button" class="btn btn-soft btn-block" data-write>✍️ ${rvs.length ? 'اكتب رأيك في الشاليه ده' : 'أجّرت الشاليه ده؟ اكتب رأيك'}</button></div>
         ${rent ? `<div class="block"><h2 class="h3">قبل ما تحجز</h2><div class="rows">
           <div><span style="color:var(--ink)">${esc(T('checkin'))}</span></div>
           <div><span style="color:var(--ink)">${esc(T('checkout'))}</span></div>
@@ -99,6 +100,35 @@ if (!c) {
       if (next) setTimeout(next, 0);
     },
   });
+
+
+  function openReview() {
+    let rating = 5;
+    const sh = sheet(`<div class="sheet-handle"></div>
+      <div class="sheet-top"><h2>رأيك في ${esc(c.title)}</h2><button class="x-btn" type="button" data-close aria-label="إغلاق" style="background:var(--chip)">${x()}</button></div>
+      <form class="sheet-pad" id="rvf" style="display:flex;flex-direction:column;gap:12px;padding-bottom:22px">
+        <p style="margin:0;font-size:13px;color:var(--muted)">رأيك بيساعد غيرك يختار، وهيظهر بعد مراجعته.</p>
+        <div class="rv-pick" role="radiogroup" aria-label="التقييم" style="display:flex;gap:6px;justify-content:center;direction:ltr">${[1, 2, 3, 4, 5].map((k) => `<button type="button" role="radio" data-n="${k}" aria-label="${k} من 5" style="width:46px;height:46px;border:0;background:none;font-size:34px;cursor:pointer;padding:0">★</button>`).join('')}</div>
+        <label class="field">اسمك<input name="name" required minlength="2" maxlength="60" autocomplete="name" placeholder="مثلاً: أحمد محمد"></label>
+        <label class="field">رقم الموبايل (اختياري — مش هيظهر لحد)<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
+        <label class="field">رأيك<textarea name="body" required minlength="5" maxlength="600" rows="4" placeholder="احكيلنا تجربتك في الشاليه…"></textarea></label>
+        <p class="err" id="rv-err" hidden></p>
+        <button class="btn btn-dark btn-block" type="submit">ابعت رأيي</button>
+      </form>`, { label: 'اكتب رأيك' });
+    const f = $('#rvf', sh.el);
+    const paint = () => f.querySelectorAll('[data-n]').forEach((b) => { b.style.color = Number(b.dataset.n) <= rating ? '#C9A96A' : '#E4DFD5'; b.setAttribute('aria-checked', Number(b.dataset.n) === rating); });
+    paint();
+    f.querySelector('.rv-pick').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) { rating = Number(b.dataset.n); paint(); } });
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(f);
+      const btn = f.querySelector('[type=submit]');
+      btn.disabled = true; btn.textContent = 'بيتبعت…';
+      const { error: er } = await sb.rpc('submit_review', { p_name: fd.get('name'), p_body: fd.get('body'), p_rating: rating, p_place: v.name || null, p_chalet: c.id, p_phone: fd.get('phone') || null });
+      if (er) { const m = $('#rv-err', sh.el); m.hidden = false; m.textContent = er.message.includes('too_many') ? 'فيه ضغط دلوقتي، جرّب كمان شوية.' : 'اتأكد إنك كتبت اسمك ورأيك وجرّب تاني.'; btn.disabled = false; btn.textContent = 'ابعت رأيي'; return; }
+      f.innerHTML = '<div style="text-align:center;display:flex;flex-direction:column;gap:8px;padding:10px 0"><div style="font-size:30px">✓</div><h3 style="margin:0">شكرًا ليك!</h3><p style="margin:0;color:var(--muted)">رأيك وصل، وهيظهر بعد مراجعته.</p><button class="btn btn-dark btn-block" type="button" data-close>تمام</button></div>';
+    });
+  }
 
   function openRequest() {
     if (rent && !stay) return openCal(openRequest);
@@ -156,6 +186,7 @@ if (!c) {
     if (e.target.closest('[data-share]')) shareChalet(c, v.name);
     if (e.target.closest('[data-cal]')) openCal();
     if (e.target.closest('[data-req]')) openRequest();
+    if (e.target.closest('[data-write]')) openReview();
   });
   render();
   if (p.book === '1') openRequest();

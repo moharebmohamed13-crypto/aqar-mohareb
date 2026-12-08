@@ -898,6 +898,8 @@ async function reviewsView() {
   };
   let rows = await load();
   const { data: chs } = await sb.from('chalets').select('id, code, title').order('code');
+  const { data: cts } = await sb.from('review_contacts').select('review_id, phone');
+  const PH = Object.fromEntries((cts || []).map((x) => [x.review_id, x.phone]));
   const CH = chs || [];
   const chName = (id) => { const x = CH.find((c) => c.id === id); return x ? `${x.code} · ${x.title}` : ''; };
   let linkCh = '';
@@ -926,6 +928,7 @@ async function reviewsView() {
         return `<article class="box req" data-id="${r.id}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(r.name)}</b><span class="badge ${cls}">${lbl}</span></div>
           <div class="muted" style="font-size:13px">${esc(r.place || '')}${r.place ? ' · ' : ''}${new Date(r.created_at).toLocaleDateString('ar-EG', { dateStyle: 'medium' })} · ${r.source === 'site' ? 'من الموقع' : 'أضفته إنت'}${r.chalet_id ? ` · <b>${esc(chName(r.chalet_id))}</b>` : ' · رأي عام'}</div>
+          ${PH[r.id] ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline" style="min-height:38px;padding:0 12px;font-size:13px" href="tel:${esc(PH[r.id])}" dir="ltr">${icon('phone')} ${esc(PH[r.id])}</a><a class="btn btn-outline" style="min-height:38px;padding:0 12px;font-size:13px" href="https://wa.me/${waNum(PH[r.id])}" target="_blank" rel="noopener">${icon('whatsapp')} واتساب</a></div>` : ''}
           <div style="color:#C9A96A;letter-spacing:2px;font-size:18px">${rvStars(r.rating)}</div>
           <p style="margin:0;line-height:1.85;white-space:pre-line">${esc(r.body)}</p>
           ${r.image ? `<img src="${esc(img(r.image))}" alt="" style="max-height:200px;border-radius:12px;object-fit:cover;object-position:top">` : ''}
