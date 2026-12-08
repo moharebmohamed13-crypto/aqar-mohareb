@@ -489,3 +489,9 @@ body { font-size: calc(15px * var(--fs)); }
 .slider, .sheet-img, .gal { background: #161616; }
 .slider .slides img, .sheet-img img, .gal img { object-fit: contain; }
 .sheet-img { height: auto; aspect-ratio: 4 / 3; max-height: 62vh; }
+
+/* ============ المعاينة (شاليه/قرية) صفحة كاملة بدل نص شاشة ============ */
+.scrim:has(.sheet-img) { align-items: stretch; padding: 0; }
+.scrim:has(.sheet-img) .sheet { max-width: 720px; height: 100vh; height: 100dvh; max-height: none; border-radius: 0; margin: 0 auto; }
+.scrim:has(.sheet-img) .sheet-handle { display: none; }
+.scrim:has(.sheet-img) .sheet-img { max-height: 55vh; }
