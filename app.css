@@ -505,3 +505,11 @@ body { font-size: calc(15px * var(--fs)); }
 .c-layout .prose { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
 .c-layout .rows div { padding: 13px 14px; }
 @media (min-width: 900px) { .c-side .dock { margin-top: 0; } }
+
+/* ============ آراء الشاليه ============ */
+.rv-list { display: flex; flex-direction: column; gap: 10px; }
+.rv-c { margin: 0; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); display: flex; flex-direction: column; gap: 8px; }
+.rv-c blockquote { margin: 0; font-size: 14px; line-height: 1.8; color: var(--ink-2); }
+.rv-c img { width: 100%; max-height: 220px; object-fit: cover; object-position: top; border-radius: 10px; border: 1px solid var(--line); }
+.rv-c figcaption { font-size: 13px; color: var(--muted); }
+.rv-c figcaption b { color: var(--ink); font-weight: 600; }

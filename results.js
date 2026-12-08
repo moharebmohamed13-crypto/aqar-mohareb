@@ -14,6 +14,12 @@ if (p.r !== undefined && p.r !== '') q = Number(p.r) >= maxR ? q.gte('rooms', ma
 const { data, error } = await q;
 const list = $('#list');
 let items = data || [];
+// تقييم كل شاليه من آراء العملاء المتوافق عليها
+const RATE = {};
+if (items.length) {
+  const { data: rr } = await sb.from('reviews').select('chalet_id, rating').eq('status', 'approved').in('chalet_id', items.map((x) => x.id));
+  (rr || []).forEach((r) => { const o = RATE[r.chalet_id] || (RATE[r.chalet_id] = { s: 0, n: 0 }); o.s += r.rating; o.n += 1; });
+}
 
 const vName = items[0]?.villages?.name || '';
 if (p.v && !vName) {
@@ -47,6 +53,7 @@ function draw() {
       <div class="info">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span class="code">${esc(c.code)}</span>${statusBadge(c.status)}</div>
         <span class="ttl">${esc(c.title)}</span>
+        ${RATE[c.id] ? `<span style="font-size:12px;color:#8A6D35;font-weight:600">★ ${num((RATE[c.id].s / RATE[c.id].n).toFixed(1))} <span style="color:var(--muted);font-weight:400">(${num(RATE[c.id].n)})</span></span>` : ''}
         <span class="sub">${esc(c.villages?.name || '')}${c.floor ? ` · ${esc(c.floor)}` : ''}</span>
         <div class="specs">
           <span>${icon('bed')}${c.rooms === 0 ? 'استوديو' : `${num(c.rooms ?? 0)} غرف`}</span>

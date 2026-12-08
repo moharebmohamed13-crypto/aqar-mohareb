@@ -78,3 +78,9 @@ as $$
 $$;
 revoke execute on function public.client_count() from public;
 grant execute on function public.client_count() to anon, authenticated;
+
+-- كل رأي ممكن يتربط بشاليه (لينك الرأي: index.html?chalet=<id>#review)
+alter table public.reviews add column if not exists chalet_id uuid references public.chalets(id) on delete set null;
+create index if not exists reviews_chalet_idx on public.reviews (chalet_id) where status = 'approved';
+drop function if exists public.submit_review(text, text, int, text);
+-- submit_review(p_name, p_body, p_rating, p_place, p_chalet) — نفس المنطق اللي فوق + بيسجل الشاليه (اتطبق على قاعدة البيانات)

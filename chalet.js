@@ -23,6 +23,18 @@ if (!c) {
   let stay = rent && p.from && p.to && nightsBetween(p.from, p.to) > 0 ? { from: p.from, to: p.to, guests: Number(p.g) || 2 } : null;
   document.title = `${c.title} – ${v.name || ''} | عقار محارب`;
 
+  // آراء الشاليه ده، ولو لسه مفيش: آراء عامة من عملاء عقار محارب
+  const RV = 'id, name, place, body, rating, image';
+  let { data: rvs } = await sb.from('reviews').select(RV).eq('status', 'approved').eq('chalet_id', c.id).order('sort_order').order('created_at', { ascending: false }).limit(10);
+  const own = !!(rvs && rvs.length);
+  if (!own) ({ data: rvs } = await sb.from('reviews').select(RV).eq('status', 'approved').order('sort_order').order('created_at', { ascending: false }).limit(3));
+  rvs = rvs || [];
+  const stars = (k) => '★'.repeat(k) + '☆'.repeat(5 - k);
+  const avg = own ? rvs.reduce((a, r) => a + r.rating, 0) / rvs.length : 0;
+  const rvHtml = rvs.length ? `<div class="block"><h2 class="h3">${own ? 'اللي أجّروه بيقولوا' : 'آراء عملاء عقار محارب'}</h2>
+    ${own ? `<p style="margin:-4px 0 0;font-size:13px;color:var(--muted)"><span style="color:#B8862E;letter-spacing:1px">${stars(Math.round(avg))}</span> ${num(avg.toFixed(1))} من ٥ · ${num(rvs.length)} ${rvs.length > 10 ? 'رأي' : 'آراء'}</p>` : ''}
+    <div class="rv-list">${rvs.map((r) => `<figure class="rv-c"><span style="color:#B8862E;letter-spacing:1px">${stars(r.rating)}</span><blockquote>${esc(r.body)}</blockquote>${r.image ? `<img src="${esc(img(r.image))}" alt="سكرين شوت من رسالة العميل" loading="lazy">` : ''}<figcaption><b>${esc(r.name)}</b>${r.place ? ` · ${esc(r.place)}` : ''}</figcaption></figure>`).join('')}</div></div>` : '';
+
   const specs = [
     ['bed', c.rooms === 0 ? 'استوديو' : c.rooms != null ? num(c.rooms) : null, c.rooms === 0 ? 'النوع' : 'غرف'],
     ['bath', c.bathrooms != null ? num(c.bathrooms) : null, 'حمام'],
@@ -60,6 +72,7 @@ if (!c) {
         <div class="block"><h2 class="h3">المواصفات</h2><div class="spec-grid am-list" style="margin-top:0">${specs.map(([ic, val, l]) => `<div class="spec">${icon(ic)}<b>${esc(val)}</b><small>${l}</small></div>`).join('')}</div></div>
         ${feats.length ? `<div class="block"><h2 class="h3">مميزات الشاليه</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat" style="background:#fff;border:1px solid var(--line)">${icon(f.icon)}${esc(f.name)}</div>`).join('')}</div></div>` : ''}
         ${c.description ? `<div class="block"><h2 class="h3">عن الشاليه</h2><p class="prose">${esc(c.description)}</p></div>` : ''}
+        ${rvHtml}
         ${rent ? `<div class="block"><h2 class="h3">قبل ما تحجز</h2><div class="rows">
           <div><span style="color:var(--ink)">${esc(T('checkin'))}</span></div>
           <div><span style="color:var(--ink)">${esc(T('checkout'))}</span></div>

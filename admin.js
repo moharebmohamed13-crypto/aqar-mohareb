@@ -897,6 +897,11 @@ async function reviewsView() {
     return data;
   };
   let rows = await load();
+  const { data: chs } = await sb.from('chalets').select('id, code, title').order('code');
+  const CH = chs || [];
+  const chName = (id) => { const x = CH.find((c) => c.id === id); return x ? `${x.code} · ${x.title}` : ''; };
+  let linkCh = '';
+  const linkFor = (id) => new URL(id ? `index.html?chalet=${id}#review` : 'index.html#review', ROOT).href;
   if (!rows.some((r) => r.status === 'pending')) filter = 'approved';
   const draw = () => {
     const list = filter === 'all' ? rows : rows.filter((r) => r.status === filter);
@@ -905,11 +910,12 @@ async function reviewsView() {
       <div class="admin-top"><div><h1>آراء العملاء</h1><p>الرأي اللي العميل بيكتبه من الموقع مش بيظهر غير لما توافق عليه</p></div><button class="btn btn-gold" type="button" data-new>+ إضافة رأي</button></div>
       <section class="box" style="margin-bottom:16px">
         <h2 style="margin-top:0">اجمع آراء من عملائك</h2>
-        <p class="hint" style="margin:0 0 10px">بعد ما العميل يخلص إقامته أو يستلم وحدته، ابعتله اللينك ده على واتساب — بيفتحله صفحة يكتب فيها رأيه ويقيّم بالنجوم.</p>
+        <p class="hint" style="margin:0 0 10px">بعد ما العميل يخلص إقامته، اختار الشاليه اللي أجّره وابعتله اللينك على واتساب — رأيه هيتسجل على الشاليه ده.</p>
+        <label class="field" style="margin-bottom:10px">الشاليه<select data-linkch style="min-height:44px;border:1px solid #E4DFD5;border-radius:12px;padding:0 10px;font:inherit"><option value="">رأي عام (من غير شاليه)</option>${CH.map((c) => `<option value="${c.id}" ${c.id === linkCh ? 'selected' : ''}>${esc(c.code)} · ${esc(c.title)}</option>`).join('')}</select></label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input readonly value="${esc(link)}" dir="ltr" style="flex:1;min-width:220px;min-height:44px;padding:0 12px;border:1px solid #E4DFD5;border-radius:12px;background:#FAF9F6">
+          <input readonly data-linkbox value="${esc(linkFor(linkCh))}" dir="ltr" style="flex:1;min-width:220px;min-height:44px;padding:0 12px;border:1px solid #E4DFD5;border-radius:12px;background:#FAF9F6">
           <button class="btn btn-outline" type="button" data-copy>نسخ اللينك</button>
-          <a class="btn btn-dark" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('أهلًا! اتشرفنا بالتعامل معاك 🌊 لو تحب، اكتبلنا رأيك في تجربتك مع عقار محارب من هنا (دقيقة واحدة): ' + link)}">${icon('whatsapp')} ابعته على واتساب</a>
+          <a class="btn btn-dark" target="_blank" rel="noopener" data-wa href="https://wa.me/?text=${encodeURIComponent('أهلًا! اتشرفنا بالتعامل معاك 🌊 لو تحب، اكتبلنا رأيك في تجربتك مع عقار محارب من هنا (دقيقة واحدة): ' + linkFor(linkCh))}">${icon('whatsapp')} ابعته على واتساب</a>
         </div>
       </section>
       <div class="tabs" role="tablist" style="margin-bottom:16px;max-width:620px">
@@ -919,7 +925,7 @@ async function reviewsView() {
         const [lbl, cls] = RVS[r.status];
         return `<article class="box req" data-id="${r.id}">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(r.name)}</b><span class="badge ${cls}">${lbl}</span></div>
-          <div class="muted" style="font-size:13px">${esc(r.place || '')}${r.place ? ' · ' : ''}${new Date(r.created_at).toLocaleDateString('ar-EG', { dateStyle: 'medium' })} · ${r.source === 'site' ? 'من الموقع' : 'أضفته إنت'}</div>
+          <div class="muted" style="font-size:13px">${esc(r.place || '')}${r.place ? ' · ' : ''}${new Date(r.created_at).toLocaleDateString('ar-EG', { dateStyle: 'medium' })} · ${r.source === 'site' ? 'من الموقع' : 'أضفته إنت'}${r.chalet_id ? ` · <b>${esc(chName(r.chalet_id))}</b>` : ' · رأي عام'}</div>
           <div style="color:#C9A96A;letter-spacing:2px;font-size:18px">${rvStars(r.rating)}</div>
           <p style="margin:0;line-height:1.85;white-space:pre-line">${esc(r.body)}</p>
           ${r.image ? `<img src="${esc(img(r.image))}" alt="" style="max-height:200px;border-radius:12px;object-fit:cover;object-position:top">` : ''}
@@ -939,6 +945,7 @@ async function reviewsView() {
       <p class="hint" style="margin:0">اكتب كلام العميل زي ما قاله بالظبط، وخد إذنه قبل ما تحط اسمه (أو اكتب أول حرف بس).</p>
       <label class="field">اسم العميل<input name="name" required maxlength="60" value="${esc(r?.name || '')}" placeholder="مثلاً: أ. محمد"></label>
       <label class="field">القرية أو المدينة<input name="place" maxlength="80" value="${esc(r?.place || '')}" placeholder="مثلاً: لاهاسيندا — القاهرة"></label>
+      <label class="field">على أنهي شاليه؟<select name="chalet_id"><option value="">رأي عام (من غير شاليه)</option>${CH.map((c) => `<option value="${c.id}" ${r?.chalet_id === c.id ? 'selected' : ''}>${esc(c.code)} · ${esc(c.title)}</option>`).join('')}</select></label>
       <label class="field">التقييم<select name="rating">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${(r?.rating || 5) === n ? 'selected' : ''}>${rvStars(n)}</option>`).join('')}</select></label>
       <label class="field">الرأي<textarea name="body" required maxlength="600" rows="5">${esc(r?.body || '')}</textarea></label>
       <div><div class="hint" style="margin-bottom:6px">سكرين شوت (اختياري) — امسح منه رقم التليفون والصورة الشخصية قبل الرفع</div>
@@ -953,7 +960,7 @@ async function reviewsView() {
     d.querySelector('#rvf').addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const row = { name: String(fd.get('name')).trim(), place: sOrNull(fd.get('place')), body: String(fd.get('body')).trim(), rating: Number(fd.get('rating')), sort_order: Number(fd.get('sort_order')) || 0 };
+      const row = { name: String(fd.get('name')).trim(), place: sOrNull(fd.get('place')), body: String(fd.get('body')).trim(), rating: Number(fd.get('rating')), sort_order: Number(fd.get('sort_order')) || 0, chalet_id: fd.get('chalet_id') || null };
       e.target.classList.add('busy');
       try {
         const file = fd.get('file');
@@ -968,11 +975,18 @@ async function reviewsView() {
     });
     d.showModal();
   };
+  main.addEventListener('change', (e) => {
+    if (!e.target.matches('[data-linkch]')) return;
+    linkCh = e.target.value;
+    const L = linkFor(linkCh);
+    $('[data-linkbox]', main).value = L;
+    $('[data-wa]', main).href = 'https://wa.me/?text=' + encodeURIComponent('أهلًا! اتشرفنا بالتعامل معاك 🌊 لو تحب، اكتبلنا رأيك في تجربتك مع عقار محارب من هنا (دقيقة واحدة): ' + L);
+  });
   main.addEventListener('click', async (e) => {
     const f = e.target.closest('[data-f]');
     if (f) { filter = f.dataset.f; draw(); return; }
     if (e.target.closest('[data-new]')) return editor(null);
-    if (e.target.closest('[data-copy]')) { try { await navigator.clipboard.writeText(link); toast('اتنسخ اللينك ✓'); } catch { toast('انسخ اللينك يدوي من المربع', true); } return; }
+    if (e.target.closest('[data-copy]')) { try { await navigator.clipboard.writeText(linkFor(linkCh)); toast('اتنسخ اللينك ✓'); } catch { toast('انسخ اللينك يدوي من المربع', true); } return; }
     const card = e.target.closest('[data-id]');
     if (!card) return;
     const r = rows.find((x) => x.id === Number(card.dataset.id));

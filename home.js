@@ -98,7 +98,7 @@ function reviewForm() {
     const fd = new FormData(f);
     const btn = f.querySelector('[type=submit]');
     btn.disabled = true; btn.textContent = 'بيتبعت…';
-    const { error: er } = await sb.rpc('submit_review', { p_name: fd.get('name'), p_body: fd.get('body'), p_rating: rating, p_place: fd.get('place') || null });
+    const { error: er } = await sb.rpc('submit_review', { p_name: fd.get('name'), p_body: fd.get('body'), p_rating: rating, p_place: fd.get('place') || null, p_chalet: /^[0-9a-f-]{36}$/i.test(new URLSearchParams(location.search).get('chalet') || '') ? new URLSearchParams(location.search).get('chalet') : null });
     if (er) {
       const m = $('#rv-err', sh.el); m.hidden = false;
       m.textContent = er.message.includes('too_many') ? 'فيه ضغط دلوقتي، جرّب كمان شوية.' : 'حصلت مشكلة، اتأكد إنك كتبت اسمك ورأيك وجرّب تاني.';
