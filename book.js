@@ -24,12 +24,13 @@ function drawBar() {
     { step: 2, done: st.step > 2 || (st.step === 2 && !!st.o), label: st.o ? (st.o === 'rent' ? 'إيجار' : 'بيع') : 'إيجار ولا بيع' },
     { step: 3, done: st.step === 3 && st.r !== '', label: st.r !== '' && st.step === 3 ? unitLabel(st.r) : 'نوع الوحدة' },
   ];
-  $('#pickbar').innerHTML = items.map((it) => {
-    const cls = it.done ? 'pk done' : it.step === st.step ? 'pk now' : 'pk next';
-    const tick = it.done ? '<span class="tk" aria-hidden="true">✓</span>' : '';
-    return it.done && it.step !== st.step
-      ? `<button type="button" class="${cls}" data-go="${it.step}" aria-label="غيّر ${it.label}">${tick}${it.label}</button>`
-      : `<span class="${cls}"${it.step === st.step ? ' aria-current="step"' : ''}>${tick}${it.label}</span>`;
+  const picked = items.filter((it) => it.done);
+  $('#pickbar').hidden = !picked.length;
+  $('#pickbar').innerHTML = picked.map((it) => {
+    const tick = '<span class="tk" aria-hidden="true">✓</span>';
+    return it.step !== st.step
+      ? `<button type="button" class="pk done" data-go="${it.step}" aria-label="غيّر ${it.label}">${tick}${it.label}</button>`
+      : `<span class="pk done">${tick}${it.label}</span>`;
   }).join('<span class="pk-sep" aria-hidden="true">‹</span>');
 }
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) go(Number(g.dataset.go)); });
