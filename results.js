@@ -56,7 +56,7 @@ function draw() {
         ${feats.length || c.view ? `<div class="mini-tags">${c.view ? `<span>فيو ${esc(c.view)}</span>` : ''}${feats.map((f) => `<span>${esc(f.name)}</span>`).join('')}</div>` : ''}
         <div class="bottom">
           <div class="price">${rent ? `<b>${money(c.price_night)}</b><small>/ الليلة</small>` : `<b>${money(c.price_total)}</b><small>${c.installment_period ? `تقسيط ${esc(c.installment_period)}` : 'السعر الإجمالي'}</small>`}</div>
-          ${rent && can ? `<button class="btn btn-gold btn-sm" type="button" data-dates="${c.id}">${esc(T('btnDates'))}</button>` : `<a class="btn btn-soft btn-sm" href="chalet.html?id=${c.id}">التفاصيل</a>`}
+          ${rent ? '' : `<a class="btn btn-soft btn-sm" href="chalet.html?id=${c.id}">التفاصيل</a>`}
         </div>
       </div>
     </article>`;
