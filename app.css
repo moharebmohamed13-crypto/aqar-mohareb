@@ -513,3 +513,23 @@ body { font-size: calc(15px * var(--fs)); }
 .rv-c img { width: 100%; max-height: 220px; object-fit: cover; object-position: top; border-radius: 10px; border: 1px solid var(--line); }
 .rv-c figcaption { font-size: 13px; color: var(--muted); }
 .rv-c figcaption b { color: var(--ink); font-weight: 600; }
+
+/* ============ كروت النتائج زي Airbnb: صورة كبيرة فوق والتفاصيل تحت ============ */
+.list { gap: 22px; }
+.rcard { flex-direction: column; gap: 10px; padding: 0; background: transparent; border: 0; box-shadow: none; }
+.rcard .media { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 18px; }
+.rcard .mslides { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.rcard .mslides::-webkit-scrollbar { display: none; }
+.rcard .mslides img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; scroll-snap-stop: always; user-select: none; }
+.rcard .marr { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(255,255,255,.92); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18); z-index: 2; }
+.rcard .marr svg { width: 18px; height: 18px; }
+.rcard .marr.prev { left: 10px; }
+.rcard .marr.next { right: 10px; }
+.rcard .mdots { position: absolute; bottom: 52px; inset-inline: 0; display: flex; justify-content: center; gap: 5px; pointer-events: none; z-index: 2; }
+.rcard .mdots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.55); }
+.rcard .mdots i.on { background: #fff; }
+.rcard .peek { inset-inline: auto 10px; width: auto; padding: 0 12px; bottom: 10px; height: 34px; border-radius: 999px; z-index: 2; }
+.rcard .info { padding: 0 2px; gap: 3px; }
+.rcard .ttl { font-size: 15px; }
+@media (min-width: 640px) { .list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

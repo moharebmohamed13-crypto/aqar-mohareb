@@ -47,7 +47,7 @@ function draw() {
     const can = c.status === 'available';
     return `<article class="rcard">
       <div class="media">
-        <img src="${esc(img(c.cover_image))}" alt="" loading="lazy">
+        ${(() => { const ps = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8); return `<div class="mslides" dir="ltr">${(ps.length ? ps : ['']).map((u, i) => `<img src="${esc(img(u))}" alt="" loading="lazy" draggable="false"${i ? '' : ' fetchpriority="auto"'}>`).join('')}</div>${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="الصورة اللي قبلها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="marr next" type="button" data-mv="1" aria-label="الصورة اللي بعدها"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}`; })()}
         <button class="peek" type="button" data-peek="${c.id}" aria-label="معاينة شاليه ${esc(c.code)}">${icon('eye')}معاينة</button>
       </div>
       <div class="info">
@@ -76,6 +76,24 @@ const openDates = (c) => calendarSheet(c, {
   villageName: c.villages?.name,
   onDone: ({ from, to, guests }) => { location.href = `chalet.html?id=${c.id}&from=${from}&to=${to}&g=${guests}`; },
 });
+// تقليب صور الكارت بالأسهم (والسحب بالصباع شغال لوحده)
+list.addEventListener('click', (e) => {
+  const mv = e.target.closest('[data-mv]');
+  if (!mv) return;
+  e.stopPropagation();
+  const tr = mv.parentElement.querySelector('.mslides');
+  const w = tr.clientWidth || 1;
+  const n = tr.children.length;
+  const i = Math.round(tr.scrollLeft / w);
+  const k = Math.min(n - 1, Math.max(0, i + Number(mv.dataset.mv)));
+  tr.scrollTo({ left: k * w, behavior: 'smooth' });
+}, true);
+list.addEventListener('scroll', (e) => {
+  const tr = e.target;
+  if (!tr.classList || !tr.classList.contains('mslides')) return;
+  const i = Math.round(tr.scrollLeft / (tr.clientWidth || 1));
+  tr.parentElement.querySelectorAll('.mdots i').forEach((d, j) => d.classList.toggle('on', j === i));
+}, true);
 list.addEventListener('click', (e) => {
   const peek = e.target.closest('[data-peek]');
   const dates = e.target.closest('[data-dates]');
