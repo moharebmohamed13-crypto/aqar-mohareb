@@ -525,7 +525,7 @@ body { font-size: calc(15px * var(--fs)); }
 .rcard .marr svg { width: 18px; height: 18px; }
 .rcard .marr.prev { left: 10px; }
 .rcard .marr.next { right: 10px; }
-.rcard .mdots { position: absolute; bottom: 52px; inset-inline: 0; display: flex; justify-content: center; gap: 5px; pointer-events: none; z-index: 2; }
+.rcard .mdots { direction: ltr; position: absolute; bottom: 20px; inset-inline: 0; display: flex; justify-content: center; gap: 5px; pointer-events: none; z-index: 2; }
 .rcard .mdots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,.55); }
 .rcard .mdots i.on { background: #fff; }
 .rcard .peek { inset-inline: auto 10px; width: auto; padding: 0 12px; bottom: 10px; height: 34px; border-radius: 999px; z-index: 2; }
