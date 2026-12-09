@@ -1,5 +1,5 @@
-import { sb, esc, num } from './lib.js?v=19';
-import { $, params, bar, footer, unitName, UNITS, chaletCardHtml, wireCards } from './ui.js?v=20';
+import { sb, esc, num } from './lib.js?v=20';
+import { $, params, bar, footer, unitName, UNITS, chaletCardHtml, wireCards } from './ui.js?v=21';
 
 const p = params();
 const s = await bar({ back: `book.html?v=${p.v || ''}&o=${p.o || ''}&step=3`, title: 'النتائج' });
@@ -10,6 +10,7 @@ let q = sb.from('chalets').select('*, villages(id, name, slug), chalet_features(
 if (p.v) q = q.eq('village_id', p.v);
 if (p.o) q = q.eq('offer_type', p.o);
 const maxR = Math.max(...UNITS.map((u) => Number(u.rooms)));
+if (p.r !== undefined && p.r !== '' && !/^\d+$/.test(p.r)) delete p.r;
 if (p.r !== undefined && p.r !== '') q = Number(p.r) >= maxR ? q.gte('rooms', maxR) : q.eq('rooms', Number(p.r));
 const { data, error } = await q;
 const list = $('#list');

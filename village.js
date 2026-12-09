@@ -1,5 +1,5 @@
-import { sb, img, esc, num, money, icon, waLink } from './lib.js?v=19';
-import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=20';
+import { sb, img, esc, num, money, icon, waLink } from './lib.js?v=20';
+import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=21';
 
 const p = params();
 const page = $('#page');

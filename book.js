@@ -1,5 +1,5 @@
-import { sb, img, esc, num, icon, getSettings, waLink } from './lib.js?v=19';
-import { $, $$, params, bar, villagePreview, UNITS, arrowNext, calIcon } from './ui.js?v=20';
+import { sb, img, esc, num, icon, getSettings, waLink } from './lib.js?v=20';
+import { $, $$, params, bar, UNITS, arrowNext, calIcon, villageCardsHtml, sortVillages, soonSheet, chaletsCount } from './ui.js?v=21';
 
 const p = params();
 const st = { v: p.v || '', o: p.o || '', r: p.r ?? '', step: Number(p.step) || 1 };
@@ -48,22 +48,9 @@ async function render() {
 
   if (st.step === 1) {
     t.textContent = 'اختار القرية';
-    const S = await getSettings();
-    const withC = V.filter((v) => (v.chalets || []).length);
-    const noC = V.filter((v) => !(v.chalets || []).length);
-    const cnt = (n) => (n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهين' : n < 11 ? `${num(n)} شاليهات` : `${num(n)} شاليه`);
-    body.innerHTML = `<div class="opts am-list" role="radiogroup" aria-label="القرية">${withC.map((v) => `
-      <div class="opt-row">
-        <button type="button" class="opt" role="radio" aria-checked="${v.id === st.v}" data-v="${v.id}">
-          <img src="${esc(img(v.cover_image))}" alt="">
-          <span class="t"><b>${esc(v.name)}</b><small>${cnt(v.chalets.length)}</small></span>
-          <span class="radio"></span>
-        </button>
-        <a class="eye-btn" href="village.html?v=${encodeURIComponent(v.slug || v.id)}" aria-label="شوف قرية ${esc(v.name)}">${icon('eye')}شوف القرية</a>
-      </div>`).join('') || '<div class="empty">لسه مفيش قرى.</div>'}</div>
-      ${noC.length ? `<h2 class="h3" style="margin:22px 0 4px">قرى تانية في راس سدر</h2>
-      <p class="sub" style="margin:0 0 10px;font-size:13px">لسه مفيش شاليهات معروضة فيها على الموقع، اسألنا عن المتاح.</p>
-      <div class="ask-list">${noC.map((v) => `<a class="ask-row" href="${waLink(S, `أهلًا، عايز أعرف الوحدات المتاحة في قرية ${v.name}`)}" target="_blank" rel="noopener"><span>${esc(v.name)}</span><small>${icon('whatsapp')} اسأل عن الوحدات</small></a>`).join('')}</div>` : ''}`;
+    const sel = V.find((v) => v.id === st.v);
+    body.innerHTML = `<div class="vg2 am-list" role="radiogroup" aria-label="القرية">${villageCardsHtml(sortVillages(V), { pick: true, selected: st.v }) || '<div class="empty">لسه مفيش قرى.</div>'}</div>
+      <a class="v-more" id="v-more" href="${sel ? `village.html?v=${encodeURIComponent(sel.slug || sel.id)}` : '#'}"${sel ? '' : ' hidden'}>${icon('eye')}<span>عن قرية ${esc(sel?.name || '')}</span></a>`;
     next.innerHTML = `التالي ${arrowNext()}`;
     next.disabled = !st.v;
   }
@@ -74,14 +61,14 @@ async function render() {
     const nRent = cs.filter((c) => c.offer_type === 'rent').length;
     const nSale = cs.filter((c) => c.offer_type === 'sale').length;
     body.innerHTML = `<div class="big-opts am-list" role="radiogroup" aria-label="نوع العملية">
-      <button type="button" class="opt big-opt" role="radio" aria-checked="${st.o === 'rent'}" data-o="rent">
+      <button type="button" class="opt big-opt" role="radio" aria-checked="${st.o === 'rent'}" data-o="rent"${nRent ? '' : ' disabled'}>
         <span class="circle">${calIcon()}</span>
-        <span><b>إيجار</b><small>شاليهات بالليلة أو بالأسبوع · ${num(nRent)} متاح</small></span>
+        <span><b>إيجار</b><small>${nRent ? `بالليلة أو بالأسبوع · ${chaletsCount(nRent)}` : 'مفيش شاليهات للإيجار دلوقتي'}</small></span>
         <span class="tick">${icon('check')}</span>
       </button>
-      <button type="button" class="opt big-opt" role="radio" aria-checked="${st.o === 'sale'}" data-o="sale">
+      <button type="button" class="opt big-opt" role="radio" aria-checked="${st.o === 'sale'}" data-o="sale"${nSale ? '' : ' disabled'}>
         <span class="circle">${icon('home')}</span>
-        <span><b>بيع</b><small>وحدات للبيع كاش أو تقسيط · ${num(nSale)} متاح</small></span>
+        <span><b>بيع</b><small>${nSale ? `كاش أو تقسيط · ${chaletsCount(nSale)}` : 'مفيش شاليهات للبيع دلوقتي'}</small></span>
         <span class="tick">${icon('check')}</span>
       </button>
     </div>`;
@@ -95,11 +82,11 @@ async function render() {
     const count = (r) => cs.filter((c) => (r === 4 ? c.rooms >= 4 : c.rooms === r)).length;
     body.innerHTML = `<div class="opts am-list" role="radiogroup" aria-label="نوع الوحدة">
       <button type="button" class="opt" role="radio" aria-checked="${st.r === 'all'}" data-r="all">
-        <span class="unit-badge">${icon('grid')}</span><span class="t"><b>كل الأنواع</b><small>${num(cs.length)} وحدة</small></span><span class="radio"></span>
+        <span class="unit-badge">${icon('grid')}</span><span class="t"><b>كل الأنواع</b><small>${chaletsCount(cs.length)}</small></span><span class="radio"></span>
       </button>
-      ${UNITS.map((u) => `
+      ${UNITS.filter((u) => count(u.rooms)).map((u) => `
       <button type="button" class="opt" role="radio" aria-checked="${String(st.r) === String(u.rooms)}" data-r="${u.rooms}">
-        <span class="unit-badge">${u.n}</span><span class="t"><b>${u.name}</b><small>${u.guests} · ${count(u.rooms) ? `${num(count(u.rooms))} متاح` : 'مفيش دلوقتي'}</small></span><span class="radio"></span>
+        <span class="unit-badge">${u.n}</span><span class="t"><b>${u.name}</b><small>${u.guests} · ${chaletsCount(count(u.rooms))}</small></span><span class="radio"></span>
       </button>`).join('')}
     </div>`;
     next.innerHTML = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg> اعرض النتائج`;
@@ -119,15 +106,16 @@ function go(step) {
 }
 
 body.addEventListener('click', (e) => {
-  const peek = e.target.closest('[data-peek]');
-  if (peek) {
-    const v = V.find((x) => x.id === peek.dataset.peek);
-    villagePreview(v, { onChoose: () => { st.v = v.id; go(2); } });
-    return;
-  }
+  const soon = e.target.closest('[data-soon]');
+  if (soon) return soonSheet(soon.dataset.soon);
   const b = e.target.closest('.opt');
   if (!b) return;
-  if (b.dataset.v) { if (st.v !== b.dataset.v) { st.o = ''; st.r = ''; } st.v = b.dataset.v; }
+  if (b.dataset.v) {
+    if (st.v !== b.dataset.v) { st.o = ''; st.r = ''; }
+    st.v = b.dataset.v;
+    const v = V.find((x) => x.id === st.v), m = $('#v-more');
+    if (m && v) { m.hidden = false; m.href = `village.html?v=${encodeURIComponent(v.slug || v.id)}`; m.querySelector('span').textContent = `عن قرية ${v.name}`; }
+  }
   if (b.dataset.o) { if (st.o !== b.dataset.o) st.r = ''; st.o = b.dataset.o; }
   if (b.dataset.r) st.r = b.dataset.r;
   $$('.opt', body).forEach((x) => x.setAttribute('aria-checked', x === b));

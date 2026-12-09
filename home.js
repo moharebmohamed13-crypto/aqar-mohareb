@@ -1,5 +1,5 @@
-import { sb, img, esc, num, icon, T, SHOW, waLink } from './lib.js?v=19';
-import { $, bar, footer, sheet, chaletCardHtml, wireCards } from './ui.js?v=20';
+import { sb, img, esc, num, icon, T, SHOW, waLink } from './lib.js?v=20';
+import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, sortVillages, soonSheet } from './ui.js?v=21';
 
 const s = await bar({ float: true });
 footer(s);
@@ -18,27 +18,13 @@ const count = (n) => n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهين
 if (error || !villages) {
   row.innerHTML = '<div class="empty" style="grid-column:1/-1">حصلت مشكلة في التحميل، جرّب تعمل تحديث.</div>';
 } else {
-  // القرى اللي فيها شاليهات الأول، والباقي في قايمة "اسأل عن الوحدات"
-  const withC = villages.filter((v) => (v.chalets || []).length);
-  const noC = villages.filter((v) => !(v.chalets || []).length);
-  row.innerHTML = withC.map((v) => `
-    <a class="vcard" href="book.html?v=${v.id}&step=2">
-      <img src="${esc(img(v.cover_image))}" alt="" loading="lazy">
-      <span class="vtxt"><b>${esc(v.name)}</b>${SHOW('villageCount') ? `<small>${count(v.chalets.length)}</small>` : ''}</span>
-      <span class="varrow">${arrow}</span>
-    </a>`).join('') || '<div class="empty" style="grid-column:1/-1">لسه مفيش قرى.</div>';
-  if (noC.length) {
-    row.insertAdjacentHTML('afterend', `<div class="other-v" id="other-v" hidden>
-      <h3 class="h3" style="margin:22px 0 4px">قرى تانية في راس سدر</h3>
-      <p class="sub" style="margin:0 0 10px;font-size:13px">لسه مفيش شاليهات معروضة فيها على الموقع، اسألنا عن المتاح.</p>
-      <div class="ask-list">${noC.map((v) => `<a class="ask-row" href="${waLink(s, `أهلًا، عايز أعرف الوحدات المتاحة في قرية ${v.name}`)}" target="_blank" rel="noopener"><span>${esc(v.name)}</span><small>${icon('whatsapp')} اسأل عن الوحدات</small></a>`).join('')}</div></div>`);
-    const more = $('#more');
-    $('#more-t').textContent = `قرى تانية في راس سدر (${num(noC.length)})`;
-    more.hidden = false;
-    more.addEventListener('click', () => { $('#other-v').hidden = false; more.hidden = true; });
-  }
+  // كل القرى ظاهرة، واللي فيها شاليهات الأول
+  const list = sortVillages(villages);
+  row.className = 'vg2 am-list';
+  row.innerHTML = villageCardsHtml(list) || '<div class="empty" style="grid-column:1/-1">لسه مفيش قرى.</div>';
+  row.addEventListener('click', (e) => { const a = e.target.closest('[data-soon]'); if (a) soonSheet(a.dataset.soon); });
   const sel = $('#search select[name="v"]');
-  sel.insertAdjacentHTML('beforeend', withC.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join(''));
+  sel.insertAdjacentHTML('beforeend', list.filter((v) => (v.chalets || []).length).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join(''));
 }
 
 // ============ شاليهات مختارة (اللي محارب بيختارها من لوحة التحكم) ============

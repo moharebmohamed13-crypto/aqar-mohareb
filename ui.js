@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel } from './lib.js?v=19';
+import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel } from './lib.js?v=20';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -144,6 +144,7 @@ export function wireSlider(root, { interval = 3500 } = {}) {
     if (count) count.textContent = `${num(i + 1)} / ${num(n)}`;
     dots.forEach((d, j) => d.classList.toggle('on', j === i));
     thumbs.forEach((b, j) => b.setAttribute('aria-current', j === i));
+    const tb = thumbs[i]; if (tb && tb.parentElement) { const r = tb.parentElement; r.scrollTo({ left: tb.offsetLeft - (r.clientWidth - tb.clientWidth) / 2, behavior: 'smooth' }); }
   };
   const go = (i, smooth = true) => {
     const k = (i + n) % n;
@@ -453,4 +454,29 @@ export function wireCards(list) {
     const i = Math.round(tr.scrollLeft / (tr.clientWidth || 1));
     tr.parentElement.querySelectorAll('.mdots i').forEach((d, j) => d.classList.toggle('on', j === i));
   }, true);
+}
+
+// ---------- كروت القرى (الرئيسية وأول خطوة في الحجز) ----------
+export const chaletsCount = (n) => (n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهين' : n < 11 ? `${num(n)} شاليهات` : `${num(n)} شاليه`);
+export const sortVillages = (list) => [...list].sort((a, b) => (b.chalets || []).length - (a.chalets || []).length);
+export function villageCardsHtml(list, { pick = false, selected = '' } = {}) {
+  return list.map((v) => {
+    const n = (v.chalets || []).length;
+    const inner = `<span class="vlogo"><img src="${esc(img(v.cover_image))}" alt="" loading="lazy"></span>
+      <b>${esc(v.name)}</b><small>${n ? chaletsCount(n) : 'قريبًا'}</small>`;
+    if (!n) return `<button type="button" class="vc soon" data-soon="${esc(v.name)}">${inner}</button>`;
+    return pick
+      ? `<button type="button" class="vc opt" role="radio" aria-checked="${v.id === selected}" data-v="${v.id}"><span class="vtick">${icon('check')}</span>${inner}</button>`
+      : `<a class="vc" href="book.html?v=${v.id}&step=2">${inner}</a>`;
+  }).join('');
+}
+// لوحة "قريبًا" لما يدوس على قرية لسه مفيهاش شاليهات
+export async function soonSheet(name) {
+  const s = await getSettings();
+  sheet(`<div class="sheet-handle"></div><div class="soon-sheet">
+    <h3>قرية ${esc(name)}</h3>
+    <p>شاليهات القرية دي هتنزل على الموقع قريب. لو محتاج شاليه فيها دلوقتي، ابعتلنا ونشوفلك المتاح.</p>
+    <a class="btn btn-dark btn-block" href="${waLink(s, `أهلًا، عايز أعرف الشاليهات المتاحة في قرية ${name}`)}" target="_blank" rel="noopener">${icon('whatsapp')} اسألنا على واتساب</a>
+    <button type="button" class="btn btn-soft btn-block" data-close>تمام</button>
+  </div>`, { label: `قرية ${name}` });
 }
