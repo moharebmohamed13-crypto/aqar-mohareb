@@ -90,6 +90,7 @@ export function footer(s) {
     `<a href="${esc(links[k])}" aria-label="${label}" title="${label}"${k === 'phone' ? '' : ' target="_blank" rel="noopener"'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg></a>`).join('');
   el.innerHTML = `<div class="wrap">
     ${btns && SHOW('socials') ? `<div class="foot-h"><b>${esc(T('footerTitle'))}</b><span></span></div><div class="socials">${btns}</div>` : ''}
+    ${s.phone || s.whatsapp ? `<div class="foot-nums">${s.phone ? `<a href="${esc(links.phone)}">اتصال: <span dir="ltr">${esc(s.phone)}</span></a>` : ''}${s.whatsapp ? `<a href="${esc(links.whatsapp)}" target="_blank" rel="noopener">واتساب: <span dir="ltr">${esc(s.whatsapp)}</span></a>` : ''}</div>` : ''}
     <div class="foot-b"><span>© ${new Date().getFullYear()} ${esc(T('copyright'))}</span><span class="en">${esc(BRAND().latin)}</span></div></div>`;
 }
 
@@ -189,7 +190,7 @@ export function wireSlider(root, { interval = 3500 } = {}) {
 
 // ---------- مشاركة الشاليه ----------
 export const shareIcon = () => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
-export function chaletUrl(c) { return new URL(`chalet.html?id=${c.id}`, location.href).href; }
+export function chaletUrl(c) { return new URL(`c/${c.id}.html`, location.href).href; }
 export async function shareChalet(c, villageName) {
   const url = chaletUrl(c);
   const title = `${c.title}${villageName ? ` – ${villageName}` : ''} | عقار محارب`;
@@ -398,4 +399,58 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
 
 export function statusBadge(s) {
   return { available: '<span class="badge b-ok">متاح</span>', reserved: '<span class="badge b-warn">محجوز</span>', sold: '<span class="badge b-off">تم البيع</span>' }[s] || '';
+}
+
+// ---------- وصف الشاليه في سطر واضح (بيتكتب لوحده من بيانات الشاليه) ----------
+export const roomsWord = (r) => (r === 0 ? 'استوديو' : r === 1 ? 'غرفة' : r === 2 ? 'غرفتين' : r != null ? `${num(r)} غرف` : '');
+export function chaletHeadline(c) {
+  const u = roomsWord(c.rooms);
+  return [u ? (c.rooms === 0 ? 'استوديو' : `شاليه ${u}`) : 'شاليه', c.floor].filter(Boolean).join(' · ');
+}
+export function chaletSubline(c) {
+  return [c.max_guests ? `يكفي ${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}` : '', c.view ? `فيو ${c.view}` : ''].filter(Boolean).join(' · ');
+}
+
+// ---------- كارت الشاليه (النتائج، صفحة القرية، الرئيسية) ----------
+const chev = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+export function chaletCardHtml(c, { rate, village = true } = {}) {
+  const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order).slice(0, 2);
+  const rent = c.offer_type === 'rent';
+  const ps = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
+  const sub = chaletSubline(c);
+  return `<article class="rcard">
+    <div class="media">
+      <div class="mslides" dir="ltr">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy" draggable="false">`).join('')}</div>
+      ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="الصورة اللي قبلها">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="الصورة اللي بعدها">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+      <a class="peek" href="chalet.html?id=${c.id}" aria-label="تفاصيل شاليه ${esc(c.code)}">${icon('eye')}التفاصيل</a>
+    </div>
+    <a class="info" href="chalet.html?id=${c.id}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span class="code">${esc(c.code)}</span>${statusBadge(c.status)}</div>
+      <span class="ttl">${esc(chaletHeadline(c))}</span>
+      ${rate ? `<span style="font-size:12px;color:#8A6D35;font-weight:600">★ ${num((rate.s / rate.n).toFixed(1))} <span style="color:var(--muted);font-weight:400">(${num(rate.n)})</span></span>` : ''}
+      <span class="sub">${[village ? c.villages?.name : '', sub].filter(Boolean).map(esc).join(' · ')}</span>
+      ${feats.length ? `<div class="mini-tags">${feats.map((f) => `<span>${esc(f.name)}</span>`).join('')}</div>` : ''}
+      <div class="bottom">
+        <div class="price">${rent ? `<b>${money(c.price_night)}</b><small>/ الليلة</small>` : `<b>${money(c.price_total)}</b><small>${c.installment_period ? `تقسيط ${esc(c.installment_period)}` : 'السعر الإجمالي'}</small>`}</div>
+      </div>
+    </a>
+  </article>`;
+}
+// أسهم ونقط صور الكروت
+export function wireCards(list) {
+  list.addEventListener('click', (e) => {
+    const mv = e.target.closest('[data-mv]');
+    if (!mv) return;
+    e.preventDefault(); e.stopPropagation();
+    const tr = mv.parentElement.querySelector('.mslides');
+    const w = tr.clientWidth || 1;
+    const k = Math.min(tr.children.length - 1, Math.max(0, Math.round(tr.scrollLeft / w) + Number(mv.dataset.mv)));
+    tr.scrollTo({ left: k * w, behavior: 'smooth' });
+  }, true);
+  list.addEventListener('scroll', (e) => {
+    const tr = e.target;
+    if (!tr.classList || !tr.classList.contains('mslides')) return;
+    const i = Math.round(tr.scrollLeft / (tr.clientWidth || 1));
+    tr.parentElement.querySelectorAll('.mdots i').forEach((d, j) => d.classList.toggle('on', j === i));
+  }, true);
 }

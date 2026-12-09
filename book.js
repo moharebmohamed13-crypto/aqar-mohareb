@@ -1,5 +1,5 @@
-import { sb, img, esc, num, icon } from './lib.js?v=19';
-import { $, $$, params, bar, villagePreview, UNITS, arrowNext, calIcon } from './ui.js?v=19';
+import { sb, img, esc, num, icon, getSettings, waLink } from './lib.js?v=19';
+import { $, $$, params, bar, villagePreview, UNITS, arrowNext, calIcon } from './ui.js?v=20';
 
 const p = params();
 const st = { v: p.v || '', o: p.o || '', r: p.r ?? '', step: Number(p.step) || 1 };
@@ -48,15 +48,22 @@ async function render() {
 
   if (st.step === 1) {
     t.textContent = 'اختار القرية';
-    body.innerHTML = `<div class="opts am-list" role="radiogroup" aria-label="القرية">${V.map((v) => `
+    const S = await getSettings();
+    const withC = V.filter((v) => (v.chalets || []).length);
+    const noC = V.filter((v) => !(v.chalets || []).length);
+    const cnt = (n) => (n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهين' : n < 11 ? `${num(n)} شاليهات` : `${num(n)} شاليه`);
+    body.innerHTML = `<div class="opts am-list" role="radiogroup" aria-label="القرية">${withC.map((v) => `
       <div class="opt-row">
         <button type="button" class="opt" role="radio" aria-checked="${v.id === st.v}" data-v="${v.id}">
           <img src="${esc(img(v.cover_image))}" alt="">
-          <span class="t"><b>${esc(v.name)}</b><small>${num((v.chalets || []).length)} شاليه متاح</small></span>
+          <span class="t"><b>${esc(v.name)}</b><small>${cnt(v.chalets.length)}</small></span>
           <span class="radio"></span>
         </button>
         <button type="button" class="eye-btn" data-peek="${v.id}" aria-label="معاينة ${esc(v.name)}">${icon('eye')}معاينة</button>
-      </div>`).join('') || '<div class="empty">لسه مفيش قرى.</div>'}</div>`;
+      </div>`).join('') || '<div class="empty">لسه مفيش قرى.</div>'}</div>
+      ${noC.length ? `<h2 class="h3" style="margin:22px 0 4px">قرى تانية في راس سدر</h2>
+      <p class="sub" style="margin:0 0 10px;font-size:13px">لسه مفيش شاليهات معروضة فيها على الموقع، اسألنا عن المتاح.</p>
+      <div class="ask-list">${noC.map((v) => `<a class="ask-row" href="${waLink(S, `أهلًا، عايز أعرف الوحدات المتاحة في قرية ${v.name}`)}" target="_blank" rel="noopener"><span>${esc(v.name)}</span><small>${icon('whatsapp')} اسأل عن الوحدات</small></a>`).join('')}</div>` : ''}`;
     next.innerHTML = `التالي ${arrowNext()}`;
     next.disabled = !st.v;
   }

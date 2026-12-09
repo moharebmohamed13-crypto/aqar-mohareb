@@ -545,3 +545,43 @@ button.pk.done:hover { border-color: var(--gold); }
 .pk .tk { width: 18px; height: 18px; border-radius: 50%; background: var(--gold-dark); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
 .pk.now .tk { background: var(--gold); color: var(--ink); }
 .pk-sep { color: #C9C2B5; font-size: 12px; }
+
+/* ============ كارت الشاليه كله بيفتح التفاصيل ============ */
+a.info { color: inherit; text-decoration: none; }
+a.peek { text-decoration: none; }
+
+/* ============ صفحة القرية ============ */
+.v-cta { display: flex; gap: 8px; }
+.v-cta .btn { flex: 1; }
+.v-tabs { display: flex; gap: 6px; }
+.v-tabs button { flex: 1; height: 40px; border-radius: 999px; border: 1px solid var(--line-2); background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.v-tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.v-page .list { padding-bottom: 0; }
+.foot-nums { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+.foot-nums a { color: var(--ink); text-decoration: none; }
+.foot-nums span { font-weight: 600; }
+.ask-list { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: var(--r); }
+.ask-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 14px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; }
+.ask-row:last-child { border-bottom: 0; }
+.ask-row small { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--gold-dark); white-space: nowrap; }
+.ask-row small .icon { width: 15px; height: 15px; }
+
+/* ============ شاليهات مختارة على الرئيسية ============ */
+.frow { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+.frow::-webkit-scrollbar { display: none; }
+.fitem { flex: 0 0 82%; max-width: 340px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; }
+.fitem .fv { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--gold-dark); }
+.fitem .fv .icon { width: 15px; height: 15px; }
+@media (min-width: 900px) { .frow { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .fitem { max-width: none; } }
+
+/* ============ عن القرية + تعليمات الإقامة في صفحة الشاليه ============ */
+.v-about { display: flex; gap: 12px; align-items: center; padding: 10px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); text-decoration: none; }
+.v-about img { width: 92px; height: 76px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: #EFEAE0; }
+.v-about span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.v-about b { font-size: 15px; font-weight: 600; }
+.v-about small { font-size: 13px; color: var(--muted); line-height: 1.5; }
+.v-about em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--gold-dark); }
+.house-rules { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; font-size: 14px; }
+.house-rules summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.house-rules ul { margin: 10px 0 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); line-height: 1.7; }
+.sheet .house-rules { padding: 10px 12px; font-size: 13px; }

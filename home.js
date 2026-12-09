@@ -1,9 +1,9 @@
-import { sb, img, esc, num, T, SHOW, waLink } from './lib.js?v=19';
-import { $, bar, footer, sheet } from './ui.js?v=19';
+import { sb, img, esc, num, icon, T, SHOW, waLink } from './lib.js?v=19';
+import { $, bar, footer, sheet, chaletCardHtml, wireCards } from './ui.js?v=20';
 
 const s = await bar({ float: true });
 footer(s);
-$('#vh').textContent = T('villagesTitle'); $('#vsub').textContent = T('villagesSub'); $('#more-t').textContent = T('moreVillages'); if ($('#sgo-t')) $('#sgo-t').textContent = T('searchBtn');
+$('#vh').textContent = T('villagesTitle'); $('#vsub').textContent = T('villagesSub'); if ($('#sgo-t')) $('#sgo-t').textContent = T('searchBtn');
 $('#search select[name="v"] option[value=""]').textContent = T('searchVillage');
 if (s.hero_image) $('#hero-bg').src = img(s.hero_image);
 if (s.hero_title) $('#h').textContent = s.hero_title;
@@ -14,23 +14,41 @@ const { data: villages, error } = await sb.from('villages')
   .eq('is_visible', true).order('sort_order').order('created_at');
 const row = $('#villages');
 const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-const count = (n) => n === 0 ? 'قريبًا' : n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهين' : n < 11 ? `${num(n)} شاليهات` : `${num(n)} شاليه`;
+const count = (n) => n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهين' : n < 11 ? `${num(n)} شاليهات` : `${num(n)} شاليه`;
 if (error || !villages) {
   row.innerHTML = '<div class="empty" style="grid-column:1/-1">حصلت مشكلة في التحميل، جرّب تعمل تحديث.</div>';
 } else {
-  row.innerHTML = villages.map((v, i) => `
-    <a class="vcard${i >= 4 ? ' extra' : ''}" href="book.html?v=${v.id}&step=2">
+  // القرى اللي فيها شاليهات الأول، والباقي في قايمة "اسأل عن الوحدات"
+  const withC = villages.filter((v) => (v.chalets || []).length);
+  const noC = villages.filter((v) => !(v.chalets || []).length);
+  row.innerHTML = withC.map((v) => `
+    <a class="vcard" href="village.html?v=${encodeURIComponent(v.slug || v.id)}">
       <img src="${esc(img(v.cover_image))}" alt="" loading="lazy">
-      <span class="vtxt"><b>${esc(v.name)}</b>${SHOW('villageCount') ? `<small>${count((v.chalets || []).length)}</small>` : ''}</span>
+      <span class="vtxt"><b>${esc(v.name)}</b>${SHOW('villageCount') ? `<small>${count(v.chalets.length)}</small>` : ''}</span>
       <span class="varrow">${arrow}</span>
     </a>`).join('') || '<div class="empty" style="grid-column:1/-1">لسه مفيش قرى.</div>';
-  const more = $('#more');
-  if (villages.length > 4) {
+  if (noC.length) {
+    row.insertAdjacentHTML('afterend', `<div class="other-v" id="other-v" hidden>
+      <h3 class="h3" style="margin:22px 0 4px">قرى تانية في راس سدر</h3>
+      <p class="sub" style="margin:0 0 10px;font-size:13px">لسه مفيش شاليهات معروضة فيها على الموقع، اسألنا عن المتاح.</p>
+      <div class="ask-list">${noC.map((v) => `<a class="ask-row" href="${waLink(s, `أهلًا، عايز أعرف الوحدات المتاحة في قرية ${v.name}`)}" target="_blank" rel="noopener"><span>${esc(v.name)}</span><small>${icon('whatsapp')} اسأل عن الوحدات</small></a>`).join('')}</div></div>`);
+    const more = $('#more');
+    $('#more-t').textContent = `قرى تانية في راس سدر (${num(noC.length)})`;
     more.hidden = false;
-    more.addEventListener('click', () => { row.classList.add('all'); more.hidden = true; });
+    more.addEventListener('click', () => { $('#other-v').hidden = false; more.hidden = true; });
   }
   const sel = $('#search select[name="v"]');
-  sel.insertAdjacentHTML('beforeend', villages.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join(''));
+  sel.insertAdjacentHTML('beforeend', withC.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join(''));
+}
+
+// ============ شاليهات مختارة (اللي محارب بيختارها من لوحة التحكم) ============
+const { data: fc } = await sb.from('chalets').select('*, villages(id, name, is_visible), chalet_features(features(name, icon, sort_order))')
+  .eq('featured', true).eq('is_visible', true).order('updated_at', { ascending: false }).limit(4);
+const featured = (fc || []).filter((c) => c.villages?.is_visible !== false);
+if (featured.length) {
+  $('#featured').innerHTML = featured.map((c) => `<div class="fitem"><span class="fv">${icon('pin')}${esc(c.villages?.name || '')}</span>${chaletCardHtml(c, { village: false })}</div>`).join('');
+  wireCards($('#featured'));
+  $('#featured-sec').hidden = false;
 }
 
 $('#search').addEventListener('submit', (e) => {

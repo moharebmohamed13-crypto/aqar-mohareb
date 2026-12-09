@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel } from './lib.js?v=19';
-import { $, $$, params, bar, footer, sheet, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet } from './ui.js?v=19';
+import { $, $$, params, bar, footer, sheet, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=20';
 
 const p = params();
 const page = $('#page');
@@ -9,7 +9,7 @@ document.body.classList.add('has-dock');
 footer(s);
 
 const { data: c } = /^[0-9a-f-]{36}$/i.test(p.id || '')
-  ? await sb.from('chalets').select('*, villages(id, name, slug, cover_image, village_features(features(name, sort_order))), chalet_features(features(name, icon, sort_order))').eq('id', p.id).maybeSingle()
+  ? await sb.from('chalets').select('*, villages(id, name, slug, tagline, cover_image, village_features(features(name, sort_order))), chalet_features(features(name, icon, sort_order))').eq('id', p.id).maybeSingle()
   : { data: null };
 
 if (!c) {
@@ -44,6 +44,13 @@ if (!c) {
     ['users', c.max_guests ? num(c.max_guests) : null, 'أفراد'],
   ].filter((x) => x[1]);
 
+  // تعليمات الإقامة (بتتعدل من لوحة التحكم ← النصوص)
+  function rulesHtml(compact) {
+    const lines = String(T('houseRules') || '').split('\n').map((x) => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean);
+    if (!lines.length) return '';
+    return `<details class="house-rules"${compact ? '' : ' open'}><summary>تعليمات الإقامة</summary><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>`;
+  }
+
   function render() {
     const n = stay ? nightsBetween(stay.from, stay.to) : 0;
     const pr = rent ? stayPrice(c, stay?.from, stay?.to) : null;
@@ -55,8 +62,9 @@ if (!c) {
         <div class="c-head am-up">
           <div style="display:flex;gap:6px;align-items:center">${statusBadge(c.status)}<span class="tag code" style="padding:2px 9px">${esc(c.code)}</span>
             ${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="مشاركة الشاليه">${shareIcon()}<span>مشاركة</span></button>` : ''}</div>
-          <h1>${esc(c.title)}</h1>
-          <a href="village.html?v=${encodeURIComponent(v.slug || v.id)}" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} قرية ${esc(v.name || '')}</a>
+          <h1>${esc(chaletHeadline(c))}</h1>
+          <span class="sub" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} قرية ${esc(v.name || '')}${chaletSubline(c) ? ` · ${esc(chaletSubline(c))}` : ''}</span>
+          ${c.title ? `<span class="sub" style="font-size:13px">${esc(c.title)}</span>` : ''}
         </div>
         <div class="block am-up">
           <h2 class="h3">السعر</h2>
@@ -72,13 +80,18 @@ if (!c) {
         <div class="block"><h2 class="h3">المواصفات</h2><div class="spec-grid am-list" style="margin-top:0">${specs.map(([ic, val, l]) => `<div class="spec">${icon(ic)}<b>${esc(val)}</b><small>${l}</small></div>`).join('')}</div></div>
         ${feats.length ? `<div class="block"><h2 class="h3">مميزات الشاليه</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat" style="background:#fff;border:1px solid var(--line)">${icon(f.icon)}${esc(f.name)}</div>`).join('')}</div></div>` : ''}
         ${c.description ? `<div class="block"><h2 class="h3">عن الشاليه</h2><p class="prose">${esc(c.description)}</p></div>` : ''}
-        ${rvHtml}
-        <div class="block" style="margin-top:${rvs.length ? '10px' : '26px'}"><button type="button" class="btn btn-soft btn-block" data-write>${rvs.length ? 'اكتب رأيك في الشاليه ده' : 'أجّرت الشاليه ده؟ اكتب رأيك'}</button></div>
+        ${v.id ? `<div class="block"><h2 class="h3">عن القرية</h2>
+          <a class="v-about" href="village.html?v=${encodeURIComponent(v.slug || v.id)}">
+            ${v.cover_image ? `<img src="${esc(img(v.cover_image))}" alt="" loading="lazy">` : ''}
+            <span><b>قرية ${esc(v.name || '')}</b>${v.tagline ? `<small>${esc(v.tagline)}</small>` : ''}<em>شوف القرية ومميزاتها وباقي الشاليهات</em></span>
+          </a></div>` : ''}
         ${rent ? `<div class="block"><h2 class="h3">قبل ما تحجز</h2><div class="rows">
           <div><span style="color:var(--ink)">${esc(T('checkin'))}</span></div>
           <div><span style="color:var(--ink)">${esc(T('checkout'))}</span></div>
           <div><span>السعر ممكن يختلف في المواسم والأعياد</span></div>
-        </div></div>` : ''}
+        </div>${rulesHtml()}</div>` : ''}
+        ${rvHtml}
+        ${rent ? `<div class="block" style="margin-top:${rvs.length ? '10px' : '26px'}"><button type="button" class="btn btn-soft btn-block" data-write>${rvs.length ? 'اكتب رأيك في الشاليه ده' : 'أجّرت الشاليه ده؟ اكتب رأيك'}</button></div>` : ''}
       </div>
       <div class="c-side">
         <div class="dock"><div class="wrap">
@@ -140,6 +153,7 @@ if (!c) {
         <div class="sum"><img src="${esc(img(c.cover_image))}" alt=""><div><b>${esc(c.title)}</b><span>${esc(v.name || '')} · ${esc(c.code)}</span>
           ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)} · ${num(n)} ليالي · ${num(stay.guests)} أفراد <button type="button" class="linklike" data-recal style="padding:0;border:0;background:none;color:var(--gold-dark);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline">تغيير</button></span><b>${money(pr.total)}${pr.hk ? ' <small style="font-weight:400;color:var(--muted)">شامل هاوس كيبنج</small>' : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
         ${stay ? `<div class="price-note-box" style="margin:0">${esc(T('checkin'))} · ${esc(T('checkout'))}</div>` : ''}
+        ${rent ? rulesHtml(true) : ''}
         ${pr && (pr.deposit || pr.wkN) ? `<div class="price-note-box" style="margin:0">${pr.deposit ? `<b>تأمين مسترد ${money(pr.deposit)}</b> — ${esc(T('depositNote'))}` : ''}${pr.deposit && pr.wkN ? '<br>' : ''}${pr.wkN ? esc(T('seasonNote')) : ''}</div>` : ''}
         <label class="field">الاسم<input name="name" autocomplete="name" required minlength="2" maxlength="80" placeholder="اسمك بالكامل"></label>
         <label class="field">رقم الموبايل<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx"></label>

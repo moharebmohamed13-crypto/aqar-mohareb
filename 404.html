@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>عقار محارب</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // لينك شاليه لسه صفحة معاينته ما اتعملتش: نوديه لصفحة الشاليه على طول
+  var m = location.pathname.match(/\/c\/([0-9a-f-]{36})\.html$/i);
+  var base = location.pathname.replace(/\/c\/[^/]*$/, '/').replace(/[^/]*$/, '');
+  location.replace(m ? base + 'chalet.html?id=' + m[1] : base + 'index.html');
+</script></head>
+<body><a href="index.html">عقار محارب</a></body></html>

@@ -215,7 +215,7 @@ async function chaletsList() {
         <select data-f="type" aria-label="نوع العرض"><option value="">بيع وإيجار</option><option value="sale">بيع</option><option value="rent">إيجار</option></select>
         <select data-f="status" aria-label="الحالة"><option value="">كل الحالات</option><option value="available">متاح</option><option value="reserved">محجوز</option><option value="sold">تم البيع</option></select>
       </div>
-      <table><thead><tr><th>الشاليه</th><th class="hide-sm">القرية</th><th>العرض</th><th class="hide-sm">السعر</th><th>الحالة</th><th>ظاهر</th><th style="text-align:left">إجراءات</th></tr></thead><tbody id="rows"></tbody></table>
+      <table><thead><tr><th>الشاليه</th><th class="hide-sm">القرية</th><th>العرض</th><th class="hide-sm">السعر</th><th>الحالة</th><th>ظاهر</th><th class="hide-sm">في الرئيسية</th><th style="text-align:left">إجراءات</th></tr></thead><tbody id="rows"></tbody></table>
     </div>`;
   const rows = $('#rows', main);
   const draw = () => {
@@ -232,15 +232,25 @@ async function chaletsList() {
         <td class="hide-sm">${c.offer_type === 'rent' ? `${money(c.price_night)} / ليلة` : money(c.price_total)}</td>
         <td><span class="badge ${st.cls}">${st.label}</span></td>
         <td><label class="switch"><span class="sr-only">ظاهر في الموقع</span><input type="checkbox" data-vis ${c.is_visible ? 'checked' : ''}></label></td>
+        <td class="hide-sm"><label class="switch"><span class="sr-only">اعرضه في الرئيسية</span><input type="checkbox" data-feat ${c.featured ? 'checked' : ''}></label></td>
         <td><div class="acts">
           <a class="icon-btn" href="#/chalets/${c.id}" aria-label="تعديل" title="تعديل"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></a>
           <a class="icon-btn" href="${ROOT}chalet.html?id=${c.id}" target="_blank" rel="noopener" aria-label="معاينة" title="معاينة">${icon('eye')}</a>
           <button class="icon-btn danger" type="button" data-del aria-label="حذف" title="حذف"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
         </div></td></tr>`;
-    }).join('') : `<tr><td colspan="7"><div class="empty" style="border:0">${chalets.length ? 'مفيش نتائج بالفلاتر دي' : 'لسه مفيش شاليهات — دوس «إضافة شاليه»'}</div></td></tr>`;
+    }).join('') : `<tr><td colspan="8"><div class="empty" style="border:0">${chalets.length ? 'مفيش نتائج بالفلاتر دي' : 'لسه مفيش شاليهات — دوس «إضافة شاليه»'}</div></td></tr>`;
   };
   $$('[data-f]', main).forEach((el) => el.addEventListener('input', () => { f[el.dataset.f] = el.value; draw(); }));
   rows.addEventListener('change', async (e) => {
+    if (e.target.matches('[data-feat]')) {
+      const fid = e.target.closest('tr').dataset.id;
+      const on = e.target.checked;
+      if (on && chalets.filter((c) => c.featured).length >= 4) toast('الرئيسية بتعرض ٤ بس — الأحدث تعديلًا هو اللي هيظهر');
+      const { error: fe } = await sb.from('chalets').update({ featured: on }).eq('id', fid);
+      if (fe) { e.target.checked = !on; return fail(fe); }
+      chalets.find((c) => c.id === fid).featured = on;
+      return toast(on ? 'الشاليه هيظهر في الرئيسية' : 'الشاليه اتشال من الرئيسية');
+    }
     if (!e.target.matches('[data-vis]')) return;
     const id = e.target.closest('tr').dataset.id;
     const { error } = await sb.from('chalets').update({ is_visible: e.target.checked }).eq('id', id);
@@ -337,6 +347,7 @@ async function chaletForm(id) {
         <section class="box"><h2>النشر</h2>
           <label class="field">الحالة<select name="status">${Object.entries(STATUS).map(([k, s]) => `<option value="${k}" ${k === c.status ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
           <label class="switch"><span>ظاهر في الموقع<small>اقفله لو عايز تخفيه مؤقتًا</small></span><input type="checkbox" name="is_visible" ${c.is_visible ? 'checked' : ''}></label>
+          <label class="switch"><span>اعرضه في الرئيسية<small>في قسم «شاليهات مختارة» — الأفضل ٣ أو ٤ بس</small></span><input type="checkbox" name="featured" ${c.featured ? 'checked' : ''}></label>
           <button class="btn btn-gold btn-block" type="submit">حفظ الشاليه</button>
           <a class="btn btn-outline btn-block" href="#/chalets">إلغاء</a>
         </section>
@@ -381,6 +392,7 @@ async function chaletForm(id) {
       description: sOrNull(fd.get('description')),
       status: fd.get('status'),
       is_visible: form.is_visible.checked,
+      featured: form.featured.checked,
       cover_image: list[0] || null,
       gallery: list,
     };
@@ -611,7 +623,8 @@ async function appearanceView() {
       <section class="box"><h2>أنواع الوحدات</h2><p class="hint">بتظهر للعميل في خطوة اختيار نوع الوحدة. آخر نوع (أكبر عدد غرف) بيجيب كمان الشاليهات اللي غرفها أكتر منه.</p>
         <div id="units"></div><div><button class="btn btn-outline" type="button" id="unit-add">+ إضافة نوع</button></div></section>
       <section class="box"><h2>النصوص</h2><p class="hint">اللي تسيبه فاضي بيرجع للنص الافتراضي.</p>
-        <div class="g2">${Object.entries(TX_LABELS).map(([k, l]) => `<label class="field">${l}<input data-t="${k}" value="${esc(th.texts[k] || '')}" placeholder="${esc(TEXT_DEFAULTS[k])}"></label>`).join('')}</div></section>
+        <div class="g2">${Object.entries(TX_LABELS).map(([k, l]) => `<label class="field">${l}<input data-t="${k}" value="${esc(th.texts[k] || '')}" placeholder="${esc(TEXT_DEFAULTS[k])}"></label>`).join('')}</div>
+        <label class="field" style="margin-top:12px">تعليمات الإقامة (بتظهر في صفحة الشاليه وطلب الحجز — كل تعليمة في سطر)<textarea data-t="houseRules" rows="6">${esc(th.texts.houseRules || '')}</textarea></label></section>
       <section class="box"><h2>إظهار وإخفاء</h2>
         <div class="checks">${Object.entries(SH_LABELS).map(([k, l]) => `<label><input type="checkbox" data-s="${k}" ${(th.show[k] ?? SHOW_DEFAULTS[k]) ? 'checked' : ''}>${l}</label>`).join('')}</div></section>
     </div>

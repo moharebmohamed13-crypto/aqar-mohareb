@@ -91,6 +91,7 @@ export const TEXT_DEFAULTS = {
   navHome: 'الرئيسية', navBook: 'احجز شاليه', navContact: 'تواصل معنا',
   copyright: 'عقار محارب', btnRequest: 'اطلب الحجز', btnViewing: 'اطلب معاينة', btnDates: 'اختار التواريخ',
   hkNote: 'رسوم نظافة وتجهيز بتتدفع مرة واحدة للحجز',
+  houseRules: '',
 };
 export const RULE_DEFAULTS = { weekend: [4, 5], minNights: 1, maxNights: 60, windowDays: 365 };
 export const UNIT_DEFAULTS = [
