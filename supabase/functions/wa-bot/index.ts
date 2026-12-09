@@ -53,6 +53,20 @@ async function siteData() {
 }
 
 // ---------- Gemini ----------
+// الموديل: GEMINI_MODEL لو متحدد، وإلا gemini-3.5-flash-lite (المجاني اللي جوجل بتوصي بيه)،
+// ولو رفض (مش موجود أو خلص الحد) بيجرّب موديلات flash تانية متاحة على المفتاح
+let MODEL = "";
+async function candidates() {
+  const list = [env("GEMINI_MODEL"), MODEL, "gemini-3.5-flash-lite"].filter(Boolean);
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${env("GEMINI_KEY")}`);
+    const { models = [] } = await r.json();
+    models.map((m: any) => String(m.name).replace("models/", ""))
+      .filter((n: string) => /flash/.test(n) && !/image|tts|live|audio|omni/.test(n))
+      .sort().reverse().forEach((n: string) => list.push(n));
+  } catch { /* */ }
+  return [...new Set(list)].slice(0, 6);
+}
 async function think(phone: string, name: string, text: string, test?: { role: string; body: string }[]) {
   const { chalets, answers, cfg, today } = await siteData();
   if (!cfg?.enabled && !test) return null;
@@ -71,17 +85,17 @@ booked_days هي الأيام المحجوزة. ليلة الخروج مش بت�
 ردود محارب على الأسئلة المتكررة: ${JSON.stringify(answers)}
 الشاليهات: ${JSON.stringify(chalets.map(({ _img, ...c }) => c))}
 رجّع JSON بس بالشكل ده: {"reply":"","show_codes":[],"need_owner":false,"owner_question":"","booking_ready":null}`;
-  const model = env("GEMINI_MODEL", "gemini-2.5-flash");
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env("GEMINI_KEY")}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: sys }] },
-      contents: [{ role: "user", parts: [{ text: `${history ? "المحادثة لحد دلوقتي:\n" + history + "\n\n" : ""}رسالة العميل الجديدة: ${text}` }] }],
-      generationConfig: { responseMimeType: "application/json", temperature: 0.3 },
-    }),
+  const payload = JSON.stringify({
+    systemInstruction: { parts: [{ text: sys }] },
+    contents: [{ role: "user", parts: [{ text: `${history ? "المحادثة لحد دلوقتي:\n" + history + "\n\n" : ""}رسالة العميل الجديدة: ${text}` }] }],
+    generationConfig: { responseMimeType: "application/json", temperature: 0.3 },
   });
-  if (!r.ok) { const err = await r.text(); console.error("gemini", r.status, err); return { error: `Gemini ${r.status}`, reply: "", need_owner: true, owner_question: text, show_codes: [], booking_ready: null, chalets }; }
+  const call = (m: string) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${env("GEMINI_KEY")}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
+  let r = await call(MODEL || env("GEMINI_MODEL") || "gemini-3.5-flash-lite");
+  if (!r.ok && (r.status === 404 || r.status === 429)) {
+    for (const m of await candidates()) { r = await call(m); if (r.ok) { MODEL = m; break; } }
+  }
+  if (!r.ok) { const err = await r.text(); console.error("gemini", r.status, err); return { error: `Gemini ${r.status} ${MODEL}`, reply: "", need_owner: true, owner_question: text, show_codes: [], booking_ready: null, chalets }; }
   const out = await r.json();
   let res: any = {};
   try { res = JSON.parse(out.candidates?.[0]?.content?.parts?.[0]?.text || "{}"); } catch { res = { need_owner: true, owner_question: text }; }
