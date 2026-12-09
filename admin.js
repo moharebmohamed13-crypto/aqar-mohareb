@@ -1032,7 +1032,7 @@ async function botView() {
     OUT = o || [];
   };
   await load();
-  if (!Q.length) tab = 'a';
+  if (!Q.length && !OUT.length) tab = 'a';
   const inp = 'min-height:44px;border:1px solid #E4DFD5;border-radius:12px;padding:8px 12px;font:inherit;width:100%';
   const draw = () => {
     main.innerHTML = `
