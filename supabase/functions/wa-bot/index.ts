@@ -188,6 +188,15 @@ async function onMedia(phone: string, name: string, kind: string) {
   await notifyOwner(`${name || phone} بعت ${kind} على واتساب (ممكن إيصال تحويل أو بطاقة أو صور شاليه). راجعها من واتساب.`);
 }
 
+// فويس: المساعد مش بيسمع، بيبلّغ محارب ويطلب كتابة
+async function onVoice(phone: string, name: string) {
+  const { data: cfg } = await db.from("bot_config").select("enabled, voice_msg").eq("id", 1).single();
+  if (!cfg?.enabled) return;
+  await log(phone, "customer", "[فويس]");
+  await sendText(phone, cfg.voice_msg); await log(phone, "bot", cfg.voice_msg);
+  await notifyOwner(`${name || phone} بعت فويس على واتساب، اسمعه ورد عليه.`);
+}
+
 // رسالة التقييم: لو العميل بعت أي حاجة يوم مغادرته، وما اتبعتلوش قبل كده
 async function maybeReview(phone: string, cfg: any) {
   const today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
@@ -339,6 +348,7 @@ Deno.serve(async (req) => {
   const name = value?.contacts?.[0]?.profile?.name || "";
   try {
     if (msg?.type === "text") await onMessage(msg.from, name, msg.text.body);
+    else if (msg?.type === "audio") await onVoice(msg.from, name);
     else if (msg && ["image", "document", "video"].includes(msg.type)) await onMedia(msg.from, name, msg.type === "image" ? "صورة" : msg.type === "video" ? "فيديو" : "ملف");
   } catch (e) { console.error(e); }
   return json({ ok: true });
