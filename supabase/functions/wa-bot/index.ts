@@ -30,6 +30,16 @@ async function notifyOwner(text: string) {
 }
 
 // ---------- بيانات الموقع ----------
+let WEEKEND: number[] = [4, 5];
+// إجمالي الإيجار بالظبط: ليالي الويك إند بسعر الويك إند
+function stayTotal(c: any, nights: string[]) {
+  return nights.reduce((t, n) => t + (WEEKEND.includes(new Date(n + "T12:00:00Z").getUTCDay()) && c.weekend_price ? c.weekend_price : c.price_night || 0), 0);
+}
+function stayLine(c: any, nights: string[]) {
+  const w = nights.filter((n) => WEEKEND.includes(new Date(n + "T12:00:00Z").getUTCDay())).length;
+  const p = `سعر الليلة ${c.price_night} جنيه${c.weekend_price && c.weekend_price !== c.price_night ? ` (والويك إند ${c.weekend_price})` : ""}`;
+  return `${c.title} – ${c.village}، ${p}${nights.length ? `، وإجمالي ${nights.length} ${nights.length === 1 ? "ليلة" : nights.length === 2 ? "ليلتين" : "ليالي"}${w && c.weekend_price ? ` منهم ${w} ويك إند` : ""}: ${stayTotal(c, nights)} جنيه` : ""}.`;
+}
 const UNIT: Record<number, string> = { 0: "استوديو", 1: "غرفة", 2: "غرفتين", 3: "٣ غرف", 4: "٤ غرف" };
 async function siteData() {
   const today = new Date().toISOString().slice(0, 10);
@@ -40,6 +50,8 @@ async function siteData() {
     db.from("bot_answers").select("question, answer").order("sort_order"),
     db.from("bot_config").select("*").eq("id", 1).single(),
   ]);
+  const { data: ss } = await db.from("site_settings").select("theme").limit(1).maybeSingle();
+  WEEKEND = (ss as any)?.theme?.rules?.weekend || [4, 5];
   const busy: Record<string, string[]> = {};
   (bl || []).forEach((b) => (busy[b.chalet_id] ||= []).push(b.day));
   const chalets = (ch || []).map((c: any) => ({
@@ -114,10 +126,11 @@ send_list لما تستخدمها شكلها: {"rooms":2,"village":"اسم ال�
   });
   const call = (m: string) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${env("GEMINI_KEY")}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: payload });
   let r = await call(MODEL || env("GEMINI_MODEL") || "gemini-3.5-flash-lite");
-  if (!r.ok && (r.status === 404 || r.status === 429)) {
+  for (let i = 0; i < 2 && r.status >= 500; i++) { await new Promise((ok) => setTimeout(ok, 1200 * (i + 1))); r = await call(MODEL || env("GEMINI_MODEL") || "gemini-3.5-flash-lite"); }
+  if (!r.ok && (r.status === 404 || r.status === 429 || r.status >= 500)) {
     for (const m of await candidates()) { r = await call(m); if (r.ok) { MODEL = m; break; } }
   }
-  if (!r.ok) { const err = await r.text(); console.error("gemini", r.status, err); return { error: `Gemini ${r.status} ${MODEL}`, reply: "", need_owner: true, owner_question: text, show_codes: [], booking_ready: null, chalets }; }
+  if (!r.ok) { const err = await r.text(); console.error("gemini", r.status, err); return { error: `Gemini ${r.status} ${MODEL}`, reply: "", need_owner: true, owner_question: text, show_codes: [], booking_ready: null, chalets, cfg }; }
   const out = await r.json();
   let res: any = {};
   try { res = JSON.parse(out.candidates?.[0]?.content?.parts?.[0]?.text || "{}"); } catch { res = { need_owner: true, owner_question: text }; }
@@ -133,11 +146,16 @@ send_list لما تستخدمها شكلها: {"rooms":2,"village":"اسم ال�
   res.show_codes = (res.show_codes || []).map(String).filter((code: string) => { const c = chalets.find((x) => String(x.code) === code); return c && fits(c); });
   if (asked && !res.show_codes.length) {
     const alt = chalets.find((c) => fits(c) && (!res.send_list));
-    if (alt) { res.show_codes = [String(alt.code)]; res.reply = `ده شاليه ${alt.unit} متاح في التواريخ دي، ${alt.price_night ? `سعر الليلة ${alt.price_night} جنيه` : ""}${nights.length && alt.price_night ? `، وإجمالي ${nights.length} ليالي حوالي ${alt.price_night * nights.length} جنيه` : ""}.`; }
+    if (alt) res.show_codes = [String(alt.code)];
     else {
       res.reply = `للأسف مفيش شاليه ${UNIT[Number(want)] ?? ""}${shown.size ? " تاني" : ""} متاح في التواريخ دي. تحب نشوف تاريخ تاني، ولا محارب يكلمك بنفسه يشوفلك حل؟`.replace("  ", " ");
       res.send_list = null;
     }
+  }
+  if (res.show_codes?.length && nights.length) {
+    const c = chalets.find((x) => String(x.code) === String(res.show_codes[0]));
+    const pre = cfg.unavailable_msg && String(res.reply || "").includes(String(cfg.unavailable_msg).slice(0, 20)) ? cfg.unavailable_msg + "\n\n" : "";
+    if (c && c.type === "إيجار" && c.price_night) res.reply = pre + `${shown.size ? "ده شاليه تاني متاح في التواريخ دي:" : "لقيتلك الشاليه ده متاح في التواريخ دي:"}\n${stayLine(c, nights)}`;
   }
   res.reply = String(res.reply || "").replace(/[\u0E00-\u0E7F\u4E00-\u9FFF]+/g, "");
   return { ...res, chalets, cfg };
