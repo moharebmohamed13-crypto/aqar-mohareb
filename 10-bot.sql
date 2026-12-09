@@ -50,3 +50,9 @@ do $$ declare t text; begin
     execute format('revoke all on public.%I from anon', t);
   end loop;
 end $$;
+
+-- خطوات المحادثة (بتتعدل من لوحة التحكم)
+alter table public.bot_config
+  add column if not exists ask_type_msg text not null default 'حضرتك بتسأل على إيجار ولا بيع؟',
+  add column if not exists rent_ask_msg text not null default 'تمام. ياريت تبعتلي في رسالة واحدة: تاريخ الدخول والخروج، وعدد الليالي، وعدد الأفراد (كام كبار وكام أطفال)، ومحتاج شاليه كام غرفة.',
+  add column if not exists sale_ask_msg text not null default 'تمام. ياريت تبعتلي في رسالة واحدة: القرية اللي حابب فيها، ومحتاج كام غرفة، والميزانية تقريبًا، وكاش ولا تقسيط.';

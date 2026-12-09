@@ -1043,7 +1043,7 @@ async function botView() {
   const bub = (m) => {
     if (m.role === 'customer') return `<div style="align-self:flex-start;max-width:85%;background:#fff;border:1px solid #E4DFD5;border-radius:14px;padding:8px 12px;white-space:pre-line">${esc(m.body)}</div>`;
     if (m.role === 'note') return `<div class="muted" style="align-self:center;font-size:13px;text-align:center">${esc(m.body)}</div>`;
-    return `<div style="align-self:flex-end;max-width:85%;background:#F3EBD9;border-radius:14px;padding:8px 12px;white-space:pre-line">${esc(m.body)}${(m.cards || []).map((c) => `<a href="${esc(c.link)}" target="_blank" rel="noopener" style="display:block;margin-top:8px;background:#fff;border-radius:12px;overflow:hidden;color:inherit;text-decoration:none">${c.img ? `<img src="${esc(c.img)}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block">` : ''}<div style="padding:8px 10px;font-size:14px"><b>${esc(c.title)}</b> — ${esc(c.village || '')}<br>كود ${esc(c.code)}${c.price ? ` · ${num(c.price)} جنيه${c.type === 'إيجار' ? ' في الليلة' : ''}` : ''}</div></a>`).join('')}</div>`;
+    return `<div style="align-self:flex-end;max-width:85%;background:#F3EBD9;border-radius:14px;padding:8px 12px;white-space:pre-line">${esc(m.body)}${(m.cards || []).map((c) => `<a href="${esc(c.link)}" target="_blank" rel="noopener" style="display:block;margin-top:8px;background:#fff;border-radius:12px;overflow:hidden;color:inherit;text-decoration:none">${c.img ? `<img src="${esc(c.img)}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block">` : ''}<div style="padding:8px 10px;font-size:14px"><b>${esc(c.title)}</b> — ${esc(c.village || '')}<br>كود ${esc(c.code)}${c.price ? ` · ${num(c.price)} جنيه${c.type === 'إيجار' ? ' في الليلة' : ''}` : ''}</div></a>`).join('')}${m.list ? `<a href="${esc(m.list)}" target="_blank" rel="noopener" dir="ltr" style="display:block;margin-top:8px;font-size:13px;word-break:break-all">${esc(m.list)}</a>` : ''}</div>`;
   };
   const tHtml = () => `
     <section class="box" style="max-width:620px">
@@ -1085,6 +1085,9 @@ async function botView() {
     <form class="box" id="botcfg" style="display:flex;flex-direction:column;gap:12px;max-width:620px">
       <label class="field">اسم المساعد<input name="assistant_name" required maxlength="60" value="${esc(C?.assistant_name || '')}" style="${inp}"></label>
       <label class="field">رسالة الترحيب<textarea name="greeting" rows="3" maxlength="500" style="${inp}">${esc(C?.greeting || '')}</textarea></label>
+      <label class="field">سؤال إيجار ولا بيع<input name="ask_type_msg" maxlength="300" value="${esc(C?.ask_type_msg || '')}" style="${inp}"></label>
+      <label class="field">رسالة الإيجار (التفاصيل اللي بيطلبها من العميل)<textarea name="rent_ask_msg" rows="3" maxlength="800" style="${inp}">${esc(C?.rent_ask_msg || '')}</textarea></label>
+      <label class="field">رسالة البيع<textarea name="sale_ask_msg" rows="3" maxlength="800" style="${inp}">${esc(C?.sale_ask_msg || '')}</textarea></label>
       <label class="field">حدود المساعد (حاجات ما يعملهاش)<textarea name="rules" rows="4" maxlength="1500" style="${inp}">${esc(C?.rules || '')}</textarea></label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="enabled" ${C?.enabled ? 'checked' : ''}> المساعد شغّال</label>
       <button class="btn btn-gold" type="submit">حفظ</button>
@@ -1132,13 +1135,13 @@ async function botView() {
     if (e.target.id === 'tform') {
       const text = String(fd.get('t')).trim();
       if (!text) return;
-      const history = T.filter((m) => m.role !== 'note').map((m) => ({ role: m.role, body: m.body }));
+      const history = T.filter((m) => m.role !== 'note').map((m) => ({ role: m.role, body: m.body + (m.cards || []).map((c) => ` [شاليه ${c.code}]`).join('') + (m.list ? ' [لينك الشاليهات]' : '') }));
       T.push({ role: 'customer', body: text }); draw();
       e.target.classList.add('busy');
       const { data, error } = await sb.functions.invoke('wa-bot', { body: { action: 'test', text, history } });
       if (error || data?.error) T.push({ role: 'note', body: 'المساعد مش شغال لسه — ' + (data?.error || 'جرّب تاني بعد شوية') });
       else {
-        T.push({ role: 'bot', body: data.reply || (data.need_owner ? 'تمام، هتأكد من المعلومة دي وأرجعلك في أقرب وقت.' : ''), cards: data.cards });
+        T.push({ role: 'bot', body: data.reply || (data.need_owner ? 'تمام، هتأكد من المعلومة دي وأرجعلك في أقرب وقت.' : ''), cards: data.cards, list: data.list });
         if (data.need_owner) T.push({ role: 'note', body: 'في الحقيقة السؤال ده هيوصلك عشان ترد عليه: ' + (data.owner_question || text) });
         if (data.booking_ready) T.push({ role: 'note', body: 'هنا هيوصلك تنبيه إن العميل جاهز يحجز' });
       }
@@ -1149,7 +1152,7 @@ async function botView() {
       if (error) return fail(error);
       toast('اتضاف الرد');
     } else if (e.target.id === 'botcfg') {
-      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
+      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), ask_type_msg: String(fd.get('ask_type_msg')).trim(), rent_ask_msg: String(fd.get('rent_ask_msg')).trim(), sale_ask_msg: String(fd.get('sale_ask_msg')).trim(), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
       if (error) return fail(error);
       toast('اتحفظت الإعدادات');
     }

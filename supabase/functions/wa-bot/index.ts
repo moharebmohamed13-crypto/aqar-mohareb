@@ -30,11 +30,12 @@ async function notifyOwner(text: string) {
 }
 
 // ---------- بيانات الموقع ----------
+const UNIT: Record<number, string> = { 0: "استوديو", 1: "غرفة", 2: "غرفتين", 3: "٣ غرف", 4: "٤ غرف" };
 async function siteData() {
   const today = new Date().toISOString().slice(0, 10);
   const until = new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10);
   const [{ data: ch }, { data: bl }, { data: ans }, { data: cfg }] = await Promise.all([
-    db.from("chalets").select("id, code, title, offer_type, rooms, bathrooms, area_m2, floor, view, max_guests, price_night, weekend_price, price_week, price_total, down_payment, installment_period, description, cover_image, status, villages(name)").eq("is_visible", true),
+    db.from("chalets").select("id, code, title, offer_type, rooms, bathrooms, area_m2, floor, view, max_guests, price_night, weekend_price, price_week, price_total, down_payment, installment_period, description, cover_image, status, village_id, villages(name)").eq("is_visible", true),
     db.from("blocked_dates").select("chalet_id, day").gte("day", today).lte("day", until),
     db.from("bot_answers").select("question, answer").order("sort_order"),
     db.from("bot_config").select("*").eq("id", 1).single(),
@@ -42,7 +43,7 @@ async function siteData() {
   const busy: Record<string, string[]> = {};
   (bl || []).forEach((b) => (busy[b.chalet_id] ||= []).push(b.day));
   const chalets = (ch || []).map((c: any) => ({
-    code: c.code, village: c.villages?.name, title: c.title, type: c.offer_type === "rent" ? "إيجار" : "بيع",
+    code: c.code, village: c.villages?.name, _vid: c.village_id, title: c.title, unit: UNIT[c.rooms] ?? `${c.rooms} غرف`, type: c.offer_type === "rent" ? "إيجار" : "بيع",
     rooms: c.rooms, bathrooms: c.bathrooms, area_m2: c.area_m2, floor: c.floor, view: c.view, max_guests: c.max_guests,
     price_night: c.price_night, weekend_price: c.weekend_price, price_week: c.price_week,
     price_total: c.price_total, down_payment: c.down_payment, installment_period: c.installment_period,
@@ -75,16 +76,32 @@ async function think(phone: string, name: string, text: string, test?: { role: s
   const history = hist.map((m) => `${m.role === "customer" ? "العميل" : "المساعد"}: ${m.body}`).join("\n");
   const sys = `إنت "${cfg.assistant_name}" على واتساب عقار محارب في راس سدر. بترد بالمصري، باحترام واختصار، من غير إيموجي.
 النهارده ${today}. اسم العميل على واتساب: ${name || "مش معروف"}.
-لو دي أول رسالة في المحادثة ابدأ بالترحيب ده: ${cfg.greeting}
 عرّف نفسك إنك المساعد لو اتسألت، وما تقولش إنك محارب.
 حدودك: ${cfg.rules}
-جاوب بس من البيانات اللي تحت. لو المعلومة مش موجودة ما تخمّنش: قول للعميل إنك هتتأكد وترجعله، وحط need_owner=true واكتب السؤال في owner_question.
-لو العميل سأل على شاليه أو عايز ترشيح، حط أكوادهم في show_codes (٣ بالكتير) والسيستم هيبعت صورهم ولينكاتهم، فما تكتبش اللينكات في الرد.
-booked_days هي الأيام المحجوزة. ليلة الخروج مش بتتحسب.
-لما العميل يبقى جاهز يحجز ابعتله لينك صفحة الشاليه عشان يطلب الحجز منها، وحط booking_ready بالتفاصيل.
+
+امشي بالخطوات دي بالترتيب، وما تقفزش خطوة:
+١. أول رسالة في المحادثة: رد بالترحيب ده: "${cfg.greeting}" وبعده اسأل: "${cfg.ask_type_msg}". ما تبعتش أي شاليه.
+٢. لو قال إيجار: ابعتله الرسالة دي زي ما هي: "${cfg.rent_ask_msg}"
+   لو قال بيع: ابعتله الرسالة دي زي ما هي: "${cfg.sale_ask_msg}"
+   لو العميل كان باعت التفاصيل دي أصلًا من الأول، اعتبر الخطوة دي اتعملت.
+٣. لو التفاصيل لسه ناقصة حاجة مهمة (التواريخ أو عدد الغرف في الإيجار، عدد الغرف في البيع)، اسأل عن الناقص بس.
+٤. لما التفاصيل تكمل: اختار شاليه واحد بس هو الأنسب، وحط كوده في show_codes. لازم يكون:
+   - نفس عدد الغرف اللي طلبه بالظبط (ما تبعتش غرفة لحد طالب غرفتين ولا العكس، ولا فيلا ولا استوديو إلا لو طلبه).
+   - في الإيجار: متاح في كل الليالي (مفيش يوم من أيام إقامته في booked_days، وليلة الخروج مش بتتحسب)، ويساع عدد الأفراد.
+   - في القرية اللي طلبها لو حدد قرية.
+   اكتب في الرد جملة قصيرة عنه وسعره وإجمالي الليالي لو تقدر تحسبه، والسيستم هيبعت صورته ولينكه، فما تكتبش لينكات.
+٥. لو قال مش عاجبني أو عايز غيره: ابعت شاليه واحد تاني بنفس الشروط، ما يكونش اتبعتله قبل كده (الشاليهات اللي اتبعتت مكتوبة في المحادثة كده: [شاليه الكود]).
+٦. لو رفض شاليهين، أو طلب يشوف كل المتاح: ما تبعتش شاليه تالت. حط send_list بعدد الغرف والقرية، وقوله إنك بعتله لينك فيه كل الشاليهات اللي بنفس عدد الغرف يختار منها براحته.
+٧. لو مفيش شاليه مناسب: قوله بصراحة، واقترح يغيّر التاريخ، أو حط need_owner=true.
+٨. لما يختار شاليه ويبقى جاهز يحجز: قوله يدوس على لينك الشاليه ويطلب الحجز من الصفحة، أو محارب هيكلمه يكمل الإجراءات، وحط booking_ready بالتفاصيل (الشاليه، التواريخ، الأفراد).
+أي سؤال تاني: جاوب من البيانات اللي تحت بس. لو المعلومة مش موجودة ما تخمّنش: قول للعميل إنك هتتأكد وترجعله، وحط need_owner=true واكتب السؤال في owner_question.
+
 ردود محارب على الأسئلة المتكررة: ${JSON.stringify(answers)}
-الشاليهات: ${JSON.stringify(chalets.map(({ _img, ...c }) => c))}
-رجّع JSON بس بالشكل ده: {"reply":"","show_codes":[],"need_owner":false,"owner_question":"","booking_ready":null}`;
+الشاليهات: ${JSON.stringify(chalets.map(({ _img, _vid, ...c }) => c))}
+اكتب بالعربي بس. الاستوديو مش غرفة: rooms=0 يعني استوديو، rooms=1 يعني غرفة وريسبشن.
+رجّع JSON بس بالشكل ده: {"reply":"","show_codes":[],"rooms_wanted":null,"stay":null,"send_list":null,"need_owner":false,"owner_question":"","booking_ready":null}
+rooms_wanted: عدد الغرف اللي العميل طلبه (رقم) أول ما يقوله، وكرره في كل رد بعدها. stay: {"check_in":"YYYY-MM-DD","check_out":"YYYY-MM-DD","guests":عدد الأفراد} أول ما تعرفهم، وكرره في كل رد بعدها.
+send_list لما تستخدمها شكلها: {"rooms":2,"village":"اسم القرية","type":"إيجار"}`;
   const payload = JSON.stringify({
     systemInstruction: { parts: [{ text: sys }] },
     contents: [{ role: "user", parts: [{ text: `${history ? "المحادثة لحد دلوقتي:\n" + history + "\n\n" : ""}رسالة العميل الجديدة: ${text}` }] }],
@@ -99,7 +116,35 @@ booked_days هي الأيام المحجوزة. ليلة الخروج مش بت�
   const out = await r.json();
   let res: any = {};
   try { res = JSON.parse(out.candidates?.[0]?.content?.parts?.[0]?.text || "{}"); } catch { res = { need_owner: true, owner_question: text }; }
+  // تأمين: ما يتبعتش غير شاليه بنفس عدد الغرف، متاح في كل الليالي، ويساع الأفراد، وما اتبعتش قبل كده
+  const shown = new Set([...history.matchAll(/\[شاليه ([^\]]+)\]/g)].map((m) => m[1]));
+  const want = res.rooms_wanted;
+  const st = res.stay || {};
+  const nights: string[] = [];
+  if (st.check_in && st.check_out) for (let d = new Date(st.check_in); d < new Date(st.check_out) && nights.length < 60; d = new Date(d.getTime() + 864e5)) nights.push(d.toISOString().slice(0, 10));
+  const fits = (c: any) => (want === null || want === undefined || Number(c.rooms) === Number(want)) && !shown.has(String(c.code))
+    && (!nights.length || c.type === "إيجار") && !nights.some((n) => c.booked_days.includes(n)) && (!st.guests || !c.max_guests || c.max_guests >= Number(st.guests));
+  const asked = (res.show_codes || []).length > 0;
+  res.show_codes = (res.show_codes || []).map(String).filter((code: string) => { const c = chalets.find((x) => String(x.code) === code); return c && fits(c); });
+  if (asked && !res.show_codes.length) {
+    const alt = chalets.find((c) => fits(c) && (!res.send_list));
+    if (alt) { res.show_codes = [String(alt.code)]; res.reply = `ده شاليه ${alt.unit} متاح في التواريخ دي، ${alt.price_night ? `سعر الليلة ${alt.price_night} جنيه` : ""}${nights.length && alt.price_night ? `، وإجمالي ${nights.length} ليالي حوالي ${alt.price_night * nights.length} جنيه` : ""}.`; }
+    else {
+      res.reply = `للأسف مفيش شاليه ${UNIT[Number(want)] ?? ""}${shown.size ? " تاني" : ""} متاح في التواريخ دي. تحب نشوف تاريخ تاني، ولا محارب يكلمك بنفسه يشوفلك حل؟`.replace("  ", " ");
+      res.send_list = null;
+    }
+  }
+  res.reply = String(res.reply || "").replace(/[\u0E00-\u0E7F\u4E00-\u9FFF]+/g, "");
   return { ...res, chalets };
+}
+
+// لينك صفحة النتايج بنفس عدد الغرف (والقرية لو محددة)
+function listLink(chalets: any[], sl: any) {
+  if (!sl) return "";
+  const v = chalets.find((c) => sl.village && c.village === sl.village)?._vid || chalets.find((c) => String(c.rooms) === String(sl.rooms))?._vid || chalets[0]?._vid;
+  const q = new URLSearchParams({ v, o: sl.type === "بيع" ? "sale" : "rent" });
+  if (sl.rooms !== undefined && sl.rooms !== null && sl.rooms !== "") q.set("r", String(sl.rooms));
+  return `${SITE}results.html?${q}`;
 }
 
 // ---------- رسالة عميل ----------
@@ -110,7 +155,9 @@ async function onMessage(phone: string, name: string, text: string) {
   const fallback = "تمام، هتأكد من المعلومة دي وأرجعلك في أقرب وقت.";
   const reply = (res.reply || (res.need_owner ? fallback : "")).trim();
   if (reply) { await sendText(phone, reply); await log(phone, "bot", reply); }
-  for (const code of (res.show_codes || []).slice(0, 3)) {
+  const ll = listLink(res.chalets, res.send_list);
+  if (ll) { await sendText(phone, ll); await log(phone, "bot", "[لينك الشاليهات]"); }
+  for (const code of (res.show_codes || []).slice(0, 1)) {
     const c = res.chalets.find((x: any) => String(x.code) === String(code));
     if (!c) continue;
     const price = c.type === "إيجار" ? (c.price_night ? `${c.price_night} جنيه في الليلة` : "") : (c.price_total ? `${c.price_total} جنيه` : "");
@@ -137,9 +184,9 @@ async function isAdmin(req: Request) {
 async function testChat(req: Request, text: string, history: { role: string; body: string }[]) {
   if (!(await isAdmin(req))) return json({ error: "not admin" }, 403);
   const res: any = await think("test", "محارب (تجربة)", text, (history || []).slice(-12));
-  const cards = (res.show_codes || []).slice(0, 3).map((code: string) => res.chalets.find((x: any) => String(x.code) === String(code))).filter(Boolean)
+  const cards = (res.show_codes || []).slice(0, 1).map((code: string) => res.chalets.find((x: any) => String(x.code) === String(code))).filter(Boolean)
     .map((c: any) => ({ code: c.code, title: c.title, village: c.village, img: c._img, link: c.link, price: c.type === "إيجار" ? c.price_night : c.price_total, type: c.type }));
-  return json({ error: res.error || null, reply: res.reply || "", cards, need_owner: !!res.need_owner, owner_question: res.owner_question || "", booking_ready: res.booking_ready || null });
+  return json({ error: res.error || null, list: listLink(res.chalets || [], res.send_list), reply: res.reply || "", cards, need_owner: !!res.need_owner, owner_question: res.owner_question || "", booking_ready: res.booking_ready || null });
 }
 async function ownerReply(req: Request, id: number) {
   if (!(await isAdmin(req))) return json({ error: "not admin" }, 403);
