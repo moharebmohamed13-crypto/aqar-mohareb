@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, waLink } from './lib.js?v=19';
-import { $, $$, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards } from './ui.js?v=20';
+import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=20';
 
 const p = params();
 const page = $('#page');
@@ -40,26 +40,12 @@ if (!v) {
         <div><span>للبيع${sale.length ? ` (${num(sale.length)})` : ''}</span><b>${sale.length && isFinite(saleMin) ? `من ${money(saleMin)}` : sale.length ? '' : 'اسأل عن المتاح'}</b></div>
       </div>
       <div class="v-cta">
-        ${chalets.length ? '<a class="btn btn-dark" href="#chalets">شوف الشاليهات</a>' : ''}
+        ${chalets.length ? `<a class="btn btn-dark" href="book.html?v=${v.id}&step=2">احجز في القرية دي</a>` : ''}
         <a class="btn btn-soft" href="${ask}" target="_blank" rel="noopener">${icon('whatsapp')} اسأل عن القرية</a>
       </div></div>
       ${v.description ? `<div class="block"><h2 class="h3">عن القرية</h2><p class="prose">${esc(v.description)}</p></div>` : ''}
       ${feats.length ? `<div class="block"><h2 class="h3">مميزات القرية</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat" style="background:#fff;border:1px solid var(--line)">${icon(f.icon)}${esc(f.name)}</div>`).join('')}</div></div>` : ''}
-      ${chalets.length ? `<div class="block" id="chalets"><h2 class="h3">شاليهات القرية</h2>
-        ${rent.length && sale.length ? `<div class="v-tabs" role="tablist" aria-label="نوع العرض"><button type="button" role="tab" data-tab="rent">للإيجار (${num(rent.length)})</button><button type="button" role="tab" data-tab="sale">للبيع (${num(sale.length)})</button></div>` : ''}
-        <div class="list" id="grid" style="padding-top:4px"></div></div>` : ''}
     </div>
   </div>`;
   wireSlider(page);
-  const grid = $('#grid');
-  if (grid) {
-    let tab = rent.length ? 'rent' : 'sale';
-    const draw = () => {
-      $$('[data-tab]').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === tab));
-      grid.innerHTML = (tab === 'rent' ? rent : sale).map((c) => chaletCardHtml(c, { village: false })).join('');
-    };
-    $$('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; draw(); }));
-    wireCards(grid);
-    draw();
-  }
 }

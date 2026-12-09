@@ -22,7 +22,7 @@ if (error || !villages) {
   const withC = villages.filter((v) => (v.chalets || []).length);
   const noC = villages.filter((v) => !(v.chalets || []).length);
   row.innerHTML = withC.map((v) => `
-    <a class="vcard" href="village.html?v=${encodeURIComponent(v.slug || v.id)}">
+    <a class="vcard" href="book.html?v=${v.id}&step=2">
       <img src="${esc(img(v.cover_image))}" alt="" loading="lazy">
       <span class="vtxt"><b>${esc(v.name)}</b>${SHOW('villageCount') ? `<small>${count(v.chalets.length)}</small>` : ''}</span>
       <span class="varrow">${arrow}</span>

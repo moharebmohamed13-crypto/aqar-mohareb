@@ -59,7 +59,7 @@ async function render() {
           <span class="t"><b>${esc(v.name)}</b><small>${cnt(v.chalets.length)}</small></span>
           <span class="radio"></span>
         </button>
-        <button type="button" class="eye-btn" data-peek="${v.id}" aria-label="معاينة ${esc(v.name)}">${icon('eye')}معاينة</button>
+        <a class="eye-btn" href="village.html?v=${encodeURIComponent(v.slug || v.id)}" aria-label="شوف قرية ${esc(v.name)}">${icon('eye')}شوف القرية</a>
       </div>`).join('') || '<div class="empty">لسه مفيش قرى.</div>'}</div>
       ${noC.length ? `<h2 class="h3" style="margin:22px 0 4px">قرى تانية في راس سدر</h2>
       <p class="sub" style="margin:0 0 10px;font-size:13px">لسه مفيش شاليهات معروضة فيها على الموقع، اسألنا عن المتاح.</p>
