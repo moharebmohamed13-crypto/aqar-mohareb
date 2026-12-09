@@ -80,14 +80,15 @@ async function candidates() {
   } catch { /* */ }
   return [...new Set(list)].slice(0, 6);
 }
-async function think(phone: string, name: string, text: string, test?: { role: string; body: string }[]) {
+async function think(phone: string, name: string, text: string, test?: { role: string; body: string }[], known = "") {
   const { chalets, answers, cfg, today } = await siteData();
   if (!cfg?.enabled && !test) return null;
   let hist: any[] = test || [];
   if (!test) { const { data } = await db.from("bot_messages").select("role, body").eq("wa_phone", phone).order("created_at", { ascending: false }).limit(12); hist = (data || []).reverse(); }
   const history = hist.map((m) => `${m.role === "customer" ? "العميل" : "المساعد"}: ${m.body}`).join("\n");
   const sys = `إنت "${cfg.assistant_name}" على واتساب عقار محارب في راس سدر. بترد بالمصري، باحترام واختصار، من غير إيموجي.
-النهارده ${today}. اسم العميل على واتساب: ${name || "مش معروف"}.
+النهارده ${today}. اسم العميل على واتساب: ${name || "مش معروف"}.${known ? `
+ده عميل قديم اتعامل معانا قبل كده واسمه ${known}: في أول رسالة رحّب بيه باسمه (زي "أهلًا تاني يا ${known}، نورتنا") قبل رسالة الترحيب.` : ""}
 عرّف نفسك إنك المساعد لو اتسألت، وما تقولش إنك محارب.
 حدودك: ${cfg.rules}
 
@@ -115,9 +116,10 @@ async function think(phone: string, name: string, text: string, test?: { role: s
 أي سؤال تاني: جاوب من البيانات اللي تحت بس. لو المعلومة مش موجودة ما تخمّنش: قول للعميل إنك هتتأكد وترجعله، وحط need_owner=true واكتب السؤال في owner_question.
 
 ردود محارب على الأسئلة المتكررة: ${JSON.stringify(answers)}
+لو العميل طلب يكلم محارب أو حد بني آدم: حط talk_to_owner=true وقوله إن محارب هيكلمه في أقرب وقت.
 الشاليهات: ${JSON.stringify(chalets.map(({ _img, _vid, _id, ...c }) => c))}
 اكتب بالعربي بس. الاستوديو مش غرفة: rooms=0 يعني استوديو، rooms=1 يعني غرفة وريسبشن.
-رجّع JSON بس بالشكل ده: {"reply":"","show_codes":[],"rooms_wanted":null,"stay":null,"send_list":null,"want_confirm":false,"owner_lead":"","need_owner":false,"owner_question":"","booking_ready":null}
+رجّع JSON بس بالشكل ده: {"reply":"","show_codes":[],"rooms_wanted":null,"stay":null,"send_list":null,"want_confirm":false,"talk_to_owner":false,"owner_lead":"","need_owner":false,"owner_question":"","booking_ready":null}
 rooms_wanted: عدد الغرف اللي العميل طلبه (رقم) أول ما يقوله، وكرره في كل رد بعدها. stay: {"check_in":"YYYY-MM-DD","check_out":"YYYY-MM-DD","guests":عدد الأفراد} أول ما تعرفهم، وكرره في كل رد بعدها.
 send_list لما تستخدمها شكلها: {"rooms":2,"village":"اسم القرية","type":"إيجار"}`;
   const payload = JSON.stringify({
@@ -183,9 +185,33 @@ async function onMedia(phone: string, name: string, kind: string) {
   const { data: cfg } = await db.from("bot_config").select("enabled").eq("id", 1).single();
   if (!cfg?.enabled) return;
   await log(phone, "customer", `[${kind}]`);
+  if (await paused(phone)) return;
   const msg = "وصلت، محارب هيراجعها ويرد عليك في أقرب وقت.";
   await sendText(phone, msg); await log(phone, "bot", msg);
   await notifyOwner(`${name || phone} بعت ${kind} على واتساب (ممكن إيصال تحويل أو بطاقة أو صور شاليه). راجعها من واتساب.`);
+}
+
+// المساعد بيسكت في المحادثة 12 ساعة لما محارب يرد بنفسه أو العميل يطلبه
+async function paused(phone: string) {
+  const { data } = await db.from("bot_pause").select("until").eq("wa_phone", phone).maybeSingle();
+  return !!data && new Date(data.until).getTime() > Date.now();
+}
+const pause = (phone: string, hours = 12) => db.from("bot_pause").upsert({ wa_phone: phone, until: new Date(Date.now() + hours * 3600e3).toISOString() });
+async function knownName(phone: string) {
+  const { data } = await db.from("booking_requests").select("name, phone").eq("status", "accepted").order("created_at", { ascending: false }).limit(500);
+  const b = (data || []).find((x) => last10(x.phone) === last10(phone));
+  return b ? String(b.name).split(" ")[0] : "";
+}
+// الإجمالي والديبوزيت (أغلى ليلة) لرسالة التأكيد
+function depositLine(chalets: any[], bk: any) {
+  if (!bk || typeof bk !== "object" || !bk.code || !bk.check_in || !bk.check_out) return "";
+  const c = chalets.find((x) => String(x.code) === String(bk.code));
+  if (!c?.price_night) return "";
+  const nights: string[] = [];
+  for (let d = new Date(bk.check_in); d < new Date(bk.check_out) && nights.length < 60; d = new Date(d.getTime() + 864e5)) nights.push(d.toISOString().slice(0, 10));
+  if (!nights.length) return "";
+  const dep = Math.max(...nights.map((n) => (WEEKEND.includes(new Date(n + "T12:00:00Z").getUTCDay()) && c.weekend_price ? c.weekend_price : c.price_night)));
+  return `إجمالي الحجز: ${stayTotal(c, nights)} جنيه (${nights.length} ${nights.length === 1 ? "ليلة" : nights.length === 2 ? "ليلتين" : "ليالي"})\nالديبوزيت المطلوب تحويله: ${dep} جنيه`;
 }
 
 // فويس: المساعد مش بيسمع، بيبلّغ محارب ويطلب كتابة
@@ -193,6 +219,7 @@ async function onVoice(phone: string, name: string) {
   const { data: cfg } = await db.from("bot_config").select("enabled, voice_msg").eq("id", 1).single();
   if (!cfg?.enabled) return;
   await log(phone, "customer", "[فويس]");
+  if (await paused(phone)) return;
   await sendText(phone, cfg.voice_msg); await log(phone, "bot", cfg.voice_msg);
   await notifyOwner(`${name || phone} بعت فويس على واتساب، اسمعه ورد عليه.`);
 }
@@ -211,7 +238,9 @@ async function maybeReview(phone: string, cfg: any) {
 
 async function onMessage(phone: string, name: string, text: string) {
   await log(phone, "customer", text);
-  const res = await think(phone, name, text);
+  if (await paused(phone)) return; // محارب ماسك المحادثة
+  const { count: prior } = await db.from("bot_messages").select("id", { count: "exact", head: true }).eq("wa_phone", phone).eq("role", "bot");
+  const res = await think(phone, name, text, undefined, prior ? "" : await knownName(phone));
   if (!res) return; // المساعد متوقف
   const fallback = "تمام، هتأكد من المعلومة دي وأرجعلك في أقرب وقت.";
   const reply = (res.reply || (res.need_owner ? fallback : "")).trim();
@@ -227,7 +256,9 @@ async function onMessage(phone: string, name: string, text: string) {
     await log(phone, "bot", `[شاليه ${c.code}]`);
   }
   if (res.want_confirm) {
-    await sendText(phone, res.cfg.confirm_msg); await log(phone, "bot", res.cfg.confirm_msg);
+    const dl = depositLine(res.chalets, res.booking_ready);
+    const cm = dl ? `${dl}\n\n${res.cfg.confirm_msg}` : res.cfg.confirm_msg;
+    await sendText(phone, cm); await log(phone, "bot", cm);
     const rules = `${res.cfg.house_rules_msg}\n\nتحويل الديبوزيت معناه إنك موافق على التعليمات دي.`;
     await sendText(phone, rules); await log(phone, "bot", "[التعليمات]");
   }
@@ -239,6 +270,7 @@ async function onMessage(phone: string, name: string, text: string) {
       if (!exist?.length) await db.from("booking_requests").insert({ chalet_id: c._id, kind: "rent", name: (name || "عميل واتساب").slice(0, 80).padEnd(2, "."), phone: "+" + phone, check_in: bk.check_in, check_out: bk.check_out, guests: Math.min(30, Math.max(1, Number(bk.guests) || 1)), notes: `من مساعد واتساب ${phone}`, status: "pending" });
     }
   }
+  if (res.talk_to_owner) { await pause(phone); await notifyOwner(`${name || phone} (${phone}) عايز يكلمك إنت. المساعد وقف في المحادثة دي 12 ساعة.`); }
   if (res.owner_lead) await notifyOwner(`عرض شاليه للبيع من ${name || phone} (${phone}):\n${res.owner_lead}`);
   await maybeReview(phone, res.cfg);
   if (res.need_owner) {
@@ -268,10 +300,28 @@ async function followups(token: string) {
     if (last.role !== "bot" || !String(last.body).startsWith("[شاليه")) continue;
     if (Date.now() - new Date(last.created_at).getTime() < 3 * 3600e3) continue;
     if (ms.some((m) => m.body === "[متابعة]")) continue;
-    if (!ms.some((m) => m.role === "customer")) continue; // لازم العميل يكون كاتب جوه الـ 24 ساعة
+    if (!ms.some((m) => m.role === "customer")) continue;
+    if (await paused(phone)) continue; // لازم العميل يكون كاتب جوه الـ 24 ساعة
     if (await sendText(phone, cfg.followup_msg)) { await log(phone, "bot", "[متابعة]"); sent++; }
   }
   return json({ sent });
+}
+
+// ملخص يومي لمحارب الساعة 11 بليل
+async function daily(token: string) {
+  const { data: sec } = await db.from("bot_cron").select("token").eq("id", 1).maybeSingle();
+  if (!sec?.token || token !== sec.token) return json({ error: "forbidden" }, 403);
+  const { data: cfg } = await db.from("bot_config").select("enabled").eq("id", 1).single();
+  if (!cfg?.enabled) return json({ sent: false });
+  const since = new Date(Date.now() - 24 * 3600e3).toISOString();
+  const [{ data: ms }, { count: reqs }, { count: qs }] = await Promise.all([
+    db.from("bot_messages").select("wa_phone").eq("role", "customer").gte("created_at", since).neq("wa_phone", "test").limit(5000),
+    db.from("booking_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    db.from("bot_questions").select("id", { count: "exact", head: true }).eq("status", "pending"),
+  ]);
+  const people = new Set((ms || []).map((m) => m.wa_phone)).size;
+  await notifyOwner(`ملخص النهارده من مساعد واتساب:\n- ${people} عميل كلموا\n- ${reqs || 0} طلب حجز مستنيك\n- ${qs || 0} سؤال مستني ردك`);
+  return json({ sent: true });
 }
 
 // ---------- أدوات لوحة التحكم (للأدمن بس) ----------
@@ -286,7 +336,8 @@ async function testChat(req: Request, text: string, history: { role: string; bod
   const res: any = await think("test", "محارب (تجربة)", text, (history || []).slice(-12));
   const cards = (res.show_codes || []).slice(0, 1).map((code: string) => res.chalets.find((x: any) => String(x.code) === String(code))).filter(Boolean)
     .map((c: any) => ({ code: c.code, title: c.title, village: c.village, img: c._img, link: c.link, price: c.type === "إيجار" ? c.price_night : c.price_total, type: c.type }));
-  return json({ extra: res.want_confirm ? [res.cfg.confirm_msg, `${res.cfg.house_rules_msg}\n\nتحويل الديبوزيت معناه إنك موافق على التعليمات دي.`] : [], lead: res.owner_lead || "", error: res.error || null, list: listLink(res.chalets || [], res.send_list), reply: res.reply || "", cards, need_owner: !!res.need_owner, owner_question: res.owner_question || "", booking_ready: res.booking_ready || null });
+  const dl = depositLine(res.chalets || [], res.booking_ready);
+  return json({ extra: res.want_confirm ? [dl ? `${dl}\n\n${res.cfg.confirm_msg}` : res.cfg.confirm_msg, `${res.cfg.house_rules_msg}\n\nتحويل الديبوزيت معناه إنك موافق على التعليمات دي.`] : [], lead: res.owner_lead || "", error: res.error || null, list: listLink(res.chalets || [], res.send_list), reply: res.reply || "", cards, need_owner: !!res.need_owner, owner_question: res.owner_question || "", booking_ready: res.booking_ready || null });
 }
 // رسالة "تم الحجز" بعد ما محارب يقبل الطلب من لوحة التحكم
 async function bookedMsg(req: Request, id: number) {
@@ -340,10 +391,14 @@ Deno.serve(async (req) => {
   try { body = JSON.parse(raw); } catch { /* */ }
   if (body.action === "owner_reply") return ownerReply(req, Number(body.id));
   if (body.action === "booked") return bookedMsg(req, Number(body.id));
+  if (body.action === "daily") return daily(String(body.token || ""));
   if (body.action === "followups") return followups(String(body.token || ""));
   if (body.action === "test") return testChat(req, String(body.text || ""), body.history);
   if (!(await signed(req, raw))) return new Response("bad signature", { status: 401 });
   const value = body?.entry?.[0]?.changes?.[0]?.value;
+  for (const e of value?.message_echoes || []) { // محارب رد بنفسه من تطبيق واتساب بيزنس
+    if (e?.to) { await pause(e.to); await log(e.to, "owner", e?.text?.body || "[رد محارب]"); }
+  }
   const msg = value?.messages?.[0];
   const name = value?.contacts?.[0]?.profile?.name || "";
   try {
