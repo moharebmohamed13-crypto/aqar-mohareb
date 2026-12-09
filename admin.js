@@ -1017,6 +1017,7 @@ async function botView() {
   const main = shell('bot', '<div class="skeleton"></div>');
   let tab = 'q';
   let Q = [], A = [], C = null;
+  const T = []; // محادثة التجربة
   const load = async () => {
     const [q, a, c] = await Promise.all([
       sb.from('bot_questions').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
@@ -1034,10 +1035,23 @@ async function botView() {
       <div class="admin-top"><div><h1>مساعد واتساب</h1><p>المساعد بيرد على العملاء من بيانات الموقع ومن ردودك هنا. اللي مش عارفه بيسألك فيه.</p></div>
         <span class="badge ${C?.enabled ? 'badge-ok' : 'badge-off'}">${C?.enabled ? 'شغّال' : 'متوقف — لسه مش متربط بواتساب'}</span></div>
       <div class="tabs" role="tablist" style="margin-bottom:16px;max-width:620px">
-        ${[['q', `أسئلة مستنية ردك (${num(Q.length)})`], ['a', `ردودك (${num(A.length)})`], ['s', 'الإعدادات']].map(([k, t]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}
+        ${[['q', `أسئلة مستنية ردك (${num(Q.length)})`], ['a', `ردودك (${num(A.length)})`], ['t', 'جرّب المساعد'], ['s', 'الإعدادات']].map(([k, t]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}
       </div>
-      ${tab === 'q' ? qHtml() : tab === 'a' ? aHtml() : sHtml()}`;
+      ${tab === 'q' ? qHtml() : tab === 'a' ? aHtml() : tab === 't' ? tHtml() : sHtml()}`;
+    if (tab === 't') { const l = $('#tlog', main); l.scrollTop = l.scrollHeight; $('#tin', main)?.focus(); }
   };
+  const bub = (m) => {
+    if (m.role === 'customer') return `<div style="align-self:flex-start;max-width:85%;background:#fff;border:1px solid #E4DFD5;border-radius:14px;padding:8px 12px;white-space:pre-line">${esc(m.body)}</div>`;
+    if (m.role === 'note') return `<div class="muted" style="align-self:center;font-size:13px;text-align:center">${esc(m.body)}</div>`;
+    return `<div style="align-self:flex-end;max-width:85%;background:#F3EBD9;border-radius:14px;padding:8px 12px;white-space:pre-line">${esc(m.body)}${(m.cards || []).map((c) => `<a href="${esc(c.link)}" target="_blank" rel="noopener" style="display:block;margin-top:8px;background:#fff;border-radius:12px;overflow:hidden;color:inherit;text-decoration:none">${c.img ? `<img src="${esc(c.img)}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block">` : ''}<div style="padding:8px 10px;font-size:14px"><b>${esc(c.title)}</b> — ${esc(c.village || '')}<br>كود ${esc(c.code)}${c.price ? ` · ${num(c.price)} جنيه${c.type === 'إيجار' ? ' في الليلة' : ''}` : ''}</div></a>`).join('')}</div>`;
+  };
+  const tHtml = () => `
+    <section class="box" style="max-width:620px">
+      <p class="hint" style="margin:0 0 10px">اكتب كأنك عميل بيسأل على واتساب، وشوف المساعد هيرد إزاي. التجربة دي مش بتتبعت لحد.</p>
+      <div id="tlog" style="display:flex;flex-direction:column;gap:8px;height:420px;overflow:auto;background:#FAF9F6;border-radius:14px;padding:12px;margin-bottom:10px">${T.length ? T.map(bub).join('') : '<div class="muted" style="margin:auto">مثلاً: عايز شاليه غرفتين في لاسياندا من 15 لـ 19 ديسمبر</div>'}</div>
+      <form id="tform" style="display:flex;gap:8px"><input id="tin" name="t" required maxlength="500" autocomplete="off" placeholder="اكتب رسالة العميل" style="${inp};flex:1"><button class="btn btn-dark" type="submit">إرسال</button></form>
+      ${T.length ? '<button class="linklike" type="button" data-treset style="margin-top:8px">ابدأ محادثة جديدة</button>' : ''}
+    </section>`;
   const qHtml = () => `<div class="req-grid">${Q.length ? Q.map((q) => `
     <article class="box req" data-q="${q.id}">
       <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(q.customer_name || 'عميل')}</b><span class="muted" style="font-size:13px" dir="ltr">${esc(q.wa_phone)}</span></div>
@@ -1078,6 +1092,7 @@ async function botView() {
   main.addEventListener('click', async (e) => {
     const t = e.target.closest('[data-tab]');
     if (t) { tab = t.dataset.tab; draw(); return; }
+    if (e.target.closest('[data-treset]')) { T.length = 0; draw(); return; }
     const qc = e.target.closest('[data-q]');
     if (qc) {
       const q = Q.find((x) => x.id === Number(qc.dataset.q));
@@ -1114,6 +1129,21 @@ async function botView() {
   main.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
+    if (e.target.id === 'tform') {
+      const text = String(fd.get('t')).trim();
+      if (!text) return;
+      const history = T.filter((m) => m.role !== 'note').map((m) => ({ role: m.role, body: m.body }));
+      T.push({ role: 'customer', body: text }); draw();
+      e.target.classList.add('busy');
+      const { data, error } = await sb.functions.invoke('wa-bot', { body: { action: 'test', text, history } });
+      if (error || data?.error) T.push({ role: 'note', body: 'المساعد مش شغال لسه — ' + (data?.error || 'جرّب تاني بعد شوية') });
+      else {
+        T.push({ role: 'bot', body: data.reply || (data.need_owner ? 'تمام، هتأكد من المعلومة دي وأرجعلك في أقرب وقت.' : ''), cards: data.cards });
+        if (data.need_owner) T.push({ role: 'note', body: 'في الحقيقة السؤال ده هيوصلك عشان ترد عليه: ' + (data.owner_question || text) });
+        if (data.booking_ready) T.push({ role: 'note', body: 'هنا هيوصلك تنبيه إن العميل جاهز يحجز' });
+      }
+      draw(); return;
+    }
     if (e.target.id === 'newans') {
       const { error } = await sb.from('bot_answers').insert({ question: String(fd.get('question')).trim(), answer: String(fd.get('answer')).trim() });
       if (error) return fail(error);

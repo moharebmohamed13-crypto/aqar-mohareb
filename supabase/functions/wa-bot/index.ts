@@ -53,11 +53,12 @@ async function siteData() {
 }
 
 // ---------- Gemini ----------
-async function think(phone: string, name: string, text: string) {
+async function think(phone: string, name: string, text: string, test?: { role: string; body: string }[]) {
   const { chalets, answers, cfg, today } = await siteData();
-  if (!cfg?.enabled) return null;
-  const { data: hist } = await db.from("bot_messages").select("role, body").eq("wa_phone", phone).order("created_at", { ascending: false }).limit(12);
-  const history = (hist || []).reverse().map((m) => `${m.role === "customer" ? "العميل" : "المساعد"}: ${m.body}`).join("\n");
+  if (!cfg?.enabled && !test) return null;
+  let hist: any[] = test || [];
+  if (!test) { const { data } = await db.from("bot_messages").select("role, body").eq("wa_phone", phone).order("created_at", { ascending: false }).limit(12); hist = (data || []).reverse(); }
+  const history = hist.map((m) => `${m.role === "customer" ? "العميل" : "المساعد"}: ${m.body}`).join("\n");
   const sys = `إنت "${cfg.assistant_name}" على واتساب عقار محارب في راس سدر. بترد بالمصري، باحترام واختصار، من غير إيموجي.
 النهارده ${today}. اسم العميل على واتساب: ${name || "مش معروف"}.
 لو دي أول رسالة في المحادثة ابدأ بالترحيب ده: ${cfg.greeting}
@@ -80,7 +81,7 @@ booked_days هي الأيام المحجوزة. ليلة الخروج مش بت�
       generationConfig: { responseMimeType: "application/json", temperature: 0.3 },
     }),
   });
-  if (!r.ok) { console.error("gemini", r.status, await r.text()); return { reply: "", need_owner: true, owner_question: text, show_codes: [], booking_ready: null, chalets }; }
+  if (!r.ok) { const err = await r.text(); console.error("gemini", r.status, err); return { error: `Gemini ${r.status}`, reply: "", need_owner: true, owner_question: text, show_codes: [], booking_ready: null, chalets }; }
   const out = await r.json();
   let res: any = {};
   try { res = JSON.parse(out.candidates?.[0]?.content?.parts?.[0]?.text || "{}"); } catch { res = { need_owner: true, owner_question: text }; }
@@ -112,11 +113,22 @@ async function onMessage(phone: string, name: string, text: string) {
   }
 }
 
-// ---------- رد محارب من لوحة التحكم ----------
-async function ownerReply(req: Request, id: number) {
+// ---------- أدوات لوحة التحكم (للأدمن بس) ----------
+async function isAdmin(req: Request) {
   const user = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: req.headers.get("Authorization") || "" } } });
-  const { data: ok } = await user.rpc("is_admin");
-  if (!ok) return json({ error: "not admin" }, 403);
+  const { data } = await user.rpc("is_admin");
+  return !!data;
+}
+// تجربة المساعد من لوحة التحكم من غير واتساب
+async function testChat(req: Request, text: string, history: { role: string; body: string }[]) {
+  if (!(await isAdmin(req))) return json({ error: "not admin" }, 403);
+  const res: any = await think("test", "محارب (تجربة)", text, (history || []).slice(-12));
+  const cards = (res.show_codes || []).slice(0, 3).map((code: string) => res.chalets.find((x: any) => String(x.code) === String(code))).filter(Boolean)
+    .map((c: any) => ({ code: c.code, title: c.title, village: c.village, img: c._img, link: c.link, price: c.type === "إيجار" ? c.price_night : c.price_total, type: c.type }));
+  return json({ error: res.error || null, reply: res.reply || "", cards, need_owner: !!res.need_owner, owner_question: res.owner_question || "", booking_ready: res.booking_ready || null });
+}
+async function ownerReply(req: Request, id: number) {
+  if (!(await isAdmin(req))) return json({ error: "not admin" }, 403);
   const { data: q } = await db.from("bot_questions").select("*").eq("id", id).single();
   if (!q?.answer) return json({ error: "no answer" }, 400);
   const sent = await sendText(q.wa_phone, q.answer);
@@ -146,6 +158,7 @@ Deno.serve(async (req) => {
   let body: any = {};
   try { body = JSON.parse(raw); } catch { /* */ }
   if (body.action === "owner_reply") return ownerReply(req, Number(body.id));
+  if (body.action === "test") return testChat(req, String(body.text || ""), body.history);
   if (!(await signed(req, raw))) return new Response("bad signature", { status: 401 });
   const value = body?.entry?.[0]?.changes?.[0]?.value;
   const msg = value?.messages?.[0];
