@@ -872,7 +872,8 @@ async function requestsView() {
       card.classList.add('busy');
       const { error } = await sb.rpc('accept_request', { p_id: id });
       if (error) { card.classList.remove('busy'); return fail(error, error.message.includes('dates_conflict') ? 'الأيام دي فيها حجز تاني — مينفعش تتقبل' : 'حصلت مشكلة'); }
-      toast('اتقبل الطلب ✓');
+      const { data: bm } = await sb.functions.invoke('wa-bot', { body: { action: 'booked', id } });
+      toast(bm?.sent ? 'اتقبل الطلب واتبعتت رسالة "تم الحجز" للعميل' : 'اتقبل الطلب ✓');
     } else if (e.target.closest('[data-rej]')) {
       if (!(await confirmBox('رفض / إلغاء الطلب؟', 'لو الطلب كان مقبول، أيامه هترجع متاحة في التقويم.', 'تأكيد'))) return;
       card.classList.add('busy');
@@ -1088,6 +1089,12 @@ async function botView() {
       <label class="field">سؤال إيجار ولا بيع<input name="ask_type_msg" maxlength="300" value="${esc(C?.ask_type_msg || '')}" style="${inp}"></label>
       <label class="field">رسالة الإيجار (التفاصيل اللي بيطلبها من العميل)<textarea name="rent_ask_msg" rows="3" maxlength="800" style="${inp}">${esc(C?.rent_ask_msg || '')}</textarea></label>
       <label class="field">رسالة البيع<textarea name="sale_ask_msg" rows="3" maxlength="800" style="${inp}">${esc(C?.sale_ask_msg || '')}</textarea></label>
+      <label class="field">رسالة عرض شاليه للبيع (اختيار 3)<textarea name="offer_ask_msg" rows="4" maxlength="1000" style="${inp}">${esc(C?.offer_ask_msg || '')}</textarea></label>
+      <label class="field">لو الشاليه اللي سأل عليه مش متاح<textarea name="unavailable_msg" rows="2" maxlength="500" style="${inp}">${esc(C?.unavailable_msg || '')}</textarea></label>
+      <label class="field">رسالة تأكيد الحجز (قبل التحويل)<textarea name="confirm_msg" rows="5" maxlength="1500" style="${inp}">${esc(C?.confirm_msg || '')}</textarea></label>
+      <label class="field">تعليمات الشاليه (بتتبعت مع رسالة التأكيد)<textarea name="house_rules_msg" rows="8" maxlength="3000" style="${inp}">${esc(C?.house_rules_msg || '')}</textarea></label>
+      <label class="field">رسالة "تم الحجز" (بتتبعت لما تقبل الطلب) — {الشاليه} {الوصول} {المغادرة} {الليالي} {اللينك}<textarea name="booked_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.booked_msg || '')}</textarea></label>
+      <label class="field">رسالة التقييم — {اللينك}<textarea name="review_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.review_msg || '')}</textarea></label>
       <label class="field">حدود المساعد (حاجات ما يعملهاش)<textarea name="rules" rows="4" maxlength="1500" style="${inp}">${esc(C?.rules || '')}</textarea></label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="enabled" ${C?.enabled ? 'checked' : ''}> المساعد شغّال</label>
       <button class="btn btn-gold" type="submit">حفظ</button>
@@ -1142,6 +1149,8 @@ async function botView() {
       if (error || data?.error) T.push({ role: 'note', body: 'المساعد مش شغال لسه — ' + (data?.error || 'جرّب تاني بعد شوية') });
       else {
         T.push({ role: 'bot', body: data.reply || (data.need_owner ? 'تمام، هتأكد من المعلومة دي وأرجعلك في أقرب وقت.' : ''), cards: data.cards, list: data.list });
+        (data.extra || []).forEach((x) => T.push({ role: 'bot', body: x }));
+        if (data.lead) T.push({ role: 'note', body: 'هنا هيوصلك ملخص عرض الشاليه: ' + data.lead });
         if (data.need_owner) T.push({ role: 'note', body: 'في الحقيقة السؤال ده هيوصلك عشان ترد عليه: ' + (data.owner_question || text) });
         if (data.booking_ready) T.push({ role: 'note', body: 'هنا هيوصلك تنبيه إن العميل جاهز يحجز' });
       }
@@ -1152,7 +1161,7 @@ async function botView() {
       if (error) return fail(error);
       toast('اتضاف الرد');
     } else if (e.target.id === 'botcfg') {
-      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), ask_type_msg: String(fd.get('ask_type_msg')).trim(), rent_ask_msg: String(fd.get('rent_ask_msg')).trim(), sale_ask_msg: String(fd.get('sale_ask_msg')).trim(), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
+      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), ask_type_msg: String(fd.get('ask_type_msg')).trim(), rent_ask_msg: String(fd.get('rent_ask_msg')).trim(), sale_ask_msg: String(fd.get('sale_ask_msg')).trim(), ...Object.fromEntries(['offer_ask_msg', 'unavailable_msg', 'confirm_msg', 'house_rules_msg', 'booked_msg', 'review_msg'].map((k) => [k, String(fd.get(k) || '').trim()])), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
       if (error) return fail(error);
       toast('اتحفظت الإعدادات');
     }

@@ -56,3 +56,12 @@ alter table public.bot_config
   add column if not exists ask_type_msg text not null default 'حضرتك بتسأل على إيجار ولا بيع؟',
   add column if not exists rent_ask_msg text not null default 'تمام. ياريت تبعتلي في رسالة واحدة: تاريخ الدخول والخروج، وعدد الليالي، وعدد الأفراد (كام كبار وكام أطفال)، ومحتاج شاليه كام غرفة.',
   add column if not exists sale_ask_msg text not null default 'تمام. ياريت تبعتلي في رسالة واحدة: القرية اللي حابب فيها، ومحتاج كام غرفة، والميزانية تقريبًا، وكاش ولا تقسيط.';
+
+-- رسايل محارب: عرض شاليه، مش متاح، تأكيد الحجز، التعليمات، تم الحجز، التقييم
+alter table public.bot_config
+  add column if not exists offer_ask_msg text not null default '',
+  add column if not exists unavailable_msg text not null default '',
+  add column if not exists confirm_msg text not null default '',
+  add column if not exists house_rules_msg text not null default '',
+  add column if not exists booked_msg text not null default '',
+  add column if not exists review_msg text not null default '';

@@ -48,7 +48,7 @@ async function siteData() {
     price_night: c.price_night, weekend_price: c.weekend_price, price_week: c.price_week,
     price_total: c.price_total, down_payment: c.down_payment, installment_period: c.installment_period,
     status: c.status, about: (c.description || "").slice(0, 300), booked_days: busy[c.id] || [],
-    link: `${SITE}chalet.html?id=${c.id}`, _img: abs(c.cover_image),
+    link: `${SITE}chalet.html?id=${c.id}`, _img: abs(c.cover_image), _id: c.id,
   }));
   return { chalets, answers: ans || [], cfg: cfg as any, today };
 }
@@ -80,26 +80,31 @@ async function think(phone: string, name: string, text: string, test?: { role: s
 حدودك: ${cfg.rules}
 
 امشي بالخطوات دي بالترتيب، وما تقفزش خطوة:
-١. أول رسالة في المحادثة: رد بالترحيب ده: "${cfg.greeting}" وبعده اسأل: "${cfg.ask_type_msg}". ما تبعتش أي شاليه.
-٢. لو قال إيجار: ابعتله الرسالة دي زي ما هي: "${cfg.rent_ask_msg}"
-   لو قال بيع: ابعتله الرسالة دي زي ما هي: "${cfg.sale_ask_msg}"
-   لو العميل كان باعت التفاصيل دي أصلًا من الأول، اعتبر الخطوة دي اتعملت.
-٣. لو التفاصيل لسه ناقصة حاجة مهمة (التواريخ أو عدد الغرف في الإيجار، عدد الغرف في البيع)، اسأل عن الناقص بس.
-٤. لما التفاصيل تكمل: اختار شاليه واحد بس هو الأنسب، وحط كوده في show_codes. لازم يكون:
+١. أول رسالة في المحادثة: رد برسالة الترحيب دي زي ما هي بالظبط: "${cfg.greeting}"${cfg.ask_type_msg ? ` وبعدها: "${cfg.ask_type_msg}"` : ""}. ما تبعتش أي شاليه.
+٢. لو اختار 1 أو قال إيجار: ابعتله الرسالة دي زي ما هي: "${cfg.rent_ask_msg}"
+   لو اختار 2 أو قال شراء: ابعتله الرسالة دي زي ما هي: "${cfg.sale_ask_msg}"
+   لو اختار 3 أو قال عنده شاليه عايز يبيعه أو يعرضه: ابعتله الرسالة دي زي ما هي: "${cfg.offer_ask_msg}"
+   لو العميل كان باعت التفاصيل أصلًا، اعتبر الخطوة دي اتعملت.
+٣. لو التفاصيل لسه ناقصة حاجة مهمة (في الإيجار: التواريخ وعدد الغرف، في الشراء: عدد الغرف)، اسأل عن الناقص بس.
+٤. إيجار أو شراء، لما التفاصيل تكمل: اختار شاليه واحد بس هو الأنسب من نفس النوع (إيجار أو بيع)، وحط كوده في show_codes. لازم يكون:
    - نفس عدد الغرف اللي طلبه بالظبط (ما تبعتش غرفة لحد طالب غرفتين ولا العكس، ولا فيلا ولا استوديو إلا لو طلبه).
    - في الإيجار: متاح في كل الليالي (مفيش يوم من أيام إقامته في booked_days، وليلة الخروج مش بتتحسب)، ويساع عدد الأفراد.
+   - في الشراء: في حدود ميزانيته لو قالها.
    - في القرية اللي طلبها لو حدد قرية.
-   اكتب في الرد جملة قصيرة عنه وسعره وإجمالي الليالي لو تقدر تحسبه، والسيستم هيبعت صورته ولينكه، فما تكتبش لينكات.
+   اكتب في الرد جملة قصيرة عنه وسعره (وفي الإيجار إجمالي الليالي)، والسيستم هيبعت صورته ولينكه، فما تكتبش لينكات.
 ٥. لو قال مش عاجبني أو عايز غيره: ابعت شاليه واحد تاني بنفس الشروط، ما يكونش اتبعتله قبل كده (الشاليهات اللي اتبعتت مكتوبة في المحادثة كده: [شاليه الكود]).
-٦. لو رفض شاليهين، أو طلب يشوف كل المتاح: ما تبعتش شاليه تالت. حط send_list بعدد الغرف والقرية، وقوله إنك بعتله لينك فيه كل الشاليهات اللي بنفس عدد الغرف يختار منها براحته.
-٧. لو مفيش شاليه مناسب: قوله بصراحة، واقترح يغيّر التاريخ، أو حط need_owner=true.
-٨. لما يختار شاليه ويبقى جاهز يحجز: قوله يدوس على لينك الشاليه ويطلب الحجز من الصفحة، أو محارب هيكلمه يكمل الإجراءات، وحط booking_ready بالتفاصيل (الشاليه، التواريخ، الأفراد).
+٦. لو رفض شاليهين، أو طلب يشوف كل المتاح: ما تبعتش شاليه تالت. حط send_list بعدد الغرف والقرية والنوع، وقوله إنك بعتله لينك فيه كل الشاليهات اللي بنفس عدد الغرف يختار منها براحته.
+٧. لو سأل على شاليه معيّن (بالكود أو من لينك أو من الكتالوج) وطلع محجوز في تواريخه: ابدأ الرد بالرسالة دي زي ما هي: "${cfg.unavailable_msg}" وبعدها اعرض شاليه بديل واحد بنفس عدد الغرف متاح في التواريخ دي.
+٨. لو مفيش ولا شاليه مناسب خالص: قوله بصراحة إن مفيش، واقترح يغيّر التاريخ أو إن محارب يكلمه.
+٩. لما يختار شاليه للإيجار ويقول عايز يحجز أو يأكد: حط want_confirm=true (السيستم هيبعتله رسالة تأكيد الحجز والتعليمات لوحده، فما تكتبهمش)، واكتب في reply جملة قصيرة زي "تمام، دي خطوات تأكيد الحجز:"، وحط booking_ready: {"code":"","check_in":"YYYY-MM-DD","check_out":"YYYY-MM-DD","guests":عدد}.
+   ما تقولش أبدًا إن الحجز اتأكد. التأكيد بيبقى من محارب بعد ما يراجع التحويل.
+١٠. عرض شاليه للبيع (اختيار 3): لما صاحب الشاليه يبعت التفاصيل، رد: "وصلت التفاصيل، محارب هيراجعها ويكلمك قريب." وحط owner_lead فيه ملخص التفاصيل كلها.
 أي سؤال تاني: جاوب من البيانات اللي تحت بس. لو المعلومة مش موجودة ما تخمّنش: قول للعميل إنك هتتأكد وترجعله، وحط need_owner=true واكتب السؤال في owner_question.
 
 ردود محارب على الأسئلة المتكررة: ${JSON.stringify(answers)}
-الشاليهات: ${JSON.stringify(chalets.map(({ _img, _vid, ...c }) => c))}
+الشاليهات: ${JSON.stringify(chalets.map(({ _img, _vid, _id, ...c }) => c))}
 اكتب بالعربي بس. الاستوديو مش غرفة: rooms=0 يعني استوديو، rooms=1 يعني غرفة وريسبشن.
-رجّع JSON بس بالشكل ده: {"reply":"","show_codes":[],"rooms_wanted":null,"stay":null,"send_list":null,"need_owner":false,"owner_question":"","booking_ready":null}
+رجّع JSON بس بالشكل ده: {"reply":"","show_codes":[],"rooms_wanted":null,"stay":null,"send_list":null,"want_confirm":false,"owner_lead":"","need_owner":false,"owner_question":"","booking_ready":null}
 rooms_wanted: عدد الغرف اللي العميل طلبه (رقم) أول ما يقوله، وكرره في كل رد بعدها. stay: {"check_in":"YYYY-MM-DD","check_out":"YYYY-MM-DD","guests":عدد الأفراد} أول ما تعرفهم، وكرره في كل رد بعدها.
 send_list لما تستخدمها شكلها: {"rooms":2,"village":"اسم القرية","type":"إيجار"}`;
   const payload = JSON.stringify({
@@ -135,7 +140,7 @@ send_list لما تستخدمها شكلها: {"rooms":2,"village":"اسم ال�
     }
   }
   res.reply = String(res.reply || "").replace(/[\u0E00-\u0E7F\u4E00-\u9FFF]+/g, "");
-  return { ...res, chalets };
+  return { ...res, chalets, cfg };
 }
 
 // لينك صفحة النتايج بنفس عدد الغرف (والقرية لو محددة)
@@ -148,6 +153,34 @@ function listLink(chalets: any[], sl: any) {
 }
 
 // ---------- رسالة عميل ----------
+const waTo = (p: string) => { const d = String(p || "").replace(/\D/g, ""); return d.startsWith("0") ? "2" + d : d; };
+const last10 = (p: string) => String(p || "").replace(/\D/g, "").slice(-10);
+const fill = (t: string, v: Record<string, string>) => Object.entries(v).reduce((a, [k, x]) => a.split(`{${k}}`).join(x), t);
+const dmy = (d: string) => { const [y, m, dd] = String(d).split("-"); return `${Number(dd)}/${Number(m)}`; };
+const nightsOf = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 864e5);
+
+// صورة أو ملف (إيصال، بطاقة، صور شاليه): ما بتروحش للذكاء الاصطناعي، بتوصل لمحارب بس
+async function onMedia(phone: string, name: string, kind: string) {
+  const { data: cfg } = await db.from("bot_config").select("enabled").eq("id", 1).single();
+  if (!cfg?.enabled) return;
+  await log(phone, "customer", `[${kind}]`);
+  const msg = "وصلت، محارب هيراجعها ويرد عليك في أقرب وقت.";
+  await sendText(phone, msg); await log(phone, "bot", msg);
+  await notifyOwner(`${name || phone} بعت ${kind} على واتساب (ممكن إيصال تحويل أو بطاقة أو صور شاليه). راجعها من واتساب.`);
+}
+
+// رسالة التقييم: لو العميل بعت أي حاجة يوم مغادرته، وما اتبعتلوش قبل كده
+async function maybeReview(phone: string, cfg: any) {
+  const today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
+  const { data: bk } = await db.from("booking_requests").select("id, phone, chalet_id").eq("status", "accepted").eq("check_out", today);
+  const b = (bk || []).find((x) => last10(x.phone) === last10(phone));
+  if (!b) return;
+  const { count } = await db.from("bot_messages").select("id", { count: "exact", head: true }).eq("wa_phone", phone).eq("body", "[رسالة التقييم]").gte("created_at", today);
+  if (count) return;
+  await sendText(phone, fill(cfg.review_msg, { "اللينك": `${SITE}index.html?chalet=${b.chalet_id}#review` }));
+  await log(phone, "bot", "[رسالة التقييم]");
+}
+
 async function onMessage(phone: string, name: string, text: string) {
   await log(phone, "customer", text);
   const res = await think(phone, name, text);
@@ -165,6 +198,21 @@ async function onMessage(phone: string, name: string, text: string) {
     if (c._img) await sendImage(phone, c._img, cap); else await sendText(phone, cap);
     await log(phone, "bot", `[شاليه ${c.code}]`);
   }
+  if (res.want_confirm) {
+    await sendText(phone, res.cfg.confirm_msg); await log(phone, "bot", res.cfg.confirm_msg);
+    const rules = `${res.cfg.house_rules_msg}\n\nتحويل الديبوزيت معناه إنك موافق على التعليمات دي.`;
+    await sendText(phone, rules); await log(phone, "bot", "[التعليمات]");
+  }
+  const bk = res.booking_ready;
+  if (bk && typeof bk === "object" && bk.code && bk.check_in && bk.check_out) {
+    const c = res.chalets.find((x: any) => String(x.code) === String(bk.code));
+    if (c) {
+      const { data: exist } = await db.from("booking_requests").select("id").eq("chalet_id", c._id).eq("check_in", bk.check_in).eq("status", "pending").ilike("notes", `%${phone}%`).limit(1);
+      if (!exist?.length) await db.from("booking_requests").insert({ chalet_id: c._id, kind: "rent", name: (name || "عميل واتساب").slice(0, 80).padEnd(2, "."), phone: "+" + phone, check_in: bk.check_in, check_out: bk.check_out, guests: Math.min(30, Math.max(1, Number(bk.guests) || 1)), notes: `من مساعد واتساب ${phone}`, status: "pending" });
+    }
+  }
+  if (res.owner_lead) await notifyOwner(`عرض شاليه للبيع من ${name || phone} (${phone}):\n${res.owner_lead}`);
+  await maybeReview(phone, res.cfg);
   if (res.need_owner) {
     await db.from("bot_questions").insert({ wa_phone: phone, customer_name: name || null, question: res.owner_question || text });
     await notifyOwner(`سؤال من عميل مستني ردك (${name || phone}):\n${res.owner_question || text}\nرد عليه من لوحة التحكم ← مساعد واتساب`);
@@ -186,7 +234,26 @@ async function testChat(req: Request, text: string, history: { role: string; bod
   const res: any = await think("test", "محارب (تجربة)", text, (history || []).slice(-12));
   const cards = (res.show_codes || []).slice(0, 1).map((code: string) => res.chalets.find((x: any) => String(x.code) === String(code))).filter(Boolean)
     .map((c: any) => ({ code: c.code, title: c.title, village: c.village, img: c._img, link: c.link, price: c.type === "إيجار" ? c.price_night : c.price_total, type: c.type }));
-  return json({ error: res.error || null, list: listLink(res.chalets || [], res.send_list), reply: res.reply || "", cards, need_owner: !!res.need_owner, owner_question: res.owner_question || "", booking_ready: res.booking_ready || null });
+  return json({ extra: res.want_confirm ? [res.cfg.confirm_msg, `${res.cfg.house_rules_msg}\n\nتحويل الديبوزيت معناه إنك موافق على التعليمات دي.`] : [], lead: res.owner_lead || "", error: res.error || null, list: listLink(res.chalets || [], res.send_list), reply: res.reply || "", cards, need_owner: !!res.need_owner, owner_question: res.owner_question || "", booking_ready: res.booking_ready || null });
+}
+// رسالة "تم الحجز" بعد ما محارب يقبل الطلب من لوحة التحكم
+async function bookedMsg(req: Request, id: number) {
+  if (!(await isAdmin(req))) return json({ error: "not admin" }, 403);
+  const [{ data: r }, { data: cfg }] = await Promise.all([
+    db.from("booking_requests").select("*, chalets(id, code, title, villages(name))").eq("id", id).single(),
+    db.from("bot_config").select("*").eq("id", 1).single(),
+  ]);
+  if (!r || !cfg?.enabled || r.kind !== "rent") return json({ sent: false });
+  const ch: any = r.chalets || {};
+  const text = fill(cfg.booked_msg, {
+    "الشاليه": `${ch.title} – ${ch.villages?.name || ""} (كود ${ch.code})`,
+    "الوصول": dmy(r.check_in), "المغادرة": dmy(r.check_out), "الليالي": String(nightsOf(r.check_in, r.check_out)),
+    "اللينك": `${SITE}chalet.html?id=${ch.id}`,
+  });
+  const to = waTo(r.phone);
+  const sent = await sendText(to, text);
+  if (sent) await log(to, "owner", text);
+  return json({ sent });
 }
 async function ownerReply(req: Request, id: number) {
   if (!(await isAdmin(req))) return json({ error: "not admin" }, 403);
@@ -219,13 +286,15 @@ Deno.serve(async (req) => {
   let body: any = {};
   try { body = JSON.parse(raw); } catch { /* */ }
   if (body.action === "owner_reply") return ownerReply(req, Number(body.id));
+  if (body.action === "booked") return bookedMsg(req, Number(body.id));
   if (body.action === "test") return testChat(req, String(body.text || ""), body.history);
   if (!(await signed(req, raw))) return new Response("bad signature", { status: 401 });
   const value = body?.entry?.[0]?.changes?.[0]?.value;
   const msg = value?.messages?.[0];
-  if (msg?.type === "text") {
-    const name = value?.contacts?.[0]?.profile?.name || "";
-    try { await onMessage(msg.from, name, msg.text.body); } catch (e) { console.error(e); }
-  }
+  const name = value?.contacts?.[0]?.profile?.name || "";
+  try {
+    if (msg?.type === "text") await onMessage(msg.from, name, msg.text.body);
+    else if (msg && ["image", "document", "video"].includes(msg.type)) await onMedia(msg.from, name, msg.type === "image" ? "صورة" : msg.type === "video" ? "فيديو" : "ملف");
+  } catch (e) { console.error(e); }
   return json({ ok: true });
 });
