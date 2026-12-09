@@ -122,6 +122,7 @@ const NAV = [
   ['villages', '#/villages', 'القرى', 'lagoon'],
   ['chalets', '#/chalets', 'الشاليهات', 'roof'],
   ['reviews', '#/reviews', 'آراء العملاء', 'star'],
+  ['bot', '#/bot', 'مساعد واتساب', 'whatsapp'],
   ['settings', '#/settings', 'إعدادات الموقع', 'star'],
   ['appearance', '#/appearance', 'شكل الموقع والمقاسات', 'image'],
 ];
@@ -1011,6 +1012,120 @@ async function reviewsView() {
   draw();
 }
 
+// ============ مساعد واتساب ============
+async function botView() {
+  const main = shell('bot', '<div class="skeleton"></div>');
+  let tab = 'q';
+  let Q = [], A = [], C = null;
+  const load = async () => {
+    const [q, a, c] = await Promise.all([
+      sb.from('bot_questions').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
+      sb.from('bot_answers').select('*').order('sort_order').order('id'),
+      sb.from('bot_config').select('*').eq('id', 1).single(),
+    ]);
+    if (q.error || a.error || c.error) fail(q.error || a.error || c.error);
+    Q = q.data || []; A = a.data || []; C = c.data;
+  };
+  await load();
+  if (!Q.length) tab = 'a';
+  const inp = 'min-height:44px;border:1px solid #E4DFD5;border-radius:12px;padding:8px 12px;font:inherit;width:100%';
+  const draw = () => {
+    main.innerHTML = `
+      <div class="admin-top"><div><h1>مساعد واتساب</h1><p>المساعد بيرد على العملاء من بيانات الموقع ومن ردودك هنا. اللي مش عارفه بيسألك فيه.</p></div>
+        <span class="badge ${C?.enabled ? 'badge-ok' : 'badge-off'}">${C?.enabled ? 'شغّال' : 'متوقف — لسه مش متربط بواتساب'}</span></div>
+      <div class="tabs" role="tablist" style="margin-bottom:16px;max-width:620px">
+        ${[['q', `أسئلة مستنية ردك (${num(Q.length)})`], ['a', `ردودك (${num(A.length)})`], ['s', 'الإعدادات']].map(([k, t]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}
+      </div>
+      ${tab === 'q' ? qHtml() : tab === 'a' ? aHtml() : sHtml()}`;
+  };
+  const qHtml = () => `<div class="req-grid">${Q.length ? Q.map((q) => `
+    <article class="box req" data-q="${q.id}">
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(q.customer_name || 'عميل')}</b><span class="muted" style="font-size:13px" dir="ltr">${esc(q.wa_phone)}</span></div>
+      <div class="muted" style="font-size:13px">${new Date(q.created_at).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}</div>
+      <p style="margin:0;line-height:1.85;white-space:pre-line">${esc(q.question)}</p>
+      <textarea data-ans rows="3" placeholder="اكتب الرد هنا" style="${inp}"></textarea>
+      <label style="display:flex;gap:6px;align-items:center;font-size:14px"><input type="checkbox" data-save checked> احفظ الرد ده في ردودي عشان المساعد يستخدمه بعد كده</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-dark" style="flex:1" type="button" data-send>إرسال الرد</button>
+        <button class="btn btn-outline" type="button" data-dismiss>تجاهل</button>
+      </div>
+    </article>`).join('') : '<div class="empty">مفيش أسئلة مستنية ردك</div>'}</div>`;
+  const aHtml = () => `
+    <section class="box" style="margin-bottom:16px">
+      <h2 style="margin-top:0">رد جديد</h2>
+      <p class="hint" style="margin:0 0 10px">اكتب السؤال زي ما العميل بيسأله، والرد اللي عايز المساعد يقوله. مش لازم تكتب الأسعار والمواصفات، المساعد بياخدها من الموقع لوحده.</p>
+      <form id="newans" style="display:flex;flex-direction:column;gap:10px">
+        <input name="question" required maxlength="300" placeholder="مثلاً: فيه حمام سباحة؟" style="${inp}">
+        <textarea name="answer" required maxlength="1500" rows="3" placeholder="مثلاً: أيوه، كل شاليهات لاسياندا قريبة من حمام السباحة والبحر" style="${inp}"></textarea>
+        <button class="btn btn-gold" type="submit">إضافة</button>
+      </form>
+    </section>
+    <div class="req-grid">${A.length ? A.map((a) => `
+      <article class="box req" data-a="${a.id}">
+        <input data-aq value="${esc(a.question)}" maxlength="300" style="${inp};font-weight:600">
+        <textarea data-aa rows="3" maxlength="1500" style="${inp}">${esc(a.answer)}</textarea>
+        <div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" type="button" data-asave>حفظ</button>
+        <button class="icon-btn danger" type="button" data-adel aria-label="حذف" title="حذف"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>
+      </article>`).join('') : '<div class="empty">لسه مفيش ردود — ابدأ بأكتر الأسئلة اللي العملاء بيسألوها</div>'}</div>`;
+  const sHtml = () => `
+    <form class="box" id="botcfg" style="display:flex;flex-direction:column;gap:12px;max-width:620px">
+      <label class="field">اسم المساعد<input name="assistant_name" required maxlength="60" value="${esc(C?.assistant_name || '')}" style="${inp}"></label>
+      <label class="field">رسالة الترحيب<textarea name="greeting" rows="3" maxlength="500" style="${inp}">${esc(C?.greeting || '')}</textarea></label>
+      <label class="field">حدود المساعد (حاجات ما يعملهاش)<textarea name="rules" rows="4" maxlength="1500" style="${inp}">${esc(C?.rules || '')}</textarea></label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="enabled" ${C?.enabled ? 'checked' : ''}> المساعد شغّال</label>
+      <button class="btn btn-gold" type="submit">حفظ</button>
+    </form>`;
+  main.addEventListener('click', async (e) => {
+    const t = e.target.closest('[data-tab]');
+    if (t) { tab = t.dataset.tab; draw(); return; }
+    const qc = e.target.closest('[data-q]');
+    if (qc) {
+      const q = Q.find((x) => x.id === Number(qc.dataset.q));
+      if (e.target.closest('[data-dismiss]')) {
+        await sb.from('bot_questions').update({ status: 'dismissed' }).eq('id', q.id);
+      } else if (e.target.closest('[data-send]')) {
+        const ans = $('[data-ans]', qc).value.trim();
+        if (!ans) return toast('اكتب الرد الأول', true);
+        qc.classList.add('busy');
+        const { error } = await sb.from('bot_questions').update({ status: 'answered', answer: ans, answered_at: new Date().toISOString() }).eq('id', q.id);
+        if (error) { qc.classList.remove('busy'); return fail(error); }
+        if ($('[data-save]', qc).checked) await sb.from('bot_answers').insert({ question: q.question, answer: ans });
+        toast(C?.enabled ? 'اتبعت الرد للعميل' : 'اتحفظ الرد');
+      } else return;
+      await load(); draw(); return;
+    }
+    const ac = e.target.closest('[data-a]');
+    if (ac) {
+      const id = Number(ac.dataset.a);
+      if (e.target.closest('[data-asave]')) {
+        const { error } = await sb.from('bot_answers').update({ question: $('[data-aq]', ac).value.trim(), answer: $('[data-aa]', ac).value.trim(), updated_at: new Date().toISOString() }).eq('id', id);
+        if (error) return fail(error);
+        toast('اتحفظ');
+      } else if (e.target.closest('[data-adel]')) {
+        if (!(await confirmBox('حذف الرد؟', 'المساعد مش هيستخدم الرد ده تاني.'))) return;
+        const { error } = await sb.from('bot_answers').delete().eq('id', id);
+        if (error) return fail(error);
+        await load(); draw();
+      }
+    }
+  });
+  main.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    if (e.target.id === 'newans') {
+      const { error } = await sb.from('bot_answers').insert({ question: String(fd.get('question')).trim(), answer: String(fd.get('answer')).trim() });
+      if (error) return fail(error);
+      toast('اتضاف الرد');
+    } else if (e.target.id === 'botcfg') {
+      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
+      if (error) return fail(error);
+      toast('اتحفظت الإعدادات');
+    }
+    await load(); draw();
+  });
+  draw();
+}
+
 // ============ تقويم الحجوزات ============
 async function calendarView() {
   const main = shell('calendar', '<div class="skeleton"></div>');
@@ -1090,6 +1205,7 @@ async function route() {
   if (h === '#/villages') return villagesList();
   if (h === '#/settings') return settingsView();
   if (h === '#/reviews') return reviewsView();
+  if (h === '#/bot') return botView();
   if (h === '#/appearance') return appearanceView();
   if (h === '#/requests') return requestsView();
   if (h.startsWith('#/calendar')) return calendarView();

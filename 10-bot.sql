@@ -1,0 +1,52 @@
+-- مساعد واتساب: ردود محارب، الأسئلة اللي مستنية رده، سجل المحادثات، والإعدادات
+create table if not exists public.bot_answers (
+  id bigserial primary key,
+  question text not null,
+  answer text not null,
+  sort_order int not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.bot_questions (
+  id bigserial primary key,
+  wa_phone text not null,
+  customer_name text,
+  question text not null,
+  answer text,
+  status text not null default 'pending' check (status in ('pending','answered','dismissed')),
+  created_at timestamptz not null default now(),
+  answered_at timestamptz
+);
+
+create table if not exists public.bot_messages (
+  id bigserial primary key,
+  wa_phone text not null,
+  role text not null check (role in ('customer','bot','owner')),
+  body text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists bot_messages_phone_idx on public.bot_messages (wa_phone, created_at desc);
+
+create table if not exists public.bot_config (
+  id int primary key default 1 check (id = 1),
+  enabled boolean not null default false,
+  assistant_name text not null default 'مساعد عقار محارب',
+  greeting text not null default 'أهلًا بيك في عقار محارب، أنا المساعد. تحب أساعدك في إيه؟',
+  rules text not null default 'ما تأكدش أي حجز ولا تدي خصم. لما العميل يبقى جاهز يحجز ابعتله لينك الحجز وبلّغ محارب.',
+  updated_at timestamptz not null default now()
+);
+insert into public.bot_config (id) values (1) on conflict do nothing;
+
+alter table public.bot_answers enable row level security;
+alter table public.bot_questions enable row level security;
+alter table public.bot_messages enable row level security;
+alter table public.bot_config enable row level security;
+
+do $$ declare t text; begin
+  foreach t in array array['bot_answers','bot_questions','bot_messages','bot_config'] loop
+    execute format('drop policy if exists "admin all" on public.%I', t);
+    execute format('create policy "admin all" on public.%I for all to authenticated using (public.is_admin()) with check (public.is_admin())', t);
+    execute format('revoke all on public.%I from anon', t);
+  end loop;
+end $$;
