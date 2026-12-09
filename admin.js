@@ -1017,7 +1017,7 @@ async function reviewsView() {
 async function botView() {
   const main = shell('bot', '<div class="skeleton"></div>');
   let tab = 'q';
-  let Q = [], A = [], C = null;
+  let Q = [], A = [], C = null, OUT = [];
   const T = []; // محادثة التجربة
   const load = async () => {
     const [q, a, c] = await Promise.all([
@@ -1027,6 +1027,9 @@ async function botView() {
     ]);
     if (q.error || a.error || c.error) fail(q.error || a.error || c.error);
     Q = q.data || []; A = a.data || []; C = c.data;
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    const { data: o } = await sb.from('booking_requests').select('id, name, phone, chalet_id, chalets(code, title)').eq('status', 'accepted').eq('kind', 'rent').eq('check_out', today);
+    OUT = o || [];
   };
   await load();
   if (!Q.length) tab = 'a';
@@ -1053,7 +1056,16 @@ async function botView() {
       <form id="tform" style="display:flex;gap:8px"><input id="tin" name="t" required maxlength="500" autocomplete="off" placeholder="اكتب رسالة العميل" style="${inp};flex:1"><button class="btn btn-dark" type="submit">إرسال</button></form>
       ${T.length ? '<button class="linklike" type="button" data-treset style="margin-top:8px">ابدأ محادثة جديدة</button>' : ''}
     </section>`;
-  const qHtml = () => `<div class="req-grid">${Q.length ? Q.map((q) => `
+  const revLink = (b) => new URL(`index.html?chalet=${b.chalet_id}#review`, ROOT).href;
+  const outHtml = () => OUT.length ? `<section class="box" style="margin-bottom:16px">
+      <h2 style="margin-top:0">مغادرين النهارده</h2>
+      <p class="hint" style="margin:0 0 10px">ابعتلهم رسالة التقييم بضغطة. (المساعد بيبعتها لوحده لو العميل كلمه النهارده)</p>
+      ${OUT.map((b) => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid #EEE">
+        <span><b>${esc(b.name)}</b> · ${esc(b.chalets?.code || '')}</span>
+        <a class="btn btn-dark" style="min-height:38px" target="_blank" rel="noopener" href="https://wa.me/${waNum(b.phone)}?text=${encodeURIComponent(String(C?.review_msg || '').split('{اللينك}').join(revLink(b)))}">${icon('whatsapp')} ابعت رسالة التقييم</a>
+      </div>`).join('')}
+    </section>` : '';
+  const qHtml = () => outHtml() + `<div class="req-grid">${Q.length ? Q.map((q) => `
     <article class="box req" data-q="${q.id}">
       <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(q.customer_name || 'عميل')}</b><span class="muted" style="font-size:13px" dir="ltr">${esc(q.wa_phone)}</span></div>
       <div class="muted" style="font-size:13px">${new Date(q.created_at).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}</div>
