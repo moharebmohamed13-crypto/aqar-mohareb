@@ -45,7 +45,7 @@ async function siteData() {
   const today = new Date().toISOString().slice(0, 10);
   const until = new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10);
   const [{ data: ch }, { data: bl }, { data: ans }, { data: cfg }] = await Promise.all([
-    db.from("chalets").select("id, code, title, offer_type, rooms, bathrooms, area_m2, floor, view, max_guests, price_night, weekend_price, price_week, price_total, down_payment, installment_period, description, cover_image, status, village_id, villages(name)").eq("is_visible", true),
+    db.from("chalets").select("id, code, title, offer_type, rooms, bathrooms, area_m2, floor, view, max_guests, price_night, weekend_price, price_week, price_total, down_payment, installment_period, description, cover_image, status, village_id, villages(name, map_url)").eq("is_visible", true),
     db.from("blocked_dates").select("chalet_id, day").gte("day", today).lte("day", until),
     db.from("bot_answers").select("question, answer").order("sort_order"),
     db.from("bot_config").select("*").eq("id", 1).single(),
@@ -55,7 +55,7 @@ async function siteData() {
   const busy: Record<string, string[]> = {};
   (bl || []).forEach((b) => (busy[b.chalet_id] ||= []).push(b.day));
   const chalets = (ch || []).map((c: any) => ({
-    code: c.code, village: c.villages?.name, _vid: c.village_id, title: c.title, unit: UNIT[c.rooms] ?? `${c.rooms} غرف`, type: c.offer_type === "rent" ? "إيجار" : "بيع",
+    code: c.code, village: c.villages?.name, village_location: c.villages?.map_url || null, _vid: c.village_id, title: c.title, unit: UNIT[c.rooms] ?? `${c.rooms} غرف`, type: c.offer_type === "rent" ? "إيجار" : "بيع",
     rooms: c.rooms, bathrooms: c.bathrooms, area_m2: c.area_m2, floor: c.floor, view: c.view, max_guests: c.max_guests,
     price_night: c.price_night, weekend_price: c.weekend_price, price_week: c.price_week,
     price_total: c.price_total, down_payment: c.down_payment, installment_period: c.installment_period,
@@ -111,6 +111,7 @@ async function think(phone: string, name: string, text: string, test?: { role: s
 ٩. لما يختار شاليه للإيجار ويقول عايز يحجز أو يأكد: حط want_confirm=true (السيستم هيبعتله رسالة تأكيد الحجز والتعليمات لوحده، فما تكتبهمش)، واكتب في reply جملة قصيرة زي "تمام، دي خطوات تأكيد الحجز:"، وحط booking_ready: {"code":"","check_in":"YYYY-MM-DD","check_out":"YYYY-MM-DD","guests":عدد}.
    ما تقولش أبدًا إن الحجز اتأكد. التأكيد بيبقى من محارب بعد ما يراجع التحويل.
 ١٠. عرض شاليه للبيع (اختيار 3): لما صاحب الشاليه يبعت التفاصيل، رد: "وصلت التفاصيل، محارب هيراجعها ويكلمك قريب." وحط owner_lead فيه ملخص التفاصيل كلها.
+لو سأل عن اللوكيشن أو العنوان أو إزاي يوصل: ابعتله village_location بتاع القرية (ده الاستثناء الوحيد اللي تكتب فيه لينك)، وقوله: "ولو احتجت أي مساعدة في الطريق كلمني."
 أي سؤال تاني: جاوب من البيانات اللي تحت بس. لو المعلومة مش موجودة ما تخمّنش: قول للعميل إنك هتتأكد وترجعله، وحط need_owner=true واكتب السؤال في owner_question.
 
 ردود محارب على الأسئلة المتكررة: ${JSON.stringify(answers)}
@@ -258,7 +259,7 @@ async function testChat(req: Request, text: string, history: { role: string; bod
 async function bookedMsg(req: Request, id: number) {
   if (!(await isAdmin(req))) return json({ error: "not admin" }, 403);
   const [{ data: r }, { data: cfg }] = await Promise.all([
-    db.from("booking_requests").select("*, chalets(id, code, title, villages(name))").eq("id", id).single(),
+    db.from("booking_requests").select("*, chalets(id, code, title, villages(name, map_url))").eq("id", id).single(),
     db.from("bot_config").select("*").eq("id", 1).single(),
   ]);
   if (!r || !cfg?.enabled || r.kind !== "rent") return json({ sent: false });
@@ -267,6 +268,7 @@ async function bookedMsg(req: Request, id: number) {
     "الشاليه": `${ch.title} – ${ch.villages?.name || ""} (كود ${ch.code})`,
     "الوصول": dmy(r.check_in), "المغادرة": dmy(r.check_out), "الليالي": String(nightsOf(r.check_in, r.check_out)),
     "اللينك": `${SITE}chalet.html?id=${ch.id}`,
+    "اللوكيشن": ch.villages?.map_url || `${SITE}chalet.html?id=${ch.id}`,
   });
   const to = waTo(r.phone);
   const sent = await sendText(to, text);

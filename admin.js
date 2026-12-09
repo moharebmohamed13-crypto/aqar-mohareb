@@ -1105,7 +1105,7 @@ async function botView() {
       <label class="field">لو الشاليه اللي سأل عليه مش متاح<textarea name="unavailable_msg" rows="2" maxlength="500" style="${inp}">${esc(C?.unavailable_msg || '')}</textarea></label>
       <label class="field">رسالة تأكيد الحجز (قبل التحويل)<textarea name="confirm_msg" rows="5" maxlength="1500" style="${inp}">${esc(C?.confirm_msg || '')}</textarea></label>
       <label class="field">تعليمات الشاليه (بتتبعت مع رسالة التأكيد)<textarea name="house_rules_msg" rows="8" maxlength="3000" style="${inp}">${esc(C?.house_rules_msg || '')}</textarea></label>
-      <label class="field">رسالة "تم الحجز" (بتتبعت لما تقبل الطلب) — {الشاليه} {الوصول} {المغادرة} {الليالي} {اللينك}<textarea name="booked_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.booked_msg || '')}</textarea></label>
+      <label class="field">رسالة "تم الحجز" (بتتبعت لما تقبل الطلب) — {الشاليه} {الوصول} {المغادرة} {الليالي} {اللينك} {اللوكيشن}<textarea name="booked_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.booked_msg || '')}</textarea></label>
       <label class="field">رسالة التقييم — {اللينك}<textarea name="review_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.review_msg || '')}</textarea></label>
       <label class="field">حدود المساعد (حاجات ما يعملهاش)<textarea name="rules" rows="4" maxlength="1500" style="${inp}">${esc(C?.rules || '')}</textarea></label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="enabled" ${C?.enabled ? 'checked' : ''}> المساعد شغّال</label>
