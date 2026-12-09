@@ -21,7 +21,7 @@ if (!c) {
   const pics = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
   const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order);
   let stay = rent && p.from && p.to && nightsBetween(p.from, p.to) > 0 ? { from: p.from, to: p.to, guests: Number(p.g) || 2 } : null;
-  document.title = `${c.title} – ${v.name || ''} | عقار محارب`;
+  document.title = `${chaletHeadline(c)} – ${v.name || ''} | عقار محارب`;
 
   // آراء الشاليه ده، ولو لسه مفيش: آراء عامة من عملاء عقار محارب
   const RV = 'id, name, place, body, rating, image';
