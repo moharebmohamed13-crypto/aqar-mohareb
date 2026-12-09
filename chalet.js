@@ -64,7 +64,7 @@ if (!c) {
             ${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="مشاركة الشاليه">${shareIcon()}<span>مشاركة</span></button>` : ''}</div>
           <h1>${esc(chaletHeadline(c))}</h1>
           <span class="sub" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} قرية ${esc(v.name || '')}${chaletSubline(c) ? ` · ${esc(chaletSubline(c))}` : ''}</span>
-          ${c.title ? `<span class="sub" style="font-size:13px">${esc(c.title)}</span>` : ''}
+          ${c.title && !chaletHeadline(c).includes(c.title.trim()) ? `<span class="sub" style="font-size:13px">${esc(c.title)}</span>` : ''}
         </div>
         <div class="block am-up">
           <h2 class="h3">السعر</h2>

@@ -585,3 +585,4 @@ a.peek { text-decoration: none; }
 .house-rules summary { cursor: pointer; font-weight: 600; color: var(--ink); }
 .house-rules ul { margin: 10px 0 0; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--ink-2); line-height: 1.7; }
 .sheet .house-rules { padding: 10px 12px; font-size: 13px; }
+.vgrid .vcard:only-child { grid-column: 1 / -1; }

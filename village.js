@@ -36,8 +36,8 @@ if (!v) {
         ${v.map_url ? `<a href="${esc(v.map_url)}" target="_blank" rel="noopener" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} الموقع على الخريطة</a>` : ''}
       </div>
       <div class="block am-up"><h2 class="h3">المتاح في القرية</h2><div class="rows">
-        <div><span>شاليهات للإيجار</span><b>${rent.length ? `${num(rent.length)}${isFinite(rentMin) ? ` · من ${money(rentMin)} / الليلة` : ''}` : 'اسأل عن المتاح'}</b></div>
-        <div><span>شاليهات للبيع</span><b>${sale.length ? `${num(sale.length)}${isFinite(saleMin) ? ` · من ${money(saleMin)}` : ''}` : 'اسأل عن المتاح'}</b></div>
+        <div><span>للإيجار${rent.length ? ` (${num(rent.length)})` : ''}</span><b>${rent.length && isFinite(rentMin) ? `من ${money(rentMin)} / الليلة` : rent.length ? '' : 'اسأل عن المتاح'}</b></div>
+        <div><span>للبيع${sale.length ? ` (${num(sale.length)})` : ''}</span><b>${sale.length && isFinite(saleMin) ? `من ${money(saleMin)}` : sale.length ? '' : 'اسأل عن المتاح'}</b></div>
       </div>
       <div class="v-cta">
         ${chalets.length ? '<a class="btn btn-dark" href="#chalets">شوف الشاليهات</a>' : ''}
