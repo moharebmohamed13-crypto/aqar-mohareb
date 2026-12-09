@@ -1090,7 +1090,9 @@ async function botView() {
         const { error } = await sb.from('bot_questions').update({ status: 'answered', answer: ans, answered_at: new Date().toISOString() }).eq('id', q.id);
         if (error) { qc.classList.remove('busy'); return fail(error); }
         if ($('[data-save]', qc).checked) await sb.from('bot_answers').insert({ question: q.question, answer: ans });
-        toast(C?.enabled ? 'اتبعت الرد للعميل' : 'اتحفظ الرد');
+        let sent = false;
+        if (C?.enabled) { const { data } = await sb.functions.invoke('wa-bot', { body: { action: 'owner_reply', id: q.id } }); sent = !!data?.sent; }
+        toast(sent ? 'اتبعت الرد للعميل' : C?.enabled ? 'اتحفظ الرد، بس ما اتبعتش — جرّب تبعته من واتساب' : 'اتحفظ الرد');
       } else return;
       await load(); draw(); return;
     }
