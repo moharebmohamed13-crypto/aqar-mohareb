@@ -70,6 +70,8 @@ if (!c) {
         ${v.id ? `<div class="block"><h2 class="h3">عن القرية</h2>
           <a class="v-about" href="village.html?v=${encodeURIComponent(v.slug || v.id)}">
             ${v.cover_image ? `<img src="${esc(img(v.cover_image))}" alt="" loading="lazy">` : ''}
+            <span><b>قرية ${esc(v.name || '')}</b>${v.tagline ? `<small>${esc(v.tagline)}</small>` : ''}<em>شوف القرية ومميزاتها وباقي الشاليهات</em></span>
+          </a></div>` : ''}
         <div class="block am-up">
           <h2 class="h3">السعر</h2>
           <div class="rows">
@@ -83,8 +85,6 @@ if (!c) {
         </div>
         <div class="block"><h2 class="h3">المواصفات</h2><div class="spec-grid am-list" style="margin-top:0">${specs.map(([ic, val, l]) => `<div class="spec">${icon(ic)}<b>${esc(val)}</b><small>${l}</small></div>`).join('')}</div></div>
         ${feats.length ? `<div class="block"><h2 class="h3">مميزات الشاليه</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat" style="background:#fff;border:1px solid var(--line)">${icon(f.icon)}${esc(f.name)}</div>`).join('')}</div></div>` : ''}
-            <span><b>قرية ${esc(v.name || '')}</b>${v.tagline ? `<small>${esc(v.tagline)}</small>` : ''}<em>شوف القرية ومميزاتها وباقي الشاليهات</em></span>
-          </a></div>` : ''}
         ${rent ? `<div class="block"><h2 class="h3">قبل ما تحجز</h2><div class="rows">
           <div><span style="color:var(--ink)">${esc(T('checkin'))}</span></div>
           <div><span style="color:var(--ink)">${esc(T('checkout'))}</span></div>
