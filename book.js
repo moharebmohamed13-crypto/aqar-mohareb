@@ -49,8 +49,8 @@ async function render() {
   if (st.step === 1) {
     t.textContent = 'اختار القرية';
     const sel = V.find((v) => v.id === st.v);
-    body.innerHTML = `<div class="vg2 am-list" role="radiogroup" aria-label="القرية">${villageCardsHtml(sortVillages(V), { pick: true, selected: st.v }) || '<div class="empty">لسه مفيش قرى.</div>'}</div>
-      <a class="v-more" id="v-more" href="${sel ? `village.html?v=${encodeURIComponent(sel.slug || sel.id)}` : '#'}"${sel ? '' : ' hidden'}>${icon('eye')}<span>عن قرية ${esc(sel?.name || '')}</span></a>`;
+    body.innerHTML = `<a class="v-more" id="v-more" href="${sel ? `village.html?v=${encodeURIComponent(sel.slug || sel.id)}` : '#'}"${sel ? '' : ' hidden'}>${icon('eye')}<span>عن قرية ${esc(sel?.name || '')}</span></a>
+      <div class="vg2 am-list" role="radiogroup" aria-label="القرية">${villageCardsHtml(sortVillages(V), { pick: true, selected: st.v }) || '<div class="empty">لسه مفيش قرى.</div>'}</div>`;
     next.innerHTML = `التالي ${arrowNext()}`;
     next.disabled = !st.v;
   }
@@ -60,16 +60,12 @@ async function render() {
     const cs = village?.chalets || [];
     const nRent = cs.filter((c) => c.offer_type === 'rent').length;
     const nSale = cs.filter((c) => c.offer_type === 'sale').length;
-    body.innerHTML = `<div class="big-opts am-list" role="radiogroup" aria-label="نوع العملية">
-      <button type="button" class="opt big-opt" role="radio" aria-checked="${st.o === 'rent'}" data-o="rent"${nRent ? '' : ' disabled'}>
-        <span class="circle">${calIcon()}</span>
-        <span><b>إيجار</b><small>${nRent ? `بالليلة أو بالأسبوع · ${chaletsCount(nRent)}` : 'مفيش شاليهات للإيجار دلوقتي'}</small></span>
-        <span class="tick">${icon('check')}</span>
+    body.innerHTML = `<div class="opts am-list" role="radiogroup" aria-label="نوع العملية">
+      <button type="button" class="opt" role="radio" aria-checked="${st.o === 'rent'}" data-o="rent"${nRent ? '' : ' disabled'}>
+        <span class="unit-badge">${calIcon()}</span><span class="t"><b>إيجار</b><small>${nRent ? `بالليلة أو بالأسبوع · ${chaletsCount(nRent)}` : 'مفيش شاليهات للإيجار دلوقتي'}</small></span><span class="radio"></span>
       </button>
-      <button type="button" class="opt big-opt" role="radio" aria-checked="${st.o === 'sale'}" data-o="sale"${nSale ? '' : ' disabled'}>
-        <span class="circle">${icon('home')}</span>
-        <span><b>بيع</b><small>${nSale ? `كاش أو تقسيط · ${chaletsCount(nSale)}` : 'مفيش شاليهات للبيع دلوقتي'}</small></span>
-        <span class="tick">${icon('check')}</span>
+      <button type="button" class="opt" role="radio" aria-checked="${st.o === 'sale'}" data-o="sale"${nSale ? '' : ' disabled'}>
+        <span class="unit-badge">${icon('home')}</span><span class="t"><b>بيع</b><small>${nSale ? `كاش أو تقسيط · ${chaletsCount(nSale)}` : 'مفيش شاليهات للبيع دلوقتي'}</small></span><span class="radio"></span>
       </button>
     </div>`;
     next.innerHTML = `التالي ${arrowNext()}`;
