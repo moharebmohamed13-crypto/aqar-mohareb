@@ -65,3 +65,10 @@ alter table public.bot_config
   add column if not exists house_rules_msg text not null default '',
   add column if not exists booked_msg text not null default '',
   add column if not exists review_msg text not null default '';
+
+-- المتابعة: رسالة بعد 3 ساعات لو العميل ما ردش (pg_cron كل نص ساعة)
+alter table public.bot_config add column if not exists followup_msg text not null default 'حبيت أتابع مع حضرتك، هل الشاليه مناسب لطلبك ولا تحب أشوفلك اختيارات تانية؟';
+create table if not exists public.bot_cron (id int primary key default 1 check (id = 1), token text not null);
+alter table public.bot_cron enable row level security;
+revoke all on public.bot_cron from anon, authenticated;
+-- cron.schedule('wa-bot-followups', '*/30 * * * *', net.http_post(... action=followups, token from bot_cron ...))

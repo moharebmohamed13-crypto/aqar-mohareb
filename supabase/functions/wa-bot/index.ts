@@ -241,6 +241,30 @@ async function onMessage(phone: string, name: string, text: string) {
   }
 }
 
+// ---------- المتابعة (بتشتغل كل نص ساعة من pg_cron) ----------
+// لو المساعد بعت شاليه والعميل ما ردش 3 ساعات: رسالة متابعة واحدة، مش بليل، وجوه الـ 24 ساعة المجانية
+async function followups(token: string) {
+  const { data: sec } = await db.from("bot_cron").select("token").eq("id", 1).maybeSingle();
+  if (!sec?.token || token !== sec.token) return json({ error: "forbidden" }, 403);
+  const { data: cfg } = await db.from("bot_config").select("enabled, followup_msg").eq("id", 1).single();
+  const hour = (new Date().getUTCHours() + 2) % 24; // القاهرة
+  if (!cfg?.enabled || !cfg.followup_msg || hour < 10 || hour >= 22) return json({ sent: 0 });
+  const since = new Date(Date.now() - 23 * 3600e3).toISOString();
+  const { data: rows } = await db.from("bot_messages").select("wa_phone, role, body, created_at").gte("created_at", since).neq("wa_phone", "test").order("created_at", { ascending: false }).limit(2000);
+  const by: Record<string, any[]> = {};
+  (rows || []).forEach((m) => (by[m.wa_phone] ||= []).push(m));
+  let sent = 0;
+  for (const [phone, ms] of Object.entries(by)) {
+    const last = ms[0];
+    if (last.role !== "bot" || !String(last.body).startsWith("[شاليه")) continue;
+    if (Date.now() - new Date(last.created_at).getTime() < 3 * 3600e3) continue;
+    if (ms.some((m) => m.body === "[متابعة]")) continue;
+    if (!ms.some((m) => m.role === "customer")) continue; // لازم العميل يكون كاتب جوه الـ 24 ساعة
+    if (await sendText(phone, cfg.followup_msg)) { await log(phone, "bot", "[متابعة]"); sent++; }
+  }
+  return json({ sent });
+}
+
 // ---------- أدوات لوحة التحكم (للأدمن بس) ----------
 async function isAdmin(req: Request) {
   const user = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: req.headers.get("Authorization") || "" } } });
@@ -307,6 +331,7 @@ Deno.serve(async (req) => {
   try { body = JSON.parse(raw); } catch { /* */ }
   if (body.action === "owner_reply") return ownerReply(req, Number(body.id));
   if (body.action === "booked") return bookedMsg(req, Number(body.id));
+  if (body.action === "followups") return followups(String(body.token || ""));
   if (body.action === "test") return testChat(req, String(body.text || ""), body.history);
   if (!(await signed(req, raw))) return new Response("bad signature", { status: 401 });
   const value = body?.entry?.[0]?.changes?.[0]?.value;

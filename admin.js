@@ -1106,6 +1106,7 @@ async function botView() {
       <label class="field">رسالة تأكيد الحجز (قبل التحويل)<textarea name="confirm_msg" rows="5" maxlength="1500" style="${inp}">${esc(C?.confirm_msg || '')}</textarea></label>
       <label class="field">تعليمات الشاليه (بتتبعت مع رسالة التأكيد)<textarea name="house_rules_msg" rows="8" maxlength="3000" style="${inp}">${esc(C?.house_rules_msg || '')}</textarea></label>
       <label class="field">رسالة "تم الحجز" (بتتبعت لما تقبل الطلب) — {الشاليه} {الوصول} {المغادرة} {الليالي} {اللينك} {اللوكيشن}<textarea name="booked_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.booked_msg || '')}</textarea></label>
+      <label class="field">رسالة المتابعة (بعد 3 ساعات لو العميل ما ردش على الشاليه)<textarea name="followup_msg" rows="2" maxlength="500" style="${inp}">${esc(C?.followup_msg || '')}</textarea></label>
       <label class="field">رسالة التقييم — {اللينك}<textarea name="review_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.review_msg || '')}</textarea></label>
       <label class="field">حدود المساعد (حاجات ما يعملهاش)<textarea name="rules" rows="4" maxlength="1500" style="${inp}">${esc(C?.rules || '')}</textarea></label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="enabled" ${C?.enabled ? 'checked' : ''}> المساعد شغّال</label>
@@ -1173,7 +1174,7 @@ async function botView() {
       if (error) return fail(error);
       toast('اتضاف الرد');
     } else if (e.target.id === 'botcfg') {
-      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), ask_type_msg: String(fd.get('ask_type_msg')).trim(), rent_ask_msg: String(fd.get('rent_ask_msg')).trim(), sale_ask_msg: String(fd.get('sale_ask_msg')).trim(), ...Object.fromEntries(['offer_ask_msg', 'unavailable_msg', 'confirm_msg', 'house_rules_msg', 'booked_msg', 'review_msg'].map((k) => [k, String(fd.get(k) || '').trim()])), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
+      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), ask_type_msg: String(fd.get('ask_type_msg')).trim(), rent_ask_msg: String(fd.get('rent_ask_msg')).trim(), sale_ask_msg: String(fd.get('sale_ask_msg')).trim(), ...Object.fromEntries(['offer_ask_msg', 'unavailable_msg', 'confirm_msg', 'house_rules_msg', 'booked_msg', 'review_msg', 'followup_msg'].map((k) => [k, String(fd.get(k) || '').trim()])), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
       if (error) return fail(error);
       toast('اتحفظت الإعدادات');
     }
