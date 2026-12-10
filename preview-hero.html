@@ -44,6 +44,32 @@ body.hv-b .hv-mark { width: 120px; height: 120px; }
 body.hv-b .hv-mark img { opacity: 0; }
 body.hv-b .hv-sea { position: absolute; inset: 0; background: url("hero.jpg") center / cover, linear-gradient(180deg, #7FB6D1, #2F6F8F); -webkit-mask: url("logo-icon.png") center / contain no-repeat; mask: url("logo-icon.png") center / contain no-repeat; }
 body.hv-b .hv-brand { flex-direction: column; align-items: flex-start; gap: 8px; }
+
+/* ج، د، هـ */
+body.hv-c .hero-bg, body.hv-d .hero-bg { display: none; }
+body.hv-c .hero-lite::after, body.hv-d .hero-lite::after, body.hv-e .hero-lite::after { display: none; }
+body.hv-c .bar-float:not(.scrolled), body.hv-d .bar-float:not(.scrolled), body.hv-e .bar-float:not(.scrolled) { opacity: 0; pointer-events: none; }
+body.hv-c .hv-brand, body.hv-d .hv-brand, body.hv-e .hv-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+body.hv-c .hero-lite .wrap, body.hv-d .hero-lite .wrap, body.hv-e .hero-lite .wrap { padding-top: 28px !important; }
+/* ج: كله في النص */
+body.hv-c .hero-lite { background: linear-gradient(180deg, #FBF8F3 0%, #F3EBD9 100%); }
+body.hv-c .hero-lite .wrap > div { text-align: center; display: flex; flex-direction: column; align-items: center; }
+body.hv-c .hv-brand { flex-direction: column; gap: 6px; }
+body.hv-c .hv-name { align-items: center; }
+body.hv-c .hv-mark { width: 72px; height: 72px; }
+body.hv-c .sbar { background: #fff; border: 1px solid var(--line); }
+/* د: غامق فخم */
+body.hv-d .hero-lite { background: #2A2520; }
+body.hv-d .hv-name b, body.hv-d #h { color: #FBF8F3 !important; }
+body.hv-d #hero-sub { color: #D9C9A6 !important; }
+body.hv-d .hv-name small { color: #C9A96A; }
+body.hv-d .sbar { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); }
+/* هـ: البحر كارت صغير تحت العنوان */
+body.hv-e .hero-lite { background: #FBF8F3; }
+body.hv-e .hero-bg { position: relative; inset: auto; display: block; height: 130px; width: calc(100% - 32px); margin: 0 16px; border-radius: 20px; order: 2; }
+body.hv-e .hero-lite { display: flex; flex-direction: column; padding-bottom: 16px; }
+body.hv-e .hero-lite .wrap { order: 1; }
+body.hv-e .sbar { background: #fff; border: 1px solid var(--line); }
 </style>
 </head>
 <body>
