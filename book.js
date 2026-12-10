@@ -1,5 +1,5 @@
 import { sb, img, esc, num, icon, money, getSettings, waLink } from './lib.js?v=21';
-import { $, $$, params, bar, UNITS, arrowNext, calIcon, villageCardsHtml, sortVillages, soonSheet, chaletsCount } from './ui.js?v=22';
+import { $, $$, params, bar, UNITS, arrowNext, calIcon, villageCardsHtml, sortVillages, soonSheet, chaletsCount } from './ui.js?v=23';
 
 const p = params();
 const st = { v: p.v || '', o: p.o || '', r: p.r ?? '', step: Number(p.step) || 1 };
@@ -49,8 +49,7 @@ async function render() {
   if (st.step === 1) {
     t.textContent = 'اختار القرية';
     const sel = V.find((v) => v.id === st.v);
-    body.innerHTML = `<a class="v-more" id="v-more" href="${sel ? `village.html?v=${encodeURIComponent(sel.slug || sel.id)}` : '#'}"${sel ? '' : ' hidden'}>${icon('eye')}<span>عن قرية ${esc(sel?.name || '')}</span></a>
-      <div class="vg2 am-list" role="radiogroup" aria-label="القرية">${villageCardsHtml(sortVillages(V), { pick: true, selected: st.v }) || '<div class="empty">لسه مفيش قرى.</div>'}</div>`;
+    body.innerHTML = `<div class="vg2 am-list" role="radiogroup" aria-label="القرية">${villageCardsHtml(sortVillages(V), { pick: true, selected: st.v }) || '<div class="empty">لسه مفيش قرى.</div>'}</div>`;
     next.innerHTML = `التالي ${arrowNext()}`;
     next.disabled = !st.v;
   }
@@ -114,8 +113,6 @@ body.addEventListener('click', (e) => {
   if (b.dataset.v) {
     if (st.v !== b.dataset.v) { st.o = ''; st.r = ''; }
     st.v = b.dataset.v;
-    const v = V.find((x) => x.id === st.v), m = $('#v-more');
-    if (m && v) { m.hidden = false; m.href = `village.html?v=${encodeURIComponent(v.slug || v.id)}`; m.querySelector('span').textContent = `عن قرية ${v.name}`; }
   }
   if (b.dataset.o) { if (st.o !== b.dataset.o) st.r = ''; st.o = b.dataset.o; }
   if (b.dataset.r) st.r = b.dataset.r;

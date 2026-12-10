@@ -464,10 +464,11 @@ export function villageCardsHtml(list, { pick = false, selected = '' } = {}) {
     const n = (v.chalets || []).length;
     const inner = `<span class="vlogo"><img src="${esc(img(v.cover_image))}" alt="" loading="lazy"></span>
       <span class="vtx"><b>${esc(v.name)}</b><small>${n ? chaletsCount(n) : 'قريبًا'}</small></span>`;
-    if (!n) return `<button type="button" class="vc soon" data-soon="${esc(v.name)}">${inner}</button>`;
-    return pick
+    const info = `<a class="vc-info" href="village.html?v=${encodeURIComponent(v.slug || v.id)}" aria-label="تفاصيل قرية ${esc(v.name)}">${icon('eye')}<span>عن القرية</span></a>`;
+    if (!n) return `<div class="vc-wrap"><button type="button" class="vc soon" data-soon="${esc(v.name)}">${inner}</button>${v.description ? info : ''}</div>`;
+    return `<div class="vc-wrap">${pick
       ? `<button type="button" class="vc opt" role="radio" aria-checked="${v.id === selected}" data-v="${v.id}"><span class="vtick">${icon('check')}</span>${inner}</button>`
-      : `<a class="vc" href="book.html?v=${v.id}&step=2">${inner}</a>`;
+      : `<a class="vc" href="book.html?v=${v.id}&step=2">${inner}</a>`}${info}</div>`;
   }).join('');
 }
 // لوحة "قريبًا" لما يدوس على قرية لسه مفيهاش شاليهات

@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel } from './lib.js?v=21';
-import { $, $$, params, bar, footer, sheet, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=22';
+import { $, $$, params, bar, footer, sheet, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=23';
 
 const p = params();
 const page = $('#page');
@@ -67,11 +67,6 @@ if (!c) {
           ${c.title && !chaletHeadline(c).includes(c.title.trim()) ? `<span class="sub" style="font-size:13px">${esc(c.title)}</span>` : ''}
           ${c.description ? `<p class="c-desc">${esc(c.description)}</p>` : ''}
         </div>
-        ${v.id ? `<div class="c-village">
-          <a class="v-about" href="village.html?v=${encodeURIComponent(v.slug || v.id)}">
-            ${v.cover_image ? `<img src="${esc(img(v.cover_image))}" alt="" loading="lazy">` : ''}
-            <span><b>قرية ${esc(v.name || '')}</b>${v.tagline ? `<small>${esc(v.tagline)}</small>` : ''}<em>شوف القرية ومميزاتها <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></em></span>
-          </a></div>` : ''}
         <div class="block am-up">
           <h2 class="h3">السعر</h2>
           <div class="rows">

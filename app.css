@@ -760,3 +760,13 @@ img, svg, video, iframe, table { max-width: 100%; }
 .v-page .feat { background: #fff; border: 1px solid var(--line); }
 .v-ask { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: var(--r); background: #fff; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; }
 .v-ask .icon { width: 19px; height: 19px; color: #25A35A; }
+/* زرار "عن القرية" الصغير على كارت القرية */
+.vc-wrap { position: relative; }
+.vc-wrap .vc { width: 100%; }
+.vc-wrap:has(.vc-info) .vc { padding-inline-end: 118px; }
+.vc-wrap:has(.vc-info) .vc::after { display: none; }
+.vc-info { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 999px; background: #F3EBD9; color: #5E4A22; font-size: 13px; font-weight: 600; text-decoration: none; z-index: 2; }
+.vc-info .icon { width: 16px; height: 16px; }
+.vc-info:hover { background: #EADBB9; }
+.vc.opt .vtick { left: auto; right: 6px; top: 6px; transform: none; width: 22px; height: 22px; }
+.vc.opt { padding-inline-end: 14px; }

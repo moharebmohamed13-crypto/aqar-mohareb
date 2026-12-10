@@ -1,5 +1,5 @@
 import { sb, img, esc, num, icon, T, SHOW, waLink } from './lib.js?v=21';
-import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, sortVillages, soonSheet } from './ui.js?v=22';
+import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, sortVillages, soonSheet } from './ui.js?v=23';
 
 const s = await bar({ float: true });
 footer(s);
@@ -10,7 +10,7 @@ if (s.hero_title) $('#h').textContent = s.hero_title;
 if (s.hero_subtitle) $('#hero-sub').textContent = s.hero_subtitle;
 
 const { data: villages, error } = await sb.from('villages')
-  .select('id, name, slug, cover_image, chalets(id)')
+  .select('id, name, slug, description, cover_image, chalets(id)')
   .eq('is_visible', true).order('sort_order').order('created_at');
 const row = $('#villages');
 const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
