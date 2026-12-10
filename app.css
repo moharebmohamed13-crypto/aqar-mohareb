@@ -1129,3 +1129,11 @@ body.lux .socials a { border-color: rgba(248,246,240,.35); color: var(--ivory); 
   .x-acts { max-width: 460px; }
 }
 @media (max-width: 380px) { .x-in h1 { font-size: 36px; } .x-go { padding: 0 16px; } .x-f { padding: 10px 12px; } }
+/* اختيار نوع الشاليه بدل التواريخ */
+.x-types { overflow-x: auto; scrollbar-width: none; }
+.x-t { flex: 1 0 auto; min-width: 82px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 10px; border: 0; background: none; font: inherit; color: var(--charcoal); cursor: pointer; transition: background .2s, color .2s; }
+.x-t + .x-t { border-inline-start: 1px solid var(--sand); }
+.x-t b { font-size: 15px; font-weight: 500; white-space: nowrap; }
+.x-t small { font-size: 11px; letter-spacing: .5px; color: var(--sage); white-space: nowrap; }
+.x-t[aria-checked="true"] { background: var(--olive); color: #fff; }
+.x-t[aria-checked="true"] small { color: var(--sand); }

@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=El+Messiri:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Poppins:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=70">
+<link rel="stylesheet" href="app.css?v=71">
 <script>try{var q=new URLSearchParams(location.search).get("edit");if(q)localStorage.setItem("aqar-edit",q);if(localStorage.getItem("aqar-edit")==="1"){var s=document.createElement("script");s.src="picker.js";s.defer=true;document.head.appendChild(s);}}catch(e){}</script>
 </head>
 <body class="lux">
@@ -42,18 +42,13 @@
   <div class="x-wrap">
     <div class="x-search" id="x-search">
       <div class="x-tabs" role="tablist"><button type="button" role="tab" data-o="rent" aria-selected="true">للإيجار</button><button type="button" role="tab" data-o="sale" aria-selected="false">للتمليك</button></div>
-      <div class="x-strip">
-        <button type="button" class="x-f" data-cal><small>الوصول ← المغادرة</small><b id="f-d">اختر تواريخك</b></button>
-        <button type="button" class="x-f x-g" data-cal><small>الضيوف</small><b id="f-g">ضيفان</b></button>
-        <button type="button" class="x-go" id="x-go">ابحث</button>
-      </div>
+      <div class="x-strip x-types" id="types" role="radiogroup" aria-label="نوع الشاليه"></div>
     </div>
   </div>
 
   <section class="x-wrap x-sec" id="res" aria-live="polite">
     <div class="x-head"><p class="x-k dark" id="res-k">الشاليهات</p><h2 id="res-h">اختر إقامتك</h2><hr></div>
-    <div class="x-chips" id="chips"></div>
-    <div class="x-list" id="list"></div>
+        <div class="x-list" id="list"></div>
   </section>
 
   <section class="x-band">
@@ -65,20 +60,20 @@
     <div class="x-why">
       <div><span>٠١</span><b>تعامل مباشر</b><small>شخص واحد يتابع معك من الحجز حتى المغادرة.</small></div>
       <div><span>٠٢</span><b>أيام محدّثة</b><small>ما تراه متاحًا هنا متاح فعلًا.</small></div>
-      <div><span>٠٣</span><b>سعر واضح</b><small>ترى إجمالي إقامتك قبل إرسال الطلب.</small></div>
+      <div><span>٠٣</span><b>سعر واضح</b><small>ترى إجمالي إقامتك بمجرد اختيار تواريخك.</small></div>
     </div>
   </section>
 
   <section class="x-wrap x-sec">
     <div class="x-head"><p class="x-k dark">قبل الحجز</p><h2>أسئلة شائعة</h2><hr></div>
     <div class="x-faq">
-      <details><summary>كيف أحجز؟</summary><p>اختر تواريخ إقامتك، ثم الشاليه المناسب، وأرسل طلب الحجز. نؤكد معك الحجز عبر واتساب.</p></details>
+      <details><summary>كيف أحجز؟</summary><p>اختر الشاليه المناسب، ثم حدد تواريخ إقامتك من صفحته، وأرسل طلب الحجز. نؤكد معك الحجز عبر واتساب.</p></details>
       <details><summary>ما هو مبلغ التأمين؟</summary><p>مبلغ يُدفع عند الوصول ويُرد بعد المغادرة، وقيمته موضحة في صفحة كل شاليه.</p></details>
       <details><summary>أرغب في تملّك شاليه</summary><p>اختر "للتمليك" بالأعلى، أو تواصل معنا لنساعدك في قرى راس سدر كلها.</p></details>
     </div>
   </section>
 </main>
 <footer id="contact"></footer>
-<script type="module" src="lh.js?v=4"></script>
+<script type="module" src="lh.js?v=5"></script>
 </body>
 </html>
