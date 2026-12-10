@@ -7,16 +7,9 @@ if (EN) {
   $$('[data-en]').forEach((el) => { el.innerHTML = el.dataset.en; });
   $$('[data-en-aria]').forEach((el) => el.setAttribute('aria-label', el.dataset.enAria));
 }
-const lb = $('#x-lang');
-lb.textContent = EN ? 'ع' : 'EN';
-lb.setAttribute('lang', EN ? 'ar' : 'en');
-lb.setAttribute('aria-label', EN ? 'العربية' : 'English');
-lb.addEventListener('click', () => setLang(EN ? 'ar' : 'en'));
-
 const s = await getSettings();
 footer(s);
 { const br = BRAND(); if (br.logo) $('#x-logo').src = img(br.logo); }
-if (s.whatsapp) { const a = $('#x-wa'); a.href = waLink(s, tr('مرحبًا، أستفسر عن الإقامة في لا هاسياندا', 'Hello, I would like to ask about staying at La Hacienda')); a.target = '_blank'; a.rel = 'noopener'; }
 
 const p = params();
 const F = FOCUS() || '8f4519ca-b17a-41e9-abd7-86f532bf448f';
@@ -162,6 +155,85 @@ function reviewForm() {
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-review]')) reviewForm(); });
 if (location.hash === '#review') reviewForm();
+
+// ============ القوايم: تواصل ودليلك ============
+const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  whatsapp: '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  facebook: '<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/>',
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/>',
+  tiktok: '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 2.8 2.3 4.6 5 5"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  place: '<path d="M4 21V9l8-6 8 6v12"/><path d="M9 21v-6h6v6"/>',
+};
+const chevM = SV(EN ? '<path d="M9 6l6 6-6 6"/>' : '<path d="M15 6l-6 6 6 6"/>');
+const closeBtn = `<button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+const telOf = (n) => `tel:${String(n).replace(/[^\d+]/g, '')}`;
+const waOf = (n, text = '') => { let d = String(n).replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`; return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ''}`; };
+const mi = (href, ic, label, sub, ext = true, attrs = '') => `<a class="x-mi" ${href ? `href="${esc(href)}"` : 'href="#" role="button"'}${ext && href ? ' target="_blank" rel="noopener"' : ''} ${attrs}><span class="x-mi-ic">${SV(IC[ic] || IC.place)}</span><span class="x-mi-t"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="x-mi-ch">${chevM}</span></a>`;
+
+function contactMenu() {
+  const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+  const items = [
+    s.whatsapp && mi(waLink(s, tr('مرحبًا، أستفسر عن الإقامة في لا هاسياندا', 'Hello, I would like to ask about staying at La Hacienda')), 'whatsapp', tr('واتساب', 'WhatsApp'), s.whatsapp),
+    s.phone && mi(telOf(s.phone), 'phone', tr('اتصال', 'Call'), s.phone, false),
+    safe(s.facebook) && mi(s.facebook, 'facebook', tr('فيسبوك', 'Facebook'), ''),
+    safe(s.instagram) && mi(s.instagram, 'instagram', tr('إنستجرام', 'Instagram'), ''),
+    safe(s.tiktok) && mi(s.tiktok, 'tiktok', tr('تيك توك', 'TikTok'), ''),
+    mi('', 'star', tr('شاركنا رأيك', 'Write a review'), tr('رأيك يساعد غيرك يختار', 'Help others choose'), false, 'data-review'),
+  ].filter(Boolean).join('');
+  const sh = sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><h2>${tr('تواصل معنا', 'Contact us')}</h2>${closeBtn}</div>
+    <div class="sheet-pad x-menu">
+      <div class="x-langs" role="group" aria-label="${tr('اللغة', 'Language')}"><button type="button" data-lang="ar" aria-pressed="${!EN}" lang="ar">عربي</button><button type="button" data-lang="en" aria-pressed="${EN}" lang="en">English</button></div>
+      <div class="x-mlist">${items}</div>
+    </div>`, { label: tr('تواصل معنا', 'Contact us') });
+  sh.el.addEventListener('click', (e) => {
+    const lg = e.target.closest('[data-lang]');
+    if (lg && (lg.dataset.lang === 'en') !== EN) setLang(lg.dataset.lang);
+    if (e.target.closest('[data-review]')) { e.preventDefault(); sh.close(); }
+  });
+}
+
+let GUIDE = null;
+async function guideMenu() {
+  if (!GUIDE) { const { data } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; }
+  const sh = sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><div><h2>${tr('دليلك', 'Your guide')}</h2><div class="sub">${tr(`كل ما تحتاجه حول ${v?.name || 'لا هاسياندا'} وراس سدر`, `Everything you need around ${v?.name || 'La Hacienda'} and Ras Sudr`)}</div></div>${closeBtn}</div>
+    <div class="sheet-pad x-menu"><div class="x-mlist">${GUIDE.map((g) => mi('', g.name === 'طوارئ' ? 'phone' : 'place', L(g, 'name'), L(g, 'subtitle'), false, `data-place="${g.id}"`)).join('') || `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div></div>`, { label: tr('دليلك', 'Your guide') });
+  sh.el.addEventListener('click', (e) => { const g = e.target.closest('[data-place]'); if (g) { e.preventDefault(); sh.close(); placeSheet(GUIDE.find((x) => x.id === g.dataset.place)); } });
+}
+
+function placeSheet(g) {
+  if (!g) return;
+  const pics = (g.photos || []).filter(Boolean);
+  const menu = (g.menu || []).filter(Boolean);
+  const lines = String(L(g, 'description') || '').split('\n').map((x) => x.trim()).filter(Boolean);
+  const acts = [
+    g.phone && `<a class="xb" href="${esc(telOf(g.phone))}">${tr('اتصال', 'Call')}</a>`,
+    g.whatsapp && `<a class="xb line" href="${esc(waOf(g.whatsapp, tr('مرحبًا، وصلت لرقمكم من موقع عقار مُحارب', 'Hello, I found your number on Aqar Mohareb')))}" target="_blank" rel="noopener">${tr('واتساب', 'WhatsApp')}</a>`,
+  ].filter(Boolean).join('');
+  const sh = sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><div><h2>${esc(L(g, 'name'))}</h2>${L(g, 'subtitle') ? `<div class="sub">${esc(L(g, 'subtitle'))}</div>` : ''}</div>${closeBtn}</div>
+    <div class="sheet-pad x-place">
+      ${pics.length ? `<div class="x-strip-img">${pics.map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy">`).join('')}</div>` : ''}
+      ${lines.length ? `<div class="x-place-txt">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
+      ${menu.length ? `<div class="x-place-sec"><h3>${tr('المنيو', 'Menu')}</h3><div class="x-strip-img menu">${menu.map((u) => `<a href="${esc(img(u))}" target="_blank" rel="noopener"><img src="${esc(img(u))}" alt="${tr('المنيو', 'Menu')}" loading="lazy"></a>`).join('')}</div></div>` : ''}
+      ${acts ? `<div class="x-place-acts">${acts}</div>` : ''}
+      ${g.map_url ? `<a class="x-map" href="${esc(g.map_url)}" target="_blank" rel="noopener">${SV(IC.pin)}${tr('الموقع على الخريطة', 'View on map')}</a>` : ''}
+      ${!pics.length && !lines.length && !menu.length && !acts ? `<p class="x-rvf-lead">${tr('التفاصيل تُضاف قريبًا.', 'Details coming soon.')}</p>` : ''}
+      <button type="button" class="x-back" data-back>${tr('الرجوع للدليل', 'Back to guide')}</button>
+    </div>`, { label: L(g, 'name') });
+  sh.el.querySelector('[data-back]').addEventListener('click', () => { sh.close(); guideMenu(); });
+}
+
+document.addEventListener('click', (e) => {
+  const m = e.target.closest('[data-menu]');
+  if (!m) return;
+  if (m.dataset.menu === 'contact') contactMenu(); else guideMenu();
+});
 
 wireCards($('#list'));
 drawTypes();

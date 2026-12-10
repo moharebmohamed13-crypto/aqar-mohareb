@@ -317,3 +317,8 @@ img, svg, video, iframe, table { max-width: 100%; }
 .l-more:not([open]) { gap: 0; }
 .l-more[open] > summary { margin-bottom: 4px; }
 @media (max-width: 960px) { .l-form .col-side { order: -1; } }
+/* زرار «اطلب رأيه» في شيت الحجوزات */
+.ask-rv { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 5px 10px; border-radius: 999px; background: #EEF3EC; color: #2F5A3A; font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.ask-rv .icon { width: 14px; height: 14px; }
+td .ask-rv { display: flex; width: max-content; }
+.l-card .ask-rv { margin-top: 10px; }

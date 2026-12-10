@@ -126,6 +126,7 @@ const NAV = [
   ['chalets', '#/chalets', 'الشاليهات', 'roof', 'الموقع'],
   ['villages', '#/villages', 'القرى', 'lagoon', 'الموقع'],
   ['reviews', '#/reviews', 'آراء العملاء', 'star', 'الموقع'],
+  ['guide', '#/guide', 'دليل القرية', 'pin', 'الموقع'],
   ['bot', '#/bot', 'مساعد واتساب', 'whatsapp', 'الإعدادات'],
   ['settings', '#/settings', 'إعدادات الموقع', 'key', 'الإعدادات'],
   ['appearance', '#/appearance', 'شكل الموقع', 'image', 'الإعدادات'],
@@ -572,6 +573,115 @@ async function villageForm(id) {
       if (chosen.length) { const { error: i } = await sb.from('village_features').insert(chosen.map((f) => ({ village_id: vid, feature_id: f }))); if (i) throw i; }
       toast('اتحفظت القرية');
       location.hash = '#/villages';
+    } catch (err) { fail(err); } finally { form.classList.remove('busy'); }
+  };
+}
+
+// ============ دليل القرية (سول، الماركت، الصيدلية...) ============
+// زرار «اطلب رأيه»: بيظهر بعد يوم المغادرة، وبيفتح واتساب العميل برسالة فيها لينك الرأي
+function askRv(b) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (b.status !== 'active' || !b.phone || !b.check_out || b.check_out > today) return '';
+  let d = String(b.phone).replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`;
+  const link = new URL('lh.html#review', ROOT).href;
+  const msg = `أهلًا ${b.tenant || ''}،\nنتمنى تكون استمتعت بإقامتك في لا هاسياندا.\nيسعدنا جدًا تشاركنا رأيك في دقيقة:\n${link}\n\nعقار مُحارب`;
+  return `<a class="ask-rv" data-askrv href="https://wa.me/${d}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${icon('star')} اطلب رأيه</a>`;
+}
+
+async function guideList() {
+  const main = shell('guide', '<div class="skeleton"></div>');
+  const { data: list, error } = await sb.from('guide_places').select('*').order('sort_order');
+  if (error) return fail(error);
+  main.innerHTML = `
+    <div class="admin-top"><div><h1>دليل القرية</h1><p>بيظهر للعميل من زرار «دليلك» فوق في الموقع. أي مكان مفيهوش بيانات بيظهرله «التفاصيل تُضاف قريبًا».</p></div><a class="btn btn-gold" href="#/guide/new">+ إضافة مكان</a></div>
+    <div class="table-wrap"><table><thead><tr><th>المكان</th><th class="hide-sm">الرقم</th><th>ظاهر</th><th style="text-align:left">إجراءات</th></tr></thead><tbody id="rows">
+    ${(list || []).map((g) => `<tr data-id="${g.id}">
+      <td><div class="row-title">${g.photos?.[0] ? `<img class="thumb" src="${esc(img(g.photos[0]))}" alt="">` : '<span class="thumb"></span>'}<div><b>${esc(g.name)}</b><small style="font-family:inherit;direction:rtl">${esc(g.subtitle || '')}</small></div></div></td>
+      <td class="hide-sm" dir="ltr" style="text-align:right">${esc(g.phone || g.whatsapp || '—')}</td>
+      <td><label class="switch"><span class="sr-only">ظاهر</span><input type="checkbox" data-vis ${g.is_visible ? 'checked' : ''}></label></td>
+      <td><div class="acts"><a class="icon-btn" href="#/guide/${g.id}" aria-label="تعديل" title="تعديل"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></a>
+        <button class="icon-btn danger" type="button" data-del aria-label="حذف" title="حذف"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></td>
+    </tr>`).join('') || '<tr><td colspan="4"><div class="empty" style="border:0">لسه مفيش أماكن</div></td></tr>'}
+    </tbody></table></div>`;
+  const rows = $('#rows', main);
+  rows.addEventListener('change', async (e) => {
+    if (!e.target.matches('[data-vis]')) return;
+    const { error: er } = await sb.from('guide_places').update({ is_visible: e.target.checked }).eq('id', e.target.closest('tr').dataset.id);
+    if (er) { e.target.checked = !e.target.checked; return fail(er); }
+    toast(e.target.checked ? 'ظاهر في الدليل' : 'اتخفى من الدليل');
+  });
+  rows.addEventListener('click', async (e) => {
+    if (!e.target.closest('[data-del]')) return;
+    const id = e.target.closest('tr').dataset.id;
+    const g = list.find((x) => x.id === id);
+    if (!(await confirmBox('حذف المكان؟', `هيتمسح «${g.name}» من الدليل. لو عايز تخفيه بس، اقفل «ظاهر».`))) return;
+    const { error: er } = await sb.from('guide_places').delete().eq('id', id);
+    if (er) return fail(er);
+    toast('اتمسح'); guideList();
+  });
+}
+
+async function guideForm(id) {
+  const main = shell('guide', '<div class="skeleton"></div>');
+  const res = id ? await sb.from('guide_places').select('*').eq('id', id).maybeSingle() : { data: null };
+  if (id && !res.data) { main.innerHTML = '<div class="empty">المكان ده مش موجود</div>'; return; }
+  const g = res.data || { is_visible: true, sort_order: 0, photos: [], menu: [] };
+  const val = (k) => esc(g[k] ?? '');
+  main.innerHTML = `
+  <form id="f" class="admin-form" novalidate>
+    <div class="admin-top"><div><h1>${id ? `تعديل ${esc(g.name)}` : 'مكان جديد في الدليل'}</h1><p>الرقم والواتساب بيظهروا للعميل كزراير اتصال وواتساب.</p></div></div>
+    <div class="form-grid">
+      <div class="col-main">
+        <section class="box"><h2>البيانات</h2>
+          <div class="g2">
+            <label class="field">الاسم *<input name="name" required value="${val('name')}" placeholder="مثال: سول"></label>
+            <label class="field">سطر قصير<input name="subtitle" value="${val('subtitle')}" placeholder="مثال: كايت سيرف · كافيه · مطعم"></label>
+            <label class="field">رقم التليفون<input name="phone" dir="ltr" value="${val('phone')}" placeholder="01xxxxxxxxx"></label>
+            <label class="field">رقم الواتساب<input name="whatsapp" dir="ltr" value="${val('whatsapp')}" placeholder="01xxxxxxxxx"></label>
+          </div>
+          <label class="field">التفاصيل والخدمات (كل سطر لوحده)<textarea name="description" rows="5" placeholder="مواعيد العمل، الخدمات، التوصيل...">${val('description')}</textarea></label>
+          <label class="field">لينك الموقع على جوجل ماب<input name="map_url" dir="ltr" value="${val('map_url')}" placeholder="https://maps.google.com/..."></label>
+        </section>
+        <section class="box"><h2>بالإنجليزي (للعملاء الأجانب)</h2><p class="hint">لو سبتها فاضية بيظهر العربي.</p>
+          <div class="g2">
+            <label class="field">الاسم بالإنجليزي<input name="name_en" dir="ltr" value="${val('name_en')}"></label>
+            <label class="field">السطر القصير بالإنجليزي<input name="subtitle_en" dir="ltr" value="${val('subtitle_en')}"></label>
+          </div>
+          <label class="field">التفاصيل بالإنجليزي<textarea name="description_en" dir="ltr" rows="4">${val('description_en')}</textarea></label>
+        </section>
+      </div>
+      <div class="col-side">
+        <section class="box"><h2>النشر</h2>
+          <label class="field">الترتيب في الدليل<input type="number" name="sort_order" value="${val('sort_order')}"></label>
+          <label class="switch"><span>ظاهر في الدليل</span><input type="checkbox" name="is_visible" ${g.is_visible ? 'checked' : ''}></label>
+          <button class="btn btn-gold btn-block" type="submit">حفظ</button>
+          <a class="btn btn-outline btn-block" href="#/guide">إلغاء</a>
+        </section>
+        <section class="box"><h2>الصور</h2><div id="ph"></div></section>
+        <section class="box"><h2>المنيو</h2><p class="hint">صور صفحات المنيو، لو المكان مطعم أو كافيه</p><div id="mn"></div></section>
+      </div>
+    </div>
+  </form>`;
+  const ph = imageManager($('#ph', main), { images: g.photos || [], folder: 'guide' });
+  const mn = imageManager($('#mn', main), { images: g.menu || [], folder: 'guide', currentLabel: 'الأولى' });
+  const form = $('#f', main);
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const name = sOrNull(fd.get('name'));
+    if (!name) return toast('اكتب اسم المكان', true);
+    const row = {
+      name, subtitle: sOrNull(fd.get('subtitle')), description: sOrNull(fd.get('description')),
+      name_en: sOrNull(fd.get('name_en')), subtitle_en: sOrNull(fd.get('subtitle_en')), description_en: sOrNull(fd.get('description_en')),
+      phone: sOrNull(fd.get('phone')), whatsapp: sOrNull(fd.get('whatsapp')), map_url: sOrNull(fd.get('map_url')),
+      sort_order: nOrNull(fd.get('sort_order')) ?? 0, is_visible: form.is_visible.checked,
+      photos: ph.list, menu: mn.list,
+    };
+    form.classList.add('busy');
+    try {
+      const q = id ? sb.from('guide_places').update(row).eq('id', id) : sb.from('guide_places').insert(row);
+      const { error } = await q; if (error) throw error;
+      toast('اتحفظ'); location.hash = '#/guide';
     } catch (err) { fail(err); } finally { form.classList.remove('busy'); }
   };
 }
@@ -1439,12 +1549,13 @@ async function ledgerView() {
         <td class="num">${nf0(b.rent_total)}</td><td class="num">${nf0(b.arboun)}</td><td class="num">${nf0(remainingOf(b))}</td>
         <td class="num">${nf0(b.housekeeping)}</td><td class="num">${Number(b.security) ? `${nf0(b.security)}${secBack(b) ? ' (رجع)' : ''}` : '—'}</td>
         <td>${b.status === 'cancelled' ? '<span class="pill off">ملغي</span>' : isPaid(b) ? '<span class="pill ok">خالص</span>' : '<span class="pill warn">عربون</span>'}</td>
-        <td>${esc(b.broker || '')}</td><td>${esc(b.owner || '')}</td><td class="num"><b>${nf0(netOf(b))}</b></td>
+        <td>${esc(b.broker || '')}</td><td>${esc(b.owner || '')}</td><td class="num"><b>${nf0(netOf(b))}</b>${askRv(b)}</td>
       </tr>`).join('')}</tbody></table></div>
       <div class="l-cards">${list.map((b) => `<article class="l-card${b.status === 'cancelled' ? ' cancel' : ''}" data-id="${b.id}">
         <div class="lh"><b>${esc(b.tenant)}</b>${b.status === 'cancelled' ? '<span class="pill off">ملغي</span>' : isPaid(b) ? '<span class="pill ok">خالص</span>' : '<span class="pill warn">عربون</span>'}</div>
         <div class="ls">${esc(b.chalet_label || '')} · ${dstr(b.check_in)} ← ${dstr(b.check_out)} · ${num(b.nights)} ليالي</div>
         <div class="lm"><div><span>الإجمالي</span><b>${LM(b.rent_total)}</b></div><div><span>المتبقي</span><b>${LM(remainingOf(b))}</b></div><div><span>عمولتك</span><b>${LM(netOf(b))}</b></div></div>
+        ${askRv(b)}
       </article>`).join('')}</div>` : '<div class="empty">مفيش حجوزات هنا.</div>'}`;
   };
   main.innerHTML = `
@@ -1463,6 +1574,7 @@ async function ledgerView() {
   main.addEventListener('click', (e) => {
     const s = e.target.closest('[data-show]');
     if (s) { show = s.dataset.show; $$('[data-show]').forEach((x) => x.setAttribute('aria-pressed', x === s)); draw(); return; }
+    if (e.target.closest('[data-askrv]')) return;
     const r = e.target.closest('[data-id]');
     if (r) location.hash = `#/ledger/${r.dataset.id}`;
   });
@@ -1730,6 +1842,8 @@ async function route() {
   if (h === '#/villages') return villagesList();
   if (h === '#/settings') return settingsView();
   if (h === '#/reviews') return reviewsView();
+  if (h === '#/guide') return guideList();
+  if ((m = h.match(/^#\/guide\/(new|[0-9a-f-]{36})$/))) return guideForm(m[1] === 'new' ? null : m[1]);
   if (h === '#/bot') return botView();
   if (h === '#/appearance') return appearanceView();
   if (h === '#/requests') return requestsView();
