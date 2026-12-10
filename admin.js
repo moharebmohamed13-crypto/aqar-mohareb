@@ -636,6 +636,7 @@ async function guideForm(id) {
           <div class="g2">
             <label class="field">الاسم *<input name="name" required value="${val('name')}" placeholder="مثال: سول"></label>
             <label class="field">سطر قصير<input name="subtitle" value="${val('subtitle')}" placeholder="مثال: كايت سيرف · كافيه · مطعم"></label>
+            <label class="field">النوع (بيتجمع تحته في الدليل)<select name="kind">${[['food', 'مطاعم'], ['activity', 'أنشطة'], ['shop', 'تسوق'], ['service', 'خدمات']].map(([k, l]) => `<option value="${k}" ${(g.kind || 'service') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
             <label class="field">رقم التليفون<input name="phone" dir="ltr" value="${val('phone')}" placeholder="01xxxxxxxxx"></label>
             <label class="field">رقم الواتساب<input name="whatsapp" dir="ltr" value="${val('whatsapp')}" placeholder="01xxxxxxxxx"></label>
           </div>
@@ -677,6 +678,7 @@ async function guideForm(id) {
       name, subtitle: sOrNull(fd.get('subtitle')), description: sOrNull(fd.get('description')),
       name_en: sOrNull(fd.get('name_en')), subtitle_en: sOrNull(fd.get('subtitle_en')), description_en: sOrNull(fd.get('description_en')),
       phone: sOrNull(fd.get('phone')), whatsapp: sOrNull(fd.get('whatsapp')), map_url: sOrNull(fd.get('map_url')), link: sOrNull(fd.get('link')),
+      kind: fd.get('kind') || 'service',
       logo: lg.list[0] || null,
       sort_order: nOrNull(fd.get('sort_order')) ?? 0, is_visible: form.is_visible.checked,
       photos: ph.list, menu: mn.list,

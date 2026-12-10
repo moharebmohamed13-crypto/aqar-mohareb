@@ -1390,3 +1390,7 @@ html[dir="ltr"] .x-pill { padding: 0 4px 0 14px; }
 .x-tile-av { width: 46px; height: 46px; border-radius: 50%; font-size: 22px; }
 @media (min-width: 900px) { .x-hero { height: 76vh !important; max-height: 700px !important; } .x-in { bottom: 60px !important; } .x-in h1 { font-size: 64px; } .x-mecard { grid-template-columns: auto 1fr auto; } .x-mecard .xb { grid-column: auto; } }
 .x-chiprow .x-t small { display: none; } .x-chiprow .x-t.none { opacity: .55; border-style: dashed !important; }
+/* الدليل: مجموعات */
+.x-gsec + .x-gsec { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--sand); }
+.x-gh { margin: 0 0 14px; font-family: var(--serif); font-weight: 400; font-size: 20px; color: var(--olive); }
+.x-tile-box svg { stroke-width: 1.2; }

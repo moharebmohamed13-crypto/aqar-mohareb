@@ -171,7 +171,21 @@ const IC = {
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   place: '<path d="M4 21V9l8-6 8 6v12"/><path d="M9 21v-6h6v6"/>',
+  food: '<path d="M7 3v8a2 2 0 0 0 4 0V3M9 11v10"/><path d="M17 21V3c-2 1.5-3 4-3 7h3"/>',
+  kite: '<path d="M12 3l6 7-6 5-6-5z"/><path d="M12 15c0 3-2 4-4 6M12 15c1 2 3 2 4 4"/>',
+  racket: '<circle cx="10" cy="9" r="6"/><path d="M14.5 13.5L20 19M18 21l3-3"/>',
+  kayak: '<path d="M3 15c3 2 15 2 18 0"/><path d="M5 9l14 8M7 7l-2 2M19 17l2-2"/>',
+  gym: '<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',
+  cart: '<path d="M3 4h2l2 11h11l2-8H7"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  bag: '<path d="M5 8h14l-1 13H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  lamp: '<path d="M8 3h8l3 8H5z"/><path d="M12 11v8M8 21h8"/>',
+  cross: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/>',
+  alert: '<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+  leaf: '<path d="M5 19c0-8 6-14 14-14 0 8-6 14-14 14z"/><path d="M5 19l8-8"/>',
 };
+const PIC = { 'سول للكايت سيرف': 'kite', 'بادل وتنس': 'racket', 'كاياك': 'kayak', 'الجيم': 'gym', 'باسم ماركت': 'cart', 'سول شوب': 'bag', 'هارت آند سول': 'lamp', 'صيدلية هايدي': 'cross', 'طوارئ': 'alert', 'فيجز آند أوليفز': 'leaf' };
+const KIND_IC = { food: 'food', activity: 'kite', shop: 'bag', service: 'place' };
+const GROUPS = [['food', tr('المطاعم', 'Dining')], ['activity', tr('الأنشطة', 'Activities')], ['shop', tr('التسوق', 'Shopping')], ['service', tr('خدمات', 'Services')]];
 const chevM = SV(EN ? '<path d="M9 6l6 6-6 6"/>' : '<path d="M15 6l-6 6 6 6"/>');
 const closeBtn = `<button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 const telOf = (n) => `tel:${String(n).replace(/[^\d+]/g, '')}`;
@@ -205,7 +219,7 @@ async function guideMenu() {
   if (!GUIDE) { const { data } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; }
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${tr('دليلك', 'Your guide')}</h2><div class="sub">${tr(`كل ما تحتاجه حول ${v?.name || 'لا هاسياندا'} وراس سدر`, `Everything you need around ${v?.name || 'La Hacienda'} and Ras Sudr`)}</div></div>${closeBtn}</div>
-    <div class="sheet-pad x-menu"><div class="x-tiles">${GUIDE.map((g) => tile('', g.logo ? `<img src="${esc(img(g.logo))}" alt="">` : SV(g.name === 'طوارئ' ? IC.phone : IC.place), L(g, 'name'), false, `data-place="${g.id}"${g.logo ? ' data-logo' : ''}`)).join('') || `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div></div>`, { label: tr('دليلك', 'Your guide') });
+    <div class="sheet-pad x-menu">${GUIDE.length ? GROUPS.map(([k, title]) => { const items = GUIDE.filter((g) => (g.kind || 'service') === k); return items.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles">${items.map((g) => tile('', g.logo ? `<img src="${esc(img(g.logo))}" alt="">` : SV(IC[PIC[g.name] || KIND_IC[g.kind] || 'place']), L(g, 'name'), false, `data-place="${g.id}"${g.logo ? ' data-logo' : ''}`)).join('')}</div></div>` : ''; }).join('') : `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div>`, { label: tr('دليلك', 'Your guide') });
   sh.el.addEventListener('click', (e) => { const g = e.target.closest('[data-place]'); if (g) { e.preventDefault(); sh.close(); placeSheet(GUIDE.find((x) => x.id === g.dataset.place)); } });
 }
 
