@@ -1248,3 +1248,16 @@ body.lux .gal .slides, body.lux .gal .slides img { height: 100% !important; }
 body.lux .gal .slides img { object-fit: cover !important; }
 body.lux .count-pill { border-radius: 2px !important; background: rgba(248,246,240,.92) !important; color: var(--charcoal) !important; }
 .x-band:has(> [hidden]) { display: none; }
+/* lux: نموذج الرأي */
+.x-rvf { display: flex; flex-direction: column; gap: 12px; }
+.x-rvf-lead { margin: 0; font-size: 14px; color: #5E6052; }
+.x-stars-pick { display: flex; gap: 6px; justify-content: center; direction: ltr; padding: 4px 0 8px; }
+.x-stars-pick button { width: 44px; height: 44px; border: 0; background: none; padding: 0; font-size: 32px; line-height: 1; color: var(--sand); cursor: pointer; transition: color .15s; }
+.x-stars-pick button.on { color: var(--olive); }
+.x-rvf-go { width: 100%; margin-top: 4px; }
+.x-rvf-err { margin: 0; font-size: 13px; color: #8A3B2E; }
+.x-rvf-done { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 26px 0 10px; text-align: center; }
+.x-rvf-done h3 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 26px; color: var(--olive); }
+.x-rvf-done p { margin: 0 0 8px; font-size: 14px; color: #5E6052; }
+.x-rvf-done .xb { min-width: 160px; }
+body.lux .field { color: var(--charcoal); font-size: 13px; }

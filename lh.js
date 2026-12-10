@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND } from './lib.js?v=23';
-import { $, $$, params, footer, wireCards } from './ui.js?v=26';
+import { $, $$, params, footer, wireCards, sheet } from './ui.js?v=26';
 
 const s = await getSettings();
 footer(s);
@@ -108,8 +108,43 @@ async function drawReviews() {
   const rv = data || [];
   $('#rv').innerHTML = `<div class="x-head"><p class="x-k dark">آراء الضيوف</p><h2>قالوا عن إقامتهم</h2><hr></div>
     ${rv.length ? `<div class="x-rvs">${rv.map((r) => `<figure class="x-rv"><span class="x-stars" aria-label="${r.rating} من 5">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><blockquote>${esc(r.body)}</blockquote><figcaption>${esc(r.name)}${r.place ? ` · ${esc(r.place)}` : ''}</figcaption></figure>`).join('')}</div>` : '<p class="x-rv-empty">كن أول من يشارك تجربته معنا.</p>'}
-    <a class="xb line x-rv-btn" href="index.html#review">شاركنا رأيك</a>`;
+    <button type="button" class="xb line x-rv-btn" data-review>شاركنا رأيك</button>`;
 }
+
+function reviewForm() {
+  let rating = 5;
+  const sh = sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><h2>شاركنا تجربتك</h2><button class="x-btn" type="button" data-close aria-label="إغلاق" style="background:var(--chip)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <form class="sheet-pad x-rvf" id="rvf">
+      <p class="x-rvf-lead">كيف كانت إقامتك؟ يظهر رأيك على الموقع بعد مراجعته.</p>
+      <div class="x-stars-pick" role="radiogroup" aria-label="التقييم">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" data-n="${n}" aria-label="${n} من 5">★</button>`).join('')}</div>
+      <label class="field">الاسم<input name="name" required minlength="2" maxlength="60" autocomplete="name"></label>
+      <label class="field">المدينة (اختياري)<input name="place" maxlength="80"></label>
+      <label class="field">رقم الموبايل (اختياري، لا يظهر على الموقع)<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" style="text-align:right" autocomplete="tel"></label>
+      <label class="field">رأيك<textarea name="body" required minlength="5" maxlength="600" rows="4"></textarea></label>
+      <button class="xb x-rvf-go" type="submit">إرسال</button>
+      <p class="x-rvf-err" id="rv-err" hidden></p>
+    </form>`, { label: 'شاركنا تجربتك', onClose: () => { if (location.hash === '#review') history.replaceState(null, '', location.pathname + location.search); } });
+  const f = sh.el.querySelector('#rvf');
+  const paint = () => f.querySelectorAll('[data-n]').forEach((b) => { b.classList.toggle('on', Number(b.dataset.n) <= rating); b.setAttribute('aria-checked', Number(b.dataset.n) === rating); });
+  paint();
+  f.querySelector('.x-stars-pick').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) { rating = Number(b.dataset.n); paint(); } });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(f);
+    const btn = f.querySelector('[type=submit]');
+    btn.disabled = true; btn.textContent = 'جارٍ الإرسال';
+    const { error: er } = await sb.rpc('submit_review', { p_name: fd.get('name'), p_body: fd.get('body'), p_rating: rating, p_place: fd.get('place') || null, p_phone: fd.get('phone') || null, p_chalet: null });
+    if (er) {
+      const m = sh.el.querySelector('#rv-err'); m.hidden = false;
+      m.textContent = er.message.includes('too_many') ? 'يوجد ضغط الآن، حاول بعد قليل.' : 'تعذر الإرسال. تأكد من كتابة الاسم والرأي وحاول مرة أخرى.';
+      btn.disabled = false; btn.textContent = 'إرسال'; return;
+    }
+    f.innerHTML = '<div class="x-rvf-done"><h3>شكرًا لك</h3><p>وصلنا رأيك، وسيظهر على الموقع بعد مراجعته.</p><button class="xb" type="button" data-close>تم</button></div>';
+  });
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-review]')) reviewForm(); });
+if (location.hash === '#review') reviewForm();
 
 wireCards($('#list'));
 drawTypes();
