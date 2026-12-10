@@ -159,7 +159,7 @@ if (!c) {
         <label class="field">الاسم<input name="name" autocomplete="name" required minlength="2" maxlength="80" placeholder="اسمك بالكامل"></label>
         <label class="field">رقم الموبايل<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx"></label>
         <label class="field">ملاحظات (اختياري)<textarea name="notes" rows="2" maxlength="500" placeholder="${rent ? 'أي طلب خاص؟' : 'أنسب معاد للمعاينة؟'}"></textarea></label>
-        <p class="note-box" style="margin:0;display:block;line-height:1.7">${rent ? esc(T('requestNote')) : 'مفيش دفع دلوقتي. هنتواصل معاك نأكد المعاد والتفاصيل.'}</p>
+        ${rent ? `<p class="note-box" style="margin:0;display:block;line-height:1.7">${esc(T('requestNote'))}</p>` : ''}
         </div>
         <div id="rq-review" hidden style="display:flex;flex-direction:column;gap:12px"></div>
         <p class="err" id="rq-err" hidden></p>
