@@ -725,3 +725,16 @@ img, svg, video, iframe, table { max-width: 100%; }
 .pcards .pcard.opt.tall { height: clamp(200px, calc((100svh - 330px) / 2), 340px); aspect-ratio: auto; }
 .pcards.grid .pcard.opt { height: auto; aspect-ratio: 4 / 5; }
 @media (min-width: 900px) { .pcards:not(.grid) .pcard.opt { flex: 1; } }
+
+/* ============ صفحة الشاليه: التفاصيل تحت الاسم على طول ============ */
+.c-desc { margin: 8px 0 0; font-size: 15px; line-height: 1.9; color: var(--ink-2, #4A4238); white-space: pre-line; }
+.c-village { margin-top: 14px; }
+/* المواصفات والمميزات: مربعات صغيرة جنب بعض في سطر */
+.c-layout .spec-grid, .spec-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0; }
+.c-layout .spec, .spec { min-height: 0; flex-direction: row; gap: 6px; padding: 7px 11px; border-radius: 12px; }
+.spec .icon { width: 17px; height: 17px; }
+.c-layout .spec b, .spec b { font-size: 13px; font-weight: 600; }
+.spec small { font-size: 12px; }
+.c-layout .feat-grid, .feat-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.c-layout .feat, .feat { min-height: 0; flex-direction: row; gap: 6px; padding: 7px 11px; border-radius: 12px; font-size: 13px; font-weight: 500; }
+.feat .icon { width: 17px; height: 17px; }

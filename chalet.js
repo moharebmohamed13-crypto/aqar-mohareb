@@ -36,11 +36,11 @@ if (!c) {
     <div class="rv-list">${rvs.map((r) => `<figure class="rv-c"><span style="color:#B8862E;letter-spacing:1px">${stars(r.rating)}</span><blockquote>${esc(r.body)}</blockquote>${r.image ? `<img src="${esc(img(r.image))}" alt="سكرين شوت من رسالة العميل" loading="lazy">` : ''}<figcaption><b>${esc(r.name)}</b>${r.place ? ` · ${esc(r.place)}` : ''}</figcaption></figure>`).join('')}</div></div>` : '';
 
   const specs = [
-    ['bed', c.rooms === 0 ? 'استوديو' : c.rooms != null ? num(c.rooms) : null, c.rooms === 0 ? 'النوع' : 'غرف'],
-    ['bath', c.bathrooms != null ? num(c.bathrooms) : null, 'حمام'],
-    ['area', c.area_m2 ? `${num(c.area_m2)} م²` : null, 'المساحة'],
-    ['floor', c.floor, 'الدور'],
-    ['eye', c.view, 'الفيو'],
+    ['bed', c.rooms === 0 ? 'استوديو' : c.rooms != null ? num(c.rooms) : null, c.rooms === 0 ? '' : c.rooms === 1 ? 'غرفة' : 'غرف'],
+    ['bath', c.bathrooms != null ? num(c.bathrooms) : null, c.bathrooms > 1 ? 'حمام' : 'حمام'],
+    ['area', c.area_m2 ? `${num(c.area_m2)} م²` : null, ''],
+    ['floor', c.floor, ''],
+    ['eye', c.view ? `فيو ${c.view}` : null, ''],
     ['users', c.max_guests ? num(c.max_guests) : null, 'أفراد'],
   ].filter((x) => x[1]);
 
@@ -65,9 +65,9 @@ if (!c) {
           <h1>${esc(chaletHeadline(c))}</h1>
           <span class="sub" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} قرية ${esc(v.name || '')}${chaletSubline(c) ? ` · ${esc(chaletSubline(c))}` : ''}</span>
           ${c.title && !chaletHeadline(c).includes(c.title.trim()) ? `<span class="sub" style="font-size:13px">${esc(c.title)}</span>` : ''}
+          ${c.description ? `<p class="c-desc">${esc(c.description)}</p>` : ''}
         </div>
-        ${c.description ? `<div class="block"><h2 class="h3">عن الشاليه</h2><p class="prose">${esc(c.description)}</p></div>` : ''}
-        ${v.id ? `<div class="block"><h2 class="h3">عن القرية</h2>
+        ${v.id ? `<div class="c-village">
           <a class="v-about" href="village.html?v=${encodeURIComponent(v.slug || v.id)}">
             ${v.cover_image ? `<img src="${esc(img(v.cover_image))}" alt="" loading="lazy">` : ''}
             <span><b>قرية ${esc(v.name || '')}</b>${v.tagline ? `<small>${esc(v.tagline)}</small>` : ''}<em>شوف القرية ومميزاتها وباقي الشاليهات</em></span>
@@ -83,7 +83,7 @@ if (!c) {
           </div>
           ${rent && n && pr.wkN ? `<p class="price-note-box">${esc(T('seasonNote'))}</p>` : ''}
         </div>
-        <div class="block"><h2 class="h3">المواصفات</h2><div class="spec-grid am-list" style="margin-top:0">${specs.map(([ic, val, l]) => `<div class="spec">${icon(ic)}<b>${esc(val)}</b><small>${l}</small></div>`).join('')}</div></div>
+        <div class="block"><h2 class="h3">المواصفات</h2><div class="spec-grid am-list" style="margin-top:0">${specs.map(([ic, val, l]) => `<div class="spec">${icon(ic)}<b>${esc(val)}</b>${l ? `<small>${l}</small>` : ''}</div>`).join('')}</div></div>
         ${feats.length ? `<div class="block"><h2 class="h3">مميزات الشاليه</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat" style="background:#fff;border:1px solid var(--line)">${icon(f.icon)}${esc(f.name)}</div>`).join('')}</div></div>` : ''}
         ${rent ? `<div class="block"><h2 class="h3">قبل ما تحجز</h2><div class="rows">
           <div><span style="color:var(--ink)">${esc(T('checkin'))}</span></div>
