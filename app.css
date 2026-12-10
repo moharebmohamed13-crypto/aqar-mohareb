@@ -834,3 +834,19 @@ img, svg, video, iframe, table { max-width: 100%; }
 .v2-logo img { max-height: 70px; max-width: 84%; }
 .v2-acts { align-self: end; }
 .v2 .v2-logo { aspect-ratio: 1 / 0.92; min-height: 0; height: auto; align-self: start; }
+
+/* ============ كروت القرى: اللوجو فوق بعرض الكارت، والباقي تحته ============ */
+.v2-grid { grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 900px) { .v2-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .v2-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.v2 { display: flex; flex-direction: column; padding: 0; gap: 0; }
+.v2 .v2-logo { grid-row: auto; aspect-ratio: auto; height: 150px; min-height: 0; align-self: stretch; border: 0; border-bottom: 1px solid #F1ECE3; border-radius: 0; background: #fff; }
+.v2 .v2-logo img { max-width: 60%; max-height: 104px; }
+.v2-badge { top: 12px; bottom: auto; right: 12px; transform: none; height: 26px; font-size: 12px; }
+.v2-body { padding: 12px 14px 0; }
+.v2-body b { font-size: 18px; }
+.v2-body small { font-size: 13px; }
+.v2-acts { padding: 12px 14px 14px; flex-direction: row; gap: 8px; }
+.v2-btn { min-height: 44px; font-size: 14px; border-radius: 14px; }
+@media (max-width: 480px) { .v2-btn.soft .icon, .v2-btn.dark .icon { display: inline-block; } }
+.v2 .v2-acts { align-self: stretch; margin-top: auto; }

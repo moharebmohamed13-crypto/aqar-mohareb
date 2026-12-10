@@ -488,7 +488,7 @@ export function villageHomeCardsHtml(list) {
     const n = (v.chalets || []).length;
     const det = v.description ? `<a class="v2-btn soft" href="village.html?v=${encodeURIComponent(v.slug || v.id)}">${icon('eye')}تفاصيل القرية</a>` : '';
     const main = n
-      ? `<a class="v2-btn dark" href="book.html?v=${v.id}&step=2">احجز شاليه ${arrowNext()}</a>`
+      ? `<a class="v2-btn dark" href="book.html?v=${v.id}&step=2">شوف الشاليهات ${arrowNext()}</a>`
       : `<button type="button" class="v2-btn dark" data-soon="${esc(v.name)}">${icon('whatsapp')}اسأل عن المتاح</button>`;
     const href = n ? `book.html?v=${v.id}&step=2` : '#';
     return `<article class="v2">
