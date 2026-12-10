@@ -10,9 +10,32 @@ export const img = (src) => !src ? '' : /^(https?:|data:|blob:)/.test(src) ? src
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const nf = new Intl.NumberFormat('ar-EG');
+// ---------- اللغة: صفحات الهوية الجديدة بس (الموقع القديم يفضل عربي) ----------
+export const LANG = (() => {
+  try {
+    const q = new URLSearchParams(location.search);
+    const lux = /lh\.html$/.test(location.pathname) || q.get('lux') === '1' || sessionStorage.getItem('aqar-lux') === '1';
+    if (!lux) return 'ar';
+    const ql = q.get('lang');
+    if (ql === 'en' || ql === 'ar') localStorage.setItem('aqar-lang', ql);
+    const saved = localStorage.getItem('aqar-lang');
+    if (saved === 'en' || saved === 'ar') return saved;
+    return /^ar\b/i.test(navigator.language || '') ? 'ar' : 'en';
+  } catch { return 'ar'; }
+})();
+export const EN = LANG === 'en';
+export const tr = (a, e) => (EN ? e : a);
+if (EN) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; }
+export function setLang(l) { try { localStorage.setItem('aqar-lang', l); } catch { /* */ } const u = new URL(location.href); u.searchParams.delete('lang'); location.replace(u.href); }
+// قيم بتتكتب بالعربي في لوحة التحكم (الدور والفيو) وترجمتها
+const VAL_EN = { 'أرضي بجاردن': 'Ground floor with garden', 'أرضي': 'Ground floor', 'روف': 'Rooftop', 'أول': 'First floor', 'تاني': 'Second floor', 'بحر': 'sea', 'حمام سباحة': 'pool', 'جاردن': 'garden', 'لاجون': 'lagoon' };
+export const vt = (x) => (EN && x ? VAL_EN[String(x).trim()] || x : x);
+// حقل بالإنجليزي لو موجود، وإلا العربي
+export const L = (o, k) => (o ? (EN && o[`${k}_en`] && String(o[`${k}_en`]).trim() ? o[`${k}_en`] : o[k]) : '');
+
+const nf = new Intl.NumberFormat(EN ? 'en-US' : 'ar-EG');
 export const num = (n) => (n == null || n === '' ? '—' : nf.format(Number(n)));
-export const money = (n) => (n == null || n === '' ? 'السعر عند التواصل' : `${nf.format(Number(n))} ج.م`);
+export const money = (n) => (n == null || n === '' ? tr('السعر عند التواصل', 'Price on request') : EN ? `EGP ${nf.format(Number(n))}` : `${nf.format(Number(n))} ج.م`);
 
 export const qs = (k) => new URLSearchParams(location.search).get(k);
 
@@ -107,7 +130,7 @@ export const UNIT_DEFAULTS = [
   { rooms: 3, n: '٣', name: '٣ غرف', guests: 'من ٦ لـ ٨ أفراد' },
   { rooms: 4, n: '٤', name: '٤ غرف أو أكتر', guests: 'من ٨ لـ ١٠ أفراد' },
 ];
-export const DAY_NAMES = ['الأحد', 'الإتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+export const DAY_NAMES = EN ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] : ['الأحد', 'الإتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 export const SHOW_DEFAULTS = { villageCount: true, socials: true, rentInfo: true, share: true, thumbs: true, autoplay: true };
 let _theme = {};
 export function applyTheme(t) {
@@ -120,13 +143,23 @@ export function applyTheme(t) {
   });
   try { applyBrandSeo(); } catch { /* */ }
 }
-export const T = (k) => { const v = _theme.texts && _theme.texts[k]; return v != null && String(v).trim() !== '' ? String(v) : TEXT_DEFAULTS[k]; };
+export const TEXT_EN = {
+  footerTitle: 'Follow us', checkin: 'Check-in from 1 to 2 pm', checkout: 'Check-out from 11 am to 12 pm',
+  depositNote: 'Fully refundable when the chalet is handed back undamaged.',
+  seasonNote: 'Thursday and Friday nights are priced higher, and rates may change during holidays and peak seasons.',
+  requestNote: 'No payment now. We will contact you to confirm the booking and details.',
+  navHome: 'Home', navBook: 'Book', navContact: 'Contact',
+  copyright: 'Aqar Mohareb', btnRequest: 'Request to book', btnViewing: 'Request a viewing', btnDates: 'Choose dates',
+  hkNote: 'A one-time cleaning and preparation fee per booking', rentInfoTitle: 'Before you book',
+  houseRules: 'Please keep the chalet clean throughout your stay, and tidy the kitchen and wash the dishes after use.\nThe booking does not include cleaning appliances such as the stove, fridge and microwave.\nIf anything is left needing extra cleaning or is damaged, a fair compensation amount is set after the housekeeping team reviews it.\nPlease use the bins provided for waste, inside and outside the chalet.\nIf you notice any fault or need anything, contact us at any time.\nFor the comfort of all guests, any misconduct ends the booking immediately without a refund.',
+};
+export const T = (k) => { if (EN && TEXT_EN[k] != null) return TEXT_EN[k]; const v = _theme.texts && _theme.texts[k]; return v != null && String(v).trim() !== '' ? String(v) : TEXT_DEFAULTS[k]; };
 export const RULES = () => ({ ...RULE_DEFAULTS, ...(_theme.rules || {}) });
 export const UNITS_CFG = () => (Array.isArray(_theme.units) && _theme.units.length ? _theme.units.map((u) => ({ ...u, rooms: Number(u.rooms), n: Number(u.rooms) === 0 ? 'S' : num(Number(u.rooms)) })) : UNIT_DEFAULTS);
 export const BRAND = () => ({ logo: '', favicon: '', name: 'عقار مُحارب', latin: 'AQAR MOHAREB', ...(_theme.brand || {}) });
 export const FOCUS = () => (typeof _theme.focus === 'string' ? _theme.focus : '');
 export const SEO = () => ({ title: '', description: '', image: '', ...(_theme.seo || {}) });
-export const weekendLabel = (sep = ' و') => { const d = RULES().weekend || []; return d.length ? d.map((i) => DAY_NAMES[i]).join(sep) : 'الويك إند'; };
+export const weekendLabel = (sep = ' و') => { const d = RULES().weekend || []; return d.length ? d.map((i) => DAY_NAMES[i]).join(EN ? (sep.trim() === 'و' ? ' & ' : sep) : sep) : tr('الويك إند', 'Weekend'); };
 function setMeta(attr, key, val) {
   if (!val) return;
   let m = document.head.querySelector(`meta[${attr}="${key}"]`);
@@ -167,7 +200,7 @@ export function waLink(settings, text) {
   return `https://wa.me/${n}?text=${encodeURIComponent(text || 'أهلًا، عايز أستفسر عن الشاليهات المتاحة')}`;
 }
 export function waMessage(settings, chalet, village) {
-  const t = settings.whatsapp_message || 'أهلًا، أنا مهتم بشاليه {code} في قرية {village}';
+  const t = EN ? 'Hello, I am interested in chalet {code} in {village}' : settings.whatsapp_message || 'أهلًا، أنا مهتم بشاليه {code} في قرية {village}';
   return t.replace('{code}', chalet?.code || '').replace('{village}', village?.name || '');
 }
 

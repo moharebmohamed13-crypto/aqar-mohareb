@@ -20,8 +20,8 @@
 <link rel="icon" href="logo-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=El+Messiri:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Poppins:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=78">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@400;500&family=El+Messiri:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Poppins:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=80">
 <script>try{var q=new URLSearchParams(location.search).get("edit");if(q)localStorage.setItem("aqar-edit",q);if(localStorage.getItem("aqar-edit")==="1"){var s=document.createElement("script");s.src="picker.js";s.defer=true;document.head.appendChild(s);}}catch(e){}</script>
 </head>
 <body class="lux">
@@ -29,21 +29,21 @@
   <section class="x-hero" aria-labelledby="h">
     <img class="x-bg" id="hero-bg" src="https://images.unsplash.com/photo-1688904851329-c41d0a57f536?w=1600&q=75&auto=format&fit=crop" alt="">
     <header class="x-top">
-      <a class="x-ico" id="x-wa" href="#contact" aria-label="واتساب"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/></svg></a>
-      <a class="x-brand" href="lh.html"><img id="x-logo" src="logo-icon.png" alt=""><b>عقار مُحارب</b><small>إقامات · لا هاسياندا</small></a>
-      <a class="x-book" href="#x-search">احجز</a>
+      <div class="x-side"><a class="x-ico" id="x-wa" href="#contact" aria-label="واتساب" data-en-aria="WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19.1L4 20z"/></svg></a><button type="button" class="x-lang" id="x-lang" lang="en">EN</button></div>
+      <a class="x-brand" href="lh.html"><img id="x-logo" src="logo-icon.png" alt=""><b data-en="Aqar Mohareb">عقار مُحارب</b><small data-en="Stays · La Hacienda">إقامات · لا هاسياندا</small></a>
+      <a class="x-book" href="#x-search" data-en="Book">احجز</a>
     </header>
     <div class="x-in">
-      <p class="x-k">راس سدر · البحر الأحمر</p>
-      <h1 id="h">إقامة تبقى<br>في <em>الذاكرة</em>.</h1>
+      <p class="x-k" data-en="Ras Sudr · Red Sea">راس سدر · البحر الأحمر</p>
+      <h1 id="h" data-en="A stay<br>to <em>remember</em>.">إقامة تبقى<br>في <em>الذاكرة</em>.</h1>
     </div>
   </section>
 
   <div class="x-wrap">
     <div class="x-search" id="x-search">
-      <p class="x-ask">اختر نوع العرض</p>
-      <div class="x-tabs" role="tablist"><button type="button" role="tab" data-o="rent" aria-selected="true">للإيجار</button><button type="button" role="tab" data-o="sale" aria-selected="false">للتمليك</button></div>
-      <div class="x-strip x-types" id="types" role="radiogroup" aria-label="نوع الشاليه"></div>
+      <p class="x-ask" data-en="I am looking to">اختر نوع العرض</p>
+      <div class="x-tabs" role="tablist"><button type="button" role="tab" data-o="rent" aria-selected="true" data-en="Rent">للإيجار</button><button type="button" role="tab" data-o="sale" aria-selected="false" data-en="Buy">للتمليك</button></div>
+      <div class="x-strip x-types" id="types" role="radiogroup" aria-label="نوع الشاليه" data-en-aria="Chalet type"></div>
     </div>
   </div>
 
@@ -57,26 +57,26 @@
   </section>
 
   <section class="x-wrap x-sec">
-    <div class="x-head"><p class="x-k dark">عقار مُحارب</p><h2>لماذا تحجز معنا</h2><hr></div>
+    <div class="x-head"><p class="x-k dark" data-en="Aqar Mohareb">عقار مُحارب</p><h2 data-en="Why book with us">لماذا تحجز معنا</h2><hr></div>
     <div class="x-why">
-      <div><span>٠١</span><b>تعامل مباشر</b><small>شخص واحد يتابع معك من الحجز حتى المغادرة.</small></div>
-      <div><span>٠٢</span><b>أيام محدّثة</b><small>ما تراه متاحًا هنا متاح فعلًا.</small></div>
-      <div><span>٠٣</span><b>سعر واضح</b><small>ترى إجمالي إقامتك بمجرد اختيار تواريخك.</small></div>
+      <div><span data-en="01">٠١</span><b data-en="Direct contact">تعامل مباشر</b><small data-en="One person looks after you from booking to check-out.">شخص واحد يتابع معك من الحجز حتى المغادرة.</small></div>
+      <div><span data-en="02">٠٢</span><b data-en="Live availability">أيام محدّثة</b><small data-en="What you see as available is truly available.">ما تراه متاحًا هنا متاح فعلًا.</small></div>
+      <div><span data-en="03">٠٣</span><b data-en="Clear pricing">سعر واضح</b><small data-en="See your full total as soon as you pick your dates.">ترى إجمالي إقامتك بمجرد اختيار تواريخك.</small></div>
     </div>
   </section>
 
   <section class="x-wrap x-sec" id="rv"></section>
 
   <section class="x-wrap x-sec">
-    <div class="x-head"><p class="x-k dark">قبل الحجز</p><h2>أسئلة شائعة</h2><hr></div>
+    <div class="x-head"><p class="x-k dark" data-en="Before you book">قبل الحجز</p><h2 data-en="Questions">أسئلة شائعة</h2><hr></div>
     <div class="x-faq">
-      <details><summary>كيف أحجز؟</summary><p>اختر الشاليه المناسب، ثم حدد تواريخ إقامتك من صفحته، وأرسل طلب الحجز. نؤكد معك الحجز عبر واتساب.</p></details>
-      <details><summary>ما هو مبلغ التأمين؟</summary><p>مبلغ يُدفع عند الوصول ويُرد بعد المغادرة، وقيمته موضحة في صفحة كل شاليه.</p></details>
-      <details><summary>أرغب في تملّك شاليه</summary><p>اختر "للتمليك" بالأعلى، أو تواصل معنا لنساعدك في قرى راس سدر كلها.</p></details>
+      <details><summary data-en="How do I book?">كيف أحجز؟</summary><p data-en="Choose a chalet, pick your dates on its page and send a booking request. We confirm with you on WhatsApp.">اختر الشاليه المناسب، ثم حدد تواريخ إقامتك من صفحته، وأرسل طلب الحجز. نؤكد معك الحجز عبر واتساب.</p></details>
+      <details><summary data-en="What is the security deposit?">ما هو مبلغ التأمين؟</summary><p data-en="An amount paid on arrival and refunded after check-out. Each chalet page shows its amount.">مبلغ يُدفع عند الوصول ويُرد بعد المغادرة، وقيمته موضحة في صفحة كل شاليه.</p></details>
+      <details><summary data-en="I want to buy a chalet">أرغب في تملّك شاليه</summary><p data-en="Choose Buy above, or contact us and we will help you across all Ras Sudr resorts.">اختر "للتمليك" بالأعلى، أو تواصل معنا لنساعدك في قرى راس سدر كلها.</p></details>
     </div>
   </section>
 </main>
 <footer id="contact"></footer>
-<script type="module" src="lh.js?v=11"></script>
+<script type="module" src="lh.js?v=14"></script>
 </body>
 </html>

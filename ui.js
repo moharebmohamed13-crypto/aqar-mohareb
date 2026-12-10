@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel } from './lib.js?v=23';
+import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel, EN, tr, vt } from './lib.js?v=24';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,9 +10,9 @@ export const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStar
 export const parse = (s) => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 export const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 export const nightsBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
-const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-export const fmtDay = (s) => { const d = parse(s); return `${num(d.getDate())} ${MONTHS[d.getMonth()]}`; };
-export const fmtRange = (a, b) => `${fmtDay(a)} ← ${fmtDay(b)}`;
+const MONTHS = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+export const fmtDay = (s) => { const d = parse(s); return EN ? `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}` : `${num(d.getDate())} ${MONTHS[d.getMonth()]}`; };
+export const fmtRange = (a, b) => `${fmtDay(a)} ${EN ? '→' : '←'} ${fmtDay(b)}`;
 
 export let UNITS = UNIT_DEFAULTS;
 export const unitName = (r) => (UNITS.find((u) => u.rooms === Number(r)) || {}).name || '';
@@ -32,16 +32,16 @@ export function stayPrice(c, from, to) {
 export function priceRowsHtml(c, p) {
   const r = [];
   if (p.nights) {
-    if (p.normN) r.push(`<div><span>${money(p.base)} × ${num(p.normN)} ${p.normN === 1 ? 'ليلة' : 'ليالي'}${p.wkN ? ' (أيام عادية)' : ''}</span><b>${money(p.base * p.normN)}</b></div>`);
-    if (p.wkN) r.push(`<div><span>${money(p.wk)} × ${num(p.wkN)} ${p.wkN === 1 ? 'ليلة' : 'ليالي'} (${weekendLabel('/')})</span><b>${money(p.wk * p.wkN)}</b></div>`);
-    if (p.hk) r.push(`<div><span>هاوس كيبنج</span><b>${money(p.hk)}</b></div>`);
-    r.push(`<div class="tot"><span>الإجمالي</span><b>${money(p.total)}</b></div>`);
+    if (p.normN) r.push(`<div><span>${money(p.base)} × ${num(p.normN)} ${EN ? (p.normN === 1 ? 'night' : 'nights') : p.normN === 1 ? 'ليلة' : 'ليالي'}${p.wkN ? tr(' (أيام عادية)', ' (weekdays)') : ''}</span><b>${money(p.base * p.normN)}</b></div>`);
+    if (p.wkN) r.push(`<div><span>${money(p.wk)} × ${num(p.wkN)} ${EN ? (p.wkN === 1 ? 'night' : 'nights') : p.wkN === 1 ? 'ليلة' : 'ليالي'} (${weekendLabel('/')})</span><b>${money(p.wk * p.wkN)}</b></div>`);
+    if (p.hk) r.push(`<div><span>${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(p.hk)}</b></div>`);
+    r.push(`<div class="tot"><span>${tr('الإجمالي', 'Total')}</span><b>${money(p.total)}</b></div>`);
   } else {
-    r.push(`<div><span>سعر الليلة (أيام الأسبوع)</span><b>${money(p.base)}</b></div>`);
-    if (p.wk !== p.base) r.push(`<div><span>ليلة ${weekendLabel()}</span><b>${money(p.wk)}</b></div>`);
-    if (c.housekeeping_fee) r.push(`<div><span>هاوس كيبنج (مرة واحدة للحجز)</span><b>${money(c.housekeeping_fee)}</b></div>`);
+    r.push(`<div><span>${tr('سعر الليلة (أيام الأسبوع)', 'Weeknight rate')}</span><b>${money(p.base)}</b></div>`);
+    if (p.wk !== p.base) r.push(`<div><span>${tr(`ليلة ${weekendLabel()}`, `${weekendLabel()} night`)}</span><b>${money(p.wk)}</b></div>`);
+    if (c.housekeeping_fee) r.push(`<div><span>${tr('هاوس كيبنج (مرة واحدة للحجز)', 'Housekeeping (once per booking)')}</span><b>${money(c.housekeeping_fee)}</b></div>`);
   }
-  if (p.deposit) r.push(`<div class="dep"><span>تأمين مسترد<small>${T('depositNote')}</small></span><b>${money(p.deposit)}</b></div>`);
+  if (p.deposit) r.push(`<div class="dep"><span>${tr('تأمين مسترد', 'Refundable deposit')}<small>${T('depositNote')}</small></span><b>${money(p.deposit)}</b></div>`);
   return r.join('');
 }
 
@@ -56,11 +56,11 @@ export async function bar({ back, close, title, float } = {}) {
     const onScroll = () => el.classList.toggle('scrolled', window.scrollY > 40);
     window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
   }
-  const left = close ? `<a class="bar-btn" href="${close}" aria-label="إغلاق">${x()}</a>` : (back ? '<span class="bar-sp"></span>' : '');
+  const left = close ? `<a class="bar-btn" href="${close}" aria-label="${tr('إغلاق', 'Close')}">${x()}</a>` : (back ? '<span class="bar-sp"></span>' : '');
   el.innerHTML = `<div class="wrap">
-    ${back ? `<a class="bar-btn" href="${back}" aria-label="رجوع">${arrowBack()}</a>` : ''}
+    ${back ? `<a class="bar-btn" href="${back}" aria-label="${tr('رجوع', 'Back')}">${arrowBack()}</a>` : ''}
     ${title && back ? `<span class="bar-title">${esc(title)}</span>` : `<a class="brand" href="index.html"><img src="${br.logo ? esc(img(br.logo)) : logo}" alt=""><span><b>${esc(br.name)}</b><small>${esc(br.latin)}</small></span></a>`}
-    <nav class="bar-links" aria-label="القائمة"><a href="index.html">${esc(T('navHome'))}</a><a href="book.html">${esc(T('navBook'))}</a><a href="#contact">${esc(T('navContact'))}</a></nav>
+    <nav class="bar-links" aria-label="${tr('القائمة', 'Menu')}"><a href="index.html">${esc(T('navHome'))}</a><a href="book.html">${esc(T('navBook'))}</a><a href="#contact">${esc(T('navContact'))}</a></nav>
     ${left}
   </div>`;
   return s;
@@ -77,6 +77,7 @@ const SOCIAL = {
   whatsapp: ['واتساب', '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1-1.2 1.8.8c-.2 1-1 1.6-2 1.6-3 0-6-3-6-6 0-1 .6-1.8 1.6-2l.8 1.8z"/>'],
   phone: ['اتصال', '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'],
 };
+const SOCIAL_EN = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', whatsapp: 'WhatsApp', phone: 'Call' };
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 export function footer(s) {
   const el = $('#contact');
@@ -87,10 +88,10 @@ export function footer(s) {
     whatsapp: s.whatsapp ? waLink(s) : '', phone: s.phone ? `tel:${String(s.phone).replace(/[^\d+]/g, '')}` : '',
   };
   const btns = Object.entries(SOCIAL).filter(([k]) => links[k]).map(([k, [label, path]]) =>
-    `<a href="${esc(links[k])}" aria-label="${label}" title="${label}"${k === 'phone' ? '' : ' target="_blank" rel="noopener"'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg></a>`).join('');
+    `<a href="${esc(links[k])}" aria-label="${EN ? SOCIAL_EN[k] : label}" title="${EN ? SOCIAL_EN[k] : label}"${k === 'phone' ? '' : ' target="_blank" rel="noopener"'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg></a>`).join('');
   el.innerHTML = `<div class="wrap">
     ${btns && SHOW('socials') ? `<div class="foot-h"><b>${esc(T('footerTitle'))}</b><span></span></div><div class="socials">${btns}</div>` : ''}
-    ${s.phone || s.whatsapp ? `<div class="foot-nums">${s.phone ? `<a href="${esc(links.phone)}">اتصال: <span dir="ltr">${esc(s.phone)}</span></a>` : ''}${s.whatsapp ? `<a href="${esc(links.whatsapp)}" target="_blank" rel="noopener">واتساب: <span dir="ltr">${esc(s.whatsapp)}</span></a>` : ''}</div>` : ''}
+    ${s.phone || s.whatsapp ? `<div class="foot-nums">${s.phone ? `<a href="${esc(links.phone)}">${tr('اتصال', 'Call')}: <span dir="ltr">${esc(s.phone)}</span></a>` : ''}${s.whatsapp ? `<a href="${esc(links.whatsapp)}" target="_blank" rel="noopener">${tr('واتساب', 'WhatsApp')}: <span dir="ltr">${esc(s.whatsapp)}</span></a>` : ''}</div>` : ''}
     <div class="foot-b"><span>© ${new Date().getFullYear()} ${esc(T('copyright'))}</span><span class="en">${esc(BRAND().latin)}</span></div></div>`;
 }
 
@@ -194,20 +195,20 @@ export const shareIcon = () => '<svg class="icon" viewBox="0 0 24 24" fill="none
 export function chaletUrl(c) { return new URL(`c/${c.id}.html`, location.href).href; }
 export async function shareChalet(c, villageName) {
   const url = chaletUrl(c);
-  const title = `${c.title}${villageName ? ` – ${villageName}` : ''} | عقار محارب`;
-  const text = `شوف الشاليه ده: ${c.title}${villageName ? ` في ${villageName}` : ''}`;
+  const title = `${c.title_en && EN ? c.title_en : c.title}${villageName ? ` – ${villageName}` : ''} | ${tr('عقار محارب', 'Aqar Mohareb')}`;
+  const text = EN ? `Take a look at this chalet: ${c.title_en || c.title}${villageName ? ` in ${villageName}` : ''}` : `شوف الشاليه ده: ${c.title}${villageName ? ` في ${villageName}` : ''}`;
   if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
   const s = sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><h2>شارك الشاليه</h2><button class="x-btn" type="button" data-close aria-label="إغلاق" style="background:var(--chip)">${x()}</button></div>
+    <div class="sheet-top"><h2>${tr('شارك الشاليه', 'Share this chalet')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
     <div class="sheet-pad" style="display:flex;flex-direction:column;gap:10px">
       <div class="share-link" dir="ltr">${esc(url)}</div>
-      <button class="btn btn-dark btn-block" type="button" data-copy>نسخ اللينك</button>
-      <a class="btn btn-soft btn-block" href="https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}" target="_blank" rel="noopener">${icon('whatsapp')} ابعته على واتساب</a>
-      <a class="btn btn-soft btn-block" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener">فيسبوك</a>
-    </div>`, { label: 'مشاركة الشاليه' });
+      <button class="btn btn-dark btn-block" type="button" data-copy>${tr('نسخ اللينك', 'Copy link')}</button>
+      <a class="btn btn-soft btn-block" href="https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}" target="_blank" rel="noopener">${icon('whatsapp')} ${tr('ابعته على واتساب', 'Send on WhatsApp')}</a>
+      <a class="btn btn-soft btn-block" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener">${tr('فيسبوك', 'Facebook')}</a>
+    </div>`, { label: tr('مشاركة الشاليه', 'Share') });
   $('[data-copy]', s.el).addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(url); } catch { const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-    e.currentTarget.textContent = 'اتنسخ ✓';
+    e.currentTarget.textContent = tr('اتنسخ ✓', 'Copied');
   });
 }
 
@@ -316,21 +317,21 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   view.setDate(1);
 
   const s = sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><div><h2>اختار تواريخ الإقامة</h2><div class="sub">شاليه ${esc(c.code)}${villageName ? ` · ${esc(villageName)}` : ''} · ${money(c.price_night)} / الليلة${c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? ` · ${weekendLabel()} ${money(c.weekend_price)}` : ''}</div></div>
-      <button class="x-btn" type="button" data-close aria-label="إغلاق" style="background:var(--chip)">${x()}</button></div>
-    <div class="cal-nav"><button type="button" data-prev aria-label="الشهر اللي فات"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><b data-month></b><button type="button" data-next aria-label="الشهر الجاي"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+    <div class="sheet-top"><div><h2>${tr('اختار تواريخ الإقامة', 'Choose your dates')}</h2><div class="sub">${tr('شاليه', 'Chalet')} ${esc(c.code)}${villageName ? ` · ${esc(villageName)}` : ''} · ${money(c.price_night)} ${tr('/ الليلة', '/ night')}${c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? ` · ${weekendLabel()} ${money(c.weekend_price)}` : ''}</div></div>
+      <button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
+    <div class="cal-nav"><button type="button" data-prev aria-label="${tr('الشهر اللي فات', 'Previous month')}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><b data-month></b><button type="button" data-next aria-label="${tr('الشهر الجاي', 'Next month')}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button></div>
     <p class="cal-hint" data-hint></p>
     <p class="cal-times">${T('checkin')} · ${T('checkout')}</p>
     <div class="cal" data-grid></div>
-    <div class="legend"><span><i style="background:var(--chip);border:1px solid var(--line)"></i>محجوز</span><span><i style="background:var(--ink);border-radius:50%"></i>اختيارك</span><span><i style="border:1px solid var(--line-2)"></i>متاح</span><span><i class="wk-dot"></i>${weekendLabel('/')}</span></div>
+    <div class="legend"><span><i style="background:var(--chip);border:1px solid var(--line)"></i>${tr('محجوز', 'Booked')}</span><span><i style="background:var(--ink);border-radius:50%"></i>${tr('اختيارك', 'Your dates')}</span><span><i style="border:1px solid var(--line-2)"></i>${tr('متاح', 'Available')}</span><span><i class="wk-dot"></i>${weekendLabel('/')}</span></div>
     <div class="cal-msg" data-msg aria-live="polite"></div>
     <p class="price-note-box" data-pnote hidden></p>
-    <div class="stepper"><span><b style="font-size:14px">عدد الأفراد</b><br><small class="sub">أقصى عدد ${num(maxG)}</small></span>
-      <div><button type="button" data-plus aria-label="زيادة">+</button><b data-g></b><button type="button" data-minus aria-label="تقليل">−</button></div></div>
+    <div class="stepper"><span><b style="font-size:14px">${tr('عدد الأفراد', 'Guests')}</b><br><small class="sub">${tr('أقصى عدد', 'Up to')} ${num(maxG)}</small></span>
+      <div><button type="button" data-plus aria-label="${tr('زيادة', 'Add')}">+</button><b data-g></b><button type="button" data-minus aria-label="${tr('تقليل', 'Remove')}">−</button></div></div>
     <div class="sheet-actions" style="margin-top:14px;align-items:center">
       <div style="flex:1"><b data-total style="font-size:17px;font-weight:600;display:block"></b><small class="sub" data-sum></small></div>
-      <button class="btn btn-dark" type="button" data-go>كمّل ${arrowNext()}</button>
-    </div>`, { label: 'تقويم الحجز' });
+      <button class="btn btn-dark" type="button" data-go>${tr('كمّل', 'Continue')} ${arrowNext()}</button>
+    </div>`, { label: tr('تقويم الحجز', 'Booking calendar') });
 
   const grid = $('[data-grid]', s.el);
   const msg = $('[data-msg]', s.el);
@@ -341,7 +342,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     const first = new Date(view);
     const offset = (first.getDay() + 1) % 7;
     const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
-    let h = ['سبت', 'أحد', 'إتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map((w) => `<span class="wd">${w}</span>`).join('');
+    let h = (EN ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['سبت', 'أحد', 'إتنين', 'تلات', 'أربع', 'خميس', 'جمعة']).map((w) => `<span class="wd">${w}</span>`).join('');
     for (let i = 0; i < offset; i++) h += '<span></span>';
     for (let d = 1; d <= days; d++) {
       const date = new Date(view.getFullYear(), view.getMonth(), d);
@@ -351,7 +352,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       const edge = k === st.from || k === st.to;
       const inR = st.from && st.to && k > st.from && k < st.to;
       const cls = ['d', isWeekendNight(date) && 'wk', past && 'past', isB && 'booked', edge && 'edge', edge && !st.to && 'only', inR && 'in'].filter(Boolean).join(' ');
-      h += `<button type="button" class="${cls}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? ' – محجوز' : ''}" ${edge ? 'aria-pressed="true"' : ''}>${edge ? `<span>${num(d)}</span>` : num(d)}</button>`;
+      h += `<button type="button" class="${cls}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr(' – محجوز', ' – booked') : ''}" ${edge ? 'aria-pressed="true"' : ''}>${edge ? `<span>${num(d)}</span>` : num(d)}</button>`;
     }
     grid.innerHTML = h;
     $('[data-prev]', s.el).disabled = view <= new Date(today.getFullYear(), today.getMonth(), 1);
@@ -361,18 +362,18 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     $('[data-plus]', s.el).disabled = st.guests >= maxG;
     const n = st.from && st.to ? nightsBetween(st.from, st.to) : 0;
     const pr = n ? stayPrice(c, st.from, st.to) : null;
-    $('[data-total]', s.el).textContent = n ? money(pr.total) : (st.from ? 'اختار يوم المغادرة' : 'اختار يوم الوصول');
-    $('[data-sum]', s.el).textContent = n ? `${fmtRange(st.from, st.to)} · ${num(n)} ليالي${pr.hk ? ' · شامل هاوس كيبنج' : ''}` : (st.from ? `الوصول ${fmtDay(st.from)}` : '');
+    $('[data-total]', s.el).textContent = n ? money(pr.total) : (st.from ? tr('اختار يوم المغادرة', 'Choose check-out') : tr('اختار يوم الوصول', 'Choose check-in'));
+    $('[data-sum]', s.el).textContent = n ? `${fmtRange(st.from, st.to)} · ${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.hk ? tr(' · شامل هاوس كيبنج', ' · incl. housekeeping') : ''}` : (st.from ? `${tr('الوصول', 'Check-in')} ${fmtDay(st.from)}` : '');
     const note = $('[data-pnote]', s.el);
     const parts = [];
     if (pr && pr.wkN) parts.push(T('seasonNote'));
-    if (pr && pr.deposit) parts.push(`+ ${money(pr.deposit)} تأمين مسترد عند الاستلام.`);
+    if (pr && pr.deposit) parts.push(tr(`+ ${money(pr.deposit)} تأمين مسترد عند الاستلام.`, `+ ${money(pr.deposit)} refundable deposit at check-in.`));
     note.textContent = parts.join(' '); note.hidden = !parts.length;
     $('[data-go]', s.el).disabled = !n;
     $('[data-hint]', s.el).innerHTML = !st.from
-      ? '<b>١</b> اضغط على يوم الوصول'
-      : !st.to ? `الوصول <b>${fmtDay(st.from)}</b> — دلوقتي اضغط على يوم المغادرة، والأيام اللي بينهم هتتحدد لوحدها`
-        : `<span class="nights">${num(n)} ${n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : 'ليالي'}</span> الوصول <b>${fmtDay(st.from)}</b> · المغادرة <b>${fmtDay(st.to)}</b> <button type="button" class="cal-reset" data-reset>مسح</button>`;
+      ? tr('<b>١</b> اضغط على يوم الوصول', '<b>1</b> Tap your check-in day')
+      : !st.to ? tr(`الوصول <b>${fmtDay(st.from)}</b> — دلوقتي اضغط على يوم المغادرة، والأيام اللي بينهم هتتحدد لوحدها`, `Check-in <b>${fmtDay(st.from)}</b> — now tap your check-out day`)
+        : `<span class="nights">${num(n)} ${EN ? (n === 1 ? 'night' : 'nights') : n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : 'ليالي'}</span> ${tr('الوصول', 'Check-in')} <b>${fmtDay(st.from)}</b> · ${tr('المغادرة', 'Check-out')} <b>${fmtDay(st.to)}</b> <button type="button" class="cal-reset" data-reset>${tr('مسح', 'Clear')}</button>`;
   }
   grid.addEventListener('click', (e) => {
     const b = e.target.closest('[data-day]');
@@ -381,9 +382,9 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     msg.textContent = '';
     // اختيار فترة: يوم الوصول وبعدين يوم المغادرة، والأيام اللي بينهم بتتحدد لوحدها
     if (!st.from || k <= st.from) { st.from = k; st.to = null; }
-    else if (!free(st.from, k)) { msg.textContent = 'فيه أيام محجوزة في الفترة دي — اختار يوم مغادرة أقرب أو فترة تانية'; }
-    else if (nightsBetween(st.from, k) < (Number(R.minNights) || 1)) { msg.textContent = `أقل مدة للحجز ${num(Number(R.minNights))} ليالي — اختار يوم مغادرة أبعد`; }
-    else if (Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights)) { msg.textContent = `أقصى مدة للحجز ${num(Number(R.maxNights))} ليلة — اختار يوم مغادرة أقرب`; }
+    else if (!free(st.from, k)) { msg.textContent = tr('فيه أيام محجوزة في الفترة دي — اختار يوم مغادرة أقرب أو فترة تانية', 'Some nights in this range are booked. Choose an earlier check-out or other dates.'); }
+    else if (nightsBetween(st.from, k) < (Number(R.minNights) || 1)) { msg.textContent = tr(`أقل مدة للحجز ${num(Number(R.minNights))} ليالي — اختار يوم مغادرة أبعد`, `Minimum stay is ${num(Number(R.minNights))} nights.`); }
+    else if (Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights)) { msg.textContent = tr(`أقصى مدة للحجز ${num(Number(R.maxNights))} ليلة — اختار يوم مغادرة أقرب`, `Maximum stay is ${num(Number(R.maxNights))} nights.`); }
     else st.to = k;
     draw();
   });
@@ -393,22 +394,24 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   $('[data-plus]', s.el).addEventListener('click', () => { st.guests = Math.min(maxG, st.guests + 1); draw(); });
   $('[data-minus]', s.el).addEventListener('click', () => { st.guests = Math.max(1, st.guests - 1); draw(); });
   $('[data-go]', s.el).addEventListener('click', () => { s.close(); onDone && onDone({ ...st }); });
-  if (st.from && st.to && !free(st.from, st.to)) { st.to = null; msg.textContent = 'التواريخ اللي كنت مختارها بقت محجوزة — اختار تاني'; }
+  if (st.from && st.to && !free(st.from, st.to)) { st.to = null; msg.textContent = tr('التواريخ اللي كنت مختارها بقت محجوزة — اختار تاني', 'Your earlier dates are now booked. Please choose again.'); }
   draw();
   return s;
 }
 
 export function statusBadge(s) {
-  return { available: '<span class="badge b-ok">متاح</span>', reserved: '<span class="badge b-warn">محجوز</span>', sold: '<span class="badge b-off">تم البيع</span>' }[s] || '';
+  return { available: `<span class="badge b-ok">${tr('متاح', 'Available')}</span>`, reserved: `<span class="badge b-warn">${tr('محجوز', 'Booked')}</span>`, sold: `<span class="badge b-off">${tr('تم البيع', 'Sold')}</span>` }[s] || '';
 }
 
 // ---------- وصف الشاليه في سطر واضح (بيتكتب لوحده من بيانات الشاليه) ----------
-export const roomsWord = (r) => (r === 0 ? 'استوديو' : r === 1 ? 'غرفة' : r === 2 ? 'غرفتين' : r != null ? `${num(r)} غرف` : '');
+export const roomsWord = (r) => (EN ? (r === 0 ? 'Studio' : r === 1 ? '1 bedroom' : r != null ? `${r} bedrooms` : '') : r === 0 ? 'استوديو' : r === 1 ? 'غرفة' : r === 2 ? 'غرفتين' : r != null ? `${num(r)} غرف` : '');
 export function chaletHeadline(c) {
   const u = roomsWord(c.rooms);
+  if (EN) return [c.rooms === 0 ? 'Studio' : c.rooms != null ? `${c.rooms}-bedroom chalet` : 'Chalet', vt(c.floor)].filter(Boolean).join(' · ');
   return [u ? (c.rooms === 0 ? 'استوديو' : `شاليه ${u}`) : 'شاليه', c.floor].filter(Boolean).join(' · ');
 }
 export function chaletSubline(c) {
+  if (EN) return [c.max_guests ? `Sleeps ${c.max_guests}` : '', c.view ? `${vt(c.view)} view` : ''].filter(Boolean).join(' · ');
   return [c.max_guests ? `يكفي ${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}` : '', c.view ? `فيو ${c.view}` : ''].filter(Boolean).join(' · ');
 }
 

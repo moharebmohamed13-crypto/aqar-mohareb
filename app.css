@@ -1261,3 +1261,18 @@ body.lux .count-pill { border-radius: 2px !important; background: rgba(248,246,2
 .x-rvf-done p { margin: 0 0 8px; font-size: 14px; color: #5E6052; }
 .x-rvf-done .xb { min-width: 160px; }
 body.lux .field { color: var(--charcoal); font-size: 13px; }
+/* ===== lux: الإنجليزي وزرار اللغة ===== */
+.x-side { display: flex; align-items: center; gap: 2px; }
+.x-lang { min-width: 36px; height: 32px; padding: 0 8px; border: 1px solid rgba(255,255,255,.7); border-radius: 2px; background: transparent; color: #fff; font: inherit; font-size: 12px; letter-spacing: 1.5px; cursor: pointer; }
+.x-lang[lang="ar"] { font-size: 16px; letter-spacing: 0; }
+html[lang="en"] body.lux { --serif: 'Cormorant Garamond', 'Amiri', serif; }
+html[lang="en"] .x-in h1 { font-weight: 400; letter-spacing: -.5px; }
+html[lang="en"] .x-in h1 em { font-style: italic; }
+html[lang="en"] .x-brand b { font-size: 25px; font-weight: 500; letter-spacing: .5px; }
+html[lang="en"] .x-k, html[lang="en"] .x-txt small, html[lang="en"] .x-ask { text-transform: uppercase; }
+html[lang="en"] .x-txt h3, html[lang="en"] .x-head h2, html[lang="en"] body.lux .c-head h1, html[lang="en"] body.lux .h3 { font-weight: 500; }
+html[dir="ltr"] .x-f { text-align: left; }
+html[dir="ltr"] .x-pts { padding: 0 0 0 18px; }
+html[dir="ltr"] .x-cta svg, html[dir="ltr"] body.lux .bar-btn .icon, html[dir="ltr"] body.lux .cal-nav .icon, html[dir="ltr"] body.lux .btn .icon[viewBox] path[d^="M19 12H5"] { transform: scaleX(-1); }
+html[dir="ltr"] body.lux .btn .icon:has(path[d^="M19 12H5"]) { transform: scaleX(-1); }
+html[dir="ltr"] body.lux input[dir="ltr"] { text-align: left !important; }

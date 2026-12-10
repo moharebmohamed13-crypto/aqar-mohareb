@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES } from './lib.js?v=23';
+import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES } from './lib.js?v=24';
 
 const app = document.getElementById('app');
 let session = null;
@@ -360,6 +360,9 @@ async function chaletForm(id) {
           <div class="checks">${(feats || []).map((x) => `<label><input type="checkbox" name="feat" value="${x.id}" ${has.has(x.id) ? 'checked' : ''}>${esc(x.name)}</label>`).join('')}</div>
         </section>
         <section class="box"><label class="field" style="font-size:18px;font-weight:700">وصف الشاليه<textarea name="description" rows="5" placeholder="التشطيب، الفرش، القرب من البحر أو اللاجون...">${v('description')}</textarea></label></section>
+        <section class="box"><h2>بالإنجليزي (للعملاء الأجانب)</h2><p class="hint">لو سبتها فاضية بيظهر الكلام العربي.</p>
+          <label class="field">اسم الشاليه بالإنجليزي<input name="title_en" dir="ltr" value="${v('title_en')}" placeholder="Sea view villa"></label>
+          <label class="field">الوصف بالإنجليزي<textarea name="description_en" dir="ltr" rows="4">${v('description_en')}</textarea></label></section>
       </div>
       <div class="col-side">
         <section class="box"><h2>النشر</h2>
@@ -410,6 +413,7 @@ async function chaletForm(id) {
       down_payment: rent ? null : nOrNull(fd.get('down_payment')),
       installment_period: rent ? null : sOrNull(fd.get('installment_period')),
       description: sOrNull(fd.get('description')),
+      title_en: sOrNull(fd.get('title_en')), description_en: sOrNull(fd.get('description_en')),
       status: fd.get('status'),
       is_visible: form.is_visible.checked,
       featured: form.featured.checked,
@@ -500,6 +504,11 @@ async function villageForm(id) {
           </div>
           <label class="field">نبذة عن القرية<textarea name="description" rows="5" placeholder="طبيعة المكان، الشاطئ، الخدمات، ولمين مناسبة...">${val('description')}</textarea></label>
           <div class="g2">
+            <label class="field">اسم القرية بالإنجليزي<input name="name_en" dir="ltr" value="${val('name_en')}" placeholder="La Hacienda"></label>
+            <label class="field">السطر التعريفي بالإنجليزي<input name="tagline_en" dir="ltr" value="${val('tagline_en')}"></label>
+          </div>
+          <label class="field">النبذة بالإنجليزي<textarea name="description_en" dir="ltr" rows="4">${val('description_en')}</textarea></label>
+          <div class="g2">
             <label class="field">رابط خرائط جوجل<input type="url" name="map_url" value="${val('map_url')}" dir="ltr" placeholder="https://maps.google.com/..."></label>
             <label class="field">رابط الصفحة (بالإنجليزي – اختياري)<input name="slug" value="${val('slug')}" dir="ltr" placeholder="la-hacienda"></label>
           </div>
@@ -544,6 +553,7 @@ async function villageForm(id) {
     const row = {
       name,
       tagline: sOrNull(fd.get('tagline')),
+      name_en: sOrNull(fd.get('name_en')), tagline_en: sOrNull(fd.get('tagline_en')), description_en: sOrNull(fd.get('description_en')),
       description: sOrNull(fd.get('description')),
       map_url: sOrNull(fd.get('map_url')),
       slug: sOrNull(fd.get('slug')) ? slugify(fd.get('slug')) : (v.slug || slugify(name)),
