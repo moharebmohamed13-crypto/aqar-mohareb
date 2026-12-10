@@ -911,3 +911,4 @@ img, svg, video, iframe, table { max-width: 100%; }
 .bar-float:not(.scrolled) .brand img { width: 54px; height: 54px; filter: brightness(1.25) drop-shadow(0 1px 4px rgba(0,0,0,.45)); }
 .bar-float:not(.scrolled) .brand b { font-size: 22px; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
 .bar-float:not(.scrolled) .brand small { color: #F3E3BF; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+.hero-sea .hero-bg { object-position: center 66% !important; }
