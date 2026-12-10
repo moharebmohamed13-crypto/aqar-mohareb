@@ -1241,3 +1241,10 @@ body.lux .field input:focus, body.lux .field textarea:focus { border-color: var(
 body.lux .cal .d.edge span, body.lux .cal-hint .nights, body.lux .stay { border-radius: 2px; }
 body.lux .v-map, body.lux .v-ask { border-radius: 2px !important; }
 body.lux h1, body.lux h2 { font-family: var(--serif); font-weight: 400; }
+body.lux .c-layout .spec-grid, body.lux .spec-grid { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 !important; }
+body.lux .c-layout .spec, body.lux .spec { flex-direction: column !important; justify-content: center; gap: 4px !important; padding: 14px 6px !important; min-height: 88px !important; border-radius: 0 !important; text-align: center; }
+body.lux .spec small { color: #5E6052; }
+body.lux .gal .slides, body.lux .gal .slides img { height: 100% !important; }
+body.lux .gal .slides img { object-fit: cover !important; }
+body.lux .count-pill { border-radius: 2px !important; background: rgba(248,246,240,.92) !important; color: var(--charcoal) !important; }
+.x-band:has(> [hidden]) { display: none; }
