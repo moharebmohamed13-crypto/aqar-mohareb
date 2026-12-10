@@ -920,3 +920,40 @@ img, svg, video, iframe, table { max-width: 100%; }
 .f-other span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .f-other b { font-size: 15px; } .f-other small { font-size: 13px; color: var(--muted); }
 .f-other em { flex-shrink: 0; font-style: normal; font-size: 14px; font-weight: 600; padding: 9px 18px; border-radius: 12px; background: var(--ink); color: #fff; }
+/* معاينة: موقع لا هاسياندا */
+.lh-hero .wrap { min-height: 430px !important; }
+.lh-search { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 20px; background: rgba(255,255,255,.94); box-shadow: 0 14px 34px rgba(10,30,45,.22); width: 100%; max-width: 560px; }
+.lh-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--chip); }
+.lh-tabs button { flex: 1; height: 36px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+.lh-tabs button[aria-selected="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.lh-when { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; font: inherit; text-align: right; color: var(--ink); cursor: pointer; }
+.lh-when[hidden] { display: none; }
+.lh-when .icon { width: 20px; height: 20px; color: var(--gold-dark); flex-shrink: 0; }
+.lh-when span { display: flex; flex-direction: column; } .lh-when b { font-size: 15px; } .lh-when small { font-size: 13px; color: var(--muted); }
+.lh-go { height: 48px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.lh-sec { padding-top: 28px; }
+.lh-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.lh-head h2 { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 600; }
+.lh-head span { font-size: 14px; color: var(--muted); }
+.lh-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 12px; scrollbar-width: none; }
+.lh-chips:empty { display: none; }
+.lh-chips button { flex-shrink: 0; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-2); background: #fff; font: inherit; font-size: 14px; color: var(--ink-2); cursor: pointer; }
+.lh-chips button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.lh-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px 16px; border-radius: var(--r); background: #fff; border: 1px solid var(--line); text-align: center; }
+.lh-empty b { font-size: 16px; } .lh-empty small { font-size: 14px; color: var(--muted); }
+.lh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--ink); color: #fff; font: inherit; font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.lh-btn .icon { width: 17px; height: 17px; color: var(--gold); }
+.lh-btn.soft { background: var(--gold-soft); color: var(--gold-dark); } .lh-btn.soft .icon { color: var(--gold-dark); }
+.lh-vil { padding: 16px; border-radius: var(--r); background: #fff; border: 1px solid var(--line); }
+.lh-tag { margin: 0 0 8px; font-size: 15px; font-weight: 600; color: var(--gold-dark); }
+.lh-vil ul { margin: 0 0 12px; padding: 0 18px 0 0; font-size: 14px; color: var(--ink-2); line-height: 1.8; }
+.lh-vacts { display: flex; gap: 8px; } .lh-vacts .lh-btn { flex: 1; }
+.lh-why { display: grid; gap: 10px; }
+.lh-why div { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: var(--r); background: #fff; border: 1px solid var(--line); border-inline-start: 3px solid var(--gold); }
+.lh-why b { font-size: 15px; } .lh-why small { font-size: 14px; color: var(--muted); }
+.lh-faq details { border-bottom: 1px solid var(--line); }
+.lh-faq summary { padding: 14px 0; font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+.lh-faq summary::after { content: '+'; color: var(--gold-dark); font-size: 18px; } .lh-faq details[open] summary::after { content: '−'; }
+.lh-faq p { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
+body.lh main { padding-bottom: 32px; }
+@media (min-width: 900px) { .lh-why { grid-template-columns: repeat(3, 1fr); } .lh-search { flex-direction: row; align-items: stretch; max-width: 760px; } .lh-tabs { flex-direction: column; width: 110px; } .lh-when { flex: 1; } .lh-go { padding: 0 26px; height: auto; } }
