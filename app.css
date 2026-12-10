@@ -902,3 +902,12 @@ img, svg, video, iframe, table { max-width: 100%; }
 .hero-sea .sgo:hover, .sgo:hover { background: #000 !important; }
 .sgo .icon, .v2-btn.dark .icon { color: var(--gold); }
 .v2-btn.soft, .vc-info { background: var(--gold-soft); color: var(--gold-dark); }
+/* بحث زجاجي + لوجو أوضح فوق الصورة */
+.hero-sea .sbar { background: rgba(18,22,26,.30) !important; -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); border: 1px solid rgba(255,255,255,.35) !important; box-shadow: 0 10px 30px rgba(0,0,0,.18) !important; }
+.hero-sea .sbar .sf, .hero-sea .sbar select, .hero-sea .sbar .icon, .hero-sea .sbar .chev { color: #fff !important; background: transparent !important; }
+.hero-sea .sbar select option { color: #1A1A1A; }
+.hero-sea #h, .hero-sea #hero-sub { text-shadow: 0 2px 14px rgba(0,0,0,.35); }
+.bar-float:not(.scrolled) .wrap { background: rgba(18,22,26,.30) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.28); }
+.bar-float:not(.scrolled) .brand img { width: 54px; height: 54px; filter: brightness(1.25) drop-shadow(0 1px 4px rgba(0,0,0,.45)); }
+.bar-float:not(.scrolled) .brand b { font-size: 22px; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
+.bar-float:not(.scrolled) .brand small { color: #F3E3BF; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
