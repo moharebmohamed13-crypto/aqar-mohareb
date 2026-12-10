@@ -20,53 +20,59 @@
 <link rel="icon" href="logo-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Poppins:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=68">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=El+Messiri:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Poppins:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=69">
 <script>try{var q=new URLSearchParams(location.search).get("edit");if(q)localStorage.setItem("aqar-edit",q);if(localStorage.getItem("aqar-edit")==="1"){var s=document.createElement("script");s.src="picker.js";s.defer=true;document.head.appendChild(s);}}catch(e){}</script>
 </head>
 <body class="lh">
 <header id="bar" class="bar"></header>
 <main>
-  <section class="hero hero-lite hero-sea lh-hero" aria-labelledby="h">
-    <img class="hero-bg" id="hero-bg" alt="">
-    <svg class="sea-wave" viewBox="0 0 390 46" preserveAspectRatio="none" aria-hidden="true"><path class="w2" d="M0 18 C 60 6, 120 30, 195 18 S 330 6, 420 20 L 420 46 L 0 46 Z"/><path d="M0 28 C 70 14, 130 40, 200 28 S 330 16, 390 30 L 390 46 L 0 46 Z"/></svg>
-    <div class="wrap">
-      <div><h1 id="h">شاليهات لا هاسياندا</h1><p id="hero-sub">راس سدر · اختار أيامك وشوف المتاح وسعره على طول.</p></div>
-      <div class="lh-search" id="lh-search">
-        <div class="lh-tabs" role="tablist"><button type="button" role="tab" data-o="rent" aria-selected="true">إيجار</button><button type="button" role="tab" data-o="sale" aria-selected="false">بيع</button></div>
-        <button type="button" class="lh-when" id="lh-when"></button>
-        <button type="button" class="lh-go" id="lh-go">شوف المتاح</button>
+  <section class="lx-hero" aria-labelledby="h">
+    <img class="lx-bg" id="hero-bg" alt="">
+    <div class="lx-hero-in">
+      <p class="lx-eyebrow">راس سدر · البحر الأحمر</p>
+      <h1 id="h">إقامتك في لا هاسياندا</h1>
+      <p class="lx-lead">شاليهات مختارة على البحر، بأسعار واضحة وحجز مباشر.</p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="lx-search" id="lh-search">
+      <div class="lx-tabs" role="tablist"><button type="button" role="tab" data-o="rent" aria-selected="true">للإيجار</button><button type="button" role="tab" data-o="sale" aria-selected="false">للبيع</button></div>
+      <div class="lx-fields">
+        <button type="button" class="lx-field" id="lh-when"></button>
+        <button type="button" class="lx-go" id="lh-go">ابحث</button>
       </div>
     </div>
+  </div>
+
+  <section class="wrap lx-sec" id="res" aria-live="polite">
+    <div class="lx-head"><div><p class="lx-eyebrow dark" id="res-k">الشاليهات</p><h2 id="res-h">الشاليهات المتاحة</h2></div><span id="res-n"></span></div>
+    <div class="lx-chips" id="chips"></div>
+    <div class="lx-grid" id="list"><div class="skel"></div><div class="skel"></div></div>
   </section>
 
-  <section class="wrap lh-sec" id="res" aria-live="polite">
-    <div class="lh-head"><h2 id="res-h">الشاليهات</h2><span id="res-n"></span></div>
-    <div class="lh-chips" id="chips"></div>
-    <div class="list am-list" id="list"><div class="skel"></div><div class="skel"></div></div>
-  </section>
+  <section class="wrap lx-sec" id="vil" hidden></section>
 
-  <section class="wrap lh-sec" id="vil" hidden></section>
-
-  <section class="wrap lh-sec">
-    <div class="lh-head"><h2>ليه تحجز مع محارب؟</h2></div>
-    <div class="lh-why">
-      <div><b>الشاليهات بيديرها بنفسه</b><small>مفيش وسطاء، وبتتعامل مع شخص واحد من الحجز لحد ما تمشي.</small></div>
-      <div><b>الأيام المتاحة متحدّثة</b><small>اللي بتشوفه متاح هنا هو المتاح فعلًا.</small></div>
-      <div><b>السعر واضح من الأول</b><small>بتشوف الإجمالي لأيامك قبل ما تبعت الطلب.</small></div>
+  <section class="wrap lx-sec">
+    <div class="lx-head"><div><p class="lx-eyebrow dark">عقار مُحارب</p><h2>لماذا تحجز معنا</h2></div></div>
+    <div class="lx-why">
+      <div><span>٠١</span><b>تعامل مباشر</b><small>شخص واحد يتابع معك من الحجز حتى المغادرة.</small></div>
+      <div><span>٠٢</span><b>أيام محدّثة</b><small>ما تراه متاحًا هنا متاح فعلًا.</small></div>
+      <div><span>٠٣</span><b>سعر واضح</b><small>ترى إجمالي إقامتك قبل إرسال الطلب.</small></div>
     </div>
   </section>
 
-  <section class="wrap lh-sec">
-    <div class="lh-head"><h2>أسئلة بتتكرر</h2></div>
-    <div class="lh-faq">
-      <details><summary>إزاي أحجز؟</summary><p>اختار أيامك، وادخل على الشاليه اللي عاجبك، وابعت طلب الحجز. محارب بيأكد معاك على واتساب.</p></details>
-      <details><summary>إيه التأمين؟</summary><p>مبلغ بيتدفع عند الدخول وبيرجعلك بعد الخروج. قيمته مكتوبة في صفحة كل شاليه.</p></details>
-      <details><summary>عايز أشتري شاليه</summary><p>اختار "بيع" فوق، أو كلّمنا على واتساب ونساعدك في قرى راس سدر كلها.</p></details>
+  <section class="wrap lx-sec">
+    <div class="lx-head"><div><p class="lx-eyebrow dark">قبل الحجز</p><h2>أسئلة شائعة</h2></div></div>
+    <div class="lx-faq">
+      <details><summary>كيف أحجز؟</summary><p>اختر تواريخ إقامتك، ثم الشاليه المناسب، وأرسل طلب الحجز. نؤكد معك الحجز عبر واتساب.</p></details>
+      <details><summary>ما هو مبلغ التأمين؟</summary><p>مبلغ يُدفع عند الوصول ويُرد بعد المغادرة، وقيمته موضحة في صفحة كل شاليه.</p></details>
+      <details><summary>أرغب في شراء شاليه</summary><p>اختر "للبيع" بالأعلى، أو تواصل معنا عبر واتساب لنساعدك في قرى راس سدر كلها.</p></details>
     </div>
   </section>
 </main>
 <footer id="contact"></footer>
-<script type="module" src="lh.js?v=1"></script>
+<script type="module" src="lh.js?v=2"></script>
 </body>
 </html>
