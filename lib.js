@@ -123,7 +123,7 @@ export function applyTheme(t) {
 export const T = (k) => { const v = _theme.texts && _theme.texts[k]; return v != null && String(v).trim() !== '' ? String(v) : TEXT_DEFAULTS[k]; };
 export const RULES = () => ({ ...RULE_DEFAULTS, ...(_theme.rules || {}) });
 export const UNITS_CFG = () => (Array.isArray(_theme.units) && _theme.units.length ? _theme.units.map((u) => ({ ...u, rooms: Number(u.rooms), n: Number(u.rooms) === 0 ? 'S' : num(Number(u.rooms)) })) : UNIT_DEFAULTS);
-export const BRAND = () => ({ logo: '', favicon: '', name: 'عقار محارب', latin: 'AQAR MOHAREB', ...(_theme.brand || {}) });
+export const BRAND = () => ({ logo: '', favicon: '', name: 'عقار مُحارب', latin: 'AQAR MOHAREB', ...(_theme.brand || {}) });
 export const SEO = () => ({ title: '', description: '', image: '', ...(_theme.seo || {}) });
 export const weekendLabel = (sep = ' و') => { const d = RULES().weekend || []; return d.length ? d.map((i) => DAY_NAMES[i]).join(sep) : 'الويك إند'; };
 function setMeta(attr, key, val) {

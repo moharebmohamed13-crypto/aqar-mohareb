@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel } from './lib.js?v=21';
+import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel } from './lib.js?v=22';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];

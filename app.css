@@ -890,3 +890,8 @@ img, svg, video, iframe, table { max-width: 100%; }
 .bar-float:not(.scrolled) .bar-links a { color: #fff; }
 .bar-float:not(.scrolled) .brand small { font-size: 11px; color: #F3E3BF; opacity: 1; }
 .bar-float:not(.scrolled) .brand img { width: 40px; height: 40px; }
+/* الواجهة أقصر عشان أول قرية/شاليه يبان */
+.hero-sea .wrap { min-height: 380px !important; padding-top: 112px !important; padding-bottom: 50px !important; gap: 16px !important; }
+.hero-sea #h { font-size: 30px !important; }
+.hero-sea .hero-bg { object-position: center 40%; }
+@media (min-width: 900px) { .hero-sea .wrap { min-height: 480px !important; } .hero-sea #h { font-size: 46px !important; } }
