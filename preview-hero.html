@@ -72,12 +72,70 @@ body.hv-e .hero-bg { position: relative; inset: auto; display: block; height: 13
 body.hv-e .hero-lite { display: flex; flex-direction: column; padding-bottom: 16px; }
 body.hv-e .hero-lite .wrap { order: 1; }
 body.hv-e .sbar { background: #fff; border: 1px solid var(--line); }
+
+/* ===== أفكار برة الصندوق ===== */
+.hx { display: none; }
+body.hv-f .hero-lite, body.hv-g .hero-lite, body.hv-h .hero-lite { display: none; }
+body.hv-f #hx-f, body.hv-g #hx-g, body.hv-h #hx-h { display: block; }
+body.hv-f .bar-float:not(.scrolled) .wrap, body.hv-g .bar-float:not(.scrolled) .wrap, body.hv-h .bar-float:not(.scrolled) .wrap { background: rgba(255,255,255,.8); }
+.hx { padding: 86px 16px 22px; background: #FBF8F3; }
+/* و: محادثة مع محارب */
+.chat { display: flex; flex-direction: column; gap: 10px; }
+.ch-row { display: flex; align-items: flex-end; gap: 8px; }
+.ch-av { width: 40px; height: 40px; border-radius: 50%; background: #2A2520; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ch-av img { width: 26px; height: 26px; object-fit: contain; }
+.ch-b { background: #fff; border: 1px solid var(--line); border-radius: 18px 18px 18px 4px; padding: 10px 14px; font-size: 15px; line-height: 1.7; max-width: 80%; box-shadow: 0 2px 8px rgba(42,37,32,.04); }
+.ch-b b { font-family: var(--display); font-size: 18px; }
+.ch-q { display: flex; flex-wrap: wrap; gap: 8px; padding-inline-start: 48px; }
+.ch-q a { height: 40px; padding: 0 16px; border-radius: 999px; background: #2A2520; color: #fff; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; text-decoration: none; }
+.ch-q a.l { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+/* ز: الأيام الجاية */
+.days-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+.days-h h1 { margin: 0; font-family: var(--display); font-size: 26px; }
+.days-sub { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+.days { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+.days::-webkit-scrollbar { display: none; }
+.day { flex: 0 0 72px; border-radius: 18px; background: #fff; border: 1px solid var(--line); padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-decoration: none; color: var(--ink); }
+.day small { font-size: 11px; color: var(--muted); }
+.day b { font-family: var(--display); font-size: 24px; line-height: 1.1; }
+.day em { font-style: normal; font-size: 11px; font-weight: 600; color: #2F5A3A; }
+.day.we { background: #F3EBD9; border-color: #E7D9BC; }
+.day.full em { color: #B3A99C; }
+/* ح: ستوريز */
+.st-h { margin: 0 0 12px; font-family: var(--display); font-size: 24px; }
+.stories { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+.stories::-webkit-scrollbar { display: none; }
+.story { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); width: 76px; }
+.story span { width: 72px; height: 72px; border-radius: 50%; padding: 3px; background: conic-gradient(#C9A96A, #8A6D35, #E7D2A4, #C9A96A); }
+.story img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid #FBF8F3; box-sizing: border-box; background: #EFEAE0; }
+.story small { font-size: 12px; font-weight: 600; text-align: center; line-height: 1.3; }
+.st-big { margin-top: 16px; display: block; position: relative; height: 210px; border-radius: 22px; overflow: hidden; background: #EFEAE0; }
+.st-big img { width: 100%; height: 100%; object-fit: cover; }
+.st-big b { position: absolute; bottom: 12px; right: 14px; color: #fff; font-family: var(--display); font-size: 20px; text-shadow: 0 2px 10px rgba(0,0,0,.4); }
 </style>
 </head>
 <body>
 <script>document.body.classList.add('hv-' + (new URLSearchParams(location.search).get('v') || 'a'));</script>
 <header id="bar" class="bar"></header>
 <main>
+  <section class="hx" id="hx-f" aria-label="محادثة">
+    <div class="chat">
+      <div class="ch-row"><span class="ch-av"><img src="logo-icon.png" alt=""></span><div class="ch-b"><b>أهلًا، أنا محارب</b><br>بأجّر وببيع شاليهات في راس سدر.</div></div>
+      <div class="ch-row"><span class="ch-av" style="visibility:hidden"></span><div class="ch-b">محتاج الشاليه إمتى؟</div></div>
+      <div class="ch-q"><a href="results.html?o=rent&r=all" id="q-we">الويك إند ده</a><a href="book.html?step=1&o=rent">الأسبوع الجاي</a><a class="l" href="book.html?step=1">أختار التاريخ بنفسي</a><a class="l" href="book.html?step=1&o=sale">عايز أشتري</a></div>
+    </div>
+  </section>
+  <section class="hx" id="hx-g" aria-label="الأيام الجاية">
+    <div class="days-h"><h1>فاضي إمتى؟</h1></div>
+    <p class="days-sub">عدد الشاليهات الفاضية كل ليلة في الأيام الجاية. دوس على اليوم تشوفهم.</p>
+    <div class="days" id="days"></div>
+  </section>
+  <section class="hx" id="hx-h" aria-label="شاليهات">
+    <h1 class="st-h">شوف الشاليهات</h1>
+    <div class="stories" id="stories"></div>
+    <a class="st-big" id="st-big" href="#"><img alt=""><b></b></a>
+  </section>
+
   <section class="hero hero-lite" aria-labelledby="h">
     <img class="hero-bg am-zoom" id="hero-bg" alt="">
     <div class="wrap">
@@ -143,5 +201,33 @@ body.hv-e .sbar { background: #fff; border: 1px solid var(--line); }
 </main>
 <footer id="contact"></footer>
 <script type="module" src="home.js?v=38"></script>
+
+<script type="module">
+import { sb, img, esc, num } from './lib.js?v=21';
+import { chaletHeadline } from './ui.js?v=26';
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const { data: cs } = await sb.from('chalets').select('id, code, rooms, floor, cover_image, offer_type, status, villages(name)').eq('is_visible', true);
+const rent = (cs || []).filter((c) => c.offer_type === 'rent');
+// ز
+const t0 = new Date(); const t1 = new Date(); t1.setDate(t1.getDate() + 14);
+const { data: bl } = await sb.from('blocked_dates').select('day, chalet_id').gte('day', iso(t0)).lte('day', iso(t1));
+const busy = {}; (bl || []).forEach((b) => { (busy[b.day] ||= new Set()).add(b.chalet_id); });
+const DN = ['الأحد', 'الإتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+let out = '';
+for (let i = 0; i < 14; i++) {
+  const d = new Date(); d.setDate(d.getDate() + i);
+  const k = iso(d), n = rent.length - (busy[k]?.size || 0);
+  const nx = new Date(d); nx.setDate(nx.getDate() + 1);
+  out += `<a class="day${[4, 5].includes(d.getDay()) ? ' we' : ''}${n ? '' : ' full'}" href="results.html?o=rent&r=all&from=${k}&to=${iso(nx)}"><small>${i === 0 ? 'النهارده' : i === 1 ? 'بكرة' : DN[d.getDay()]}</small><b>${num(d.getDate())}</b><em>${n ? `${num(n)} فاضي` : 'محجوز'}</em></a>`;
+}
+document.getElementById('days').innerHTML = out;
+// ح
+const pics = rent.filter((c) => c.cover_image);
+document.getElementById('stories').innerHTML = pics.map((c, i) => `<a class="story" href="#" data-i="${i}"><span><img src="${esc(img(c.cover_image))}" alt=""></span><small>${esc(chaletHeadline(c).split(' · ')[0])}</small></a>`).join('');
+const big = document.getElementById('st-big');
+const show = (i) => { const c = pics[i]; if (!c) return; big.querySelector('img').src = img(c.cover_image); big.querySelector('b').textContent = chaletHeadline(c); big.href = `chalet.html?id=${c.id}`; };
+show(0);
+document.getElementById('stories').addEventListener('click', (e) => { const a = e.target.closest('[data-i]'); if (a) { e.preventDefault(); show(Number(a.dataset.i)); } });
+</script>
 </body>
 </html>
