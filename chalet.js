@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel } from './lib.js?v=21';
-import { $, $$, params, bar, footer, sheet, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=23';
+import { $, $$, params, bar, footer, sheet, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=24';
 
 const p = params();
 const page = $('#page');

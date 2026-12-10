@@ -1,10 +1,10 @@
 import { sb, img, esc, num, money, icon, waLink } from './lib.js?v=21';
-import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=23';
+import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=24';
 
 const p = params();
 const page = $('#page');
 const fromSite = document.referrer && new URL(document.referrer).host === location.host;
-const s = await bar({ back: fromSite ? 'javascript:history.back()' : 'index.html', title: 'عن القرية' });
+const s = await bar({ back: fromSite ? 'javascript:history.back()' : 'index.html', title: 'تفاصيل القرية' });
 footer(s);
 const key = p.v || p.id || '';
 const isUuid = /^[0-9a-f-]{36}$/i.test(key);
@@ -36,9 +36,9 @@ if (!v) {
         ${v.tagline ? `<span class="sub">${esc(v.tagline)}</span>` : ''}
         ${v.map_url ? `<a class="v-map" href="${esc(v.map_url)}" target="_blank" rel="noopener">${icon('pin')}<span><b>الموقع على الخريطة</b><small>افتح اللوكيشن في جوجل ماب</small></span></a>` : ''}
       </div>
-      ${lines.length ? `<div class="block"><h2 class="h3">عن القرية</h2><div class="v-about-txt">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div></div>` : ''}
+      ${lines.length ? `<div class="block"><h2 class="h3">نبذة</h2><div class="v-about-txt">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div></div>` : ''}
       ${feats.length ? `<div class="block"><h2 class="h3">مميزات القرية</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat">${icon(f.icon)}${esc(f.name)}</div>`).join('')}</div></div>` : ''}
-      <div class="block"><a class="v-ask" href="${ask}" target="_blank" rel="noopener">${icon('whatsapp')}<span>عندك سؤال عن القرية؟ كلمنا واتساب</span></a></div>
+      <div class="block"><a class="v-ask" href="${ask}" target="_blank" rel="noopener">${icon('whatsapp')}<span>عندك سؤال؟ كلمنا واتساب</span></a></div>
     </div>
   </div>`;
   wireSlider(page);

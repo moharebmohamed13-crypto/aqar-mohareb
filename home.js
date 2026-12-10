@@ -1,5 +1,5 @@
 import { sb, img, esc, num, icon, T, SHOW, waLink } from './lib.js?v=21';
-import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, sortVillages, soonSheet } from './ui.js?v=23';
+import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, villageHomeCardsHtml, sortVillages, soonSheet } from './ui.js?v=24';
 
 const s = await bar({ float: true });
 footer(s);
@@ -20,9 +20,9 @@ if (error || !villages) {
 } else {
   // كل القرى ظاهرة، واللي فيها شاليهات الأول
   const list = sortVillages(villages);
-  row.className = 'vg2 am-list';
-  row.innerHTML = villageCardsHtml(list) || '<div class="empty" style="grid-column:1/-1">لسه مفيش قرى.</div>';
-  row.addEventListener('click', (e) => { const a = e.target.closest('[data-soon]'); if (a) soonSheet(a.dataset.soon); });
+  row.className = 'v2-grid am-list';
+  row.innerHTML = villageHomeCardsHtml(list) || '<div class="empty" style="grid-column:1/-1">لسه مفيش قرى.</div>';
+  row.addEventListener('click', (e) => { const a = e.target.closest('[data-soon]'); if (a) { e.preventDefault(); soonSheet(a.dataset.soon); } });
   const sel = $('#search select[name="v"]');
   sel.insertAdjacentHTML('beforeend', list.filter((v) => (v.chalets || []).length).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join(''));
 }
