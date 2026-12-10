@@ -111,7 +111,7 @@ body.addEventListener('click', (e) => {
   const b = e.target.closest('.opt');
   if (!b) return;
   if (b.dataset.v) {
-    if (st.v !== b.dataset.v) { st.o = ''; st.r = ''; }
+    if (st.v && st.v !== b.dataset.v) { st.o = ''; st.r = ''; }
     st.v = b.dataset.v;
   }
   if (b.dataset.o) { if (st.o !== b.dataset.o) st.r = ''; st.o = b.dataset.o; }

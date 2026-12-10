@@ -1,5 +1,5 @@
 import { sb, img, esc, num, icon, T, SHOW, waLink } from './lib.js?v=21';
-import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, villageHomeCardsHtml, sortVillages, soonSheet } from './ui.js?v=26';
+import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, villageHomeCardsHtml, sortVillages, soonSheet, chaletsCount } from './ui.js?v=26';
 
 const s = await bar({ float: true });
 footer(s);
@@ -10,7 +10,7 @@ if (s.hero_title) $('#h').textContent = s.hero_title;
 if (s.hero_subtitle) $('#hero-sub').textContent = s.hero_subtitle;
 
 const { data: villages, error } = await sb.from('villages')
-  .select('id, name, slug, tagline, description, cover_image, chalets(id)')
+  .select('id, name, slug, tagline, description, cover_image, chalets(id, status, offer_type)')
   .eq('is_visible', true).order('sort_order').order('created_at');
 const row = $('#villages');
 const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -37,14 +37,34 @@ if (featured.length) {
   $('#featured-sec').hidden = false;
 }
 
+// إيجار ولا بيع قبل البحث
+let so = 'rent';
+document.querySelectorAll('[data-so]').forEach((b) => b.addEventListener('click', () => {
+  so = b.dataset.so;
+  document.querySelectorAll('[data-so]').forEach((x) => x.setAttribute('aria-checked', x === b));
+}));
 $('#search').addEventListener('submit', (e) => {
   e.preventDefault();
   const v = e.target.v.value;
   const p = new URLSearchParams();
   if (v) p.set('v', v);
-  p.set('step', v ? 2 : 1);
+  p.set('o', so);
+  const vv = (villages || []).find((x) => x.id === v);
+  const has = vv && (vv.chalets || []).some((c) => c.offer_type === so);
+  p.set('step', v ? (has ? 3 : 2) : 1);
   location.href = `book.html?${p}`;
 });
+// سطر ثقة بأرقام حقيقية
+if (villages) {
+  const all = villages.flatMap((v) => v.chalets || []);
+  const avail = all.filter((c) => c.status === 'available').length;
+  const vill = villages.filter((v) => (v.chalets || []).length).length;
+  if (avail) {
+    const t = $('#hero-trust');
+    t.innerHTML = `<span class="dot"></span>${chaletsCount(avail)} متاحة${vill === 1 ? ` في ${esc(villages.find((v) => (v.chalets || []).length).name)}` : ` في ${num(vill)} قرى`} · تواصل مباشر على واتساب`;
+    t.hidden = false;
+  }
+}
 
 // ============ مين محارب ============
 if (s.about_visible && (s.about_text || '').trim()) {

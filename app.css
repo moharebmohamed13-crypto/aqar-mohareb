@@ -862,3 +862,10 @@ img, svg, video, iframe, table { max-width: 100%; }
 @media (min-width: 900px) { .hero .wrap, .hero-lite .wrap { padding-block: 96px 22px !important; } .hero h1 { font-size: calc(40px * var(--fs, 1)) !important; } }
 .bar-float:not(.scrolled) .wrap { width: auto; max-width: none; box-sizing: border-box; }
 @media (min-width: 900px) { .bar-float:not(.scrolled) .wrap { max-width: calc(var(--wrap-w, 1200px) - 24px); margin-inline: auto; } }
+/* إيجار | بيع فوق البحث + سطر الثقة */
+.otog { display: inline-flex; align-self: flex-start; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.6); margin-bottom: -6px; }
+.otog button { height: 34px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.otog button[aria-checked="true"] { background: var(--ink); color: #fff; }
+.hero-trust { margin: 8px 0 0 !important; display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); font-size: 12.5px !important; font-weight: 600; color: var(--ink) !important; }
+.hero-trust[hidden] { display: none; }
+.hero-trust .dot { width: 7px; height: 7px; border-radius: 50%; background: #3E8E5A; box-shadow: 0 0 0 3px rgba(62,142,90,.2); }
