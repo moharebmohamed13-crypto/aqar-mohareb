@@ -1,11 +1,11 @@
-import { sb, img, esc, num, icon, getSettings, waLink } from './lib.js?v=21';
+import { sb, img, esc, num, icon, money, getSettings, waLink } from './lib.js?v=21';
 import { $, $$, params, bar, UNITS, arrowNext, calIcon, villageCardsHtml, sortVillages, soonSheet, chaletsCount } from './ui.js?v=22';
 
 const p = params();
 const st = { v: p.v || '', o: p.o || '', r: p.r ?? '', step: Number(p.step) || 1 };
 
 const { data: villages } = await sb.from('villages')
-  .select('id, name, slug, tagline, description, cover_image, gallery, village_features(features(name, icon, sort_order)), chalets(id, offer_type, rooms, price_night, status)')
+  .select('id, name, slug, tagline, description, cover_image, gallery, village_features(features(name, icon, sort_order)), chalets(id, offer_type, rooms, price_night, price_total, cover_image, status)')
   .eq('is_visible', true).order('sort_order').order('created_at');
 const V = villages || [];
 if (st.v && !V.some((x) => x.id === st.v)) { st.v = ''; st.step = 1; }
@@ -60,13 +60,16 @@ async function render() {
     const cs = village?.chalets || [];
     const nRent = cs.filter((c) => c.offer_type === 'rent').length;
     const nSale = cs.filter((c) => c.offer_type === 'sale').length;
-    body.innerHTML = `<div class="opts am-list" role="radiogroup" aria-label="نوع العملية">
-      <button type="button" class="opt" role="radio" aria-checked="${st.o === 'rent'}" data-o="rent"${nRent ? '' : ' disabled'}>
-        <span class="unit-badge">${calIcon()}</span><span class="t"><b>إيجار</b><small>${nRent ? `بالليلة أو بالأسبوع · ${chaletsCount(nRent)}` : 'مفيش شاليهات للإيجار دلوقتي'}</small></span><span class="radio"></span>
-      </button>
-      <button type="button" class="opt" role="radio" aria-checked="${st.o === 'sale'}" data-o="sale"${nSale ? '' : ' disabled'}>
-        <span class="unit-badge">${icon('home')}</span><span class="t"><b>بيع</b><small>${nSale ? `كاش أو تقسيط · ${chaletsCount(nSale)}` : 'مفيش شاليهات للبيع دلوقتي'}</small></span><span class="radio"></span>
-      </button>
+    const rentC = cs.filter((c) => c.offer_type === 'rent'), saleC = cs.filter((c) => c.offer_type === 'sale');
+    const minOf = (arr, k) => { const v = arr.map((c) => Number(c[k])).filter((x) => x > 0); return v.length ? Math.min(...v) : 0; };
+    const pic = (arr) => (arr.find((c) => c.status === 'available' && c.cover_image) || arr.find((c) => c.cover_image) || {}).cover_image || village?.cover_image;
+    const card = (k, title, sub, price, arr) => `<button type="button" class="opt pcard tall" role="radio" aria-checked="${st.o === k}" data-o="${k}"${arr.length ? '' : ' disabled'}>
+        <img src="${esc(img(pic(arr)))}" alt="" loading="lazy"><span class="pc-check">${icon('check')}</span>
+        <span class="pc-txt"><b>${title}</b><small>${arr.length ? sub : 'مفيش شاليهات دلوقتي'}</small>${arr.length && price ? `<em>${price}</em>` : ''}</span>
+      </button>`;
+    body.innerHTML = `<div class="pcards am-list" role="radiogroup" aria-label="نوع العملية">
+      ${card('rent', 'إيجار', `بالليلة أو بالأسبوع · ${chaletsCount(nRent)}`, minOf(rentC, 'price_night') ? `من ${money(minOf(rentC, 'price_night'))} / الليلة` : '', rentC)}
+      ${card('sale', 'بيع', `كاش أو تقسيط · ${chaletsCount(nSale)}`, minOf(saleC, 'price_total') ? `من ${money(minOf(saleC, 'price_total'))}` : '', saleC)}
     </div>`;
     next.innerHTML = `التالي ${arrowNext()}`;
     next.disabled = !st.o;
@@ -76,14 +79,16 @@ async function render() {
     t.textContent = 'نوع الوحدة إيه؟';
     const cs = (village?.chalets || []).filter((c) => c.offer_type === st.o);
     const count = (r) => cs.filter((c) => (r === 4 ? c.rooms >= 4 : c.rooms === r)).length;
-    body.innerHTML = `<div class="opts am-list" role="radiogroup" aria-label="نوع الوحدة">
-      <button type="button" class="opt" role="radio" aria-checked="${st.r === 'all'}" data-r="all">
-        <span class="unit-badge">${icon('grid')}</span><span class="t"><b>كل الأنواع</b><small>${chaletsCount(cs.length)}</small></span><span class="radio"></span>
-      </button>
-      ${UNITS.filter((u) => count(u.rooms)).map((u) => `
-      <button type="button" class="opt" role="radio" aria-checked="${String(st.r) === String(u.rooms)}" data-r="${u.rooms}">
-        <span class="unit-badge">${u.n}</span><span class="t"><b>${u.name}</b><small>${u.guests} · ${chaletsCount(count(u.rooms))}</small></span><span class="radio"></span>
-      </button>`).join('')}
+    const ofR = (r) => cs.filter((c) => (r === 'all' ? true : r === 4 ? c.rooms >= 4 : c.rooms === r));
+    const picR = (arr) => (arr.find((c) => c.status === 'available' && c.cover_image) || arr.find((c) => c.cover_image) || {}).cover_image || village?.cover_image;
+    const fromR = (arr) => { const k = st.o === 'rent' ? 'price_night' : 'price_total'; const v = arr.map((c) => Number(c[k])).filter((x) => x > 0); return v.length ? `من ${money(Math.min(...v))}${st.o === 'rent' ? ' / الليلة' : ''}` : ''; };
+    const ucard = (r, name, sub) => { const arr = ofR(r); return `<button type="button" class="opt pcard" role="radio" aria-checked="${String(st.r) === String(r)}" data-r="${r}">
+        <img src="${esc(img(picR(arr)))}" alt="" loading="lazy"><span class="pc-check">${icon('check')}</span>
+        <span class="pc-txt"><b>${name}</b><small>${sub}</small>${fromR(arr) ? `<em>${fromR(arr)}</em>` : ''}</span>
+      </button>`; };
+    body.innerHTML = `<div class="pcards grid am-list" role="radiogroup" aria-label="نوع الوحدة">
+      ${ucard('all', 'كل الأنواع', chaletsCount(cs.length))}
+      ${UNITS.filter((u) => count(u.rooms)).map((u) => ucard(u.rooms, u.name, `${u.guests} · ${chaletsCount(count(u.rooms))}`)).join('')}
     </div>`;
     next.innerHTML = `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg> اعرض النتائج`;
     next.disabled = st.r === '';

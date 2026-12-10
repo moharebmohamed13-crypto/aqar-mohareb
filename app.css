@@ -700,3 +700,28 @@ img, svg, video, iframe, table { max-width: 100%; }
 .vc.opt::after { display: none; }
 .vc.opt { padding-inline-end: 44px; }
 .vc .vtick { top: 50%; left: 14px; transform: translateY(-50%); }
+
+/* ============ خطوات الحجز: كروت بالصور ============ */
+.pcards { display: flex; flex-direction: column; gap: 12px; }
+.pcards.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pcard { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 20px; overflow: hidden; background: #EFEAE0; cursor: pointer; font: inherit; color: #fff; text-align: start; aspect-ratio: 4 / 5; box-shadow: 0 0 0 1px var(--line); transition: transform .2s ease, box-shadow .2s ease; }
+.pcard.tall { aspect-ratio: auto; height: clamp(190px, 30vh, 280px); }
+.pcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.pcard::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(20,16,12,0) 35%, rgba(20,16,12,.62) 100%); }
+.pcard:hover img { transform: scale(1.04); }
+.pcard:active { transform: scale(.985); }
+.pc-txt { position: absolute; z-index: 2; right: 12px; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 2px; }
+.pc-txt b { font-family: var(--display); font-size: 22px; font-weight: 600; line-height: 1.2; }
+.pcards.grid .pc-txt b { font-size: 18px; }
+.pc-txt small { font-size: 12px; color: rgba(255,255,255,.85); }
+.pc-txt em { margin-top: 6px; align-self: flex-start; font-style: normal; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.2); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.35); }
+.pc-check { position: absolute; z-index: 2; top: 10px; left: 10px; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.25); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1.5px solid rgba(255,255,255,.7); color: transparent; }
+.pc-check .icon { width: 15px; height: 15px; }
+.pcard[aria-checked="true"] { box-shadow: 0 0 0 3px var(--gold); }
+.pcard[aria-checked="true"] .pc-check { background: var(--gold); border-color: var(--gold); color: #fff; }
+.pcard[disabled] { opacity: .45; cursor: not-allowed; }
+@media (min-width: 900px) { .pcards:not(.grid) { flex-direction: row; } .pcards:not(.grid) .pcard { flex: 1; } .pcards.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.pcards .pcard.opt { flex: none; display: block; min-height: 0; padding: 0; gap: 0; border: 0; }
+.pcards .pcard.opt.tall { height: clamp(200px, calc((100svh - 330px) / 2), 340px); aspect-ratio: auto; }
+.pcards.grid .pcard.opt { height: auto; aspect-ratio: 4 / 5; }
+@media (min-width: 900px) { .pcards:not(.grid) .pcard.opt { flex: 1; } }
