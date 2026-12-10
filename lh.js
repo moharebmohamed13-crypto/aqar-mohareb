@@ -75,7 +75,7 @@ function drawList() {
   $('#res-k').textContent = st.o === 'sale' ? 'للتمليك' : 'للإيجار';
   $('#res-h').textContent = st.rooms === 'all' ? (st.o === 'sale' ? 'شاليهات للتمليك' : 'اختر إقامتك') : label;
   const wa = s.whatsapp ? waLink(s, `مرحبًا، أبحث عن ${st.rooms !== 'all' ? KIND[st.rooms] : 'شاليه'} ${st.o === 'sale' ? 'للتمليك' : 'للإيجار'} في ${v?.name || 'لا هاسياندا'}`) : '';
-  $('#list').innerHTML = list.length ? list.map(card).join('') : `<div class="x-empty"><b>لا يوجد ${st.rooms === 'all' ? 'شاليهات' : KIND[st.rooms]} ${st.o === 'sale' ? 'للتمليك' : 'للإيجار'} حاليًا</b><small>أخبرنا بما تبحث عنه، ونبلغك فور توفره.</small>${wa ? `<a class="x-btn" href="${esc(wa)}" target="_blank" rel="noopener">تواصل معنا</a>` : ''}</div>`;
+  $('#list').innerHTML = list.length ? list.map(card).join('') : `<div class="x-empty"><b>لا يوجد ${st.rooms === 'all' ? 'شاليهات' : KIND[st.rooms]} ${st.o === 'sale' ? 'للتمليك' : 'للإيجار'} حاليًا</b><small>أخبرنا بما تبحث عنه، ونبلغك فور توفره.</small>${wa ? `<a class="xb" href="${esc(wa)}" target="_blank" rel="noopener">تواصل معنا</a>` : ''}</div>`;
 }
 
 function drawVillage() {
@@ -84,8 +84,8 @@ function drawVillage() {
   $('#vil').innerHTML = `<div class="x-head"><p class="x-k dark">${esc(v.tagline || 'القرية')}</p><h2>عن ${esc(v.name)}</h2><hr></div>
     ${pts.length ? `<ul class="x-pts">${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     <div class="x-acts">
-      ${v.map_url ? `<a class="x-btn" href="${esc(v.map_url)}" target="_blank" rel="noopener">الموقع على الخريطة</a>` : ''}
-      <a class="x-btn line" href="village.html?v=${v.id}">تفاصيل القرية</a>
+      ${v.map_url ? `<a class="xb" href="${esc(v.map_url)}" target="_blank" rel="noopener">الموقع على الخريطة</a>` : ''}
+      <a class="xb line" href="village.html?v=${v.id}">تفاصيل القرية</a>
     </div>
     ${s.whatsapp ? `<a class="x-other" href="${esc(waLink(s, 'مرحبًا، أبحث عن شاليه في قرية أخرى في راس سدر'))}" target="_blank" rel="noopener"><span><b>تبحث في قرية أخرى؟</b><small>نساعدك في الإيجار والتمليك في قرى راس سدر كلها.</small></span><em>تواصل معنا</em></a>` : ''}`;
   $('#vil').hidden = false;
