@@ -1,4 +1,4 @@
-import { sb, img, esc, num, icon, T, SHOW, waLink } from './lib.js?v=20';
+import { sb, img, esc, num, icon, T, SHOW, waLink } from './lib.js?v=21';
 import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, sortVillages, soonSheet } from './ui.js?v=21';
 
 const s = await bar({ float: true });

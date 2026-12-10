@@ -1,4 +1,4 @@
-import { sb, img, esc, num, icon, getSettings, waLink } from './lib.js?v=20';
+import { sb, img, esc, num, icon, getSettings, waLink } from './lib.js?v=21';
 import { $, $$, params, bar, UNITS, arrowNext, calIcon, villageCardsHtml, sortVillages, soonSheet, chaletsCount } from './ui.js?v=21';
 
 const p = params();
