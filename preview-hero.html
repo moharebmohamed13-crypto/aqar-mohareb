@@ -154,6 +154,24 @@ body.hv-k .sbar { background: #C9A96A; border: 0; border-radius: 16px; padding: 
 body.hv-k .sf { background: #fff; border-radius: 12px; }
 body.hv-k .sgo { background: #2A2520; color: #fff; border-radius: 12px; }
 body.hv-k .hero-lite { overflow: visible; margin-bottom: 34px; }
+
+/* ل: روح منتجعات البحر — صورة البحر وموجة ناعمة بتدخل على الصفحة */
+body.hv-l .hero-lite { background: #0F4C5C; overflow: hidden; }
+body.hv-l .hero-lite::after { background: linear-gradient(180deg, rgba(10,40,50,.30) 0%, rgba(10,40,50,.10) 40%, rgba(10,40,50,.45) 100%); }
+body.hv-l .hero-lite .wrap { min-height: 470px !important; justify-content: flex-end !important; padding-top: 90px !important; padding-bottom: 64px !important; }
+body.hv-l .hero-lite .wrap > div { text-align: center; }
+body.hv-l #h { color: #fff !important; font-size: 34px !important; font-weight: 600 !important; text-shadow: 0 2px 18px rgba(0,0,0,.25); }
+body.hv-l #hero-sub { color: rgba(255,255,255,.92) !important; }
+body.hv-l .bar-float:not(.scrolled) .wrap { background: rgba(255,255,255,.16); border-color: rgba(255,255,255,.35); }
+body.hv-l .bar-float:not(.scrolled) .brand b, body.hv-l .bar-float:not(.scrolled) .brand-name { color: #fff; }
+body.hv-l .sbar { background: rgba(255,255,255,.95); border: 0; border-radius: 999px; padding: 6px; box-shadow: 0 14px 34px rgba(10,40,50,.28); }
+body.hv-l .sf { background: transparent; border: 0; }
+body.hv-l .sgo { border-radius: 999px; background: #0F6B7A; color: #fff; }
+body.hv-l .hero-lite > .hv-wave { display: block; }
+.hv-wave { display: none; position: absolute; left: 0; right: 0; bottom: -1px; z-index: 2; height: 46px; width: 100%; }
+.hv-wave path { fill: #FBF8F3; }
+.hv-wave .w2 { fill: rgba(251,248,243,.45); animation: hvw 7s ease-in-out infinite alternate; }
+@keyframes hvw { from { transform: translateX(0); } to { transform: translateX(-30px); } }
 </style>
 </head>
 <body>
@@ -180,6 +198,7 @@ body.hv-k .hero-lite { overflow: visible; margin-bottom: 34px; }
 
   <section class="hero hero-lite" aria-labelledby="h">
     <img class="hero-bg am-zoom" id="hero-bg" alt="">
+    <svg class="hv-wave" viewBox="0 0 390 46" preserveAspectRatio="none" aria-hidden="true"><path class="w2" d="M0 18 C 60 6, 120 30, 195 18 S 330 6, 420 20 L 420 46 L 0 46 Z"/><path d="M0 28 C 70 14, 130 40, 200 28 S 330 16, 390 30 L 390 46 L 0 46 Z"/></svg>
     <div class="wrap">
       <div>
         <div class="hv-brand"><span class="hv-mark"><img src="logo-icon.png" alt=""><span class="hv-sea"></span></span><span class="hv-name"><b>عقار محارب</b><small>AQAR MOHAREB</small></span></div>
