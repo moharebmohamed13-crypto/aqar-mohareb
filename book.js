@@ -1,5 +1,5 @@
 import { sb, img, esc, num, icon, money, getSettings, waLink } from './lib.js?v=21';
-import { $, $$, params, bar, UNITS, arrowNext, calIcon, villageCardsHtml, sortVillages, soonSheet, chaletsCount } from './ui.js?v=24';
+import { $, $$, params, bar, UNITS, arrowNext, calIcon, villageCardsHtml, sortVillages, soonSheet, chaletsCount } from './ui.js?v=25';
 
 const p = params();
 const st = { v: p.v || '', o: p.o || '', r: p.r ?? '', step: Number(p.step) || 1 };

@@ -490,11 +490,14 @@ export function villageHomeCardsHtml(list) {
     const main = n
       ? `<a class="v2-btn dark" href="book.html?v=${v.id}&step=2">احجز شاليه ${arrowNext()}</a>`
       : `<button type="button" class="v2-btn dark" data-soon="${esc(v.name)}">${icon('whatsapp')}اسأل عن المتاح</button>`;
+    const href = n ? `book.html?v=${v.id}&step=2` : '#';
     return `<article class="v2">
-      <a class="v2-top" ${n ? `href="book.html?v=${v.id}&step=2"` : `href="#" data-soon="${esc(v.name)}"`}>
-        <span class="v2-logo"><img src="${esc(img(v.cover_image))}" alt="" loading="lazy"></span>
-        <span class="v2-t"><b>${esc(v.name)}</b><small class="${n ? 'on' : ''}">${n ? `${chaletsCount(n)} متاحة` : 'شاليهات قريبًا'}</small></span>
-      </a>
+      <a class="v2-logo" href="${href}"${n ? '' : ` data-soon="${esc(v.name)}"`}><img src="${esc(img(v.cover_image))}" alt="" loading="lazy">
+        <span class="v2-badge ${n ? 'on' : ''}">${n ? `${chaletsCount(n)} متاحة` : 'قريبًا'}</span></a>
+      <div class="v2-body">
+        <b>${esc(v.name)}</b>
+        ${v.tagline ? `<small>${esc(v.tagline)}</small>` : ''}
+      </div>
       <div class="v2-acts">${main}${det}</div>
     </article>`;
   }).join('');

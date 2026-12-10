@@ -792,3 +792,22 @@ img, svg, video, iframe, table { max-width: 100%; }
 /* صورة القرية في صفحتها: من غير خطوط سودا */
 .v-page .gal, .v-page .slider { background: #fff; border: 1px solid var(--line); }
 .v-page .gal img { object-fit: contain; padding: 18px; box-sizing: border-box; }
+
+/* ============ كروت القرى في الرئيسية (اللوجو كبير وواضح) ============ */
+.v2-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (min-width: 900px) { .v2-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1200px) { .v2-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.v2 { padding: 0; gap: 0; overflow: hidden; border-radius: 20px; }
+.v2-logo { position: relative; display: flex; align-items: center; justify-content: center; width: auto; height: auto; aspect-ratio: 4 / 3; margin: 0; border: 0; border-bottom: 1px solid #F1ECE3; border-radius: 0; background: #fff; text-decoration: none; }
+.v2-logo img { max-width: 72%; max-height: 64%; object-fit: contain; transition: transform .3s ease; }
+.v2-logo:hover img { transform: scale(1.04); }
+.v2-badge { position: absolute; top: 10px; right: 10px; height: 24px; padding: 0 10px; display: inline-flex; align-items: center; border-radius: 999px; background: #F1EEE9; color: #8F857A; font-size: 11px; font-weight: 600; }
+.v2-badge.on { background: #E8F0E9; color: #2F5A3A; }
+.v2-body { padding: 10px 12px 0; display: flex; flex-direction: column; gap: 2px; min-height: 52px; }
+.v2-body b { font-family: var(--display); font-size: 16px; font-weight: 600; line-height: 1.35; }
+.v2-body small { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.v2-acts { padding: 10px 12px 12px; flex-direction: column; gap: 6px; margin-top: auto; }
+.v2-btn { min-height: 38px; border-radius: 12px; font-size: 13px; padding: 0 8px; }
+.v2-btn .icon { width: 15px; height: 15px; }
+.v2 { display: flex; flex-direction: column; }
+.v2-top { display: none; }
