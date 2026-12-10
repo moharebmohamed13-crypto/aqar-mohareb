@@ -957,3 +957,4 @@ img, svg, video, iframe, table { max-width: 100%; }
 .lh-faq p { margin: 0 0 14px; font-size: 14px; color: var(--muted); }
 body.lh main { padding-bottom: 32px; }
 @media (min-width: 900px) { .lh-why { grid-template-columns: repeat(3, 1fr); } .lh-search { flex-direction: row; align-items: stretch; max-width: 760px; } .lh-tabs { flex-direction: column; width: 110px; } .lh-when { flex: 1; } .lh-go { padding: 0 26px; height: auto; } }
+.lh-hero .wrap { min-height: 0 !important; padding-top: 168px !important; padding-bottom: 44px !important; } .lh-hero #h { font-size: 28px !important; }
