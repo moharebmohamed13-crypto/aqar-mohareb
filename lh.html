@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:wght@400;500&family=El+Messiri:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Poppins:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=81">
+<link rel="stylesheet" href="app.css?v=82">
 <script>try{var q=new URLSearchParams(location.search).get("edit");if(q)localStorage.setItem("aqar-edit",q);if(localStorage.getItem("aqar-edit")==="1"){var s=document.createElement("script");s.src="picker.js";s.defer=true;document.head.appendChild(s);}}catch(e){}</script>
 </head>
 <body class="lux">
@@ -33,6 +33,7 @@
       <a class="x-brand" href="lh.html"><img id="x-logo" src="logo-icon.png" alt=""><b data-en="Aqar Mohareb">عقار مُحارب</b><small data-en="Stays · La Hacienda">إقامات · لا هاسياندا</small></a>
       <button type="button" class="x-mb" data-menu="guide" aria-label="دليلك" data-en-aria="Guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><small data-en="Guide">دليلك</small></button>
     </header>
+    <div class="x-lng" role="group" aria-label="اللغة"><button type="button" data-lang="ar" lang="ar">عربي</button><button type="button" data-lang="en" lang="en">English</button></div>
     <div class="x-in">
       <p class="x-k" data-en="Ras Sudr · Red Sea">راس سدر · البحر الأحمر</p>
       <h1 id="h" data-en="A stay<br>to <em>remember</em>.">إقامة تبقى<br>في <em>الذاكرة</em>.</h1>
@@ -46,6 +47,8 @@
       <div class="x-strip x-types" id="types" role="radiogroup" aria-label="نوع الشاليه" data-en-aria="Chalet type"></div>
     </div>
   </div>
+
+  <div class="x-wrap"><button type="button" class="x-me" id="x-me" data-profile></button></div>
 
   <section class="x-wrap x-sec" id="res" aria-live="polite">
     <div class="x-head"><p class="x-k dark" id="res-k">الشاليهات</p><h2 id="res-h">اختر إقامتك</h2><hr></div>
@@ -77,6 +80,6 @@
   </section>
 </main>
 <footer id="contact"></footer>
-<script type="module" src="lh.js?v=15"></script>
+<script type="module" src="lh.js?v=17"></script>
 </body>
 </html>

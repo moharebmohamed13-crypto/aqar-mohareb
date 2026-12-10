@@ -7,6 +7,11 @@ if (EN) {
   $$('[data-en]').forEach((el) => { el.innerHTML = el.dataset.en; });
   $$('[data-en-aria]').forEach((el) => el.setAttribute('aria-label', el.dataset.enAria));
 }
+$$('.x-lng [data-lang]').forEach((b) => {
+  b.setAttribute('aria-pressed', (b.dataset.lang === 'en') === EN);
+  b.addEventListener('click', () => { if ((b.dataset.lang === 'en') !== EN) setLang(b.dataset.lang); });
+});
+
 const s = await getSettings();
 footer(s);
 { const br = BRAND(); if (br.logo) $('#x-logo').src = img(br.logo); }
@@ -17,7 +22,7 @@ const st = { o: p.o === 'sale' ? 'sale' : 'rent', rooms: p.r != null && p.r !== 
 
 const [{ data: v0 }, { data: cs }] = await Promise.all([
   sb.from('villages').select('id, name, name_en, tagline, tagline_en, description, description_en, map_url').eq('id', F).maybeSingle(),
-  sb.from('chalets').select('*').eq('village_id', F).eq('is_visible', true),
+  sb.from('chalets').select('*, chalet_features(features(name, name_en, sort_order))').eq('village_id', F).eq('is_visible', true),
 ]);
 const v = v0 ? { ...v0, name: L(v0, 'name'), tagline: L(v0, 'tagline'), description: L(v0, 'description') } : null;
 const ALL = cs || [];
@@ -38,7 +43,8 @@ const chev = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 function card(c) {
   const ps = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
   const href = `chalet.html?id=${c.id}`;
-  const specs = [c.max_guests ? guestsW(c.max_guests) : '', roomsW(c.rooms), bathW(c.bathrooms)].filter(Boolean).join(' · ');
+  const specs = [c.max_guests ? guestsW(c.max_guests) : '', roomsW(c.rooms), bathW(c.bathrooms), c.area_m2 ? `${num(c.area_m2)} ${tr('متر', 'm²')}` : ''].filter(Boolean).join(' · ');
+  const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order).slice(0, 4);
   let price;
   if (c.offer_type === 'sale') price = `<b>${money(c.price_total)}</b><span>${c.installment_period ? `${tr('تقسيط', 'Installments')} ${esc(c.installment_period)}` : tr('السعر الإجمالي', 'Total price')}</span>`;
   else price = `<span>${tr('تبدأ من', 'From')}</span><b>${money(c.price_night)}</b><span>${tr('لليلة', '/ night')}</span>`;
@@ -52,6 +58,8 @@ function card(c) {
       <h3>${esc(nameOf(c))}</h3>
       <hr>
       ${specs ? `<p>${specs}</p>` : ''}
+      ${L(c, 'description') ? `<p class="x-desc">${esc(L(c, 'description').replace(/\n+/g, ' '))}</p>` : ''}
+      ${feats.length ? `<div class="x-feats">${feats.map((f) => `<span>${esc(L(f, 'name'))}</span>`).join('')}</div>` : ''}
       <div class="x-price">${price}</div>
       <span class="x-cta">${c.offer_type === 'sale' ? tr('اطلب معاينة', 'Request a viewing') : tr('احجز هذا الشاليه', 'Book this chalet')}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>
     </a>
@@ -187,12 +195,9 @@ function contactMenu() {
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><h2>${tr('تواصل معنا', 'Contact us')}</h2>${closeBtn}</div>
     <div class="sheet-pad x-menu">
-      <div class="x-langs" role="group" aria-label="${tr('اللغة', 'Language')}"><button type="button" data-lang="ar" aria-pressed="${!EN}" lang="ar">عربي</button><button type="button" data-lang="en" aria-pressed="${EN}" lang="en">English</button></div>
       <div class="x-mlist">${items}</div>
     </div>`, { label: tr('تواصل معنا', 'Contact us') });
   sh.el.addEventListener('click', (e) => {
-    const lg = e.target.closest('[data-lang]');
-    if (lg && (lg.dataset.lang === 'en') !== EN) setLang(lg.dataset.lang);
     if (e.target.closest('[data-review]')) { e.preventDefault(); sh.close(); }
   });
 }
@@ -229,7 +234,31 @@ function placeSheet(g) {
   sh.el.querySelector('[data-back]').addEventListener('click', () => { sh.close(); guideMenu(); });
 }
 
+// ============ تعرّف على مُحارب (مسودة لحد ما نكتب النص النهائي) ============
+const ME = {
+  name: tr('محارب محمد', 'Moharb Mohamed'),
+  role: tr('وسيط عقاري · راس سدر', 'Real estate broker · Ras Sudr'),
+  line: tr('٥ سنوات في عقارات راس سدر · من أهل المدينة', '5 years in Ras Sudr real estate · local to the town'),
+  bio: (!EN && s.about_text && s.about_text.trim()) || tr(
+    'أنا محارب محمد، من أهل راس سدر، وأعمل في العقارات هنا منذ خمس سنوات. أعرف القرى والشواطئ والناس، وأساعدك تختار إقامتك أو شاليهك بثقة، وأتابع معك بنفسي من أول سؤال.',
+    'I am Moharb Mohamed, from Ras Sudr, and I have worked in real estate here for five years. I know the resorts, the beaches and the people, and I help you choose your stay or your chalet with confidence, looking after you personally from the first question.'),
+  facts: [[tr('٥', '5'), tr('سنوات خبرة', 'years of experience')], [tr('راس سدر', 'Ras Sudr'), tr('من أهل المدينة', 'born and raised')], [tr('مباشر', 'Direct'), tr('تتعامل معي شخصيًا', 'you deal with me')]],
+};
+const avatar = (cls) => (s.about_photo ? `<img class="${cls}" src="${esc(img(s.about_photo))}" alt="${esc(ME.name)}">` : `<span class="${cls} x-mono" aria-hidden="true">${tr('م', 'M')}</span>`);
+$('#x-me').innerHTML = `${avatar('x-me-ph')}<span class="x-me-t"><small>${tr('تعرّف على مُحارب', 'Meet Moharb')}</small><b>${esc(ME.name)}</b><em>${esc(ME.line)}</em></span><span class="x-mi-ch">${chevM}</span>`;
+function profileSheet() {
+  sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><h2>${tr('تعرّف على مُحارب', 'Meet Moharb')}</h2>${closeBtn}</div>
+    <div class="sheet-pad x-prof">
+      <div class="x-prof-head">${avatar('x-prof-ph')}<div><b>${esc(ME.name)}</b><small>${esc(ME.role)}</small></div></div>
+      <p class="x-prof-bio">${esc(ME.bio)}</p>
+      <div class="x-prof-facts">${ME.facts.map(([a, b]) => `<div><b>${a}</b><small>${b}</small></div>`).join('')}</div>
+      ${s.whatsapp ? `<a class="xb" href="${esc(waLink(s, tr('أهلًا يا محارب، شفت موقعك وعايز أستفسر', 'Hello Moharb, I saw your website and have a question')))}" target="_blank" rel="noopener">${tr('كلّمني على واتساب', 'Message me on WhatsApp')}</a>` : ''}
+    </div>`, { label: tr('تعرّف على مُحارب', 'Meet Moharb') });
+}
+
 document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-profile]')) { profileSheet(); return; }
   const m = e.target.closest('[data-menu]');
   if (!m) return;
   if (m.dataset.menu === 'contact') contactMenu(); else guideMenu();
