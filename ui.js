@@ -463,7 +463,7 @@ export function villageCardsHtml(list, { pick = false, selected = '' } = {}) {
   return list.map((v) => {
     const n = (v.chalets || []).length;
     const inner = `<span class="vlogo"><img src="${esc(img(v.cover_image))}" alt="" loading="lazy"></span>
-      <b>${esc(v.name)}</b><small>${n ? chaletsCount(n) : 'قريبًا'}</small>`;
+      <span class="vtx"><b>${esc(v.name)}</b><small>${n ? chaletsCount(n) : 'قريبًا'}</small></span>`;
     if (!n) return `<button type="button" class="vc soon" data-soon="${esc(v.name)}">${inner}</button>`;
     return pick
       ? `<button type="button" class="vc opt" role="radio" aria-checked="${v.id === selected}" data-v="${v.id}"><span class="vtick">${icon('check')}</span>${inner}</button>`

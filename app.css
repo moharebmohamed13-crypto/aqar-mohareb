@@ -687,3 +687,16 @@ img, svg, video, iframe, table { max-width: 100%; }
 @media (max-width: 960px) {
   input, select, textarea { font-size: 16px !important; }
 }
+
+/* ============ كروت القرى: مستطيل (اللوجو جنب الاسم) ============ */
+.vg2 { grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 900px) { .vg2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+.vc { flex-direction: row; align-items: center; text-align: start; gap: 14px; padding: 10px 14px 10px 12px; min-height: 84px; }
+.vc .vlogo { width: 92px; height: 64px; flex-shrink: 0; margin: 0; background: #FBF9F5; border-radius: 12px; }
+.vc .vlogo img { max-width: 80%; max-height: 52px; }
+.vc .vtx { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.vc b { font-size: 15px; }
+.vc::after { content: ''; width: 9px; height: 9px; border-top: 1.8px solid #B8AD9C; border-left: 1.8px solid #B8AD9C; transform: rotate(-45deg); flex-shrink: 0; margin-inline-end: 4px; }
+.vc.opt::after { display: none; }
+.vc.opt { padding-inline-end: 44px; }
+.vc .vtick { top: 50%; left: 14px; transform: translateY(-50%); }
