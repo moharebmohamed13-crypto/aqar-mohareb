@@ -143,6 +143,7 @@ if (!c) {
     });
   }
 
+  const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
   function openRequest() {
     if (rent && !stay) return openCal(openRequest);
     const n = stay ? nightsBetween(stay.from, stay.to) : 0;
@@ -150,38 +151,69 @@ if (!c) {
     const sh = sheet(`<div class="sheet-handle"></div>
       <div class="sheet-top"><h2>${rent ? 'طلب الحجز' : 'طلب معاينة'}</h2><button class="x-btn" type="button" data-close aria-label="إغلاق" style="background:var(--chip)">${x()}</button></div>
       <form class="sheet-pad" id="rq" style="display:flex;flex-direction:column;gap:12px" novalidate>
+        <div id="rq-fields" style="display:flex;flex-direction:column;gap:12px">
         <div class="sum"><img src="${esc(img(c.cover_image))}" alt=""><div><b>${esc(c.title)}</b><span>${esc(v.name || '')} · ${esc(c.code)}</span>
           ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)} · ${num(n)} ليالي · ${num(stay.guests)} أفراد <button type="button" class="linklike" data-recal style="padding:0;border:0;background:none;color:var(--gold-dark);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline">تغيير</button></span><b>${money(pr.total)}${pr.hk ? ' <small style="font-weight:400;color:var(--muted)">شامل هاوس كيبنج</small>' : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
         ${stay ? `<div class="price-note-box" style="margin:0">${esc(T('checkin'))} · ${esc(T('checkout'))}</div>` : ''}
-        ${rent ? rulesHtml(true) : ''}
         ${pr && (pr.deposit || pr.wkN) ? `<div class="price-note-box" style="margin:0">${pr.deposit ? `<b>تأمين مسترد ${money(pr.deposit)}</b> — ${esc(T('depositNote'))}` : ''}${pr.deposit && pr.wkN ? '<br>' : ''}${pr.wkN ? esc(T('seasonNote')) : ''}</div>` : ''}
         <label class="field">الاسم<input name="name" autocomplete="name" required minlength="2" maxlength="80" placeholder="اسمك بالكامل"></label>
         <label class="field">رقم الموبايل<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx"></label>
         <label class="field">ملاحظات (اختياري)<textarea name="notes" rows="2" maxlength="500" placeholder="${rent ? 'أي طلب خاص؟' : 'أنسب معاد للمعاينة؟'}"></textarea></label>
         <p class="note-box" style="margin:0;display:block;line-height:1.7">${rent ? esc(T('requestNote')) : 'مفيش دفع دلوقتي. هنتواصل معاك نأكد المعاد والتفاصيل.'}</p>
+        </div>
+        <div id="rq-review" hidden style="display:flex;flex-direction:column;gap:12px"></div>
         <p class="err" id="rq-err" hidden></p>
-        <button class="btn btn-dark btn-block" type="submit">${rent ? 'ابعت طلب الحجز' : 'ابعت الطلب'}</button>
-        <a class="btn btn-soft btn-block" href="${waLink(s, waMessage(s, c, v) + (stay ? `\nمن ${stay.from} لـ ${stay.to} · ${stay.guests} أفراد` : ''))}" target="_blank" rel="noopener">${icon('whatsapp')} أو كمّل على واتساب</a>
+        <button class="btn btn-dark btn-block" type="submit" id="rq-go">راجع طلبك</button>
+        <a class="btn btn-soft btn-block" id="rq-wa" href="${waLink(s, waMessage(s, c, v) + (stay ? `\nمن ${stay.from} لـ ${stay.to} · ${stay.guests} أفراد` : ''))}" target="_blank" rel="noopener">${icon('whatsapp')} أو كمّل على واتساب</a>
       </form>`, { label: 'طلب الحجز' });
     const f = $('#rq', sh.el);
     const rc = $('[data-recal]', sh.el);
     if (rc) rc.addEventListener('click', () => { sh.close(); openCal(openRequest); });
     const err = $('#rq-err', sh.el);
+    const fields = $('#rq-fields', sh.el), review = $('#rq-review', sh.el), go = $('#rq-go', sh.el), wa = $('#rq-wa', sh.el);
+    const sendLabel = rent ? 'تأكيد وإرسال الطلب' : 'تأكيد وإرسال';
+    let mode = 'form';
+    const backToForm = (focus) => { mode = 'form'; review.hidden = true; fields.hidden = false; wa.hidden = false; go.textContent = 'راجع طلبك'; err.hidden = true; sh.el.querySelector('.sheet-top h2').textContent = rent ? 'طلب الحجز' : 'طلب معاينة'; if (focus) f[focus].focus(); };
+    const edit = (label, attr) => `<button type="button" class="rv-edit" ${attr}>${label}</button>`;
+    // شاشة "راجع طلبك" قبل الإرسال
+    const showReview = (name, phone) => {
+      mode = 'review';
+      sh.el.querySelector('.sheet-top h2').textContent = 'راجع طلبك';
+      review.innerHTML = `
+        <p class="rv-lead">اتأكد إن كل حاجة مظبوطة قبل ما تبعت. لو فيه حاجة محتاجة تتغير دوس «تعديل».</p>
+        <div class="rv-sec"><div class="rv-h"><b>الشاليه</b></div>
+          <div class="rv-chalet"><img src="${esc(img(c.cover_image))}" alt=""><span><b>${esc(chaletHeadline(c))}</b><small>${esc(c.code)} · قرية ${esc(v.name || '')}</small></span></div></div>
+        ${stay ? `<div class="rv-sec"><div class="rv-h"><b>الإقامة</b>${edit('تعديل', 'data-rv-dates')}</div>
+          <div class="rows"><div><span>الوصول</span><b>${esc(dayLabel(stay.from))}</b></div><div><span>المغادرة</span><b>${esc(dayLabel(stay.to))}</b></div><div><span>عدد الليالي</span><b>${num(n)}</b></div><div><span>عدد الأفراد</span><b>${num(stay.guests)}</b></div></div></div>
+        <div class="rv-sec"><div class="rv-h"><b>الحساب</b></div><div class="rows">${priceRowsHtml(c, pr)}</div></div>` : `<div class="rv-sec"><div class="rv-h"><b>السعر</b></div><div class="rows"><div class="tot"><span>السعر الإجمالي</span><b>${money(c.price_total)}</b></div></div></div>`}
+        <div class="rv-sec"><div class="rv-h"><b>بياناتك</b>${edit('تعديل', 'data-rv-info')}</div>
+          <div class="rows"><div><span>الاسم</span><b>${esc(name)}</b></div><div><span>الموبايل</span><b dir="ltr">${esc(phone)}</b></div>${f.notes.value.trim() ? `<div><span>ملاحظات</span><b style="font-weight:400">${esc(f.notes.value.trim())}</b></div>` : ''}</div></div>
+        ${rent && rulesHtml(true) ? `${rulesHtml(true)}<label class="rv-agree"><input type="checkbox" id="rv-ok"><span>قريت تعليمات الإقامة وموافق عليها</span></label>` : ''}`;
+      fields.hidden = true; review.hidden = false; wa.hidden = true; go.textContent = sendLabel; err.hidden = true;
+      sh.el.scrollTop = 0;
+      const d = $('[data-rv-dates]', review); if (d) d.onclick = () => { sh.close(); openCal(openRequest); };
+      $('[data-rv-info]', review).onclick = () => backToForm('name');
+    };
     f.addEventListener('submit', async (e) => {
       e.preventDefault();
       err.hidden = true;
       const name = f.name.value.trim();
       const phone = f.phone.value.replace(/[^\d+]/g, '');
-      if (name.length < 2) { err.textContent = 'اكتب اسمك'; err.hidden = false; return f.name.focus(); }
-      if (phone.length < 8) { err.textContent = 'اكتب رقم موبايل صحيح'; err.hidden = false; return f.phone.focus(); }
-      const btn = f.querySelector('[type=submit]');
+      if (mode === 'form') {
+        if (name.length < 2) { err.textContent = 'اكتب اسمك'; err.hidden = false; return f.name.focus(); }
+        if (phone.length < 8) { err.textContent = 'اكتب رقم موبايل صحيح'; err.hidden = false; return f.phone.focus(); }
+        return showReview(name, phone);
+      }
+      const ok = $('#rv-ok', sh.el);
+      if (ok && !ok.checked) { err.textContent = 'علّم على «موافق على تعليمات الإقامة» عشان تكمل'; err.hidden = false; return ok.focus(); }
+      const btn = go;
       btn.disabled = true; btn.textContent = 'بيتبعت...';
       const { data: id, error } = await sb.rpc('request_booking', {
         p_chalet: c.id, p_kind: rent ? 'rent' : 'viewing', p_name: name, p_phone: phone,
         p_in: stay?.from || null, p_out: stay?.to || null, p_guests: stay?.guests || null, p_notes: f.notes.value,
       });
       if (error) {
-        btn.disabled = false; btn.textContent = rent ? 'ابعت طلب الحجز' : 'ابعت الطلب';
+        btn.disabled = false; btn.textContent = sendLabel;
         err.textContent = error.message.includes('dates_not_available') ? 'للأسف الأيام دي اتحجزت دلوقتي — اختار تواريخ تانية.' : 'حصلت مشكلة، جرّب تاني أو كلمنا واتساب.';
         err.hidden = false;
         return;

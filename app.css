@@ -659,3 +659,19 @@ a.eye-btn { text-decoration: none; text-align: center; line-height: 1.3; }
 .rcard .price b { display: inline; }
 .rcard .price small { font-size: 12px; }
 .sheet { background: rgba(255,255,255,.96); }
+/* ============ راجع طلبك ============ */
+.rv-lead { margin: 0; font-size: 14px; line-height: 1.8; color: var(--muted); }
+.rv-sec { display: flex; flex-direction: column; gap: 8px; }
+.rv-h { display: flex; align-items: center; justify-content: space-between; }
+.rv-h b { font-size: 15px; font-weight: 600; }
+.rv-edit { border: 0; background: none; padding: 4px 0; color: var(--gold-dark); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.rv-chalet { display: flex; align-items: center; gap: 12px; padding: 10px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); }
+.rv-chalet img { width: 72px; height: 56px; border-radius: 10px; object-fit: cover; background: #EFEAE0; }
+.rv-chalet span { display: flex; flex-direction: column; gap: 2px; }
+.rv-chalet b { font-size: 15px; font-weight: 600; }
+.rv-chalet small { font-size: 13px; color: var(--muted); }
+.rv-sec .rows { margin: 0; }
+.rv-agree { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.rv-agree input { width: 20px; height: 20px; accent-color: var(--gold-dark); flex-shrink: 0; }
+.rv-agree:has(input:checked) { border-color: var(--gold); background: #FBF6EC; }
+#rq-review[hidden], #rq-fields[hidden], #rq-wa[hidden] { display: none !important; }
