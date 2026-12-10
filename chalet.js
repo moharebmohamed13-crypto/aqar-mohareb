@@ -70,7 +70,7 @@ if (!c) {
         ${v.id ? `<div class="c-village">
           <a class="v-about" href="village.html?v=${encodeURIComponent(v.slug || v.id)}">
             ${v.cover_image ? `<img src="${esc(img(v.cover_image))}" alt="" loading="lazy">` : ''}
-            <span><b>قرية ${esc(v.name || '')}</b>${v.tagline ? `<small>${esc(v.tagline)}</small>` : ''}<em>شوف القرية ومميزاتها وباقي الشاليهات</em></span>
+            <span><b>قرية ${esc(v.name || '')}</b>${v.tagline ? `<small>${esc(v.tagline)}</small>` : ''}<em>شوف القرية ومميزاتها <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></em></span>
           </a></div>` : ''}
         <div class="block am-up">
           <h2 class="h3">السعر</h2>
