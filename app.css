@@ -811,3 +811,26 @@ img, svg, video, iframe, table { max-width: 100%; }
 .v2-btn .icon { width: 15px; height: 15px; }
 .v2 { display: flex; flex-direction: column; }
 .v2-top { display: none; }
+
+/* ============ كروت القرى: مستطيلة بالعرض ============ */
+.v2-grid { grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 900px) { .v2-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1200px) { .v2-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.v2 { display: grid; grid-template-columns: 124px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 14px; padding: 12px; align-items: start; }
+.v2-logo { grid-row: 1 / span 2; aspect-ratio: auto; height: 100%; min-height: 128px; border: 1px solid #F1ECE3; border-radius: 14px; background: #FBF9F5; }
+.v2-logo img { max-width: 82%; max-height: 70%; }
+.v2-badge { top: auto; bottom: 8px; right: 50%; transform: translateX(50%); white-space: nowrap; }
+.v2-body { padding: 2px 0 0; min-height: 0; }
+.v2-body b { font-size: 17px; }
+.v2-acts { padding: 10px 0 0; flex-direction: row; gap: 6px; align-self: end; }
+.v2-btn { flex: 1; min-height: 38px; font-size: 13px; }
+.v2 { grid-template-columns: 108px minmax(0, 1fr); }
+.v2-logo { min-height: 112px; }
+.v2-acts { min-width: 0; }
+.v2-btn { flex: 1 1 0; min-width: 0; padding: 0 6px; font-size: 12.5px; gap: 4px; }
+@media (max-width: 480px) { .v2-btn.soft .icon, .v2-btn.dark .icon { display: none; } }
+.v2 { align-items: stretch; }
+.v2-logo { height: auto; min-height: 104px; }
+.v2-logo img { max-height: 70px; max-width: 84%; }
+.v2-acts { align-self: end; }
+.v2 .v2-logo { aspect-ratio: 1 / 0.92; min-height: 0; height: auto; align-self: start; }
