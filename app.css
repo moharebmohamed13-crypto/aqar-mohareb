@@ -1333,3 +1333,20 @@ html[dir="ltr"] body.lux input[dir="ltr"] { text-align: left !important; }
 .x-desc { margin: 8px 0 0 !important; font-size: 14px !important; line-height: 1.8; color: #4A4B44 !important; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .x-feats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .x-feats span { padding: 4px 10px; border: 1px solid #D6CAB5; font-size: 12px; color: var(--olive); }
+/* ===== lux: الهيدر الجديد (تعرّف على محارب فوق اللوجو) + مربعات الدليل والتواصل ===== */
+.x-center { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.x-pill { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 4px; border: 1px solid rgba(255,255,255,.65); background: rgba(36,38,33,.22); color: #fff; font: inherit; font-size: 12px; letter-spacing: .5px; cursor: pointer; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html[dir="ltr"] .x-pill { padding: 0 4px 0 14px; }
+.x-pill-ph { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.x-pill .x-mono { font-size: 14px; background: var(--ivory); color: var(--olive); }
+.x-center .x-lng { position: static; margin: 0; }
+.x-center .x-lng button { min-width: 0; height: 24px; padding: 0 10px; font-size: 11px; }
+.x-mb { margin-top: 4px; }
+.x-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 12px; }
+.x-tile { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--charcoal); text-decoration: none; text-align: center; }
+.x-tile-box { width: 100%; aspect-ratio: 1 / 1; display: grid; place-items: center; border: 1px solid var(--sand); background: #fff; color: var(--olive); transition: border-color .2s; }
+.x-tile:hover .x-tile-box, .x-tile:active .x-tile-box { border-color: var(--olive); }
+.x-tile-box svg { width: 30px; height: 30px; }
+.x-tile-box img { width: 74%; height: 74%; object-fit: contain; }
+.x-tile-l { font-size: 13px; line-height: 1.4; }
+.x-place-logo { align-self: center; max-width: 150px; max-height: 90px; object-fit: contain; }

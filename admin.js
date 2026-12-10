@@ -641,6 +641,7 @@ async function guideForm(id) {
           </div>
           <label class="field">التفاصيل والخدمات (كل سطر لوحده)<textarea name="description" rows="5" placeholder="مواعيد العمل، الخدمات، التوصيل...">${val('description')}</textarea></label>
           <label class="field">لينك الموقع على جوجل ماب<input name="map_url" dir="ltr" value="${val('map_url')}" placeholder="https://maps.google.com/..."></label>
+          <label class="field">لينك الصفحة (إنستجرام أو موقعهم أو لينك الكيو آر)<input name="link" dir="ltr" value="${val('link')}" placeholder="https://..."></label>
         </section>
         <section class="box"><h2>بالإنجليزي (للعملاء الأجانب)</h2><p class="hint">لو سبتها فاضية بيظهر العربي.</p>
           <div class="g2">
@@ -657,11 +658,13 @@ async function guideForm(id) {
           <button class="btn btn-gold btn-block" type="submit">حفظ</button>
           <a class="btn btn-outline btn-block" href="#/guide">إلغاء</a>
         </section>
+        <section class="box"><h2>اللوجو</h2><p class="hint">بيظهر في مربع المكان في الدليل بدل الأيقونة. يفضّل PNG بخلفية شفافة.</p><div id="lg"></div></section>
         <section class="box"><h2>الصور</h2><div id="ph"></div></section>
         <section class="box"><h2>المنيو</h2><p class="hint">صور صفحات المنيو، لو المكان مطعم أو كافيه</p><div id="mn"></div></section>
       </div>
     </div>
   </form>`;
+  const lg = imageManager($('#lg', main), { images: g.logo ? [g.logo] : [], folder: 'guide', currentLabel: 'اللوجو' });
   const ph = imageManager($('#ph', main), { images: g.photos || [], folder: 'guide' });
   const mn = imageManager($('#mn', main), { images: g.menu || [], folder: 'guide', currentLabel: 'الأولى' });
   const form = $('#f', main);
@@ -673,7 +676,8 @@ async function guideForm(id) {
     const row = {
       name, subtitle: sOrNull(fd.get('subtitle')), description: sOrNull(fd.get('description')),
       name_en: sOrNull(fd.get('name_en')), subtitle_en: sOrNull(fd.get('subtitle_en')), description_en: sOrNull(fd.get('description_en')),
-      phone: sOrNull(fd.get('phone')), whatsapp: sOrNull(fd.get('whatsapp')), map_url: sOrNull(fd.get('map_url')),
+      phone: sOrNull(fd.get('phone')), whatsapp: sOrNull(fd.get('whatsapp')), map_url: sOrNull(fd.get('map_url')), link: sOrNull(fd.get('link')),
+      logo: lg.list[0] || null,
       sort_order: nOrNull(fd.get('sort_order')) ?? 0, is_visible: form.is_visible.checked,
       photos: ph.list, menu: mn.list,
     };

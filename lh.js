@@ -180,22 +180,23 @@ const chevM = SV(EN ? '<path d="M9 6l6 6-6 6"/>' : '<path d="M15 6l-6 6 6 6"/>')
 const closeBtn = `<button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 const telOf = (n) => `tel:${String(n).replace(/[^\d+]/g, '')}`;
 const waOf = (n, text = '') => { let d = String(n).replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`; return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ''}`; };
+const tile = (href, inner, label, ext = true, attrs = '') => `<a class="x-tile" ${href ? `href="${esc(href)}"` : 'href="#" role="button"'}${ext && href ? ' target="_blank" rel="noopener"' : ''} ${attrs}><span class="x-tile-box">${inner}</span><span class="x-tile-l">${esc(label)}</span></a>`;
 const mi = (href, ic, label, sub, ext = true, attrs = '') => `<a class="x-mi" ${href ? `href="${esc(href)}"` : 'href="#" role="button"'}${ext && href ? ' target="_blank" rel="noopener"' : ''} ${attrs}><span class="x-mi-ic">${SV(IC[ic] || IC.place)}</span><span class="x-mi-t"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="x-mi-ch">${chevM}</span></a>`;
 
 function contactMenu() {
   const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
   const items = [
-    s.whatsapp && mi(waLink(s, tr('مرحبًا، أستفسر عن الإقامة في لا هاسياندا', 'Hello, I would like to ask about staying at La Hacienda')), 'whatsapp', tr('واتساب', 'WhatsApp'), s.whatsapp),
-    s.phone && mi(telOf(s.phone), 'phone', tr('اتصال', 'Call'), s.phone, false),
-    safe(s.facebook) && mi(s.facebook, 'facebook', tr('فيسبوك', 'Facebook'), ''),
-    safe(s.instagram) && mi(s.instagram, 'instagram', tr('إنستجرام', 'Instagram'), ''),
-    safe(s.tiktok) && mi(s.tiktok, 'tiktok', tr('تيك توك', 'TikTok'), ''),
-    mi('', 'star', tr('شاركنا رأيك', 'Write a review'), tr('رأيك يساعد غيرك يختار', 'Help others choose'), false, 'data-review'),
+    s.whatsapp && tile(waLink(s, tr('مرحبًا، أستفسر عن الإقامة في لا هاسياندا', 'Hello, I would like to ask about staying at La Hacienda')), SV(IC.whatsapp), tr('واتساب', 'WhatsApp')),
+    s.phone && tile(telOf(s.phone), SV(IC.phone), tr('اتصال', 'Call'), false),
+    safe(s.facebook) && tile(s.facebook, SV(IC.facebook), tr('فيسبوك', 'Facebook')),
+    safe(s.instagram) && tile(s.instagram, SV(IC.instagram), tr('إنستجرام', 'Instagram')),
+    safe(s.tiktok) && tile(s.tiktok, SV(IC.tiktok), tr('تيك توك', 'TikTok')),
+    tile('', SV(IC.star), tr('شاركنا رأيك', 'Review'), false, 'data-review'),
   ].filter(Boolean).join('');
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><h2>${tr('تواصل معنا', 'Contact us')}</h2>${closeBtn}</div>
     <div class="sheet-pad x-menu">
-      <div class="x-mlist">${items}</div>
+      <div class="x-tiles">${items}</div>
     </div>`, { label: tr('تواصل معنا', 'Contact us') });
   sh.el.addEventListener('click', (e) => {
     if (e.target.closest('[data-review]')) { e.preventDefault(); sh.close(); }
@@ -207,7 +208,7 @@ async function guideMenu() {
   if (!GUIDE) { const { data } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; }
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${tr('دليلك', 'Your guide')}</h2><div class="sub">${tr(`كل ما تحتاجه حول ${v?.name || 'لا هاسياندا'} وراس سدر`, `Everything you need around ${v?.name || 'La Hacienda'} and Ras Sudr`)}</div></div>${closeBtn}</div>
-    <div class="sheet-pad x-menu"><div class="x-mlist">${GUIDE.map((g) => mi('', g.name === 'طوارئ' ? 'phone' : 'place', L(g, 'name'), L(g, 'subtitle'), false, `data-place="${g.id}"`)).join('') || `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div></div>`, { label: tr('دليلك', 'Your guide') });
+    <div class="sheet-pad x-menu"><div class="x-tiles">${GUIDE.map((g) => tile('', g.logo ? `<img src="${esc(img(g.logo))}" alt="">` : SV(g.name === 'طوارئ' ? IC.phone : IC.place), L(g, 'name'), false, `data-place="${g.id}"${g.logo ? ' data-logo' : ''}`)).join('') || `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div></div>`, { label: tr('دليلك', 'Your guide') });
   sh.el.addEventListener('click', (e) => { const g = e.target.closest('[data-place]'); if (g) { e.preventDefault(); sh.close(); placeSheet(GUIDE.find((x) => x.id === g.dataset.place)); } });
 }
 
@@ -223,12 +224,14 @@ function placeSheet(g) {
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${esc(L(g, 'name'))}</h2>${L(g, 'subtitle') ? `<div class="sub">${esc(L(g, 'subtitle'))}</div>` : ''}</div>${closeBtn}</div>
     <div class="sheet-pad x-place">
+      ${g.logo ? `<img class="x-place-logo" src="${esc(img(g.logo))}" alt="${esc(L(g, 'name'))}">` : ''}
       ${pics.length ? `<div class="x-strip-img">${pics.map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy">`).join('')}</div>` : ''}
       ${lines.length ? `<div class="x-place-txt">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
       ${menu.length ? `<div class="x-place-sec"><h3>${tr('المنيو', 'Menu')}</h3><div class="x-strip-img menu">${menu.map((u) => `<a href="${esc(img(u))}" target="_blank" rel="noopener"><img src="${esc(img(u))}" alt="${tr('المنيو', 'Menu')}" loading="lazy"></a>`).join('')}</div></div>` : ''}
       ${acts ? `<div class="x-place-acts">${acts}</div>` : ''}
+      ${g.link ? `<a class="xb line" href="${esc(g.link)}" target="_blank" rel="noopener">${tr('زيارة الصفحة', 'Visit page')}</a>` : ''}
       ${g.map_url ? `<a class="x-map" href="${esc(g.map_url)}" target="_blank" rel="noopener">${SV(IC.pin)}${tr('الموقع على الخريطة', 'View on map')}</a>` : ''}
-      ${!pics.length && !lines.length && !menu.length && !acts ? `<p class="x-rvf-lead">${tr('التفاصيل تُضاف قريبًا.', 'Details coming soon.')}</p>` : ''}
+      ${!g.logo && !g.link && !pics.length && !lines.length && !menu.length && !acts ? `<p class="x-rvf-lead">${tr('التفاصيل تُضاف قريبًا.', 'Details coming soon.')}</p>` : ''}
       <button type="button" class="x-back" data-back>${tr('الرجوع للدليل', 'Back to guide')}</button>
     </div>`, { label: L(g, 'name') });
   sh.el.querySelector('[data-back]').addEventListener('click', () => { sh.close(); guideMenu(); });
@@ -245,7 +248,7 @@ const ME = {
   facts: [[tr('٥', '5'), tr('سنوات خبرة', 'years of experience')], [tr('راس سدر', 'Ras Sudr'), tr('من أهل المدينة', 'born and raised')], [tr('مباشر', 'Direct'), tr('تتعامل معي شخصيًا', 'you deal with me')]],
 };
 const avatar = (cls) => (s.about_photo ? `<img class="${cls}" src="${esc(img(s.about_photo))}" alt="${esc(ME.name)}">` : `<span class="${cls} x-mono" aria-hidden="true">${tr('م', 'M')}</span>`);
-$('#x-me').innerHTML = `${avatar('x-me-ph')}<span class="x-me-t"><small>${tr('تعرّف على مُحارب', 'Meet Moharb')}</small><b>${esc(ME.name)}</b><em>${esc(ME.line)}</em></span><span class="x-mi-ch">${chevM}</span>`;
+$('#x-me').innerHTML = `${avatar('x-pill-ph')}<span>${tr('تعرّف على مُحارب', 'Meet Moharb')}</span>`;
 function profileSheet() {
   sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><h2>${tr('تعرّف على مُحارب', 'Meet Moharb')}</h2>${closeBtn}</div>
