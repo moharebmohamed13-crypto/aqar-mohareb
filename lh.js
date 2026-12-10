@@ -7,6 +7,7 @@ footer(s);
 if (s.whatsapp) { const a = $('#x-wa'); a.href = waLink(s, 'مرحبًا، أستفسر عن الإقامة في لا هاسياندا'); a.target = '_blank'; a.rel = 'noopener'; }
 
 const p = params();
+try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 const F = FOCUS() || '8f4519ca-b17a-41e9-abd7-86f532bf448f';
 const st = { o: p.o === 'sale' ? 'sale' : 'rent', rooms: p.r != null && p.r !== '' ? Number(p.r) : 'all' };
 
@@ -36,7 +37,7 @@ function card(c) {
   else price = `<span>تبدأ من</span><b>${money(c.price_night)}</b><span>لليلة</span>`;
   return `<article class="rcard x-card">
     <div class="media">
-      <div class="mslides" dir="ltr">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy" draggable="false">`).join('')}</div>
+      <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy" draggable="false">`).join('')}</a>
       ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="الصورة السابقة">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="الصورة التالية">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
     </div>
     <a class="x-txt" href="${href}">
@@ -45,7 +46,7 @@ function card(c) {
       <hr>
       ${specs ? `<p>${specs}</p>` : ''}
       <div class="x-price">${price}</div>
-      <span class="x-more">${c.offer_type === 'sale' ? 'اكتشف الشاليه' : 'اختر تواريخك'}</span>
+      <span class="x-cta">${c.offer_type === 'sale' ? 'اطلب معاينة' : 'احجز هذا الشاليه'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>
     </a>
   </article>`;
 }
@@ -84,8 +85,8 @@ function drawVillage() {
   $('#vil').innerHTML = `<div class="x-head"><p class="x-k dark">${esc(v.tagline || 'القرية')}</p><h2>عن ${esc(v.name)}</h2><hr></div>
     ${pts.length ? `<ul class="x-pts">${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     <div class="x-acts">
-      ${v.map_url ? `<a class="xb" href="${esc(v.map_url)}" target="_blank" rel="noopener">الموقع على الخريطة</a>` : ''}
       <a class="xb line" href="village.html?v=${v.id}">تفاصيل القرية</a>
+      ${v.map_url ? `<a class="x-map" href="${esc(v.map_url)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>الموقع على الخريطة</a>` : ''}
     </div>
     ${s.whatsapp ? `<a class="x-other" href="${esc(waLink(s, 'مرحبًا، أبحث عن شاليه في قرية أخرى في راس سدر'))}" target="_blank" rel="noopener"><span><b>تبحث في قرية أخرى؟</b><small>نساعدك في الإيجار والتمليك في قرى راس سدر كلها.</small></span><em>تواصل معنا</em></a>` : ''}`;
   $('#vil').hidden = false;
@@ -102,7 +103,16 @@ document.addEventListener('click', (e) => {
   }
 });
 
+async function drawReviews() {
+  const { data } = await sb.from('reviews').select('name, place, body, rating').eq('status', 'approved').order('sort_order').order('created_at', { ascending: false }).limit(6);
+  const rv = data || [];
+  $('#rv').innerHTML = `<div class="x-head"><p class="x-k dark">آراء الضيوف</p><h2>قالوا عن إقامتهم</h2><hr></div>
+    ${rv.length ? `<div class="x-rvs">${rv.map((r) => `<figure class="x-rv"><span class="x-stars" aria-label="${r.rating} من 5">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><blockquote>${esc(r.body)}</blockquote><figcaption>${esc(r.name)}${r.place ? ` · ${esc(r.place)}` : ''}</figcaption></figure>`).join('')}</div>` : '<p class="x-rv-empty">كن أول من يشارك تجربته معنا.</p>'}
+    <a class="xb line x-rv-btn" href="index.html#review">شاركنا رأيك</a>`;
+}
+
 wireCards($('#list'));
 drawTypes();
 drawList();
 drawVillage();
+drawReviews();
