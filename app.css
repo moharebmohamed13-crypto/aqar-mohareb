@@ -675,3 +675,15 @@ a.eye-btn { text-decoration: none; text-align: center; line-height: 1.3; }
 .rv-agree input { width: 20px; height: 20px; accent-color: var(--gold-dark); flex-shrink: 0; }
 .rv-agree:has(input:checked) { border-color: var(--gold); background: #FBF6EC; }
 #rq-review[hidden], #rq-fields[hidden], #rq-wa[hidden] { display: none !important; }
+
+/* ============ ثابت زي الأبلكيشن ============ */
+/* مفيش تحرك يمين وشمال، ومفيش زوم بالدوس مرتين */
+html, body { overflow-x: clip; max-width: 100%; overscroll-behavior-x: none; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { touch-action: pan-y pinch-zoom; }
+a, button, input, select, textarea, label, [role="button"] { touch-action: manipulation; }
+img, svg, video, iframe, table { max-width: 100%; }
+/* خانات الكتابة 16 بكسل على الموبايل عشان الآيفون ما يعملش زوم لوحده */
+@media (max-width: 960px) {
+  input, select, textarea { font-size: 16px !important; }
+}

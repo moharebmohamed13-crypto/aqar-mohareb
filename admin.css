@@ -294,3 +294,17 @@ td { border-top-color: #F1ECE3; }
   .quick { grid-template-columns: 1fr; gap: 8px; }
   .a-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* ============ ثابت زي الأبلكيشن ============ */
+/* مفيش تحرك يمين وشمال، ومفيش زوم بالدوس مرتين */
+html, body { overflow-x: clip; max-width: 100%; overscroll-behavior-x: none; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { touch-action: pan-y pinch-zoom; }
+a, button, input, select, textarea, label, [role="button"] { touch-action: manipulation; }
+img, svg, video, iframe, table { max-width: 100%; }
+/* خانات الكتابة 16 بكسل على الموبايل عشان الآيفون ما يعملش زوم لوحده */
+@media (max-width: 960px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+.table-wrap { max-width: 100%; }
+.admin .table-wrap table { max-width: none; }
