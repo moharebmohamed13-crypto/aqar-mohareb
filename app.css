@@ -850,3 +850,6 @@ img, svg, video, iframe, table { max-width: 100%; }
 .v2-btn { min-height: 44px; font-size: 14px; border-radius: 14px; }
 @media (max-width: 480px) { .v2-btn.soft .icon, .v2-btn.dark .icon { display: inline-block; } }
 .v2 .v2-acts { align-self: stretch; margin-top: auto; }
+/* لوجو القرية أكبر وأوضح */
+.v2 .v2-logo { height: 180px; }
+.v2 .v2-logo img { max-width: 78%; max-height: 140px; }
