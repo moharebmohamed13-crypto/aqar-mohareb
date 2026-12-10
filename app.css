@@ -1350,3 +1350,9 @@ html[dir="ltr"] .x-pill { padding: 0 4px 0 14px; }
 .x-tile-box img { width: 74%; height: 74%; object-fit: contain; }
 .x-tile-l { font-size: 13px; line-height: 1.4; }
 .x-place-logo { align-self: center; max-width: 150px; max-height: 90px; object-fit: contain; }
+/* تعرّف على محارب: أعرض ومتناسق مع زرار اللغة */
+.x-pill { width: 210px; height: 38px; justify-content: center; gap: 10px; padding: 0 12px !important; font-size: 13px; letter-spacing: .5px; border-color: rgba(255,255,255,.7); background: rgba(36,38,33,.2); }
+.x-pill-ph { width: 26px; height: 26px; }
+.x-center .x-lng { width: 210px; }
+.x-center .x-lng button { flex: 1; height: 28px; font-size: 12px; }
+@media (max-width: 360px) { .x-pill, .x-center .x-lng { width: 180px; } }
