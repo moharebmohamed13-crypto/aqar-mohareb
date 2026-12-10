@@ -1369,3 +1369,24 @@ html[dir="ltr"] .x-pill { padding: 0 4px 0 14px; }
 #res .x-head hr { margin-top: 10px; }
 .x-ask { margin-bottom: 4px; } .x-tabs { margin-bottom: 10px !important; }
 .x-tabs button { padding: 6px 16px !important; }
+/* ===== lux: واجهة أهدى (لوجو + عنوان + إيجار/تمليك بس) ===== */
+.x-center { gap: 6px; }
+.x-lang1 { border: 0; background: none; padding: 2px 6px; color: rgba(255,255,255,.92); font: inherit; font-size: 12px; letter-spacing: 1px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255,255,255,.5); cursor: pointer; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
+.x-hero { height: 64vh !important; min-height: 440px !important; max-height: 560px !important; }
+.x-in { inset: auto 0 30px !important; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.x-in h1 { font-size: 40px; }
+.x-in .x-tabs { margin: 0 !important; }
+#res.x-sec { padding-top: 34px; }
+.x-chiprow { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px 20px; padding: 0 20px; }
+.x-chiprow::-webkit-scrollbar { display: none; }
+.x-chiprow .x-t { flex: 0 0 auto !important; min-width: 0 !important; flex-direction: row !important; align-items: baseline; gap: 6px !important; height: 38px; padding: 0 14px !important; border: 1px solid var(--sand) !important; background: #fff; }
+.x-chiprow .x-t b { font-size: 14px; }
+.x-chiprow .x-t small { font-size: 11px; }
+.x-chiprow .x-t[aria-checked="true"] { background: var(--olive); border-color: var(--olive) !important; }
+.x-mecard { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px 16px; padding: 22px; background: #fff; border: 1px solid var(--sand); }
+.x-mecard .x-me-ph { width: 64px; height: 64px; }
+.x-mecard .x-mono { font-size: 28px; }
+.x-mecard .xb { grid-column: 1 / -1; }
+.x-tile-av { width: 46px; height: 46px; border-radius: 50%; font-size: 22px; }
+@media (min-width: 900px) { .x-hero { height: 76vh !important; max-height: 700px !important; } .x-in { bottom: 60px !important; } .x-in h1 { font-size: 64px; } .x-mecard { grid-template-columns: auto 1fr auto; } .x-mecard .xb { grid-column: auto; } }
+.x-chiprow .x-t small { display: none; } .x-chiprow .x-t.none { opacity: .55; border-style: dashed !important; }

@@ -7,10 +7,7 @@ if (EN) {
   $$('[data-en]').forEach((el) => { el.innerHTML = el.dataset.en; });
   $$('[data-en-aria]').forEach((el) => el.setAttribute('aria-label', el.dataset.enAria));
 }
-$$('.x-lng [data-lang]').forEach((b) => {
-  b.setAttribute('aria-pressed', (b.dataset.lang === 'en') === EN);
-  b.addEventListener('click', () => { if ((b.dataset.lang === 'en') !== EN) setLang(b.dataset.lang); });
-});
+{ const lb = $('#x-lang1'); lb.textContent = EN ? 'عربي' : 'English'; lb.lang = EN ? 'ar' : 'en'; lb.addEventListener('click', () => setLang(EN ? 'ar' : 'en')); }
 
 const s = await getSettings();
 footer(s);
@@ -117,7 +114,6 @@ document.addEventListener('click', (e) => {
   if (r) {
     st.rooms = r.dataset.r === 'all' ? 'all' : Number(r.dataset.r);
     sync(); drawTypes(); drawList();
-    $('#res').scrollIntoView({ behavior: 'smooth' });
   }
 });
 
@@ -192,6 +188,7 @@ function contactMenu() {
     safe(s.instagram) && tile(s.instagram, SV(IC.instagram), tr('إنستجرام', 'Instagram')),
     safe(s.tiktok) && tile(s.tiktok, SV(IC.tiktok), tr('تيك توك', 'TikTok')),
     tile('', SV(IC.star), tr('شاركنا رأيك', 'Review'), false, 'data-review'),
+    tile('', avatar('x-tile-av'), tr('تعرّف على مُحارب', 'Meet Moharb'), false, 'data-profile'),
   ].filter(Boolean).join('');
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><h2>${tr('تواصل معنا', 'Contact us')}</h2>${closeBtn}</div>
@@ -199,7 +196,7 @@ function contactMenu() {
       <div class="x-tiles">${items}</div>
     </div>`, { label: tr('تواصل معنا', 'Contact us') });
   sh.el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-review]')) { e.preventDefault(); sh.close(); }
+    if (e.target.closest('[data-review]') || e.target.closest('[data-profile]')) { e.preventDefault(); sh.close(); }
   });
 }
 
@@ -248,7 +245,7 @@ const ME = {
   facts: [[tr('٥', '5'), tr('سنوات خبرة', 'years of experience')], [tr('راس سدر', 'Ras Sudr'), tr('من أهل المدينة', 'born and raised')], [tr('مباشر', 'Direct'), tr('تتعامل معي شخصيًا', 'you deal with me')]],
 };
 const avatar = (cls) => (s.about_photo ? `<img class="${cls}" src="${esc(img(s.about_photo))}" alt="${esc(ME.name)}">` : `<span class="${cls} x-mono" aria-hidden="true">${tr('م', 'M')}</span>`);
-$('#x-me').innerHTML = `${avatar('x-pill-ph')}<span>${tr('تعرّف على مُحارب', 'Meet Moharb')}</span>`;
+$('#x-me').innerHTML = `${avatar('x-me-ph')}<div class="x-me-t"><small>${tr('تعرّف على مُحارب', 'Meet Moharb')}</small><b>${esc(ME.name)}</b><em>${esc(ME.line)}</em></div><button type="button" class="xb line" data-profile>${tr('اقرأ المزيد', 'Read more')}</button>`;
 function profileSheet() {
   sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><h2>${tr('تعرّف على مُحارب', 'Meet Moharb')}</h2>${closeBtn}</div>
