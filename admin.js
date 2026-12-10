@@ -120,7 +120,7 @@ function imageManager(el, { images = [], folder, current = null, currentLabel = 
 const NAV = [
   ['today', '#/today', 'النهارده', 'home', 'يومي'],
   ['requests', '#/requests', 'طلبات الحجز', 'users', 'يومي'],
-  ['ledger', '#/ledger', 'سجل الحجوزات', 'coin', 'يومي'],
+  ['ledger', '#/ledger', 'شيت الحجوزات', 'coin', 'يومي'],
   ['report', '#/report', 'الجرد', 'chart', 'يومي'],
   ['calendar', '#/calendar', 'التقويم', 'cal', 'يومي'],
   ['chalets', '#/chalets', 'الشاليهات', 'roof', 'الموقع'],
@@ -130,7 +130,7 @@ const NAV = [
   ['settings', '#/settings', 'إعدادات الموقع', 'key', 'الإعدادات'],
   ['appearance', '#/appearance', 'شكل الموقع', 'image', 'الإعدادات'],
 ];
-const TABS = ['today', 'requests', 'ledger', 'chalets'];
+const TABS = ['today', 'requests', 'ledger'];
 let pendingCount = 0;
 let rvPending = 0;
 async function refreshPending() {
@@ -164,7 +164,7 @@ function shell(active, inner) {
     <main class="admin-main" id="main">${inner}</main>
   </div>
   <nav class="a-tabs" aria-label="التنقل السريع">
-    ${TABS.map((k) => { const n = NAV.find((x) => x[0] === k); return `<a href="${n[1]}" class="${k === active ? 'active' : ''}">${icon(n[3])}<span>${n[2] === 'سجل الحجوزات' ? 'السجل' : n[2] === 'طلبات الحجز' ? 'الطلبات' : n[2]}</span>${badge(k)}</a>`; }).join('')}
+    ${TABS.map((k) => { const n = NAV.find((x) => x[0] === k); return `<a href="${n[1]}" class="${k === active ? 'active' : ''}">${icon(n[3])}<span>${n[2] === 'شيت الحجوزات' ? 'الشيت' : n[2] === 'طلبات الحجز' ? 'الطلبات' : n[2]}</span>${badge(k)}</a>`; }).join('')}
     <button type="button" class="${TABS.includes(active) ? '' : 'active'}" data-more>${icon('menu')}<span>المزيد</span></button>
   </nav>
   <div class="a-more" id="a-more" hidden>
@@ -1321,7 +1321,12 @@ async function todayView() {
   const hi = new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير';
   main.innerHTML = `
     <div class="admin-top"><div><h1>${hi}</h1><p>${new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
-      <a class="btn btn-dark btn-sm" href="#/ledger/new">${icon('coin')} سجّل حجز</a></div>
+      </div>
+    <div class="quick">
+      <a href="#/ledger">${icon('coin')}<span><b>شيت الحجوزات</b><small>كل الحجوزات والفلوس</small></span></a>
+      <a href="#/report">${icon('chart')}<span><b>الجرد</b><small>كسبت كام وأجّرت كام</small></span></a>
+      <a href="#/ledger/new" class="dark">${icon('check')}<span><b>سجّل حجز جديد</b><small>من واتساب أو تليفون</small></span></a>
+    </div>
     <div class="kpis">
       <div class="kpi gold"><span>عمولتك الشهر ده</span><b>${LM(month.reduce((s, b) => s + netOf(b), 0))}</b><small>${num(month.length)} حجز · ${num(month.reduce((s, b) => s + b.nights, 0))} ليلة</small></div>
       <a class="kpi" href="#/requests" style="text-decoration:none;color:inherit"><span>طلبات مستنية ردك</span><b>${num(pendingCount || (reqs || []).length)}</b><small>من الموقع</small></a>
@@ -1335,7 +1340,7 @@ async function todayView() {
       ...arrive.map((b) => miniRow(`#/ledger/${b.id}`, 'door', `وصول: ${esc(b.tenant)}`, `${esc(b.chalet_label || '')} · ${num(b.nights)} ليالي`, remainingOf(b) ? `باقي ${LM(remainingOf(b))}` : 'خالص')),
       ...leave.map((b) => miniRow(`#/ledger/${b.id}`, 'out', `خروج: ${esc(b.tenant)}`, esc(b.chalet_label || ''), Number(b.security) && !b.security_returned ? `تأمين ${LM(b.security)}` : '')),
     ].join('') : '<div class="mini-empty">مفيش وصول ولا خروج النهارده.</div>'}</div>
-    <div class="sec-h"><h2>جايين الأسبوع ده</h2><a href="#/ledger">السجل كله</a></div>
+    <div class="sec-h"><h2>جايين الأسبوع ده</h2><a href="#/ledger">الشيت كله</a></div>
     <div class="mini-list">${soon.length ? soon.map((b) => miniRow(`#/ledger/${b.id}`, 'cal', esc(b.tenant), `${esc(b.chalet_label || '')} · ${dstr(b.check_in)} ← ${dstr(b.check_out)}`, remainingOf(b) ? `باقي ${LM(remainingOf(b))}` : 'خالص')).join('') : '<div class="mini-empty">مفيش حجوزات في الأسبوع الجاي.</div>'}</div>
     ${sec.length ? `<div class="sec-h"><h2>تأمينات لسه ما رجعتش</h2></div>
     <div class="mini-list">${sec.map((b) => miniRow(`#/ledger/${b.id}`, 'key', esc(b.tenant), `${esc(b.chalet_label || '')} · خرج ${dstr(b.check_out)}`, LM(b.security))).join('')}</div>` : ''}
@@ -1378,7 +1383,7 @@ async function ledgerView() {
       </article>`).join('')}</div>` : '<div class="empty">مفيش حجوزات هنا.</div>'}`;
   };
   main.innerHTML = `
-    <div class="admin-top"><div><h1>سجل الحجوزات</h1><p>أي حجز تأكّده بيتسجل هنا لوحده. وتقدر تسجل حجوزات الواتساب والتليفون بإيدك.</p></div>
+    <div class="admin-top"><div><h1>شيت الحجوزات</h1><p>أي حجز تأكّده بيتسجل هنا لوحده. وتقدر تسجل حجوزات الواتساب والتليفون بإيدك.</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="muted" style="font-size:13px;display:flex;align-items:center;gap:6px">عمولتك العامة <input id="l-pct" type="number" min="0" max="100" step="0.5" style="width:70px;height:40px;border:1px solid #E6DED2;border-radius:12px;padding:0 10px;font:inherit"> ٪</label><button class="btn btn-outline btn-sm" type="button" id="l-xls">${icon('grid')} تنزيل إكسل</button><a class="btn btn-dark btn-sm" href="#/ledger/new">${icon('coin')} سجّل حجز</a></div></div>
     <div class="tools-row">
       <input type="search" id="l-q" class="grow" placeholder="دور باسم العميل أو الرقم أو الشاليه" aria-label="بحث">
@@ -1443,12 +1448,12 @@ async function ledgerForm(id) {
   const chalets = (cs || []).filter((c) => c.offer_type === 'rent');
   const defPct = Number(st?.theme?.ledger?.commissionPct ?? 10);
   const b = rowRes.data || { tenant: '', phone: '', check_in: todayISO(), check_out: addDays(todayISO(), 1), guests: null, weekday_nights: 0, weekday_price: 0, weekend_nights: 0, weekend_price: 0, rent_total: 0, housekeeping: 0, arboun: 0, paid_full: false, security: 0, security_returned: false, payment_method: 'إنستاباي', source: 'واتساب', broker: '', broker_commission: 0, owner: '', my_commission: 0, status: 'active', notes: '', booked_at: todayISO(), chalet_id: null, chalet_label: '' };
-  if (id && !rowRes.data) { main.innerHTML = '<div class="empty">الحجز ده مش موجود. <a href="#/ledger">ارجع للسجل</a></div>'; return; }
+  if (id && !rowRes.data) { main.innerHTML = '<div class="empty">الحجز ده مش موجود. <a href="#/ledger">ارجع للشيت</a></div>'; return; }
   const opt = (arr, v) => arr.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const nIn = (name, label, v, extra = '') => `<label class="field">${label}<input name="${name}" type="number" inputmode="numeric" min="0" value="${v ?? ''}" ${extra}></label>`;
   main.innerHTML = `
     <div class="admin-top"><div><h1>${id ? 'تعديل حجز' : 'تسجيل حجز جديد'}</h1><p>${b.request_id ? `جاي من طلب الموقع رقم ${num(b.request_id)}` : 'الحسابات بتتعمل لوحدها، وتقدر تعدّل أي رقم'}</p></div>
-      <a class="btn btn-outline btn-sm" href="#/ledger">رجوع للسجل</a></div>
+      <a class="btn btn-outline btn-sm" href="#/ledger">رجوع للشيت</a></div>
     <form class="form-cols l-form" id="lf" novalidate>
       <div class="col-main">
         <section class="box"><h2>الشاليه والعميل</h2>
@@ -1565,7 +1570,7 @@ async function ledgerForm(id) {
   };
   if ($('#l-status')) $('#l-status').onclick = async () => {
     const to = b.status === 'cancelled' ? 'active' : 'cancelled';
-    if (to === 'cancelled' && !(await confirmBox('إلغاء الحجز؟', 'هيفضل في السجل بس مش هيتحسب في الجرد.', 'إلغاء الحجز'))) return;
+    if (to === 'cancelled' && !(await confirmBox('إلغاء الحجز؟', 'هيفضل في الشيت بس مش هيتحسب في الجرد.', 'إلغاء الحجز'))) return;
     const { error } = await sb.from('bookings').update({ status: to }).eq('id', id);
     if (error) return fail(error);
     toast(to === 'cancelled' ? 'الحجز اتلغى' : 'الحجز رجع'); ledgerForm(id);
@@ -1626,7 +1631,7 @@ async function reportView() {
       <div class="box"><div class="bar-chart">${srcs.map(([k, g]) => `<div class="br"><span>${esc(k)}</span><span class="bt"><i style="width:${Math.round(g.length / L.length * 100)}%"></i></span><span class="bv">${num(g.length)} حجز</span></div>`).join('')}</div></div>` : '<div class="empty" style="margin-top:8px">مفيش حجوزات في الفترة دي.</div>'}`;
   };
   main.innerHTML = `
-    <div class="admin-top"><div><h1>الجرد</h1><p>اختار الفترة، والحسابات بتطلع لوحدها من سجل الحجوزات</p></div>
+    <div class="admin-top"><div><h1>الجرد</h1><p>اختار الفترة، والحسابات بتطلع لوحدها من شيت الحجوزات</p></div>
       <button class="btn btn-outline btn-sm" type="button" id="r-xls">${icon('grid')} تنزيل إكسل للفترة دي</button></div>
     <div class="tools-row">
       <div class="seg" role="group" aria-label="الفترة">${Object.entries(P).map(([k, [t]]) => `<button type="button" data-p="${k}" aria-pressed="${k === key}">${t}</button>`).join('')}</div>

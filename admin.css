@@ -279,3 +279,18 @@ td { border-top-color: #F1ECE3; }
 .admin .tabs button { flex: 0 0 auto; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid #E6DED2; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .admin .tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .admin-main { overflow-x: hidden; }
+/* أزرار النهارده الكبيرة */
+.quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.quick a { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 18px; background: #fff; border: 1px solid #ECE6DA; color: var(--ink); text-decoration: none; }
+.quick a:hover { border-color: var(--gold); }
+.quick a .icon { width: 26px; height: 26px; color: var(--gold-dark, #8A6D35); flex-shrink: 0; }
+.quick a span { display: flex; flex-direction: column; gap: 2px; }
+.quick a b { font-size: 16px; font-weight: 600; }
+.quick a small { font-size: 12px; color: #8F857A; }
+.quick a.dark { background: #2A2520; border-color: #2A2520; color: #FBF8F3; }
+.quick a.dark .icon { color: #D9C9A6; }
+.quick a.dark small { color: #D9C9A6; }
+@media (max-width: 960px) {
+  .quick { grid-template-columns: 1fr; gap: 8px; }
+  .a-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
