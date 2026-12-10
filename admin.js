@@ -427,6 +427,7 @@ async function chaletForm(id) {
       const { error: d } = await sb.from('chalet_features').delete().eq('chalet_id', cid); if (d) throw d;
       if (chosen.length) { const { error: i } = await sb.from('chalet_features').insert(chosen.map((f) => ({ chalet_id: cid, feature_id: f }))); if (i) throw i; }
       toast('اتحفظ الشاليه');
+      sb.from('chalets').select('id, cover_image').eq('id', cid).maybeSingle().then(({ data }) => data && makeShareImage(data).catch(() => {}));
       location.hash = '#/chalets';
     } catch (err) { fail(err); } finally { form.classList.remove('busy'); }
   };
@@ -1286,6 +1287,43 @@ async function calendarView() {
 }
 
 // ============ التوجيه ============
+
+// ============ صور المشاركة (JPG) ============
+// واتساب ساعات ما بيعرضش صور webp، فبنعمل لكل شاليه صورة JPG مقاس 1200×630 في og/<id>.jpg
+async function makeShareImage(c) {
+  if (!c?.id || !c.cover_image) return false;
+  const im = new Image();
+  im.crossOrigin = 'anonymous';
+  await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = img(c.cover_image) + (img(c.cover_image).includes('?') ? '&' : '?') + 'og=1'; });
+  const W = 1200, H = 630, cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const r = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+  const w = im.naturalWidth * r, h = im.naturalHeight * r;
+  g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+  const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.86));
+  const { error } = await sb.storage.from('images').upload(`og/${c.id}.jpg`, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '600' });
+  if (error) throw error;
+  return true;
+}
+// بيعمل الصور الناقصة لوحده في الخلفية أول ما تفتح لوحة التحكم
+let _ogChecked = false;
+async function ensureShareImages(force = false) {
+  if (_ogChecked && !force) return 0;
+  _ogChecked = true;
+  const [{ data: cs }, { data: have }] = await Promise.all([
+    sb.from('chalets').select('id, cover_image, updated_at').eq('is_visible', true),
+    sb.storage.from('images').list('og', { limit: 1000 }),
+  ]);
+  const got = new Map((have || []).map((f) => [f.name, f.updated_at || f.created_at]));
+  let n = 0;
+  for (const c of cs || []) {
+    const t = got.get(`${c.id}.jpg`);
+    if (!force && t && new Date(t) >= new Date(c.updated_at)) continue;
+    try { if (await makeShareImage(c)) n++; } catch (e) { console.warn('og', c.id, e); }
+  }
+  return n;
+}
 // ============ النهارده + سجل الحجوزات + الجرد ============
 const LM = (n) => `${nf0(n)} ج`;
 const yr = (y) => String(y).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -1669,6 +1707,7 @@ async function route() {
   if (h === '#/bot') return botView();
   if (h === '#/appearance') return appearanceView();
   if (h === '#/requests') return requestsView();
+  setTimeout(() => ensureShareImages(), 1500);
   if (h === '#/today') return todayView();
   if (h === '#/ledger') return ledgerView();
   if ((m = h.match(/^#\/ledger\/(new|\d+)$/))) return ledgerForm(m[1] === 'new' ? null : Number(m[1]));

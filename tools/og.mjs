@@ -30,10 +30,9 @@ for (const c of rows) {
 <meta property="og:locale" content="ar_EG">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-<meta property="og:image" content="${esc(img(c.cover_image))}">
+<meta property="og:image" content="${esc(process.env.OG_JPG ? `https://opsidojhkffasrescocy.supabase.co/storage/v1/object/public/images/og/${c.id}.jpg` : img(c.cover_image))}">${process.env.OG_JPG ? '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' : ''}
 <meta property="og:url" content="${SITE}c/${c.id}.html">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="${SITE}chalet.html?id=${c.id}">
 <meta http-equiv="refresh" content="0;url=${target}">
 <script>location.replace(${JSON.stringify(target)} + location.search.replace(/^\\?/, '&') + location.hash);</script>
 </head><body><a href="${target}">${esc(title)}</a></body></html>
