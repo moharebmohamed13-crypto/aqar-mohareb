@@ -1164,3 +1164,4 @@ body.lux .socials a { border-color: rgba(248,246,240,.35); color: var(--ivory); 
 .x-t.none[aria-checked="true"] b, .x-t.none[aria-checked="true"] small { color: #fff; }
 .x-empty .x-btn { margin-top: 10px; }
 @media (min-width: 900px) { .x-types { grid-template-columns: repeat(6, 1fr); } .x-t:nth-child(n) { border-bottom: 0 !important; } .x-t:not(:first-child) { border-inline-start: 1px solid var(--sand) !important; } .x-in h1 { font-size: 64px; } .x-hero { height: 78vh !important; max-height: 680px !important; } }
+.x-btn { white-space: nowrap; } .x-empty .x-btn { padding: 0 28px; }

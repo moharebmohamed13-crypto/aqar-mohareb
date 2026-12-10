@@ -23,6 +23,7 @@ const roomsW = (r) => (r === 0 ? 'استوديو' : r === 1 ? 'غرفة' : r ===
 const bathW = (b) => (!b ? '' : b === 1 ? 'حمام' : b === 2 ? 'حمامان' : `${num(b)} حمامات`);
 const nameOf = (c) => (c.title && c.title.trim()) || (c.rooms === 0 ? 'استوديو' : 'شاليه');
 const roomsOf = (c) => (c.rooms >= 4 ? 4 : Number(c.rooms) || 0);
+const KIND = { 0: 'استوديو', 1: 'شاليه غرفة', 2: 'شاليه غرفتين', 3: 'شاليه ٣ غرف', 4: 'فيلا' };
 const ROOM_CH = [['all', 'الكل'], [0, 'استوديو'], [1, 'غرفة'], [2, 'غرفتين'], [3, '٣ غرف'], [4, 'فيلا أو أكثر']];
 const chev = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
@@ -73,8 +74,8 @@ function drawList() {
   const label = (ROOM_CH.find(([k]) => k === st.rooms) || [])[1];
   $('#res-k').textContent = st.o === 'sale' ? 'للتمليك' : 'للإيجار';
   $('#res-h').textContent = st.rooms === 'all' ? (st.o === 'sale' ? 'شاليهات للتمليك' : 'اختر إقامتك') : label;
-  const wa = s.whatsapp ? waLink(s, `مرحبًا، أبحث عن ${label && st.rooms !== 'all' ? label : 'شاليه'} ${st.o === 'sale' ? 'للتمليك' : 'للإيجار'} في ${v?.name || 'لا هاسياندا'}`) : '';
-  $('#list').innerHTML = list.length ? list.map(card).join('') : `<div class="x-empty"><b>لا يوجد ${st.rooms === 'all' ? 'شاليهات' : esc(label)} ${st.o === 'sale' ? 'للتمليك' : 'للإيجار'} حاليًا</b><small>أخبرنا بما تبحث عنه، ونبلغك فور توفره.</small>${wa ? `<a class="x-btn" href="${esc(wa)}" target="_blank" rel="noopener">تواصل معنا</a>` : ''}</div>`;
+  const wa = s.whatsapp ? waLink(s, `مرحبًا، أبحث عن ${st.rooms !== 'all' ? KIND[st.rooms] : 'شاليه'} ${st.o === 'sale' ? 'للتمليك' : 'للإيجار'} في ${v?.name || 'لا هاسياندا'}`) : '';
+  $('#list').innerHTML = list.length ? list.map(card).join('') : `<div class="x-empty"><b>لا يوجد ${st.rooms === 'all' ? 'شاليهات' : KIND[st.rooms]} ${st.o === 'sale' ? 'للتمليك' : 'للإيجار'} حاليًا</b><small>أخبرنا بما تبحث عنه، ونبلغك فور توفره.</small>${wa ? `<a class="x-btn" href="${esc(wa)}" target="_blank" rel="noopener">تواصل معنا</a>` : ''}</div>`;
 }
 
 function drawVillage() {
