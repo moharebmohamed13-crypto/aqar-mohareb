@@ -895,3 +895,10 @@ img, svg, video, iframe, table { max-width: 100%; }
 .hero-sea #h { font-size: 30px !important; }
 .hero-sea .hero-bg { object-position: center 40%; }
 @media (min-width: 900px) { .hero-sea .wrap { min-height: 480px !important; } .hero-sea #h { font-size: 46px !important; } }
+/* هوية واحدة: أسود اللوجو للأزرار الأساسية + دهبي اللوجو للتفاصيل */
+:root { --btn: #1A1A1A; }
+.hero-sea { background: #1A1A1A; }
+.hero-sea .sgo, .sgo { background: var(--ink) !important; color: #fff; }
+.hero-sea .sgo:hover, .sgo:hover { background: #000 !important; }
+.sgo .icon, .v2-btn.dark .icon { color: var(--gold); }
+.v2-btn.soft, .vc-info { background: var(--gold-soft); color: var(--gold-dark); }
