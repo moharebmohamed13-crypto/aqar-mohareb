@@ -26,25 +26,19 @@ if (!v) {
   const saleMin = Math.min(...sale.filter((c) => c.price_total).map((c) => c.price_total));
   const ask = waLink(s, `أهلًا، عايز أستفسر عن قرية ${v.name}`);
 
+  const lines = String(v.description || '').split('\n').map((x) => x.trim()).filter(Boolean);
   page.innerHTML = `
   <div class="wrap c-layout v-page">
     <div>
       ${pics.length ? slidesHtml(pics, v.name, 'gal') : ''}
       <div class="c-head am-up">
-        <h1>${esc(v.name)}</h1>
+        <h1>قرية ${esc(v.name)}</h1>
         ${v.tagline ? `<span class="sub">${esc(v.tagline)}</span>` : ''}
-        ${v.map_url ? `<a href="${esc(v.map_url)}" target="_blank" rel="noopener" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} الموقع على الخريطة</a>` : ''}
+        ${v.map_url ? `<a class="v-map" href="${esc(v.map_url)}" target="_blank" rel="noopener">${icon('pin')}<span><b>الموقع على الخريطة</b><small>افتح اللوكيشن في جوجل ماب</small></span></a>` : ''}
       </div>
-      <div class="block am-up"><h2 class="h3">المتاح في القرية</h2><div class="rows">
-        <div><span>للإيجار${rent.length ? ` (${num(rent.length)})` : ''}</span><b>${rent.length && isFinite(rentMin) ? `من ${money(rentMin)} / الليلة` : rent.length ? '' : 'اسأل عن المتاح'}</b></div>
-        <div><span>للبيع${sale.length ? ` (${num(sale.length)})` : ''}</span><b>${sale.length && isFinite(saleMin) ? `من ${money(saleMin)}` : sale.length ? '' : 'اسأل عن المتاح'}</b></div>
-      </div>
-      <div class="v-cta">
-        ${chalets.length ? `<a class="btn btn-dark" href="book.html?v=${v.id}&step=2">احجز في القرية دي</a>` : ''}
-        <a class="btn btn-soft" href="${ask}" target="_blank" rel="noopener">${icon('whatsapp')} اسأل عن القرية</a>
-      </div></div>
-      ${v.description ? `<div class="block"><h2 class="h3">عن القرية</h2><p class="prose">${esc(v.description)}</p></div>` : ''}
-      ${feats.length ? `<div class="block"><h2 class="h3">مميزات القرية</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat" style="background:#fff;border:1px solid var(--line)">${icon(f.icon)}${esc(f.name)}</div>`).join('')}</div></div>` : ''}
+      ${lines.length ? `<div class="block"><h2 class="h3">عن القرية</h2><div class="v-about-txt">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div></div>` : ''}
+      ${feats.length ? `<div class="block"><h2 class="h3">مميزات القرية</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat">${icon(f.icon)}${esc(f.name)}</div>`).join('')}</div></div>` : ''}
+      <div class="block"><a class="v-ask" href="${ask}" target="_blank" rel="noopener">${icon('whatsapp')}<span>عندك سؤال عن القرية؟ كلمنا واتساب</span></a></div>
     </div>
   </div>`;
   wireSlider(page);

@@ -746,3 +746,17 @@ img, svg, video, iframe, table { max-width: 100%; }
 .v-about em { margin-top: 6px; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border-radius: 999px; background: #F3EBD9; color: #5E4A22; font-size: 14px; font-weight: 600; }
 .v-about em svg { width: 15px; height: 15px; }
 .v-about:hover em { background: #EADBB9; }
+
+/* ============ صفحة القرية: المختصر المفيد ============ */
+.v-map { margin-top: 10px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); text-decoration: none; }
+.v-map > .icon { width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: #F3EBD9; color: var(--gold-dark); flex-shrink: 0; }
+.v-map span { display: flex; flex-direction: column; gap: 2px; }
+.v-map b { font-size: 15px; font-weight: 600; }
+.v-map small { font-size: 13px; color: var(--muted); }
+.v-map::after { content: ''; margin-inline-start: auto; width: 9px; height: 9px; border-top: 1.8px solid #B8AD9C; border-left: 1.8px solid #B8AD9C; transform: rotate(-45deg); }
+.v-about-txt { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); }
+.v-about-txt p { margin: 0; position: relative; padding-inline-start: 16px; font-size: 15px; line-height: 1.85; color: var(--ink-2, #4A4238); }
+.v-about-txt p::before { content: ''; position: absolute; right: 0; top: .8em; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.v-page .feat { background: #fff; border: 1px solid var(--line); }
+.v-ask { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: var(--r); background: #fff; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 14px; font-weight: 600; }
+.v-ask .icon { width: 19px; height: 19px; color: #25A35A; }
