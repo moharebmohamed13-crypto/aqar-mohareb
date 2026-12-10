@@ -19,7 +19,7 @@ if (v) document.title = `${v.name} | عقار مُحارب`;
 
 const nightsW = (n) => (n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : n < 11 ? `${num(n)} ليالٍ` : `${num(n)} ليلة`);
 const guestsW = (n) => (n === 1 ? 'ضيف واحد' : n === 2 ? 'ضيفان' : n < 11 ? `${num(n)} ضيوف` : `${num(n)} ضيفًا`);
-const roomsW = (r) => (r === 0 ? 'استوديو' : r === 1 ? 'غرفة نوم' : r === 2 ? 'غرفتين نوم' : r != null ? `${num(r)} غرف نوم` : '');
+const roomsW = (r) => (r === 0 ? 'استوديو' : r === 1 ? 'غرفة' : r === 2 ? 'غرفتين' : r != null ? `${num(r)} غرف` : '');
 const bathW = (b) => (!b ? '' : b === 1 ? 'حمام' : b === 2 ? 'حمامان' : `${num(b)} حمامات`);
 const nameOf = (c) => (c.title && c.title.trim()) || (c.rooms === 0 ? 'استوديو' : 'شاليه');
 const roomsOf = (c) => (c.rooms >= 4 ? 4 : Number(c.rooms) || 0);
