@@ -1356,3 +1356,16 @@ html[dir="ltr"] .x-pill { padding: 0 4px 0 14px; }
 .x-center .x-lng { width: 210px; }
 .x-center .x-lng button { flex: 1; height: 28px; font-size: 12px; }
 @media (max-width: 360px) { .x-pill, .x-center .x-lng { width: 180px; } }
+/* أول شاليه يبان من غير سكرول عشان العميل يعرف إن فيه تحت */
+.x-hero { height: 62vh !important; min-height: 440px !important; max-height: 540px !important; }
+.x-in { inset: auto 0 104px !important; }
+.x-in h1 { font-size: 38px; }
+#res.x-sec { padding-top: 30px; }
+#res .x-head { margin-bottom: 14px; }
+#res .x-head h2 { font-size: 26px; }
+@media (min-width: 900px) { .x-hero { height: 72vh !important; max-height: 660px !important; } .x-in h1 { font-size: 60px; } #res .x-head h2 { font-size: 30px; } }
+.x-t { padding: 9px 4px !important; }
+#res.x-sec { padding-top: 22px; }
+#res .x-head hr { margin-top: 10px; }
+.x-ask { margin-bottom: 4px; } .x-tabs { margin-bottom: 10px !important; }
+.x-tabs button { padding: 6px 16px !important; }
