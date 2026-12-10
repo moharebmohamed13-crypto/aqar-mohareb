@@ -56,7 +56,7 @@ function drawTypes() {
   const opts = ROOM_CH.filter(([k]) => k === 'all' || here.has(k));
   $('#types').innerHTML = opts.map(([k, l]) => {
     const n = k === 'all' ? pool.length : pool.filter((c) => roomsOf(c) === k).length;
-    return `<button type="button" class="x-t" role="radio" data-r="${k}" aria-checked="${String(st.rooms) === String(k)}"><b>${l}</b><small>${num(n)} ${n === 1 ? 'شاليه' : n === 2 ? 'شاليهان' : n < 11 ? 'شاليهات' : 'شاليه'}</small></button>`;
+    return `<button type="button" class="x-t" role="radio" data-r="${k}" aria-checked="${String(st.rooms) === String(k)}"><b>${l}</b><small>${n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهان' : `${num(n)} ${n < 11 ? 'شاليهات' : 'شاليه'}`}</small></button>`;
   }).join('');
 }
 

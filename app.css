@@ -1137,3 +1137,4 @@ body.lux .socials a { border-color: rgba(248,246,240,.35); color: var(--ivory); 
 .x-t small { font-size: 11px; letter-spacing: .5px; color: var(--sage); white-space: nowrap; }
 .x-t[aria-checked="true"] { background: var(--olive); color: #fff; }
 .x-t[aria-checked="true"] small { color: var(--sand); }
+.x-t { flex: 1 1 0; min-width: 0; padding: 12px 4px; } .x-t b { font-size: 14px; } .x-types { overflow: visible; }
