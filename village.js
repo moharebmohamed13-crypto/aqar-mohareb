@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, waLink } from './lib.js?v=22';
+import { sb, img, esc, num, money, icon, waLink, FOCUS } from './lib.js?v=23';
 import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=26';
 
 const p = params();
@@ -12,6 +12,7 @@ const { data: v } = key
   ? await sb.from('villages').select('*, village_features(features(name, icon, sort_order))').eq(isUuid ? 'id' : 'slug', key).maybeSingle()
   : { data: null };
 
+if (v && FOCUS() && v.id !== FOCUS()) location.replace('index.html');
 if (!v) {
   page.innerHTML = '<div class="wrap" style="padding-top:24px"><div class="empty">القرية دي مش موجودة. <a href="index.html">ارجع للرئيسية</a></div></div>';
 } else {

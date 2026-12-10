@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES } from './lib.js?v=22';
+import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES } from './lib.js?v=23';
 
 const app = document.getElementById('app');
 let session = null;
@@ -629,6 +629,8 @@ async function appearanceView() {
           <label class="field">اسم الموقع<input data-g="brand.name" value="${esc(th.brand.name || '')}" placeholder="عقار محارب"></label>
           <label class="field">الاسم بالإنجليزي<input data-g="brand.latin" value="${esc(th.brand.latin || '')}" placeholder="AQAR MOHAREB" dir="ltr"></label>
         </div></section>
+      <section class="box"><h2>الموقع بيعرض إيه؟</h2><p class="hint">اختار قرية واحدة والموقع كله يبقى ليها بس. القرى التانية بتستخبى ومش بتتمسح، وترجع بمجرد ما تختار "كل القرى".</p>
+        <label class="field">الموقع يعرض<select id="th-focus"><option value="">كل القرى</option></select></label></section>
       <section class="box"><h2>جوجل والمشاركة</h2><p class="hint">ده اللي بيظهر في نتايج جوجل ولما حد يشارك لينك الموقع.</p>
         <div class="g2">
           <label class="field">عنوان الموقع في جوجل<input data-g="seo.title" maxlength="70" value="${esc(th.seo.title || '')}" placeholder="عقار محارب | شاليهات للبيع والإيجار"></label>
@@ -719,9 +721,23 @@ async function appearanceView() {
     main.querySelector('.th-frame-wrap').style.setProperty('--fw', `${b.dataset.w}px`);
     main.querySelector('.th-frame-wrap').classList.toggle('desk', b.dataset.w !== '390');
   }));
+  {
+    const fs = $('#th-focus', main);
+    const { data: vs } = await sb.from('villages').select('id, name').order('sort_order');
+    fs.insertAdjacentHTML('beforeend', (vs || []).map((v) => `<option value="${v.id}">${esc(v.name)} بس</option>`).join(''));
+    fs.value = th.focus || '';
+    fs.addEventListener('change', async () => {
+      if (fs.value) th.focus = fs.value; else delete th.focus;
+      const { data: c } = await sb.from('site_settings').select('theme').eq('id', 1).single();
+      const t2 = { ...(c?.theme || {}) }; if (fs.value) t2.focus = fs.value; else delete t2.focus;
+      const { error: er } = await sb.from('site_settings').update({ theme: t2 }).eq('id', 1);
+      if (er) return fail(er);
+      toast(fs.value ? 'الموقع بقى للقرية دي بس' : 'رجعت كل القرى');
+    });
+  }
   $('#th-reset', main).addEventListener('click', () => {
     if (!window.confirm('ترجّع كل الألوان والمقاسات والنصوص للشكل الافتراضي؟ (مش هيتنشر غير لما تضغط حفظ)')) return;
-    th = { texts: {}, show: {} }; sync(); appearanceViewReset(main, th, push);
+    th = { texts: {}, show: {}, ...(th.focus ? { focus: th.focus } : {}), ...(th.ledger ? { ledger: th.ledger } : {}) }; sync(); appearanceViewReset(main, th, push);
   });
   $('#th-save', main).addEventListener('click', async (e) => {
     const b = e.currentTarget; b.disabled = true;

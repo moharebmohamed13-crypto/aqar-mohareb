@@ -1,4 +1,4 @@
-import { sb, esc, num } from './lib.js?v=22';
+import { sb, esc, num } from './lib.js?v=23';
 import { $, params, bar, footer, unitName, UNITS, chaletCardHtml, wireCards } from './ui.js?v=26';
 
 const p = params();

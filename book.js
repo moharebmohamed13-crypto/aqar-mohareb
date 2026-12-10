@@ -1,13 +1,16 @@
-import { sb, img, esc, num, icon, money, getSettings, waLink } from './lib.js?v=22';
+import { sb, img, esc, num, icon, money, getSettings, waLink, FOCUS } from './lib.js?v=23';
 import { $, $$, params, bar, UNITS, arrowNext, calIcon, villageCardsHtml, sortVillages, soonSheet, chaletsCount } from './ui.js?v=26';
 
 const p = params();
 const st = { v: p.v || '', o: p.o || '', r: p.r ?? '', step: Number(p.step) || 1 };
 
+await getSettings();
 const { data: villages } = await sb.from('villages')
   .select('id, name, slug, tagline, description, cover_image, gallery, village_features(features(name, icon, sort_order)), chalets(id, offer_type, rooms, price_night, price_total, cover_image, status)')
   .eq('is_visible', true).order('sort_order').order('created_at');
-const V = villages || [];
+const F = FOCUS();
+const V = (villages || []).filter((x) => !F || x.id === F);
+if (F) { st.v = F; if (st.step < 2) st.step = 2; }
 if (st.v && !V.some((x) => x.id === st.v)) { st.v = ''; st.step = 1; }
 if (st.step > 1 && !st.v) st.step = 1;
 if (st.step > 2 && !st.o) st.step = 2;
@@ -24,7 +27,7 @@ function drawBar() {
     { step: 2, done: st.step > 2 || (st.step === 2 && !!st.o), label: st.o ? (st.o === 'rent' ? 'إيجار' : 'بيع') : 'إيجار ولا بيع' },
     { step: 3, done: st.step === 3 && st.r !== '', label: st.r !== '' && st.step === 3 ? unitLabel(st.r) : 'نوع الوحدة' },
   ];
-  const picked = items.filter((it) => it.done);
+  const picked = items.filter((it) => it.done && !(F && it.step === 1));
   $('#pickbar').hidden = !picked.length;
   $('#pickbar').innerHTML = picked.map((it) => {
     const tick = '<span class="tk" aria-hidden="true">✓</span>';
@@ -36,10 +39,10 @@ function drawBar() {
 document.addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) go(Number(g.dataset.go)); });
 
 async function render() {
-  const back = st.step === 1 ? 'index.html' : null;
+  const back = st.step === 1 || (F && st.step === 2) ? 'index.html' : null;
   await bar({ back: back || '#', title: 'احجز شاليه', close: 'index.html' });
   const backBtn = $('#bar .bar-btn');
-  if (st.step > 1) backBtn.addEventListener('click', (e) => { e.preventDefault(); go(st.step - 1); });
+  if (st.step > (F ? 2 : 1)) backBtn.addEventListener('click', (e) => { e.preventDefault(); go(st.step - 1); });
 
   drawBar();
   const village = V.find((x) => x.id === st.v);
@@ -95,6 +98,7 @@ async function render() {
 }
 
 function go(step) {
+  if (F && step < 2) { location.href = 'index.html'; return; }
   st.step = step;
   const q = new URLSearchParams({ step: String(step) });
   if (st.v) q.set('v', st.v);

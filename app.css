@@ -912,3 +912,11 @@ img, svg, video, iframe, table { max-width: 100%; }
 .bar-float:not(.scrolled) .brand b { font-size: 22px; text-shadow: 0 1px 8px rgba(0,0,0,.35); }
 .bar-float:not(.scrolled) .brand small { color: #F3E3BF; text-shadow: 0 1px 6px rgba(0,0,0,.4); }
 .hero-sea .hero-bg { object-position: center 66% !important; }
+/* وضع القرية الواحدة */
+.f-grid { margin-top: 4px; }
+.f-vinfo { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: 6px; padding: 3px 12px; border-radius: 999px; background: var(--gold-soft); color: var(--gold-dark); font-size: 13px; font-weight: 600; vertical-align: middle; }
+.f-vinfo .icon { width: 15px; height: 15px; }
+.f-other { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 16px; border-radius: var(--r); background: var(--card); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.f-other span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.f-other b { font-size: 15px; } .f-other small { font-size: 13px; color: var(--muted); }
+.f-other em { flex-shrink: 0; font-style: normal; font-size: 14px; font-weight: 600; padding: 9px 18px; border-radius: 12px; background: var(--ink); color: #fff; }

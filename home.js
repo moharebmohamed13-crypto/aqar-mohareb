@@ -1,4 +1,4 @@
-import { sb, img, esc, num, icon, T, SHOW, waLink } from './lib.js?v=22';
+import { sb, img, esc, num, icon, T, SHOW, waLink, FOCUS } from './lib.js?v=23';
 import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, villageHomeCardsHtml, sortVillages, soonSheet } from './ui.js?v=26';
 
 const s = await bar({ float: true });
@@ -9,6 +9,36 @@ if (s.hero_image) $('#hero-bg').src = img(s.hero_image);
 if (s.hero_title) $('#h').textContent = s.hero_title;
 if (s.hero_subtitle) $('#hero-sub').textContent = s.hero_subtitle;
 
+const F = FOCUS();
+if (F) await focusHome(F);
+else await allVillages();
+
+// ============ وضع القرية الواحدة: الشاليهات على طول ============
+async function focusHome(fid) {
+  const [{ data: v }, { data: cs }] = await Promise.all([
+    sb.from('villages').select('id, name, tagline, description').eq('id', fid).maybeSingle(),
+    sb.from('chalets').select('*, villages(id, name), chalet_features(features(name, icon, sort_order))').eq('village_id', fid).eq('is_visible', true).order('created_at', { ascending: false }),
+  ]);
+  const list = (cs || []).sort((a, b) => (a.offer_type === b.offer_type ? 0 : a.offer_type === 'rent' ? -1 : 1));
+  $('#vh').textContent = `شاليهات ${v?.name || ''}`;
+  $('#vsub').innerHTML = `${esc(v?.tagline || 'اختار شاليهك وشوف الأيام المتاحة.')}${v?.description ? ` <a class="f-vinfo" href="village.html?v=${fid}">${icon('eye')}تفاصيل القرية</a>` : ''}`;
+  const row = $('#villages');
+  row.className = 'list am-list f-grid';
+  row.innerHTML = list.length ? list.map((c) => chaletCardHtml(c, { village: false })).join('') : '<div class="empty" style="grid-column:1/-1">الشاليهات هتنزل قريب.</div>';
+  wireCards(row);
+  if (s.whatsapp) row.insertAdjacentHTML('afterend', `<a class="f-other" href="${esc(waLink(s, 'أهلًا يا محارب، بدوّر على شاليه في قرية تانية في راس سدر'))}" target="_blank" rel="noopener"><span><b>بتدوّر على شاليه في قرية تانية؟</b><small>بنساعدك في البيع والشراء في قرى راس سدر كلها.</small></span><em>كلّمنا</em></a>`);
+  const sel = $('#search select[name="v"]');
+  sel.name = 'o'; sel.setAttribute('aria-label', 'إيجار ولا بيع');
+  sel.innerHTML = `<option value="">إيجار ولا بيع؟</option>${list.some((c) => c.offer_type === 'rent') ? '<option value="rent">إيجار</option>' : ''}${list.some((c) => c.offer_type === 'sale') ? '<option value="sale">بيع</option>' : ''}`;
+  $('#search').addEventListener('submit', (e) => {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const o = e.target.o.value; const p = new URLSearchParams({ v: fid });
+    if (o) p.set('o', o); p.set('step', o ? 3 : 2);
+    location.href = `book.html?${p}`;
+  }, true);
+}
+
+async function allVillages() {
 const { data: villages, error } = await sb.from('villages')
   .select('id, name, slug, tagline, description, cover_image, chalets(id)')
   .eq('is_visible', true).order('sort_order').order('created_at');
@@ -27,17 +57,19 @@ if (error || !villages) {
   sel.insertAdjacentHTML('beforeend', list.filter((v) => (v.chalets || []).length).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join(''));
 }
 
+}
+
 // ============ شاليهات مختارة (اللي محارب بيختارها من لوحة التحكم) ============
 const { data: fc } = await sb.from('chalets').select('*, villages(id, name, is_visible), chalet_features(features(name, icon, sort_order))')
   .eq('featured', true).eq('is_visible', true).order('updated_at', { ascending: false }).limit(4);
 const featured = (fc || []).filter((c) => c.villages?.is_visible !== false);
-if (featured.length) {
+if (featured.length && !F) {
   $('#featured').innerHTML = featured.map((c) => `<div class="fitem"><span class="fv">${icon('pin')}${esc(c.villages?.name || '')}</span>${chaletCardHtml(c, { village: false })}</div>`).join('');
   wireCards($('#featured'));
   $('#featured-sec').hidden = false;
 }
 
-$('#search').addEventListener('submit', (e) => {
+if (!F) $('#search').addEventListener('submit', (e) => {
   e.preventDefault();
   const v = e.target.v.value;
   const p = new URLSearchParams();
