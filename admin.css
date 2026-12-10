@@ -308,3 +308,12 @@ img, svg, video, iframe, table { max-width: 100%; }
 }
 .table-wrap { max-width: 100%; }
 .admin .table-wrap table { max-width: none; }
+.l-more summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.l-more summary::-webkit-details-marker { display: none; }
+.l-more summary h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.l-more summary h2::after { content: ''; width: 8px; height: 8px; border-bottom: 1.8px solid #8F857A; border-left: 1.8px solid #8F857A; transform: rotate(-45deg); margin-top: -4px; transition: transform .2s; }
+.l-more[open] summary h2::after { transform: rotate(135deg); margin-top: 4px; }
+.l-more summary small { font-size: 13px; color: #8F857A; }
+.l-more:not([open]) { gap: 0; }
+.l-more[open] > summary { margin-bottom: 4px; }
+@media (max-width: 960px) { .l-form .col-side { order: -1; } }

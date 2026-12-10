@@ -909,9 +909,7 @@ async function requestsView() {
       const { error } = await sb.rpc('accept_request', { p_id: id });
       if (error) { card.classList.remove('busy'); return fail(error, error.message.includes('dates_conflict') ? 'الأيام دي فيها حجز تاني — مينفعش تتقبل' : 'حصلت مشكلة'); }
       const { data: bm } = await sb.functions.invoke('wa-bot', { body: { action: 'booked', id } });
-      toast(bm?.sent ? 'اتأكد الحجز واتبعتت رسالة «تم الحجز» للعميل — اكتب العربون اللي وصلك' : 'اتأكد الحجز — اكتب العربون اللي وصلك');
-      const { data: bk } = await sb.from('bookings').select('id').eq('request_id', id).maybeSingle();
-      if (bk) { refreshPending(); location.hash = `#/ledger/${bk.id}`; return; }
+      toast(bm?.sent ? 'اتأكد الحجز واتسجل في الشيت، واتبعتت رسالة «تم الحجز» للعميل' : 'اتأكد الحجز واتسجل في الشيت');
     } else if (e.target.closest('[data-rej]')) {
       if (!(await confirmBox('رفض / إلغاء الطلب؟', 'لو الطلب كان مقبول، أيامه هترجع متاحة في التقويم.', 'تأكيد'))) return;
       card.classList.add('busy');
@@ -1330,7 +1328,10 @@ const yr = (y) => String(y).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 const nf0 = (n) => Math.round(Number(n || 0)).toLocaleString('ar-EG');
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const addDays = (iso, k) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + k); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const remainingOf = (b) => (b.paid_full ? 0 : Math.max(Number(b.rent_total) - Number(b.arboun), 0));
+// الباقي بيتعتبر اتدفع لوحده يوم الوصول، والتأمين بيتعتبر رجع لوحده بعد يوم الخروج
+const isPaid = (b) => b.paid_full || b.check_in <= todayISO();
+const secBack = (b) => b.security_returned || b.check_out < todayISO();
+const remainingOf = (b) => (isPaid(b) ? 0 : Math.max(Number(b.rent_total) - Number(b.arboun), 0));
 const netOf = (b) => Number(b.my_commission) - Number(b.broker_commission);
 const SOURCES = ['الموقع', 'واتساب', 'فيسبوك', 'انستجرام', 'تيك توك', 'بروكر', 'عميل قديم', 'تاني'];
 const PAYS = ['إنستاباي', 'كاش', 'فودافون كاش', 'تحويل بنكي'];
@@ -1354,7 +1355,7 @@ async function todayView() {
   const arrive = act.filter((b) => b.check_in === t);
   const leave = act.filter((b) => b.check_out === t);
   const soon = act.filter((b) => b.check_in > t && b.check_in <= addDays(t, 7)).sort((a, b) => a.check_in.localeCompare(b.check_in));
-  const sec = act.filter((b) => Number(b.security) > 0 && !b.security_returned && b.check_out <= t);
+  const sec = act.filter((b) => Number(b.security) > 0 && !b.security_returned && b.check_out === t);
   const owed = act.filter((b) => remainingOf(b) > 0 && b.check_in <= addDays(t, 7));
   const hi = new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير';
   main.innerHTML = `
@@ -1369,19 +1370,19 @@ async function todayView() {
       <div class="kpi gold"><span>عمولتك الشهر ده</span><b>${LM(month.reduce((s, b) => s + netOf(b), 0))}</b><small>${num(month.length)} حجز · ${num(month.reduce((s, b) => s + b.nights, 0))} ليلة</small></div>
       <a class="kpi" href="#/requests" style="text-decoration:none;color:inherit"><span>طلبات مستنية ردك</span><b>${num(pendingCount || (reqs || []).length)}</b><small>من الموقع</small></a>
       <div class="kpi"><span>واصلين النهارده</span><b>${num(arrive.length)}</b><small>خارجين: ${num(leave.length)}</small></div>
-      <div class="kpi"><span>تأمينات لازم ترجع</span><b>${num(sec.length)}</b><small>${LM(sec.reduce((s, b) => s + Number(b.security), 0))}</small></div>
+      <div class="kpi"><span>تأمينات ترجع النهارده</span><b>${num(sec.length)}</b><small>${LM(sec.reduce((s, b) => s + Number(b.security), 0))}</small></div>
     </div>
     ${(reqs || []).length ? `<div class="sec-h"><h2>طلبات جديدة</h2><a href="#/requests">كل الطلبات</a></div>
     <div class="mini-list">${reqs.map((r) => miniRow('#/requests', 'users', esc(r.name), `${esc(r.chalets?.code || '')} · ${r.kind === 'rent' ? `${dstr(r.check_in)} ← ${dstr(r.check_out)}` : 'طلب معاينة'}`)).join('')}</div>` : ''}
     <div class="sec-h"><h2>النهارده</h2></div>
     <div class="mini-list">${arrive.length || leave.length ? [
       ...arrive.map((b) => miniRow(`#/ledger/${b.id}`, 'door', `وصول: ${esc(b.tenant)}`, `${esc(b.chalet_label || '')} · ${num(b.nights)} ليالي`, remainingOf(b) ? `باقي ${LM(remainingOf(b))}` : 'خالص')),
-      ...leave.map((b) => miniRow(`#/ledger/${b.id}`, 'out', `خروج: ${esc(b.tenant)}`, esc(b.chalet_label || ''), Number(b.security) && !b.security_returned ? `تأمين ${LM(b.security)}` : '')),
+      ...leave.map((b) => miniRow(`#/ledger/${b.id}`, 'out', `خروج: ${esc(b.tenant)}`, esc(b.chalet_label || ''), Number(b.security) ? `تأمين ${LM(b.security)}` : '')),
     ].join('') : '<div class="mini-empty">مفيش وصول ولا خروج النهارده.</div>'}</div>
     <div class="sec-h"><h2>جايين الأسبوع ده</h2><a href="#/ledger">الشيت كله</a></div>
     <div class="mini-list">${soon.length ? soon.map((b) => miniRow(`#/ledger/${b.id}`, 'cal', esc(b.tenant), `${esc(b.chalet_label || '')} · ${dstr(b.check_in)} ← ${dstr(b.check_out)}`, remainingOf(b) ? `باقي ${LM(remainingOf(b))}` : 'خالص')).join('') : '<div class="mini-empty">مفيش حجوزات في الأسبوع الجاي.</div>'}</div>
-    ${sec.length ? `<div class="sec-h"><h2>تأمينات لسه ما رجعتش</h2></div>
-    <div class="mini-list">${sec.map((b) => miniRow(`#/ledger/${b.id}`, 'key', esc(b.tenant), `${esc(b.chalet_label || '')} · خرج ${dstr(b.check_out)}`, LM(b.security))).join('')}</div>` : ''}
+    ${sec.length ? `<div class="sec-h"><h2>تأمينات ترجع النهارده</h2></div>
+    <div class="mini-list">${sec.map((b) => miniRow(`#/ledger/${b.id}`, 'key', esc(b.tenant), `${esc(b.chalet_label || '')} · خارج النهارده`, LM(b.security))).join('')}</div>` : ''}
     ${owed.length ? `<div class="sec-h"><h2>فلوس باقية قريب</h2></div>
     <div class="mini-list">${owed.map((b) => miniRow(`#/ledger/${b.id}`, 'coin', esc(b.tenant), `${esc(b.chalet_label || '')} · ${dstr(b.check_in)}`, LM(remainingOf(b)))).join('')}</div>` : ''}`;
 }
@@ -1402,7 +1403,7 @@ async function ledgerView() {
         <div class="kpi gold"><span>عمولتك</span><b>${LM(tot(netOf))}</b><small>بعد عمولة البروكر</small></div>
         <div class="kpi"><span>إجمالي الإيجارات</span><b>${LM(tot((b) => Number(b.rent_total)))}</b><small>${num(list.filter((b) => b.status === 'active').length)} حجز</small></div>
         <div class="kpi"><span>باقي عند العملا</span><b>${LM(tot(remainingOf))}</b><small>غير الهاوس والتأمين</small></div>
-        <div class="kpi"><span>تأمينات معاك</span><b>${LM(tot((b) => (b.security_returned ? 0 : Number(b.security))))}</b><small>لسه ما رجعتش</small></div>
+        <div class="kpi"><span>تأمينات معاك</span><b>${LM(tot((b) => (secBack(b) ? 0 : Number(b.security))))}</b><small>لعملا لسه ما خرجوش</small></div>
       </div>
       ${list.length ? `<div class="table-wrap ledger-table"><table class="ledger"><thead><tr>
         <th>الشاليه</th><th>المستأجر</th><th>الموبايل</th><th>من</th><th>إلى</th><th>ليالي</th><th>الإجمالي</th><th>عربون</th><th>المتبقي</th><th>هاوس</th><th>تأمين</th><th>الحالة</th><th>بروكر</th><th>الأونر</th><th>عمولتك</th>
@@ -1410,12 +1411,12 @@ async function ledgerView() {
         <td>${esc(b.chalet_label || '')}</td><td><b>${esc(b.tenant)}</b></td><td dir="ltr" style="text-align:right">${esc(b.phone || '')}</td>
         <td>${dstr(b.check_in)}</td><td>${dstr(b.check_out)}</td><td class="num">${num(b.nights)}</td>
         <td class="num">${nf0(b.rent_total)}</td><td class="num">${nf0(b.arboun)}</td><td class="num">${nf0(remainingOf(b))}</td>
-        <td class="num">${nf0(b.housekeeping)}</td><td class="num">${Number(b.security) ? `${nf0(b.security)}${b.security_returned ? ' (رجع)' : ''}` : '—'}</td>
-        <td>${b.status === 'cancelled' ? '<span class="pill off">ملغي</span>' : b.paid_full ? '<span class="pill ok">خالص</span>' : '<span class="pill warn">عربون</span>'}</td>
+        <td class="num">${nf0(b.housekeeping)}</td><td class="num">${Number(b.security) ? `${nf0(b.security)}${secBack(b) ? ' (رجع)' : ''}` : '—'}</td>
+        <td>${b.status === 'cancelled' ? '<span class="pill off">ملغي</span>' : isPaid(b) ? '<span class="pill ok">خالص</span>' : '<span class="pill warn">عربون</span>'}</td>
         <td>${esc(b.broker || '')}</td><td>${esc(b.owner || '')}</td><td class="num"><b>${nf0(netOf(b))}</b></td>
       </tr>`).join('')}</tbody></table></div>
       <div class="l-cards">${list.map((b) => `<article class="l-card${b.status === 'cancelled' ? ' cancel' : ''}" data-id="${b.id}">
-        <div class="lh"><b>${esc(b.tenant)}</b>${b.status === 'cancelled' ? '<span class="pill off">ملغي</span>' : b.paid_full ? '<span class="pill ok">خالص</span>' : '<span class="pill warn">عربون</span>'}</div>
+        <div class="lh"><b>${esc(b.tenant)}</b>${b.status === 'cancelled' ? '<span class="pill off">ملغي</span>' : isPaid(b) ? '<span class="pill ok">خالص</span>' : '<span class="pill warn">عربون</span>'}</div>
         <div class="ls">${esc(b.chalet_label || '')} · ${dstr(b.check_in)} ← ${dstr(b.check_out)} · ${num(b.nights)} ليالي</div>
         <div class="lm"><div><span>الإجمالي</span><b>${LM(b.rent_total)}</b></div><div><span>المتبقي</span><b>${LM(remainingOf(b))}</b></div><div><span>عمولتك</span><b>${LM(netOf(b))}</b></div></div>
       </article>`).join('')}</div>` : '<div class="empty">مفيش حجوزات هنا.</div>'}`;
@@ -1455,7 +1456,7 @@ async function ledgerView() {
 // تنزيل إكسل بنفس ترتيب شيت محارب
 async function exportXlsx(list) {
   const head = ['الشاليه', 'المستأجر', 'الموبايل', 'من', 'إلى', 'ليالي', 'ليالي عادية', 'سعر الليلة', 'ليالي خميس وجمعة', 'سعرها', 'المبلغ الإجمالي', 'عربون', 'المتبقي', 'الحالة', 'هاوس', 'تأمين', 'التأمين رجع', 'طريقة الدفع', 'جه منين', 'ملاحظات', 'بروكر', 'عمولة البروكر', 'الأونر', 'عمولتك', 'صافي ليك', 'تاريخ الحجز'];
-  const rows = list.map((b) => [b.chalet_label || '', b.tenant, b.phone || '', b.check_in, b.check_out, b.nights, b.weekday_nights, Number(b.weekday_price), b.weekend_nights, Number(b.weekend_price), Number(b.rent_total), Number(b.arboun), remainingOf(b), b.status === 'cancelled' ? 'ملغي' : b.paid_full ? 'خالص' : 'عربون', Number(b.housekeeping), Number(b.security), b.security_returned ? 'آه' : 'لأ', b.payment_method || '', b.source || '', b.notes || '', b.broker || '', Number(b.broker_commission), b.owner || '', Number(b.my_commission), netOf(b), b.booked_at]);
+  const rows = list.map((b) => [b.chalet_label || '', b.tenant, b.phone || '', b.check_in, b.check_out, b.nights, b.weekday_nights, Number(b.weekday_price), b.weekend_nights, Number(b.weekend_price), Number(b.rent_total), Number(b.arboun), remainingOf(b), b.status === 'cancelled' ? 'ملغي' : isPaid(b) ? 'خالص' : 'عربون', Number(b.housekeeping), Number(b.security), secBack(b) ? 'آه' : 'لأ', b.payment_method || '', b.source || '', b.notes || '', b.broker || '', Number(b.broker_commission), b.owner || '', Number(b.my_commission), netOf(b), b.booked_at]);
   const name = `حجوزات عقار محارب ${todayISO()}`;
   try {
     if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
@@ -1512,17 +1513,16 @@ async function ledgerForm(id) {
             ${nIn('rent_total', 'المبلغ الإجمالي', b.rent_total)}${nIn('housekeeping', 'هاوس كيبنج', b.housekeeping)}
           </div>
           <p class="hint" style="margin:0">الليالي والإجمالي بيتحسبوا لوحدهم من التواريخ وسعر الشاليه.</p></section>
-        <section class="box"><h2>الفلوس</h2>
+        <details class="box l-more"${id ? '' : ' open'}><summary><h2>الفلوس والعمولة</h2><small>بتتحسب لوحدها — افتحها بس لو حاجة اختلفت</small></summary>
           <div class="g2">
             ${nIn('arboun', 'العربون اللي وصلك', b.arboun)}
             <label class="field">طريقة الدفع<select name="payment_method">${opt(PAYS, b.payment_method)}</select></label>
             ${nIn('security', 'التأمين', b.security)}
             <label class="field">تاريخ الحجز<input name="booked_at" type="date" value="${b.booked_at}"></label>
           </div>
-          <label class="switch"><span>دفع الباقي<small>علّمها لما العميل يدفع المتبقي كله</small></span><input type="checkbox" name="paid_full" ${b.paid_full ? 'checked' : ''}></label>
-          <label class="switch"><span>التأمين رجع<small>علّمها لما ترجّع التأمين بعد الخروج</small></span><input type="checkbox" name="security_returned" ${b.security_returned ? 'checked' : ''}></label>
-        </section>
-        <section class="box"><h2>العمولة</h2>
+          <label class="switch"><span>دفع الباقي<small>بيتعلّم لوحده يوم الوصول</small></span><input type="checkbox" name="paid_full" ${b.paid_full ? 'checked' : ''}></label>
+          <label class="switch"><span>التأمين رجع<small>بيتعلّم لوحده بعد يوم الخروج</small></span><input type="checkbox" name="security_returned" ${b.security_returned ? 'checked' : ''}></label>
+          <h2 style="margin-top:6px">العمولة</h2>
           <div class="g2">
             <label class="field">الأونر (المالك)<input name="owner" value="${esc(b.owner || '')}"></label>
             ${nIn('my_commission', 'عمولتك', b.my_commission)}
@@ -1531,7 +1531,7 @@ async function ledgerForm(id) {
           </div>
           <p class="hint" style="margin:0">عمولتك بتتحسب لوحدها <b id="pct-note"></b> من الإيجار، وتقدر تغيّرها. النسبة العامة بتتغير من الإعدادات، ولكل شاليه نسبة لوحده لو حبيت.</p>
           <label class="field">ملاحظات<textarea name="notes" rows="2">${esc(b.notes || '')}</textarea></label>
-        </section>
+        </details>
       </div>
       <aside class="col-side">
         <section class="box"><h2>الحساب</h2><div class="l-sum" id="l-sum"></div>
@@ -1547,7 +1547,7 @@ async function ledgerForm(id) {
   const chalet = () => chalets.find((c) => c.id === f.chalet_id.value);
   const pct = () => { const c = chalet(); return c && c.commission_pct != null ? Number(c.commission_pct) : defPct; };
   const sum = () => {
-    const rent = V('rent_total'), arb = V('arboun'), rem = f.paid_full.checked ? 0 : Math.max(rent - arb, 0);
+    const rent = V('rent_total'), arb = V('arboun'), rem = (f.paid_full.checked || (f.check_in.value && f.check_in.value <= todayISO())) ? 0 : Math.max(rent - arb, 0);
     $('#pct-note').textContent = `${num(pct())}%`;
     $('#l-sum').innerHTML = `<div><span>الليالي</span><b>${num(V('weekday_nights') + V('weekend_nights'))}</b></div>
       <div class="big"><span>المبلغ الإجمالي</span><b>${LM(rent)}</b></div>
@@ -1707,7 +1707,7 @@ async function route() {
   if (h === '#/bot') return botView();
   if (h === '#/appearance') return appearanceView();
   if (h === '#/requests') return requestsView();
-  setTimeout(() => ensureShareImages(), 1500);
+  setTimeout(() => ensureShareImages().catch(() => {}), 1500);
   if (h === '#/today') return todayView();
   if (h === '#/ledger') return ledgerView();
   if ((m = h.match(/^#\/ledger\/(new|\d+)$/))) return ledgerForm(m[1] === 'new' ? null : Number(m[1]));
