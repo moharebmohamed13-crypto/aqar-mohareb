@@ -19,11 +19,11 @@ if (v) document.title = `${v.name} | عقار مُحارب`;
 
 const nightsW = (n) => (n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : n < 11 ? `${num(n)} ليالٍ` : `${num(n)} ليلة`);
 const guestsW = (n) => (n === 1 ? 'ضيف واحد' : n === 2 ? 'ضيفان' : n < 11 ? `${num(n)} ضيوف` : `${num(n)} ضيفًا`);
-const roomsW = (r) => (r === 0 ? 'استوديو' : r === 1 ? 'غرفة نوم' : r === 2 ? 'غرفتا نوم' : r != null ? `${num(r)} غرف نوم` : '');
+const roomsW = (r) => (r === 0 ? 'استوديو' : r === 1 ? 'غرفة نوم' : r === 2 ? 'غرفتين نوم' : r != null ? `${num(r)} غرف نوم` : '');
 const bathW = (b) => (!b ? '' : b === 1 ? 'حمام' : b === 2 ? 'حمامان' : `${num(b)} حمامات`);
 const nameOf = (c) => (c.title && c.title.trim()) || (c.rooms === 0 ? 'استوديو' : 'شاليه');
-const roomsOf = (c) => (c.rooms >= 3 ? 3 : Number(c.rooms) || 0);
-const ROOM_CH = [['all', 'الكل'], [0, 'استوديو'], [1, 'غرفة'], [2, 'غرفتان'], [3, '٣ غرف+']];
+const roomsOf = (c) => (c.rooms >= 4 ? 4 : Number(c.rooms) || 0);
+const ROOM_CH = [['all', 'الكل'], [0, 'استوديو'], [1, 'غرفة'], [2, 'غرفتين'], [3, '٣ غرف'], [4, 'فيلا أو أكثر']];
 const chev = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
 function card(c) {
@@ -52,11 +52,9 @@ function card(c) {
 function drawTypes() {
   $$('.x-tabs [data-o]').forEach((b) => b.setAttribute('aria-selected', b.dataset.o === st.o));
   const pool = ALL.filter((c) => c.offer_type === st.o);
-  const here = new Set(pool.map(roomsOf));
-  const opts = ROOM_CH.filter(([k]) => k === 'all' || here.has(k));
-  $('#types').innerHTML = opts.map(([k, l]) => {
+  $('#types').innerHTML = ROOM_CH.map(([k, l]) => {
     const n = k === 'all' ? pool.length : pool.filter((c) => roomsOf(c) === k).length;
-    return `<button type="button" class="x-t" role="radio" data-r="${k}" aria-checked="${String(st.rooms) === String(k)}"><b>${l}</b><small>${n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهان' : `${num(n)} ${n < 11 ? 'شاليهات' : 'شاليه'}`}</small></button>`;
+    return `<button type="button" class="x-t${n ? '' : ' none'}" role="radio" data-r="${k}" aria-checked="${String(st.rooms) === String(k)}"><b>${l}</b><small>${n === 0 ? 'غير متاح حاليًا' : n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهان' : `${num(n)} ${n < 11 ? 'شاليهات' : 'شاليه'}`}</small></button>`;
   }).join('');
 }
 
@@ -69,14 +67,14 @@ function sync() {
 
 function drawList() {
   const pool = ALL.filter((c) => c.offer_type === st.o);
-  if (st.rooms !== 'all' && !pool.some((c) => roomsOf(c) === st.rooms)) st.rooms = 'all';
   const list = pool.filter((c) => st.rooms === 'all' || roomsOf(c) === st.rooms);
   const key = st.o === 'rent' ? 'price_night' : 'price_total';
   list.sort((a, b) => (Number(a[key]) || 9e9) - (Number(b[key]) || 9e9));
   const label = (ROOM_CH.find(([k]) => k === st.rooms) || [])[1];
   $('#res-k').textContent = st.o === 'sale' ? 'للتمليك' : 'للإيجار';
   $('#res-h').textContent = st.rooms === 'all' ? (st.o === 'sale' ? 'شاليهات للتمليك' : 'اختر إقامتك') : label;
-  $('#list').innerHTML = list.length ? list.map(card).join('') : '<div class="x-empty"><b>لا توجد شاليهات حاليًا</b><small>تواصل معنا لنساعدك.</small></div>';
+  const wa = s.whatsapp ? waLink(s, `مرحبًا، أبحث عن ${label && st.rooms !== 'all' ? label : 'شاليه'} ${st.o === 'sale' ? 'للتمليك' : 'للإيجار'} في ${v?.name || 'لا هاسياندا'}`) : '';
+  $('#list').innerHTML = list.length ? list.map(card).join('') : `<div class="x-empty"><b>لا يوجد ${st.rooms === 'all' ? 'شاليهات' : esc(label)} ${st.o === 'sale' ? 'للتمليك' : 'للإيجار'} حاليًا</b><small>أخبرنا بما تبحث عنه، ونبلغك فور توفره.</small>${wa ? `<a class="x-btn" href="${esc(wa)}" target="_blank" rel="noopener">تواصل معنا</a>` : ''}</div>`;
 }
 
 function drawVillage() {
