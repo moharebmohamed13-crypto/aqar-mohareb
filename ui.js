@@ -317,96 +317,100 @@ export function chaletPreview(c, { onDates, detailsHref, villageName } = {}) {
 
 // ---------- تقويم الحجز ----------
 export async function calendarSheet(c, { from, to, guests = 2, onDone, villageName = '' } = {}) {
+  // تقويم بطريقة Airbnb: الشهور تحت بعض بالسكرول، يوم الوصول والمغادرة دواير، والأيام اللي بينهم شريط واحد
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const R = RULES();
   const max = addDays(today, Number(R.windowDays) || 365);
-  const { data } = await sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', iso(today)).lte('day', iso(max));
-  const booked = new Set((data || []).map((r) => r.day));
   const maxG = c.max_guests || 10;
   let st = { from: from || null, to: to || null, guests: Math.min(guests, maxG) };
-  let view = st.from ? parse(st.from) : new Date(today);
-  view.setDate(1);
+  const WD = EN ? ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'] : ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];
+  const nightsW = (n) => (EN ? `${num(n)} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ليالي`);
 
   const s = sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><div><h2>${tr('اختار تواريخ الإقامة', 'Choose your dates')}</h2><div class="sub">${tr('شاليه', 'Chalet')} ${esc(c.code)}${villageName ? ` · ${esc(villageName)}` : ''} · ${money(c.price_night)} ${tr('/ الليلة', '/ night')}${c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? ` · ${weekendLabel()} ${money(c.weekend_price)}` : ''}</div></div>
-      <button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
-    <div class="cal-nav"><button type="button" data-prev aria-label="${tr('الشهر اللي فات', 'Previous month')}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><b data-month></b><button type="button" data-next aria-label="${tr('الشهر الجاي', 'Next month')}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button></div>
-    <p class="cal-hint" data-hint></p>
-    <p class="cal-times">${T('checkin')} · ${T('checkout')}</p>
-    <div class="cal" data-grid></div>
-    <div class="legend"><span><i style="background:var(--chip);border:1px solid var(--line)"></i>${tr('محجوز', 'Booked')}</span><span><i style="background:var(--ink);border-radius:50%"></i>${tr('اختيارك', 'Your dates')}</span><span><i style="border:1px solid var(--line-2)"></i>${tr('متاح', 'Available')}</span><span><i class="wk-dot"></i>${weekendLabel('/')}</span></div>
-    <div class="cal-msg" data-msg aria-live="polite"></div>
-    <p class="price-note-box" data-pnote hidden></p>
-    <div class="stepper"><span><b style="font-size:14px">${tr('عدد الأفراد', 'Guests')}</b><br><small class="sub">${tr('أقصى عدد', 'Up to')} ${num(maxG)}</small></span>
-      <div><button type="button" data-plus aria-label="${tr('زيادة', 'Add')}">+</button><b data-g></b><button type="button" data-minus aria-label="${tr('تقليل', 'Remove')}">−</button></div></div>
-    <div class="sheet-actions" style="margin-top:14px;align-items:center">
-      <div style="flex:1"><b data-total style="font-size:17px;font-weight:600;display:block"></b><small class="sub" data-sum></small></div>
-      <button class="btn btn-dark" type="button" data-go>${tr('كمّل', 'Continue')} ${arrowNext()}</button>
+    <div class="ab-top">
+      <div><h2 data-title></h2><p class="ab-sub" data-sub></p></div>
+      <button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}">${x()}</button>
+    </div>
+    <div class="ab-wd" aria-hidden="true">${WD.map((w) => `<span>${w}</span>`).join('')}</div>
+    <div class="ab-months" data-months><div class="ab-loading">${tr('جاري تحميل الأيام المتاحة…', 'Loading availability…')}</div></div>
+    <div class="ab-msg" data-msg aria-live="polite" hidden></div>
+    <div class="ab-foot">
+      <div class="ab-guests"><span>${tr('عدد الأفراد', 'Guests')} <small>${tr('حتى', 'up to')} ${num(maxG)}</small></span>
+        <div class="ab-step"><button type="button" data-minus aria-label="${tr('تقليل', 'Remove')}">−</button><b data-g></b><button type="button" data-plus aria-label="${tr('زيادة', 'Add')}">+</button></div></div>
+      <div class="ab-bar">
+        <button type="button" class="ab-clear" data-reset>${tr('امسح التواريخ', 'Clear dates')}</button>
+        <div class="ab-tot"><b data-total></b><small data-note></small></div>
+        <button class="btn btn-dark ab-go" type="button" data-go>${tr('كمّل', 'Continue')}</button>
+      </div>
     </div>`, { label: tr('تقويم الحجز', 'Booking calendar') });
+  s.el.classList.add('ab-sheet');
 
-  const grid = $('[data-grid]', s.el);
+  const box = $('[data-months]', s.el);
   const msg = $('[data-msg]', s.el);
+  const { data } = await sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', iso(today)).lte('day', iso(max));
+  const booked = new Set((data || []).map((r) => r.day));
   const free = (a, b) => { for (let d = parse(a); d < parse(b); d = addDays(d, 1)) if (booked.has(iso(d))) return false; return true; };
+  const say = (m) => { msg.textContent = m; msg.hidden = !m; };
 
-  function draw() {
-    $('[data-month]', s.el).textContent = `${MONTHS[view.getMonth()]} ${num(view.getFullYear())}`;
-    const first = new Date(view);
-    const offset = (first.getDay() + 1) % 7;
-    const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
-    let h = (EN ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['سبت', 'أحد', 'إتنين', 'تلات', 'أربع', 'خميس', 'جمعة']).map((w) => `<span class="wd">${w}</span>`).join('');
-    for (let i = 0; i < offset; i++) h += '<span></span>';
-    for (let d = 1; d <= days; d++) {
-      const date = new Date(view.getFullYear(), view.getMonth(), d);
-      const k = iso(date);
-      const past = date < today;
-      const isB = booked.has(k);
-      const edge = k === st.from || k === st.to;
-      const inR = st.from && st.to && k > st.from && k < st.to;
-      const cls = ['d', isWeekendNight(date) && 'wk', past && 'past', isB && 'booked', edge && 'edge', edge && !st.to && 'only', inR && 'in'].filter(Boolean).join(' ');
-      h += `<button type="button" class="${cls}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr(' – محجوز', ' – booked') : ''}" ${edge ? 'aria-pressed="true"' : ''}>${edge ? `<span>${num(d)}</span>` : num(d)}</button>`;
+  // الشهور مرة واحدة، وبعدين بنغيّر الكلاسات بس (سريع)
+  const months = [];
+  for (let m = new Date(today.getFullYear(), today.getMonth(), 1); m <= max; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) months.push(m);
+  box.innerHTML = months.map((m) => {
+    const off = (m.getDay() + 1) % 7; const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    let h = '';
+    for (let i = 0; i < off; i++) h += '<span class="ab-e"></span>';
+    for (let d = 1; d <= n; d++) {
+      const date = new Date(m.getFullYear(), m.getMonth(), d); const k = iso(date);
+      const past = date < today || date > max; const isB = booked.has(k);
+      h += `<button type="button" class="ab-d${past ? ' past' : ''}${isB ? ' booked' : ''}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr('، محجوز', ', booked') : ''}"><span>${num(d)}</span></button>`;
     }
-    grid.innerHTML = h;
-    $('[data-prev]', s.el).disabled = view <= new Date(today.getFullYear(), today.getMonth(), 1);
-    $('[data-next]', s.el).disabled = view >= new Date(max.getFullYear(), max.getMonth(), 1);
+    return `<section class="ab-m" data-m="${iso(m).slice(0, 7)}"><h3>${MONTHS[m.getMonth()]} ${num(m.getFullYear())}</h3><div class="ab-g">${h}</div></section>`;
+  }).join('');
+  const cells = [...box.querySelectorAll('[data-day]')];
+
+  function paint() {
+    cells.forEach((b) => {
+      const k = b.dataset.day;
+      const st0 = k === st.from; const en0 = k === st.to;
+      b.classList.toggle('start', st0); b.classList.toggle('end', en0);
+      b.classList.toggle('range', !!(st.from && st.to && st.from !== st.to));
+      b.classList.toggle('in', !!(st.from && st.to && k > st.from && k < st.to));
+      b.setAttribute('aria-pressed', st0 || en0 ? 'true' : 'false');
+    });
+    const n = st.from && st.to ? nightsBetween(st.from, st.to) : 0;
+    const pr = n ? stayPrice(c, st.from, st.to) : null;
+    $('[data-title]', s.el).textContent = n ? nightsW(n) : st.from ? tr('اختار يوم المغادرة', 'Select check-out date') : tr('اختار يوم الوصول', 'Select check-in date');
+    $('[data-sub]', s.el).textContent = n ? fmtRange(st.from, st.to)
+      : st.from ? `${tr('الوصول', 'Check-in')} ${fmtDay(st.from)}${Number(R.minNights) > 1 ? ` · ${tr('أقل مدة', 'Minimum stay')} ${nightsW(Number(R.minNights))}` : ''}`
+        : `${tr('شاليه', 'Chalet')} ${esc(c.code || '')}${villageName ? ` · ${villageName}` : ''} · ${T('checkin')}`;
     $('[data-g]', s.el).textContent = num(st.guests);
     $('[data-minus]', s.el).disabled = st.guests <= 1;
     $('[data-plus]', s.el).disabled = st.guests >= maxG;
-    const n = st.from && st.to ? nightsBetween(st.from, st.to) : 0;
-    const pr = n ? stayPrice(c, st.from, st.to) : null;
-    $('[data-total]', s.el).textContent = n ? money(pr.total) : (st.from ? tr('اختار يوم المغادرة', 'Choose check-out') : tr('اختار يوم الوصول', 'Choose check-in'));
-    $('[data-sum]', s.el).textContent = n ? `${fmtRange(st.from, st.to)} · ${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.hk ? tr(' · شامل هاوس كيبنج', ' · incl. housekeeping') : ''}` : (st.from ? `${tr('الوصول', 'Check-in')} ${fmtDay(st.from)}` : '');
-    const note = $('[data-pnote]', s.el);
-    const parts = [];
-    if (pr && pr.wkN) parts.push(T('seasonNote'));
-    if (pr && pr.deposit) parts.push(tr(`+ ${money(pr.deposit)} تأمين مسترد عند الاستلام.`, `+ ${money(pr.deposit)} refundable deposit at check-in.`));
-    note.textContent = parts.join(' '); note.hidden = !parts.length;
+    $('[data-reset]', s.el).disabled = !st.from;
+    $('[data-total]', s.el).textContent = n ? money(pr.total) : `${money(c.price_night)} ${tr('/ الليلة', '/ night')}`;
+    $('[data-note]', s.el).textContent = n ? `${tr('الإجمالي', 'Total')}${pr.hk ? tr(' شامل هاوس كيبنج', ' incl. housekeeping') : ''}${pr.deposit ? tr(` · + ${money(pr.deposit)} تأمين مسترد`, ` · + ${money(pr.deposit)} refundable deposit`) : ''}`
+      : (c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? `${weekendLabel()} ${money(c.weekend_price)}` : '');
     $('[data-go]', s.el).disabled = !n;
-    $('[data-hint]', s.el).innerHTML = !st.from
-      ? tr('<b>١</b> اضغط على يوم الوصول', '<b>1</b> Tap your check-in day')
-      : !st.to ? tr(`الوصول <b>${fmtDay(st.from)}</b> — دلوقتي اضغط على يوم المغادرة، والأيام اللي بينهم هتتحدد لوحدها`, `Check-in <b>${fmtDay(st.from)}</b> — now tap your check-out day`)
-        : `<span class="nights">${num(n)} ${EN ? (n === 1 ? 'night' : 'nights') : n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : 'ليالي'}</span> ${tr('الوصول', 'Check-in')} <b>${fmtDay(st.from)}</b> · ${tr('المغادرة', 'Check-out')} <b>${fmtDay(st.to)}</b> <button type="button" class="cal-reset" data-reset>${tr('مسح', 'Clear')}</button>`;
   }
-  grid.addEventListener('click', (e) => {
+  box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-day]');
     if (!b || b.disabled) return;
-    const k = b.dataset.day;
-    msg.textContent = '';
-    // اختيار فترة: يوم الوصول وبعدين يوم المغادرة، والأيام اللي بينهم بتتحدد لوحدها
-    if (!st.from || k <= st.from) { st.from = k; st.to = null; }
-    else if (!free(st.from, k)) { msg.textContent = tr('فيه أيام محجوزة في الفترة دي — اختار يوم مغادرة أقرب أو فترة تانية', 'Some nights in this range are booked. Choose an earlier check-out or other dates.'); }
-    else if (nightsBetween(st.from, k) < (Number(R.minNights) || 1)) { msg.textContent = tr(`أقل مدة للحجز ${num(Number(R.minNights))} ليالي — اختار يوم مغادرة أبعد`, `Minimum stay is ${num(Number(R.minNights))} nights.`); }
-    else if (Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights)) { msg.textContent = tr(`أقصى مدة للحجز ${num(Number(R.maxNights))} ليلة — اختار يوم مغادرة أقرب`, `Maximum stay is ${num(Number(R.maxNights))} nights.`); }
+    const k = b.dataset.day; say('');
+    if (!st.from || st.to || k <= st.from) { st.from = k; st.to = null; }
+    else if (!free(st.from, k)) { say(tr('فيه أيام محجوزة في الفترة دي. اختار يوم مغادرة أقرب.', 'Some nights in between are booked. Pick an earlier check-out.')); }
+    else if (nightsBetween(st.from, k) < (Number(R.minNights) || 1)) { say(tr(`أقل مدة للحجز ${nightsW(Number(R.minNights))}.`, `Minimum stay is ${nightsW(Number(R.minNights))}.`)); }
+    else if (Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights)) { say(tr(`أقصى مدة للحجز ${nightsW(Number(R.maxNights))}.`, `Maximum stay is ${nightsW(Number(R.maxNights))}.`)); }
     else st.to = k;
-    draw();
+    paint();
   });
-  $('[data-hint]', s.el).addEventListener('click', (e) => { if (e.target.closest('[data-reset]')) { st.from = null; st.to = null; msg.textContent = ''; draw(); } });
-  $('[data-prev]', s.el).addEventListener('click', () => { view.setMonth(view.getMonth() - 1); draw(); });
-  $('[data-next]', s.el).addEventListener('click', () => { view.setMonth(view.getMonth() + 1); draw(); });
-  $('[data-plus]', s.el).addEventListener('click', () => { st.guests = Math.min(maxG, st.guests + 1); draw(); });
-  $('[data-minus]', s.el).addEventListener('click', () => { st.guests = Math.max(1, st.guests - 1); draw(); });
+  $('[data-reset]', s.el).addEventListener('click', () => { st.from = null; st.to = null; say(''); paint(); });
+  $('[data-plus]', s.el).addEventListener('click', () => { st.guests = Math.min(maxG, st.guests + 1); paint(); });
+  $('[data-minus]', s.el).addEventListener('click', () => { st.guests = Math.max(1, st.guests - 1); paint(); });
   $('[data-go]', s.el).addEventListener('click', () => { s.close(); onDone && onDone({ ...st }); });
-  if (st.from && st.to && !free(st.from, st.to)) { st.to = null; msg.textContent = tr('التواريخ اللي كنت مختارها بقت محجوزة — اختار تاني', 'Your earlier dates are now booked. Please choose again.'); }
-  draw();
+  if (st.from && st.to && !free(st.from, st.to)) { st.to = null; say(tr('التواريخ اللي كنت مختارها بقت محجوزة. اختار تاني.', 'Your earlier dates are now booked. Please choose again.')); }
+  paint();
+  // افتح على شهر الوصول لو متحدد
+  if (st.from) { const sec = box.querySelector(`[data-m="${st.from.slice(0, 7)}"]`); if (sec) box.scrollTop = sec.offsetTop - box.offsetTop; }
   return s;
 }
 

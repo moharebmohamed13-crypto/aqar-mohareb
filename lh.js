@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang } from './lib.js?v=27';
-import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=31';
+import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=32';
 import { favs, isFav, toggleFav, me, reqs, heartSvg, note } from './guest.js?v=3';
-import { placeSheet, mark } from './place.js?v=5';
+import { placeSheet, mark } from './place.js?v=6';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -21,25 +21,28 @@ try {
   }
 } catch { /* */ }
 
+// كل الطلبات مع بعض في نفس الوقت (بدل واحد ورا التاني) عشان الصفحة تفتح أسرع
+const DEF_F = '8f4519ca-b17a-41e9-abd7-86f532bf448f';
+const td0 = new Date(); const today0 = `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`;
+const loadVillage = (f) => Promise.all([
+  sb.from('villages').select('id, name, name_en, tagline, tagline_en, description, description_en, map_url').eq('id', f).maybeSingle(),
+  sb.from('chalets').select('*, chalet_features(features(name, name_en, sort_order))').eq('village_id', f).eq('is_visible', true),
+  sb.from('price_offers').select('chalet_id, start_day, end_day, price, chalets!inner(village_id)').eq('status', 'approved').gte('end_day', today0).eq('chalets.village_id', f).order('start_day'),
+]);
+let pending = loadVillage(DEF_F);
 const s = await getSettings();
 footer(s);
 { const br = BRAND(); if (br.logo) $('#x-logo').src = img(br.logo); }
 
 const p = params();
-const F = FOCUS() || '8f4519ca-b17a-41e9-abd7-86f532bf448f';
+const F = FOCUS() || DEF_F;
+if (F !== DEF_F) pending = loadVillage(F);
 const st = { o: p.o === 'sale' ? 'sale' : 'rent', rooms: p.r != null && p.r !== '' ? Number(p.r) : 'all' };
 
-const [{ data: v0 }, { data: cs }] = await Promise.all([
-  sb.from('villages').select('id, name, name_en, tagline, tagline_en, description, description_en, map_url').eq('id', F).maybeSingle(),
-  sb.from('chalets').select('*, chalet_features(features(name, name_en, sort_order))').eq('village_id', F).eq('is_visible', true),
-]);
+const [{ data: v0 }, { data: cs }, { data: offs }] = await pending;
 const v = v0 ? { ...v0, name: L(v0, 'name'), tagline: L(v0, 'tagline'), description: L(v0, 'description') } : null;
 const ALL = cs || [];
-{ // العروض الحصرية المعتمدة
-  const td = new Date(); const today = `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, '0')}-${String(td.getDate()).padStart(2, '0')}`;
-  const { data: offs } = ALL.length ? await sb.from('price_offers').select('chalet_id, start_day, end_day, price').eq('status', 'approved').gte('end_day', today).in('chalet_id', ALL.map((c) => c.id)).order('start_day') : { data: [] };
-  (offs || []).forEach((o) => { const c = ALL.find((x) => x.id === o.chalet_id); if (c && !c._offer) c._offer = o; });
-}
+(offs || []).forEach((o) => { const c = ALL.find((x) => x.id === o.chalet_id); if (c && !c._offer) c._offer = o; });
 if (v) document.title = `${v.name} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
 
 const guestsW = (n) => (EN ? `${n} ${n === 1 ? 'guest' : 'guests'}` : n === 1 ? 'ضيف واحد' : n === 2 ? 'ضيفان' : n < 11 ? `${num(n)} ضيوف` : `${num(n)} ضيفًا`);
