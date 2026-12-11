@@ -1584,3 +1584,27 @@ body.has-dock .x-note { bottom: 96px; }
 .x-search .x-types { box-shadow: none !important; border-inline: 0 !important; }
 @media (min-width: 900px) { .x-in h1 { font-size: 66px !important; } .x-in { bottom: 120px !important; } .x-search { margin-top: -80px !important; } }
 .x-eyebrow { letter-spacing: 0; font-size: 13px; } html[lang="en"] .x-eyebrow { letter-spacing: .28em; font-size: 11px; }
+/* ===== كارت البحث الزجاجي جوه الصورة (إيجار/تمليك منفصلة عن الأنواع) ===== */
+.x-hero { height: 86vh !important; min-height: 600px !important; max-height: 760px !important; }
+.x-in { bottom: 262px !important; }
+.x-hero .x-search { position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 18px; max-width: 760px; margin: 0 auto !important; padding: 8px; background: rgba(248,246,240,.14) !important; -webkit-backdrop-filter: blur(16px) saturate(1.25); backdrop-filter: blur(16px) saturate(1.25); border: 1px solid rgba(255,255,255,.35); box-shadow: 0 20px 50px rgba(20,22,18,.28) !important; }
+.x-search .x-tabs { display: grid !important; grid-template-columns: 1fr 1fr; gap: 0; margin: 0 0 8px !important; padding: 3px; border: 1px solid rgba(255,255,255,.3) !important; background: rgba(30,31,28,.18) !important; }
+.x-search .x-tabs button { min-width: 0; padding: 9px 0 !important; border: 0 !important; background: transparent !important; color: #fff !important; font: inherit; font-size: 15px !important; letter-spacing: 0; cursor: pointer; transition: background .2s, color .2s; }
+.x-search .x-tabs button[aria-selected="true"] { background: rgba(248,246,240,.95) !important; color: var(--olive) !important; font-weight: 600; }
+.x-search .x-types { margin: 0 !important; background: transparent !important; border: 1px solid rgba(255,255,255,.25) !important; box-shadow: none !important; }
+.x-search .x-t { background: transparent !important; color: #fff !important; border-color: rgba(255,255,255,.22) !important; text-shadow: 0 1px 8px rgba(0,0,0,.25); }
+.x-search .x-t small { color: rgba(255,255,255,.72) !important; }
+.x-search .x-t[aria-checked="true"] { background: rgba(83,95,73,.9) !important; }
+.x-search .x-t[aria-checked="true"] small { color: var(--sand) !important; }
+@media (min-width: 900px) { .x-in { bottom: 170px !important; } .x-hero .x-search { bottom: 32px; } }
+/* ===== الهيدر: مقاسات ثابتة في العربي والإنجليزي ===== */
+.x-top { display: grid !important; grid-template-columns: 1fr auto 1fr !important; gap: 4px; padding: 14px 12px 0 !important; }
+.x-pr { justify-self: start; } .x-pl { justify-self: end; }
+.x-pair { display: flex; gap: 2px; }
+.x-pair .x-mb { width: 56px !important; margin: 0 !important; padding: 0 !important; gap: 6px; text-align: center; }
+.x-mb small { font-size: 10.5px !important; line-height: 1.25; white-space: normal !important; max-width: 56px; }
+.x-mb svg, .x-meb-ph, .x-meb .x-mono { width: 40px !important; height: 40px !important; box-sizing: border-box; }
+.x-meb-ph, .x-meb .x-mono { border-radius: 2px !important; border: 1px solid rgba(255,255,255,.75); }
+.x-brand b { white-space: nowrap; font-size: 17px !important; }
+.x-center { min-width: 0; }
+.x-search .x-t.none b { color: rgba(255,255,255,.62) !important; } .x-search .x-t.none small { color: rgba(255,255,255,.5) !important; }
