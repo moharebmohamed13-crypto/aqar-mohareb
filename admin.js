@@ -1511,7 +1511,7 @@ async function calendarView() {
   async function load() {
     const a = iso(view); const b = iso(new Date(view.getFullYear(), view.getMonth() + 1, 0));
     const [{ data: bd }, { data: rq }] = await Promise.all([
-      sb.from('blocked_dates').select('day, request_id, by_owner, booking_requests(name)').eq('chalet_id', cid).gte('day', a).lte('day', b),
+      sb.from('blocked_dates').select('day, request_id, booking_id, by_owner, booking_requests(name), bookings(tenant)').eq('chalet_id', cid).gte('day', a).lte('day', b),
       sb.from('booking_requests').select('id, name, check_in, check_out').eq('chalet_id', cid).eq('status', 'pending').eq('kind', 'rent').lte('check_in', b).gte('check_out', a),
       sb.from('owner_links').select('token, owner_name, owner_title, owner_phone').eq('chalet_id', cid).maybeSingle(),
     ]).then((x) => { ownerLink = x[2]?.data || null; return x; });
@@ -1528,9 +1528,9 @@ async function calendarView() {
     for (let d = 1; d <= days; d++) {
       const k = iso(new Date(view.getFullYear(), view.getMonth(), d));
       const b = blocked.get(k); const pn = pending.get(k); const past = k < today;
-      const cls = b ? (b.request_id ? 'booked' : b.by_owner ? 'blocked by-owner' : 'blocked') : pn ? 'pending' : 'free';
-      const label = b ? (b.request_id ? (b.booking_requests?.name || 'محجوز') : b.by_owner ? 'قفله المالك' : 'مقفول') : pn ? `طلب: ${pn}` : '';
-      cells += `<button type="button" class="cal-cell ${cls} ${past ? 'past' : ''}" data-day="${k}" ${b?.request_id || past ? 'disabled' : ''}><b>${num(d)}</b><small>${esc(label)}</small></button>`;
+      const cls = b ? (b.request_id || b.booking_id ? 'booked' : b.by_owner ? 'blocked by-owner' : 'blocked') : pn ? 'pending' : 'free';
+      const label = b ? (b.request_id || b.booking_id ? (b.booking_requests?.name || b.bookings?.tenant || 'محجوز') : b.by_owner ? 'قفله المالك' : 'مقفول') : pn ? `طلب: ${pn}` : '';
+      cells += `<button type="button" class="cal-cell ${cls} ${past ? 'past' : ''}" data-day="${k}" ${b?.request_id || b?.booking_id || past ? 'disabled' : ''}><b>${num(d)}</b><small>${esc(label)}</small></button>`;
     }
     main.innerHTML = `
       <div class="admin-top"><div><h1>تقويم الحجوزات</h1><p>اضغط على أي يوم فاضي عشان تقفله، واضغط تاني عشان تفتحه</p></div>
@@ -1569,7 +1569,7 @@ async function calendarView() {
     const k = c.dataset.day;
     c.classList.add('busy');
     const { error: er } = blocked.has(k)
-      ? await sb.from('blocked_dates').delete().eq('chalet_id', cid).eq('day', k).is('request_id', null)
+      ? await sb.from('blocked_dates').delete().eq('chalet_id', cid).eq('day', k).is('request_id', null).is('booking_id', null)
       : await sb.from('blocked_dates').insert({ chalet_id: cid, day: k });
     if (er) { c.classList.remove('busy'); return fail(er); }
     await reload();
