@@ -1608,3 +1608,7 @@ body.has-dock .x-note { bottom: 96px; }
 .x-brand b { white-space: nowrap; font-size: 17px !important; }
 .x-center { min-width: 0; }
 .x-search .x-t.none b { color: rgba(255,255,255,.62) !important; } .x-search .x-t.none small { color: rgba(255,255,255,.5) !important; }
+/* حواليك في القرية: نفس لوجوهات الخدمات */
+.near { padding: 0 0 12px !important; overflow: hidden; gap: 2px !important; }
+.near-lg { display: block; height: 84px; margin-bottom: 8px; }
+.near > b, .near > small { padding-inline: 12px; }

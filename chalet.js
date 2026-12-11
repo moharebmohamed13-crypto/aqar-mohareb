@@ -2,7 +2,7 @@ import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabe
 import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=29';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note } from './guest.js?v=2';
-import { placeSheet } from './place.js?v=3';
+import { placeSheet, mark } from './place.js?v=3';
 const p = params();
 try { if (p.lux === '1') sessionStorage.setItem('aqar-lux', '1'); if (sessionStorage.getItem('aqar-lux') === '1') document.body.classList.add('lux'); } catch { /* */ }
 const page = $('#page');
@@ -39,7 +39,7 @@ if (!c) {
   const NEAR_IC = { food: 'food', activity: 'sports', shop: 'market', service: 'clinic' };
   const nearHtml = nearList.length && v.id ? `<div class="block c-near"><h2 class="h3">${tr('حواليك في القرية', 'Around you')}</h2>
     <div class="near-row">${nearList.map((g) => `<button type="button" class="near" data-near="${g.id}">
-      <span class="near-ic">${g.logo ? `<img src="${esc(img(g.logo))}" alt="">` : icon(NEAR_IC[g.kind] || 'pin')}</span>
+      <span class="near-lg">${mark(g)}</span>
       <b>${esc(L(g, 'name'))}</b>
       <small>${g.min ? (EN ? `${g.min} min walk` : `${num(g.min)} دقيقة مشي`) : esc(L(g, 'subtitle') || '')}</small></button>`).join('')}</div></div>` : '';
 
