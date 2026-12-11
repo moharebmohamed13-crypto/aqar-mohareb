@@ -1629,3 +1629,15 @@ html[lang="en"] .x-offtag { letter-spacing: .14em; text-transform: uppercase; fo
 .x-in { bottom: 244px !important; gap: 12px !important; }
 .x-in .x-eyebrow { margin-top: 2px; }
 @media (min-width: 900px) { .x-in { bottom: 150px !important; } }
+/* ===== كارت الشاليه: كل معلومة بلون مختلف من الهوية ===== */
+.x-txt small { color: var(--olive); font-weight: 600; letter-spacing: 1.5px; }
+.x-txt h3 { color: var(--charcoal) !important; }
+.x-code { color: var(--sage) !important; }
+.x-code b { color: var(--olive) !important; }
+.x-specs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 2px !important; font-size: 14px !important; font-weight: 500; color: var(--olive) !important; }
+.x-specs i { font-style: normal; color: var(--sage); opacity: .8; }
+.x-desc { color: #6A6B62 !important; font-size: 13.5px !important; }
+.x-feats span { background: var(--ivory); border-color: transparent !important; color: var(--charcoal) !important; }
+.x-price { padding-top: 12px; border-top: 1px solid rgba(83,95,73,.18); }
+.x-price b { color: var(--olive) !important; font-size: 19px !important; }
+.x-price span { color: #6A6B62 !important; }

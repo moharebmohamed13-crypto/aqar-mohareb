@@ -57,7 +57,7 @@ const chev = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 function card(c) {
   const ps = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
   const href = `chalet.html?id=${c.id}`;
-  const specs = [c.max_guests ? guestsW(c.max_guests) : '', roomsW(c.rooms), bathW(c.bathrooms), c.area_m2 ? `${num(c.area_m2)} ${tr('متر', 'm²')}` : ''].filter(Boolean).join(' · ');
+  const specs = [c.max_guests ? guestsW(c.max_guests) : '', roomsW(c.rooms), bathW(c.bathrooms), c.area_m2 ? `${num(c.area_m2)} ${tr('متر', 'm²')}` : ''].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('<i aria-hidden="true">·</i>');
   const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order).slice(0, 4);
   let price;
   if (c.offer_type === 'sale') price = `<b>${money(c.price_total)}</b><span>${c.installment_period ? `${tr('تقسيط', 'Installments')} ${esc(c.installment_period)}` : tr('السعر الإجمالي', 'Total price')}</span>`;
@@ -75,7 +75,7 @@ function card(c) {
       <h3>${esc(nameOf(c))}</h3>
       ${c.code ? `<span class="x-code">${tr('رقم الشاليه', 'Chalet no.')} <b dir="ltr">${esc(c.code)}</b></span>` : ''}
       <hr>
-      ${specs ? `<p>${specs}</p>` : ''}
+      ${specs ? `<p class="x-specs">${specs}</p>` : ''}
       ${L(c, 'description') ? `<p class="x-desc">${esc(L(c, 'description').replace(/\n+/g, ' '))}</p>` : ''}
       ${feats.length ? `<div class="x-feats">${feats.map((f) => `<span>${esc(L(f, 'name'))}</span>`).join('')}</div>` : ''}
       <div class="x-price">${price}</div>
