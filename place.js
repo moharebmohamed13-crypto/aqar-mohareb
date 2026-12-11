@@ -11,7 +11,10 @@ const waOf = (n, text = '') => { let d = String(n).replace(/\D/g, ''); if (d.sta
 export function placeSheet(g, { onBack, backLabel } = {}) {
   if (!g) return;
   const pics = (g.photos || []).filter(Boolean);
-  const menu = (g.menu || []).filter(Boolean);
+  const menuAll = (g.menu || []).filter(Boolean);
+  const isImg = (u) => /\.(jpe?g|png|webp|gif)(\?|$)/i.test(u) || u.includes('/storage/v1/object/');
+  const menu = menuAll.filter(isImg);
+  const menuLink = menuAll.find((u) => !isImg(u));
   const lines = String(L(g, 'description') || '').split('\n').map((x) => x.trim()).filter(Boolean);
   const acts = [
     g.phone && `<a class="xb" href="${esc(telOf(g.phone))}">${tr('اتصال', 'Call')}</a>`,
@@ -23,11 +26,12 @@ export function placeSheet(g, { onBack, backLabel } = {}) {
       ${g.logo ? `<img class="x-place-logo" src="${esc(img(g.logo))}" alt="${esc(L(g, 'name'))}">` : ''}
       ${pics.length ? `<div class="x-strip-img">${pics.map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy">`).join('')}</div>` : ''}
       ${lines.length ? `<div class="x-place-txt">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
+      ${menuLink ? `<div class="x-place-sec"><h3>${tr('المنيو', 'Menu')}</h3><a class="xb" href="${esc(menuLink)}" target="_blank" rel="noopener">${tr('افتح المنيو', 'Open the menu')}</a></div>` : ''}
       ${menu.length ? `<div class="x-place-sec"><h3>${tr('المنيو', 'Menu')}</h3><div class="x-strip-img menu">${menu.map((u) => `<a href="${esc(img(u))}" target="_blank" rel="noopener"><img src="${esc(img(u))}" alt="${tr('المنيو', 'Menu')}" loading="lazy"></a>`).join('')}</div></div>` : ''}
       ${acts ? `<div class="x-place-acts">${acts}</div>` : ''}
       ${g.link ? `<a class="xb line" href="${esc(g.link)}" target="_blank" rel="noopener">${tr('زيارة الصفحة', 'Visit page')}</a>` : ''}
       ${g.map_url ? `<a class="x-map" href="${esc(g.map_url)}" target="_blank" rel="noopener">${SV(PIN)}${tr('الموقع على الخريطة', 'View on map')}</a>` : ''}
-      ${!g.logo && !g.link && !pics.length && !lines.length && !menu.length && !acts ? `<p class="x-rvf-lead">${tr('التفاصيل تُضاف قريبًا.', 'Details coming soon.')}</p>` : ''}
+      ${!g.logo && !g.link && !pics.length && !lines.length && !menuAll.length && !acts ? `<p class="x-rvf-lead">${tr('التفاصيل تُضاف قريبًا.', 'Details coming soon.')}</p>` : ''}
       ${onBack ? `<button type="button" class="x-back" data-back>${backLabel || tr('الرجوع للدليل', 'Back to guide')}</button>` : ''}
     </div>`, { label: L(g, 'name') });
   if (onBack) sh.el.querySelector('[data-back]').addEventListener('click', () => { sh.close(); onBack(); });
