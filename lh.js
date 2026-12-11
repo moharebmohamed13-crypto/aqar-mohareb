@@ -73,6 +73,7 @@ function card(c) {
     <a class="x-txt" href="${href}">
       <small>${esc(roomsW(c.rooms) || tr('شاليه', 'Chalet'))}${c.view ? ` · ${EN ? `${esc(vt(c.view))} view` : `إطلالة ${esc(c.view)}`}` : ''}</small>
       <h3>${esc(nameOf(c))}</h3>
+      ${c.code ? `<span class="x-code">${tr('رقم الشاليه', 'Chalet no.')} <b dir="ltr">${esc(c.code)}</b></span>` : ''}
       <hr>
       ${specs ? `<p>${specs}</p>` : ''}
       ${L(c, 'description') ? `<p class="x-desc">${esc(L(c, 'description').replace(/\n+/g, ' '))}</p>` : ''}

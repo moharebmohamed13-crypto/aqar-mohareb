@@ -1620,3 +1620,8 @@ html[lang="en"] .x-offtag { letter-spacing: .14em; text-transform: uppercase; fo
 .x-price s { font-size: 13px; color: #A3A597; margin-inline-start: 6px; }
 .x-offers { padding-bottom: 0; }
 .x-price:has(.x-offd) { flex-wrap: wrap; row-gap: 4px; } .x-price:has(.x-offd) b { white-space: nowrap; }
+/* رقم الشاليه تحت الاسم */
+.x-code, .c-code { display: block; font-size: 12.5px; color: var(--sage, #89917A); letter-spacing: .02em; }
+.x-code { margin-top: -4px; }
+.c-code { margin: -2px 0 6px; font-size: 13px; }
+.x-code b, .c-code b { font-weight: 600; color: var(--olive, #535F49); }
