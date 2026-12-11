@@ -11,8 +11,10 @@ const s = await bar({ back: fromSite ? 'javascript:history.back()' : 'index.html
 document.body.classList.add('has-dock');
 footer(s);
 
+const SEL = '*, villages(id, name, slug, tagline, cover_image, village_features(features(name, sort_order)), name_en), chalet_features(features(name, name_en, icon, sort_order, grp))';
 const { data: c } = /^[0-9a-f-]{36}$/i.test(p.id || '')
-  ? await sb.from('chalets').select('*, villages(id, name, slug, tagline, cover_image, village_features(features(name, sort_order)), name_en), chalet_features(features(name, name_en, icon, sort_order, grp))').eq('id', p.id).maybeSingle()
+  ? await sb.from('chalets').select(SEL).eq('id', p.id).maybeSingle()
+  : p.c ? await sb.from('chalets').select(SEL).ilike('code', /^\d+$/.test(p.c) ? `L\\_H.${String(p.c).padStart(2, '0')}` : String(p.c).replace(/[%_]/g, (m) => `\\${m}`)).limit(1).maybeSingle()
   : { data: null };
 
 if (!c) {
