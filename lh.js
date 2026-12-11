@@ -1,7 +1,7 @@
-import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang } from './lib.js?v=26';
-import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=30';
-import { favs, isFav, toggleFav, me, reqs, heartSvg, note } from './guest.js?v=2';
-import { placeSheet, mark } from './place.js?v=4';
+import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang } from './lib.js?v=27';
+import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=31';
+import { favs, isFav, toggleFav, me, reqs, heartSvg, note } from './guest.js?v=3';
+import { placeSheet, mark } from './place.js?v=5';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -97,7 +97,7 @@ function sync() {
   const q = new URLSearchParams();
   if (st.o === 'sale') q.set('o', 'sale');
   if (st.rooms !== 'all') q.set('r', st.rooms);
-  history.replaceState(null, '', `lh.html${q.toString() ? `?${q}` : ''}`);
+  history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}`);
 }
 
 function drawList() {

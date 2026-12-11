@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES } from './lib.js?v=26';
+import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES } from './lib.js?v=27';
 
 const app = document.getElementById('app');
 let session = null;
@@ -696,7 +696,7 @@ function askRv(b) {
   const today = new Date().toISOString().slice(0, 10);
   if (b.status !== 'active' || !b.phone || !b.check_out || b.check_out > today) return '';
   let d = String(b.phone).replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`;
-  const link = new URL('lh.html#review', ROOT).href;
+  const link = new URL('index.html#review', ROOT).href;
   const msg = `أهلًا ${b.tenant || ''}،\nنتمنى تكون استمتعت بإقامتك في لا هاسياندا.\nيسعدنا جدًا تشاركنا رأيك في دقيقة:\n${link}\n\nعقار مُحارب`;
   return `<a class="ask-rv" data-askrv href="https://wa.me/${d}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${icon('star')} اطلب رأيه</a>`;
 }

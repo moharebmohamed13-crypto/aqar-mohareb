@@ -11,16 +11,16 @@ export const img = (src) => !src ? '' : /^(https?:|data:|blob:)/.test(src) ? src
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- اللغة: صفحات الهوية الجديدة بس (الموقع القديم يفضل عربي) ----------
+// الهوية الجديدة شغالة في كل الصفحات، ما عدا النسخة القديمة index-old.html
+export const LUX = !/index-old\.html$/.test(location.pathname);
 export const LANG = (() => {
   try {
     const q = new URLSearchParams(location.search);
-    const lux = /lh\.html$/.test(location.pathname) || q.get('lux') === '1' || sessionStorage.getItem('aqar-lux') === '1';
-    if (!lux) return 'ar';
+    if (!LUX) return 'ar';
     const ql = q.get('lang');
     if (ql === 'en' || ql === 'ar') localStorage.setItem('aqar-lang', ql);
     const saved = localStorage.getItem('aqar-lang');
-    if (saved === 'en' || saved === 'ar') return saved;
-    return /^ar\b/i.test(navigator.language || '') ? 'ar' : 'en';
+    return saved === 'en' ? 'en' : 'ar';
   } catch { return 'ar'; }
 })();
 export const EN = LANG === 'en';

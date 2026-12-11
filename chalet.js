@@ -1,10 +1,10 @@
-import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L } from './lib.js?v=26';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=30';
+import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L } from './lib.js?v=27';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=31';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note } from './guest.js?v=2';
-import { placeSheet, mark } from './place.js?v=4';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note } from './guest.js?v=3';
+import { placeSheet, mark } from './place.js?v=5';
 const p = params();
-try { if (p.lux === '1') sessionStorage.setItem('aqar-lux', '1'); if (sessionStorage.getItem('aqar-lux') === '1') document.body.classList.add('lux'); } catch { /* */ }
+document.body.classList.add('lux');
 const page = $('#page');
 const fromSite = document.referrer && new URL(document.referrer).host === location.host;
 const s = await bar({ back: fromSite ? 'javascript:history.back()' : 'index.html', title: tr('تفاصيل الشاليه', 'Chalet details') });
@@ -18,7 +18,7 @@ const { data: c } = /^[0-9a-f-]{36}$/i.test(p.id || '')
   : { data: null };
 
 if (!c) {
-  page.innerHTML = `<div class="wrap" style="padding-top:24px"><div class="empty">${tr('الشاليه ده مش موجود أو اتشال.', 'This chalet is no longer available.')} <a href="${EN ? 'lh.html' : 'index.html'}">${tr('ارجع للرئيسية', 'Back to home')}</a></div></div>`;
+  page.innerHTML = `<div class="wrap" style="padding-top:24px"><div class="empty">${tr('الشاليه ده مش موجود أو اتشال.', 'This chalet is no longer available.')} <a href="index.html">${tr('ارجع للرئيسية', 'Back to home')}</a></div></div>`;
 } else {
   { const td = new Date(); const { data: offs } = await sb.from('price_offers').select('start_day, end_day, price').eq('chalet_id', c.id).eq('status', 'approved').gte('end_day', `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, '0')}-${String(td.getDate()).padStart(2, '0')}`).order('start_day'); c._offers = offs || []; }
   const v = c.villages || {};
@@ -88,7 +88,6 @@ if (!c) {
             ${document.body.classList.contains('lux') ? `<button class="share-btn fav-btn" type="button" data-favc aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save')}">${heartSvg}<span>${tr('احفظ', 'Save')}</span></button>` : ''}
             ${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="${tr('مشاركة الشاليه', 'Share')}">${shareIcon()}<span>${tr('مشاركة', 'Share')}</span></button>` : ''}</div>
           <h1>${esc(chaletHeadline(c))}</h1>
-          ${c.code ? `<span class="c-code">${tr('رقم الشاليه', 'Chalet no.')} <b dir="ltr">${esc(c.code)}</b></span>` : ''}
           <span class="sub" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} ${tr('قرية', '')} ${esc(v.name || '')}${chaletSubline(c) ? ` · ${esc(chaletSubline(c))}` : ''}</span>
           ${L(c, 'title') && !chaletHeadline(c).includes(L(c, 'title').trim()) ? `<span class="sub" style="font-size:13px">${esc(L(c, 'title'))}</span>` : ''}
           ${L(c, 'description') ? `<p class="c-desc">${esc(L(c, 'description'))}</p>` : ''}
@@ -257,7 +256,7 @@ if (!c) {
         <h2>${tr('طلبك وصل', 'Request received')}</h2>
         <p>${tr('رقم الطلب', 'Request')} <b style="color:var(--ink)">#${esc(id)}</b><br>${EN ? `We will contact you soon on ${esc(phone)} to confirm the ${rent ? 'booking' : 'viewing'}.` : `هنكلمك قريب على ${esc(phone)} نأكد ${rent ? 'الحجز' : 'المعاد'}.`}</p>
         ${document.body.classList.contains('lux') ? `<p class="done-track">${tr('تقدر تتابع طلبك في أي وقت من «تواصل» ثم «طلباتي».', 'You can follow your request anytime from Contact, then My requests.')}</p>` : ''}
-        <a class="btn btn-gold" href="${document.body.classList.contains('lux') ? 'lh.html' : 'index.html'}" style="margin-top:8px">${tr('رجوع للرئيسية', 'Back to home')}</a>
+        <a class="btn btn-gold" href="index.html" style="margin-top:8px">${tr('رجوع للرئيسية', 'Back to home')}</a>
         <button class="btn btn-soft" type="button" data-close>${tr('إغلاق', 'Close')}</button>
       </div>`;
     });
