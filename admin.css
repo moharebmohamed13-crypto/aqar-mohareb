@@ -54,7 +54,6 @@ td .thumb { width: 64px; height: 46px; border-radius: 8px; object-fit: cover; ba
 .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
 .imgs .it { position: relative; aspect-ratio: 4/3; border-radius: 10px; overflow: hidden; background: #DDD5C4; }
 .imgs .it img { width: 100%; height: 100%; object-fit: cover; }
-.imgs .it .cover-tag { position: absolute; bottom: 6px; right: 6px; padding: 2px 8px; border-radius: 6px; background: var(--ink); color: var(--cream); font-size: 11px; }
 .imgs .it .tools { position: absolute; top: 4px; left: 4px; display: flex; gap: 4px; }
 .imgs .it .tools button { width: 30px; height: 30px; border-radius: 8px; border: 0; background: rgba(255,255,255,.92); cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
 .imgs .it.current { outline: 3px solid var(--gold); outline-offset: -3px; }
@@ -76,12 +75,10 @@ dialog .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 2
 .stats div { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
 .stats span { color: var(--muted); font-size: 14px; }
 .stats b { display: block; font-size: 28px; }
-.mobile-top { display: none; }
 @media (max-width: 960px) {
   .admin-shell { flex-direction: column; }
   .side { display: none; position: fixed; inset: 0; z-index: 90; width: 100%; height: 100vh; }
   .side.open { display: flex; }
-  .mobile-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--ink); position: sticky; top: 0; z-index: 80; }
   .form-cols { flex-direction: column; }
   .form-cols > .col-side { width: 100%; position: static; }
   .g3 { grid-template-columns: repeat(2, minmax(0,1fr)); }
@@ -192,7 +189,6 @@ td { border-top-color: #F1ECE3; }
 .a-more-in .icon { width: 19px; height: 19px; color: var(--gold-dark, #8A6D35); }
 @media (max-width: 960px) {
   .side { display: none !important; }
-  .mobile-top { display: none !important; }
   .a-title { display: block; position: absolute; left: 50%; transform: translateX(-50%); font-size: 16px; }
   .a-brand span { display: none; }
   .a-site span { display: none; }
@@ -404,3 +400,13 @@ body.admin { position: relative; width: 100%; touch-action: pan-y; }
 .drag .imgs { outline: 2px dashed var(--gold-dark, #8A6D35); outline-offset: 6px; border-radius: 12px; }
 @media (max-width: 560px) { .imgs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
 html { touch-action: pan-x pan-y; }
+
+/* ===== لوحة التحكم بألوان الهوية (بدل الدهبي) ===== */
+body.admin { --ink: #30312D; --ink-2: #3F4239; --gold: #89917A; --gold-dark: #535F49; --gold-soft: #E8DDCC; --line: #E8DDCC; --line-2: #DDD2BF; --chip: #EFE9DE; background: #F8F6F0 !important; }
+body.admin .side { background: #3B4434 !important; }
+body.admin .side nav a:hover, body.admin .side button.linklike:hover { background: #46503E !important; }
+body.admin .side nav a.active { background: #4E5945 !important; color: #E8DDCC !important; }
+body.admin .side .brand small { color: #C9CDB8 !important; }
+body.admin .side-foot { border-color: #4E5945 !important; color: #B8BCA8 !important; }
+body.admin .btn-gold, body.admin .btn-dark { background: #535F49 !important; border-color: #535F49 !important; color: #fff !important; }
+body.admin .a-top { background: #F8F6F0 !important; }
