@@ -344,3 +344,24 @@ td .ask-rv { display: flex; width: max-content; }
 .own-req th { color: #888; font-weight: 500; }
 .own-off { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
 .own-off em { font-style: normal; color: #4F7A4A; font-size: 12px; }
+.own-pill { padding: 7px 12px; border: 1px solid #DCD6CA; border-radius: 999px; background: #fff; font: inherit; font-size: 12.5px; color: #555; white-space: nowrap; cursor: pointer; }
+.own-pill.on { border-color: #535F49; color: #535F49; background: #F2F4EF; }
+.olink-dlg { width: min(440px, calc(100vw - 32px)); padding: 20px; border: 0; border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,.25); }
+.olink-dlg::backdrop { background: rgba(20,20,18,.45); }
+.olink-dlg b { font-size: 18px; } .olink-dlg p { margin: 4px 0 12px; color: #777; font-size: 13px; }
+.olink-dlg .own-url { width: 100%; box-sizing: border-box; }
+.olink-act { display: flex; gap: 8px; margin-top: 12px; } .olink-act .btn { flex: 1; text-align: center; justify-content: center; }
+.olink-act.sm { justify-content: space-between; font-size: 13px; }
+/* صفحة الشاليهات على الموبايل: كروت بدل الجدول عشان الصفحة ما تتزحلقش */
+@media (max-width: 560px) {
+  .table-wrap table { min-width: 0 !important; width: 100%; }
+  .table-wrap thead { display: none; }
+  .table-wrap tbody tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px; border-bottom: 1px solid #ECE7DC; }
+  .table-wrap tbody td { padding: 0 !important; border: 0 !important; }
+  .table-wrap tbody td:first-child { flex: 1 0 100%; }
+  .table-wrap tbody td:last-child { margin-inline-start: auto; }
+  .row-title b { white-space: normal !important; }
+  .filters { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .filters input[type="search"] { grid-column: 1 / -1; }
+  .filters > * { min-width: 0; width: 100%; box-sizing: border-box; }
+}

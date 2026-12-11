@@ -216,12 +216,38 @@ function loginView(msg = '') {
 }
 
 // ============ الشاليهات ============
+// نافذة لينك المالك (من صفحة الشاليهات)
+async function ownerLinkBox(c, OL) {
+  const make = async () => { const tok = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, ''); const { error } = await sb.from('owner_links').upsert({ chalet_id: c.id, token: tok }); if (error) { fail(error); return null; } OL.set(c.id, tok); return tok; };
+  let tok = OL.get(c.id) || await make(); if (!tok) return;
+  const url = () => new URL(`owner.html?k=${tok}`, ROOT).href;
+  const msg = () => `ده لينك الشاليه بتاعك على موقع عقار مُحارب. منه تقفل الأيام اللي بتأجرها بنفسك، وتبعت أسعارك وعروضك:\n${url()}`;
+  const d = document.createElement('dialog'); d.className = 'olink-dlg';
+  const paint = () => { d.innerHTML = `<b>لينك المالك</b><p>${esc(c.code)} · ${esc(c.title)}</p><input class="own-url" readonly value="${esc(url())}">
+    <div class="olink-act"><button class="btn" type="button" data-a="copy">نسخ</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg())}">ابعته واتساب</a></div>
+    <div class="olink-act sm"><button class="linklike" type="button" data-a="new">تغيير اللينك</button><button class="linklike" type="button" data-a="off">إلغاء اللينك</button><button class="linklike" type="button" data-a="close">إغلاق</button></div>`; };
+  paint(); document.body.append(d); d.showModal();
+  await new Promise((res) => {
+    d.addEventListener('close', () => { d.remove(); res(); });
+    d.addEventListener('click', async (e) => {
+      if (e.target === d) return d.close();
+      const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+      if (a === 'close') return d.close();
+      if (a === 'copy') { const u = d.querySelector('.own-url'); u.select(); try { await navigator.clipboard.writeText(u.value); } catch { document.execCommand('copy'); } return toast('اتنسخ لينك المالك'); }
+      if (a === 'new') { if (!confirm('هيتعمل لينك جديد، والقديم هيبطل يشتغل. متأكد؟')) return; const t2 = await make(); if (t2) { tok = t2; paint(); toast('اتعمل لينك جديد'); } return; }
+      if (a === 'off') { if (!confirm('اللينك هيبطل يشتغل. متأكد؟')) return; const { error } = await sb.from('owner_links').delete().eq('chalet_id', c.id); if (error) return fail(error); OL.delete(c.id); toast('اللينك اتلغى'); d.close(); }
+    });
+  });
+}
+
 async function chaletsList() {
   const main = shell('chalets', '<div class="skeleton"></div>');
-  const [{ data: chalets, error }, { data: villages }] = await Promise.all([
+  const [{ data: chalets, error }, { data: villages }, { data: olinks }] = await Promise.all([
     sb.from('chalets').select('*, villages(name)').order('created_at', { ascending: false }),
     sb.from('villages').select('id, name').order('sort_order'),
+    sb.from('owner_links').select('chalet_id, token'),
   ]);
+  const OL = new Map((olinks || []).map((x) => [x.chalet_id, x.token]));
   if (error) return fail(error);
   const f = { q: '', village: '', type: '', status: '' };
   main.innerHTML = `
@@ -261,6 +287,7 @@ async function chaletsList() {
         <td><label class="switch"><span class="sr-only">ظاهر في الموقع</span><input type="checkbox" data-vis ${c.is_visible ? 'checked' : ''}></label></td>
         <td class="hide-sm"><label class="switch"><span class="sr-only">اعرضه في الرئيسية</span><input type="checkbox" data-feat ${c.featured ? 'checked' : ''}></label></td>
         <td><div class="acts">
+          ${c.offer_type === 'rent' ? `<button class="own-pill ${OL.has(c.id) ? 'on' : ''}" type="button" data-olink>لينك المالك</button>` : ''}
           <a class="icon-btn" href="#/chalets/${c.id}" aria-label="تعديل" title="تعديل"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></a>
           <a class="icon-btn" href="${ROOT}chalet.html?id=${c.id}" target="_blank" rel="noopener" aria-label="معاينة" title="معاينة">${icon('eye')}</a>
           <button class="icon-btn danger" type="button" data-del aria-label="حذف" title="حذف"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
@@ -286,6 +313,7 @@ async function chaletsList() {
     toast(e.target.checked ? 'الشاليه ظاهر في الموقع' : 'الشاليه اتخفى من الموقع');
   });
   rows.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-olink]')) { const c = chalets.find((x) => x.id === e.target.closest('tr').dataset.id); await ownerLinkBox(c, OL); return draw(); }
     if (!e.target.closest('[data-del]')) return;
     const id = e.target.closest('tr').dataset.id;
     const c = chalets.find((x) => x.id === id);
