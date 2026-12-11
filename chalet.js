@@ -2,7 +2,7 @@ import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabe
 import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=29';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note } from './guest.js?v=2';
-import { placeSheet } from './place.js?v=2';
+import { placeSheet } from './place.js?v=3';
 const p = params();
 try { if (p.lux === '1') sessionStorage.setItem('aqar-lux', '1'); if (sessionStorage.getItem('aqar-lux') === '1') document.body.classList.add('lux'); } catch { /* */ }
 const page = $('#page');

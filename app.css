@@ -1515,3 +1515,41 @@ body.has-dock .x-note { bottom: 96px; }
 .x-wm small { font-size: 11px; color: #6E7064; }
 .x-tile-l:empty { display: none; }
 .x-tile:has(.x-wm) .x-tile-s { margin-top: 6px; }
+/* ===== لوجوهات الخدمات: نظام واحد، نفس المقاس ===== */
+.x-tile-box:has(.lg) { padding: 0; border: 0; overflow: hidden; }
+.lg { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 8px; text-align: center; line-height: 1.1; }
+.lg i { font-style: normal; }
+.lg-soul { background: #6F6A62; color: #fff; }
+.lg-soul b { font-family: 'Poppins', 'Helvetica Neue', Arial, sans-serif; font-weight: 600; font-size: 27px; letter-spacing: .14em; margin-inline-start: .14em; }
+.lg-soul i { font-family: 'Poppins', Arial, sans-serif; font-size: 8.5px; letter-spacing: .34em; margin-inline-start: .34em; opacity: .85; }
+.lg-bm { background: #fff; box-shadow: inset 0 0 0 1px var(--sand); }
+.lg-ring { width: 50px; height: 50px; border: 3px solid #2E3192; border-radius: 50%; display: grid; place-items: center; }
+.lg-ring b { font-family: 'Arial Black', Arial, sans-serif; font-weight: 900; font-style: italic; font-size: 21px; letter-spacing: -1.5px; color: #E30613; transform: skewX(-6deg); }
+.lg-bm i { font-family: 'El Messiri', sans-serif; font-weight: 600; font-size: 11px; color: #2E3192; }
+.lg-sh { background: #1F3BC4; color: #fff; }
+.lg-sh i { font-size: 10px; opacity: .8; letter-spacing: .04em; }
+.lg-sh b { font-family: 'El Messiri', sans-serif; font-weight: 600; font-size: 20px; }
+.lg-wm { background: var(--sand); color: var(--olive); box-shadow: inset 0 0 0 5px var(--sand), inset 0 0 0 6px rgba(83,95,73,.35); }
+.lg-wm i { display: flex; align-items: center; gap: 6px; font-size: 9px; letter-spacing: .18em; color: var(--sage); }
+.lg-wm i::before, .lg-wm i::after { content: ""; width: 12px; height: 1px; background: currentColor; }
+.lg-wm b { font-family: 'El Messiri', sans-serif; font-weight: 600; font-size: 21px; }
+.lg-wm small { font-size: 10px; color: #6E7064; }
+.x-place-mark { align-self: center; width: 200px; height: 110px; }
+.x-place-mark .lg b { font-size: 140%; }
+.lg-soul { background: #F1EDEA; color: #1E1E1C; gap: 8px; }
+.lg-soul img { width: 62%; max-width: 120px; height: auto; }
+.lg-soul i { font-family: 'Cormorant Garamond', 'Times New Roman', serif; font-weight: 500; font-size: 10px; letter-spacing: .26em; margin-inline-start: .26em; opacity: 1; }
+.lg-wm b, .lg-sh b { font-size: 17px; line-height: 1.25; text-wrap: balance; }
+.lg-wm i::before, .lg-wm i::after { width: 8px; }
+.lg-wm, .lg-sh { padding: 8px 10px; }
+.x-fill .x-tile:only-child .lg b, .x-fill .x-tile:first-child:nth-last-child(2) .lg b, .x-fill .x-tile:last-child:nth-child(2) .lg b { font-size: 21px; }
+/* ===== نمط واحد زي لوجو سول: خلفية واحدة، وكل مكان بكتابته ===== */
+.lg, .lg-soul, .lg-bm, .lg-sh, .lg-wm { background: #F1EDEA !important; box-shadow: none !important; color: #1E1E1C; gap: 8px; padding: 8px 10px; }
+.lg i { font-family: 'Cormorant Garamond', 'El Messiri', serif; font-weight: 500; font-size: 10px; letter-spacing: .24em; color: #55524D; opacity: 1; display: block; }
+.lg i::before, .lg i::after { display: none !important; }
+.lg-bm i, .lg-sh i, .lg-wm i { font-family: 'El Messiri', sans-serif; letter-spacing: .06em; font-size: 10.5px; color: #55524D; }
+.lg-ring { width: 46px; height: 46px; border-width: 2.5px; }
+.lg-ring b { font-size: 19px; }
+.lg-sh b { color: #1F3BC4; }
+.lg-wm b { color: #1E1E1C; }
+.lg-sh b, .lg-wm b { font-family: 'El Messiri', sans-serif; font-weight: 600; font-size: 18px; line-height: 1.2; letter-spacing: 0; }
