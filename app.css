@@ -1485,3 +1485,4 @@ body.has-dock .x-note { bottom: 96px; }
 .done-track { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 .near { font: inherit; text-align: start; cursor: pointer; }
 :root { --olive: #1A1A1A; --sand: #ECE8E0; --sage: #8A6D35; --ivory: #FAF9F6; --charcoal: #1A1A1A; --serif: inherit; }
+.x-tile[data-logo] .x-tile-box { overflow: hidden; } .x-tile[data-logo] .x-tile-box img { width: 100%; height: 100%; object-fit: cover; }

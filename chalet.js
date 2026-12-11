@@ -1,8 +1,8 @@
-import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L } from './lib.js?v=25';
+import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L } from './lib.js?v=26';
 import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=29';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note } from './guest.js?v=1';
-import { placeSheet } from './place.js?v=1';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note } from './guest.js?v=2';
+import { placeSheet } from './place.js?v=2';
 const p = params();
 try { if (p.lux === '1') sessionStorage.setItem('aqar-lux', '1'); if (sessionStorage.getItem('aqar-lux') === '1') document.body.classList.add('lux'); } catch { /* */ }
 const page = $('#page');
@@ -110,6 +110,7 @@ if (!c) {
             <div>${icon('clock')}<span>${esc(T('checkin'))}</span></div>
             <div>${icon('door')}<span>${esc(T('checkout'))}</span></div>
             <div>${icon('moon')}<span>${esc(T('quietHours'))}</span></div>
+            <div>${icon('users')}<span>${tr('عائلات أو مجموعات شباب، من غير اختلاط', 'Families or same-gender groups only')}</span></div>
             <div>${icon('noparty')}<span>${tr('ممنوع الحفلات والتجمعات الكبيرة', 'No parties or large gatherings')}</span></div>
             <div>${icon('nosmoke')}<span>${tr('التدخين برّه الشاليه بس', 'Smoking outdoors only')}</span></div>
             <div>${icon('paw')}<span>${c.pets_allowed ? tr('الحيوانات الأليفة مسموحة', 'Pets allowed') : tr('ممنوع الحيوانات الأليفة', 'No pets')}</span></div>

@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN } from './lib.js?v=25';
+import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN } from './lib.js?v=26';
 import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=29';
 
 const p = params();

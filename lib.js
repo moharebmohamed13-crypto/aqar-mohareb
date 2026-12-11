@@ -136,7 +136,7 @@ export const TEXT_DEFAULTS = {
   copyright: 'عقار محارب', btnRequest: 'اطلب الحجز', btnViewing: 'اطلب معاينة', btnDates: 'اختار التواريخ',
   hkNote: 'رسوم نظافة وتجهيز بتتدفع مرة واحدة للحجز',
   houseRules: '',
-  cancelPolicy: 'العربون بيأكد الحجز. لو حبيت تلغي قبل ميعاد الوصول بـ ٧ أيام أو أكتر، تقدر تنقل العربون لميعاد تاني خلال ٣ شهور. أقل من ٧ أيام العربون مش بيرجع.',
+  cancelPolicy: 'العربون بيأكد الحجز. لو الإلغاء قبل ميعاد الوصول بأقل من ٧ أيام، العربون مش بيرجع.',
   quietHours: 'هدوء من ١٢ بالليل لـ ٩ الصبح',
 };
 export const RULE_DEFAULTS = { weekend: [4, 5], minNights: 1, maxNights: 60, windowDays: 365 };
@@ -166,7 +166,7 @@ export const TEXT_EN = {
   seasonNote: 'Thursday and Friday nights are priced higher, and rates may change during holidays and peak seasons.',
   requestNote: 'No payment now. We will contact you to confirm the booking and details.',
   navHome: 'Home', navBook: 'Book', navContact: 'Contact',
-  cancelPolicy: 'Your deposit confirms the booking. If you cancel 7 days or more before arrival, you can move your deposit to new dates within 3 months. Within 7 days of arrival, the deposit is non-refundable.',
+  cancelPolicy: 'Your deposit confirms the booking. If you cancel less than 7 days before arrival, the deposit is non-refundable.',
   quietHours: 'Quiet hours from midnight to 9 am',
   copyright: 'Aqar Mohareb', btnRequest: 'Request to book', btnViewing: 'Request a viewing', btnDates: 'Choose dates',
   hkNote: 'A one-time cleaning and preparation fee per booking', rentInfoTitle: 'Before you book',
