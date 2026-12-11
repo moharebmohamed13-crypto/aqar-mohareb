@@ -51,3 +51,6 @@
 .ow-offer button { padding: 8px 12px; border: 1px solid var(--sand, #E8DDCC); background: #fff; font: inherit; font-size: 13px; color: #8A4B3F; cursor: pointer; }
 .ow-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; padding: 12px 18px; background: #30312D; color: #fff; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
 .ow-row > .ow-f { min-width: 0; } .ow-f input[type="date"] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }
+.ow-check { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--sand, #E8DDCC); background: #FCFBF8; cursor: pointer; }
+.ow-check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--olive, #535F49); flex-shrink: 0; }
+.ow-check span { display: grid; gap: 3px; } .ow-check b { font-size: 15px; font-weight: 600; } .ow-check small { font-size: 12.5px; color: #6E7064; line-height: 1.6; }

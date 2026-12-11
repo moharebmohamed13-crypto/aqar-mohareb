@@ -1523,7 +1523,7 @@ async function ownersView() {
             <tr><td>خميس وجمعة</td><td>${m(rq.weekend)}</td><td><b>${m(wc(c, rq.weekend))}</b></td><td>${m(c.weekend_price)}</td></tr>
             <tr><td>الأسبوع</td><td>${m(rq.week)}</td><td><b>${m(wc(c, rq.week))}</b></td><td>${m(c.price_week)}</td></tr></table>
             <div class="own-act"><button class="btn" type="button" data-ok-req="${rq.id}">موافق</button><button class="btn ghost" type="button" data-no-req="${rq.id}">رفض</button></div></div>` : ''}
-        ${of.length ? `<div class="own-offs"><b>العروض</b>${of.map((o) => `<div class="own-off"><span>${dd(o.start_day)} – ${dd(o.end_day)} · المالك ${m(o.owner_price)} · الموقع <b>${m(o.price)}</b></span>${o.status === 'pending' ? `<span class="own-act"><button class="btn" type="button" data-ok-off="${o.id}">موافق</button><button class="btn ghost" type="button" data-no-off="${o.id}">رفض</button></span>` : '<em>شغال</em>'}</div>`).join('')}</div>` : ''}
+        ${of.length ? `<div class="own-offs"><b>العروض</b>${of.map((o) => `<div class="own-off"><span>${dd(o.start_day)} – ${dd(o.end_day)} · المالك ${m(o.owner_price)} · الموقع <b>${m(o.price)}</b>${o.promote ? ' · <em>عايزه في المختارة</em>' : ''}</span>${o.status === 'pending' ? `<span class="own-act"><button class="btn" type="button" data-ok-off="${o.id}">موافق</button><button class="btn ghost" type="button" data-no-off="${o.id}">رفض</button></span>` : '<em>شغال</em>'}</div>`).join('')}</div>` : ''}
       </div>`;
     }).join('')}</div>`;
   main.onchange = async (e) => {
@@ -1542,7 +1542,7 @@ async function ownersView() {
     else if (b.matches('[data-off]')) { if (!confirm('اللينك هيبطل يشتغل. متأكد؟')) return; ({ error: er } = await sb.from('owner_links').delete().eq('chalet_id', cid)); }
     else if (b.dataset.okReq) ({ error: er } = await sb.rpc('approve_owner_prices', { p_id: Number(b.dataset.okReq) }));
     else if (b.dataset.noReq) ({ error: er } = await sb.from('owner_price_requests').update({ status: 'rejected' }).eq('id', b.dataset.noReq));
-    else if (b.dataset.okOff) ({ error: er } = await sb.from('price_offers').update({ status: 'approved' }).eq('id', b.dataset.okOff));
+    else if (b.dataset.okOff) ({ error: er } = await sb.rpc('approve_offer', { p_id: Number(b.dataset.okOff) }));
     else if (b.dataset.noOff) ({ error: er } = await sb.from('price_offers').update({ status: 'rejected' }).eq('id', b.dataset.noOff));
     else return;
     if (er) return fail(er);

@@ -87,10 +87,11 @@ function drawPrices() {
     </form>
     <h2 class="ow-h2">عروض على أيام معينة</h2>
     <p class="ow-sub">مثلًا: من ٢٠ لـ ٢٥ يناير الليلة بسعر أقل. السعر ده بيغلب على السعر العادي في الأيام دي.</p>
-    ${(pr.offers || []).length ? `<div class="ow-offers">${pr.offers.map((o) => `<div class="ow-offer"><div><b>${fmt(o.from)} – ${fmt(o.to)}</b><span>${num(o.price)} جنيه الليلة</span><small>${o.status === 'approved' ? 'شغال على الموقع' : 'مستني موافقة مُحارب'}</small></div><button type="button" data-del="${o.id}" aria-label="امسح العرض">مسح</button></div>`).join('')}</div>` : ''}
+    ${(pr.offers || []).length ? `<div class="ow-offers">${pr.offers.map((o) => `<div class="ow-offer"><div><b>${fmt(o.from)} – ${fmt(o.to)}</b><span>${num(o.price)} جنيه الليلة</span><small>${o.status === 'approved' ? (o.promote ? 'شغال، وظاهر في الشاليهات المختارة' : 'شغال على الموقع') : 'مستني موافقة مُحارب'}</small></div><button type="button" data-del="${o.id}" aria-label="امسح العرض">مسح</button></div>`).join('')}</div>` : ''}
     <form class="ow-card ow-form" id="of">
       <div class="ow-row"><label class="ow-f"><span>من يوم</span><input type="date" name="from" min="${today}" required></label><label class="ow-f"><span>لحد يوم</span><input type="date" name="to" min="${today}" required></label></div>
       ${field('price', 'سعر الليلة في العرض', '')}
+      <label class="ow-check"><input type="checkbox" name="notify" checked><span><b>ابعت العرض لمُحارب</b><small>هيوصله رسالة بالعرض، وبعد موافقته الشاليه يظهر في الشاليهات المختارة على الموقع.</small></span></label>
       <button class="ow-btn" type="submit">أضف العرض</button>
     </form>`;
 }
@@ -114,8 +115,8 @@ app.addEventListener('submit', async (e) => {
   } else {
     if (!f.get('from') || !f.get('to') || f.get('to') < f.get('from')) { btn.disabled = false; return toast('اختار الأيام صح'); }
     if (!n('price') || n('price') < 100) { btn.disabled = false; return toast('اكتب سعر الليلة'); }
-    const { error } = await sb.rpc('owner_add_offer', { p_token: token, p_from: f.get('from'), p_to: f.get('to'), p_price: n('price') });
-    toast(error ? 'في مشكلة، جرب تاني' : 'العرض اتبعت لمُحارب للموافقة');
+    const { error } = await sb.rpc('owner_add_offer', { p_token: token, p_from: f.get('from'), p_to: f.get('to'), p_price: n('price'), p_notify: !!f.get('notify') });
+    toast(error ? 'في مشكلة، جرب تاني' : f.get('notify') ? 'العرض اتبعت لمُحارب' : 'العرض اتضاف ومستني موافقة مُحارب');
   }
   loadPrices();
 });
