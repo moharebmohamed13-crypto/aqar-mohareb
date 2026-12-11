@@ -35,6 +35,11 @@ const [{ data: v0 }, { data: cs }] = await Promise.all([
 ]);
 const v = v0 ? { ...v0, name: L(v0, 'name'), tagline: L(v0, 'tagline'), description: L(v0, 'description') } : null;
 const ALL = cs || [];
+{ // العروض الحصرية المعتمدة
+  const td = new Date(); const today = `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, '0')}-${String(td.getDate()).padStart(2, '0')}`;
+  const { data: offs } = ALL.length ? await sb.from('price_offers').select('chalet_id, start_day, end_day, price').eq('status', 'approved').gte('end_day', today).in('chalet_id', ALL.map((c) => c.id)).order('start_day') : { data: [] };
+  (offs || []).forEach((o) => { const c = ALL.find((x) => x.id === o.chalet_id); if (c && !c._offer) c._offer = o; });
+}
 if (v) document.title = `${v.name} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
 
 const guestsW = (n) => (EN ? `${n} ${n === 1 ? 'guest' : 'guests'}` : n === 1 ? 'ضيف واحد' : n === 2 ? 'ضيفان' : n < 11 ? `${num(n)} ضيوف` : `${num(n)} ضيفًا`);
@@ -57,9 +62,11 @@ function card(c) {
   let price;
   if (c.offer_type === 'sale') price = `<b>${money(c.price_total)}</b><span>${c.installment_period ? `${tr('تقسيط', 'Installments')} ${esc(c.installment_period)}` : tr('السعر الإجمالي', 'Total price')}</span>`;
   else price = `<span>${tr('تبدأ من', 'From')}</span><b>${money(c.price_night)}</b><span>${tr('لليلة', '/ night')}</span>`;
+  if (c.offer_type === 'rent' && c._offer) price = `<span class="x-offd">${fmtRange(c._offer.start_day, c._offer.end_day)}</span><b>${money(c._offer.price)}</b><span>${tr('لليلة', '/ night')}</span>${Number(c.price_night) > Number(c._offer.price) ? `<s>${money(c.price_night)}</s>` : ''}`;
   return `<article class="rcard x-card">
     <div class="media">
       <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy" draggable="false">`).join('')}</a>
+      ${c.offer_type === 'rent' && c._offer ? `<span class="x-offtag">${tr('عرض حصري', 'Exclusive offer')}</span>` : ''}
       <button type="button" class="x-fav" data-fav="${c.id}" aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save to favourites')}">${heartSvg}</button>
       ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
     </div>
@@ -307,6 +314,11 @@ document.addEventListener('click', (e) => {
 });
 
 wireCards($('#list'));
+{ // قسم العروض الحصرية: يظهر بس لما يكون في عروض
+  const offC = ALL.filter((c) => c.offer_type === 'rent' && c._offer);
+  const sec = $('#offers');
+  if (sec && offC.length) { $('#offers-list').innerHTML = offC.map(card).join(''); sec.hidden = false; wireCards($('#offers-list')); }
+}
 drawTypes();
 drawList();
 drawVillage();

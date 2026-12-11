@@ -1613,3 +1613,10 @@ body.has-dock .x-note { bottom: 96px; }
 .near-lg { display: block; height: 84px; margin-bottom: 8px; }
 .near > b, .near > small { padding-inline: 12px; }
 .price-rows .offer span, .offer span { color: var(--olive, #535F49); }
+/* عروض حصرية */
+.x-offtag { position: absolute; z-index: 2; top: 14px; inset-inline-start: 14px; padding: 6px 12px; background: var(--olive, #535F49); color: #fff; font-size: 12px; letter-spacing: .04em; }
+html[lang="en"] .x-offtag { letter-spacing: .14em; text-transform: uppercase; font-size: 10.5px; }
+.x-price .x-offd { flex-basis: 100%; font-size: 12px; color: var(--sage, #89917A); }
+.x-price s { font-size: 13px; color: #A3A597; margin-inline-start: 6px; }
+.x-offers { padding-bottom: 0; }
+.x-price:has(.x-offd) { flex-wrap: wrap; row-gap: 4px; } .x-price:has(.x-offd) b { white-space: nowrap; }
