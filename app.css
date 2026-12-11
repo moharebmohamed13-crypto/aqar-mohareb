@@ -1508,3 +1508,4 @@ body.has-dock .x-note { bottom: 96px; }
 .x-wm svg { width: 22px !important; height: 22px !important; }
 .x-wm b { font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.2; text-align: center; }
 .x-wm svg { width: 30px !important; height: 30px !important; stroke-width: 1.2; }
+.x-tile[data-logo] .x-tile-box { padding: 8px; background: #fff; } .x-tile[data-logo] .x-tile-box img { object-fit: contain !important; }
