@@ -1452,3 +1452,13 @@ html[dir="ltr"] .x-pill { padding: 0 4px 0 14px !important; }
 #res.x-sec { padding-top: 26px; }
 .brand-ic { display: block; width: 28px; height: 28px; background: var(--olive); -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 @media (min-width: 900px) { .x-types { grid-template-columns: repeat(6, 1fr); } .x-types .x-t:nth-child(n) { border-bottom: 0 !important; } .x-types .x-t:not(:first-child) { border-inline-start: 1px solid var(--sand) !important; } }
+/* دليل إقامتك: نقطة بتنبض + فقاعة أول زيارة */
+.x-mb { position: relative; width: 64px; }
+.x-mb small { white-space: nowrap; }
+.x-dot { position: absolute; top: 2px; inset-inline-end: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--sand); box-shadow: 0 0 0 0 rgba(232,221,204,.8); animation: xdot 2.2s ease-out infinite; }
+@keyframes xdot { 0% { box-shadow: 0 0 0 0 rgba(232,221,204,.8); } 70% { box-shadow: 0 0 0 9px rgba(232,221,204,0); } 100% { box-shadow: 0 0 0 0 rgba(232,221,204,0); } }
+@media (prefers-reduced-motion: reduce) { .x-dot { animation: none; } }
+.x-tip { position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 5; width: max-content; max-width: 170px; padding: 8px 12px; background: var(--ivory); color: var(--olive); font-size: 12px; line-height: 1.6; text-align: start; text-shadow: none; box-shadow: 0 8px 24px rgba(0,0,0,.18); opacity: 0; transform: translateY(-4px); transition: opacity .35s, transform .35s; pointer-events: none; }
+.x-tip::before { content: ''; position: absolute; top: -5px; inset-inline-end: 24px; width: 10px; height: 10px; background: var(--ivory); transform: rotate(45deg); }
+.x-tip.on { opacity: 1; transform: none; }
+.x-tip { max-width: none; white-space: nowrap; }

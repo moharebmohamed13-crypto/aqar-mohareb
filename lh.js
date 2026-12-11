@@ -9,6 +9,16 @@ if (EN) {
 }
 $$('.x-lng2 [data-lang]').forEach((b) => { b.setAttribute('aria-pressed', (b.dataset.lang === 'en') === EN); b.addEventListener('click', () => { if ((b.dataset.lang === 'en') !== EN) setLang(b.dataset.lang); }); });
 
+// فقاعة تعريف بالدليل: أول زيارة بس، ٥ ثواني
+try {
+  if (!localStorage.getItem('aqar-guide-tip')) {
+    const tip = $('#x-tip');
+    setTimeout(() => { tip.hidden = false; tip.classList.add('on'); }, 1200);
+    setTimeout(() => { tip.classList.remove('on'); setTimeout(() => { tip.hidden = true; }, 400); }, 6200);
+    localStorage.setItem('aqar-guide-tip', '1');
+  }
+} catch { /* */ }
+
 const s = await getSettings();
 footer(s);
 { const br = BRAND(); if (br.logo) $('#x-logo').src = img(br.logo); }
