@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /aqar-mohareb/admin.html
+Disallow: /aqar-mohareb/owner.html
+Sitemap: https://moharebmohamed13-crypto.github.io/aqar-mohareb/sitemap.xml

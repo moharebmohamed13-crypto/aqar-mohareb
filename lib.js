@@ -8,6 +8,9 @@ export const ROOT = new URL('./', import.meta.url).href;
 
 export const img = (src) => !src ? '' : /^(https?:|data:|blob:)/.test(src) ? src : ROOT + src.replace(/^\//, '').replace(/^assets\/(samples|img)\//, '');
 
+// نسخة أصغر للكروت: الصور المخففة (فولدر v2) ليها نسخة -m عرضها 900 بكسل
+export const thumb = (src) => (src && /\/v2\/[^/]+\.webp$/.test(src) ? img(src.replace(/\.webp$/, '-m.webp')) : img(src));
+
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- اللغة: صفحات الهوية الجديدة بس (الموقع القديم يفضل عربي) ----------
@@ -329,7 +332,7 @@ export function chaletCard(c, villageName) {
   return `
   <a class="card" href="${ROOT}chalet.html?id=${c.id}">
     <div class="card-media">
-      ${c.cover_image ? `<img src="${esc(img(c.cover_image))}" alt="${esc(c.title)}" loading="lazy">` : ''}
+      ${c.cover_image ? `<img src="${esc(thumb(c.cover_image))}" alt="${esc(c.title)}" loading="lazy">` : ''}
       <div class="badges"><span class="badge ${st.cls}">${st.label}</span><span class="badge ${c.offer_type === 'rent' ? 'badge-gold' : 'badge-dark'}">${OFFER[c.offer_type]}</span></div>
       <span class="code-tag">${esc(c.code)}</span>
     </div>
@@ -364,3 +367,25 @@ export function lightbox() {
   }
   return (src) => { lb.querySelector('img').src = src; lb.classList.add('open'); };
 }
+
+// ---------- إحصائيات الزيارات (من غير أي خدمة برا) ----------
+(function trackView() {
+  try {
+    const p = location.pathname.split('/').pop() || 'index.html';
+    if (/^(admin|owner|preview)/.test(p) || window.self !== window.top || /bot|crawl|spider/i.test(navigator.userAgent)) return;
+    const page = p.replace(/\.html$/, '') || 'index';
+    const q = new URLSearchParams(location.search);
+    let vid = localStorage.getItem('aqar-vid');
+    if (!vid) { vid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).slice(0, 36); localStorage.setItem('aqar-vid', vid); }
+    const r = document.referrer; const own = r && new URL(r).host === location.host;
+    const src = q.get('s') || q.get('utm_source')
+      || (q.has('fbclid') || /facebook\.|fb\.com|fb\.me/.test(r) ? 'facebook'
+        : /instagram\./.test(r) ? 'instagram' : /google\./.test(r) ? 'google' : /tiktok\./.test(r) ? 'tiktok'
+          : /whatsapp|wa\.me/.test(r) ? 'whatsapp' : own ? 'site' : r ? 'other' : 'direct');
+    const cid = page === 'chalet' && /^[0-9a-f-]{36}$/i.test(q.get('id') || '') ? q.get('id') : null;
+    const send = (id) => sb.rpc('log_view', { p_page: page, p_chalet: id, p_source: String(src).slice(0, 20), p_vid: vid }).then(() => {}, () => {});
+    if (cid || page !== 'chalet') return void setTimeout(() => send(cid), 1500);
+    // لينك قصير ?c=9: نستنى صفحة الشاليه تحط الـ id في اللينك
+    setTimeout(() => send(window.__cid || null), 2500);
+  } catch { /* */ }
+})();

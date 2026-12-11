@@ -1,7 +1,7 @@
-import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang } from './lib.js?v=27';
-import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=34';
-import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=4';
-import { placeSheet, mark } from './place.js?v=8';
+import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb } from './lib.js?v=28';
+import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=35';
+import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=5';
+import { placeSheet, mark } from './place.js?v=9';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -68,7 +68,7 @@ function card(c) {
   if (c.offer_type === 'rent' && c._offer) price = `<span class="x-offd">${fmtRange(c._offer.start_day, c._offer.end_day)}</span><b>${money(c._offer.price)}</b><span>${tr('لليلة', '/ night')}</span>${Number(c.price_night) > Number(c._offer.price) ? `<s>${money(c.price_night)}</s>` : ''}`;
   return `<article class="rcard x-card">
     <div class="media">
-      <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy" draggable="false">`).join('')}</a>
+      <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(thumb(u))}" alt="" loading="lazy" draggable="false">`).join('')}</a>
       ${c.offer_type === 'rent' && c._offer ? `<span class="x-offtag">${tr('عرض خاص', 'Special offer')}</span>` : ''}
       <button type="button" class="x-fav" data-fav="${c.id}" aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save to favourites')}">${heartSvg}</button>
       ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
@@ -290,7 +290,7 @@ function favsSheet() {
   const msg = encodeURIComponent(`${tr('الشاليهات اللي عجبتني في لا هاسياندا:', 'Chalets I liked at La Hacienda:')}\n${list.map((c) => `${nameOf(c)}: ${link(c)}`).join('\n')}`);
   sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${tr('مفضلتي', 'Favourites')}</h2><div class="sub">${ACC ? tr('محفوظة على حسابك', 'Saved to your account') : tr('محفوظة على موبايلك', 'Saved on this phone')}</div></div>${closeBtn}</div>
-    <div class="sheet-pad x-menu">${list.length ? `<div class="x-rows">${list.map((c) => `<a class="x-row" href="chalet.html?id=${c.id}"><img src="${esc(img(c.cover_image))}" alt=""><span><b>${esc(nameOf(c))}</b><small>${c.offer_type === 'sale' ? money(c.price_total) : `${money(c.price_night)} ${tr('لليلة', '/ night')}`}</small></span><span class="x-mi-ch">${chevM}</span></a>`).join('')}</div>
+    <div class="sheet-pad x-menu">${list.length ? `<div class="x-rows">${list.map((c) => `<a class="x-row" href="chalet.html?id=${c.id}"><img src="${esc(thumb(c.cover_image))}" alt=""><span><b>${esc(nameOf(c))}</b><small>${c.offer_type === 'sale' ? money(c.price_total) : `${money(c.price_night)} ${tr('لليلة', '/ night')}`}</small></span><span class="x-mi-ch">${chevM}</span></a>`).join('')}</div>
       <a class="xb line" href="https://wa.me/?text=${msg}" target="_blank" rel="noopener">${tr('ابعتها لأهلك على واتساب', 'Share on WhatsApp')}</a>`
       : `<p class="x-rvf-lead">${tr('دوس على القلب اللي على أي شاليه عشان تحفظه هنا، وترجعله أو تبعته لأهلك تختاروا مع بعض.', 'Tap the heart on any chalet to save it here, then come back to it or share it with your family.')}</p>`}</div>`, { label: tr('مفضلتي', 'Favourites') });
 }

@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES } from './lib.js?v=27';
+import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES } from './lib.js?v=28';
 
 const app = document.getElementById('app');
 let session = null;
@@ -38,23 +38,51 @@ function fail(e, msg = 'حصلت مشكلة، جرّب تاني') {
   toast(m, true);
 }
 
-// ضغط الصورة قبل الرفع (أقصى عرض 1920 بكسل)
-async function compress(file, max = 1920) {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('نوع الصورة لازم JPG أو PNG أو WebP');
+// ضغط الصورة قبل الرفع: نسخة كبيرة (1600 بكسل) ونسخة للكروت (900 بكسل، اسمها -m)
+async function compress(file, max = 1600, q = 0.8) {
+  if (file.type && !/^image\//.test(file.type)) throw new Error('نوع الصورة لازم JPG أو PNG أو WebP');
   const bmp = await createImageBitmap(file);
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * scale);
   c.height = Math.round(bmp.height * scale);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((r) => c.toBlob(r, 'image/webp', 0.85));
+  return new Promise((r) => c.toBlob(r, 'image/webp', q));
 }
 async function upload(file, folder) {
-  const blob = await compress(file);
-  const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
-  const { error } = await sb.storage.from('images').upload(path, blob, { contentType: 'image/webp', cacheControl: '31536000' });
-  if (error) throw error;
-  return sb.storage.from('images').getPublicUrl(path).data.publicUrl;
+  const [big, med] = await Promise.all([compress(file), compress(file, 900, 0.78)]);
+  const base = `${folder}/v2/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const opt = { contentType: 'image/webp', cacheControl: '31536000' };
+  const [r1, r2] = await Promise.all([sb.storage.from('images').upload(`${base}.webp`, big, opt), sb.storage.from('images').upload(`${base}-m.webp`, med, opt)]);
+  if (r1.error) throw r1.error;
+  if (r2.error) throw r2.error;
+  return sb.storage.from('images').getPublicUrl(`${base}.webp`).data.publicUrl;
+}
+// تخفيف الصور القديمة: كل صورة مش مخففة تترفع تاني بالحجم الجديد، والقديمة تفضل زي ما هي
+async function lightenAll(btn) {
+  const [{ data: cs }, { data: vs }] = await Promise.all([sb.from('chalets').select('id, cover_image, gallery'), sb.from('villages').select('id, cover_image, gallery')]);
+  const rows = [...(cs || []).map((r) => ['chalets', r]), ...(vs || []).map((r) => ['villages', r])];
+  const urls = [...new Set(rows.flatMap(([, r]) => [r.cover_image, ...(r.gallery || [])]).filter((u) => u && !/\/v2\//.test(u)))];
+  if (!urls.length) return toast('كل الصور متخففة خلاص');
+  if (!(await confirmBox('تخفيف الصور', `هيتخفف ${num(urls.length)} صورة. سيب الصفحة مفتوحة لحد ما يخلص.`, 'ابدأ'))) return;
+  const map = new Map(); let done = 0, bad = 0; const lbl = btn.textContent; btn.disabled = true;
+  const work = async (u) => {
+    try {
+      const res = await fetch(img(u)); if (!res.ok) throw new Error(res.status);
+      const blob = await res.blob();
+      const folder = /\/(villages|chalets|site|reviews|guide)\//.exec(u)?.[1] || 'chalets';
+      map.set(u, await upload(blob, folder));
+    } catch { bad++; }
+    done++; btn.textContent = `بيتخفف ${num(done)} من ${num(urls.length)}`;
+  };
+  const q = [...urls]; await Promise.all(Array.from({ length: 3 }, async () => { while (q.length) await work(q.shift()); }));
+  const sw = (u) => map.get(u) || u;
+  for (const [t, r] of rows) {
+    const nc = sw(r.cover_image); const ng = (r.gallery || []).map(sw);
+    if (nc !== r.cover_image || ng.some((x, i) => x !== r.gallery[i])) await sb.from(t).update({ cover_image: nc, gallery: ng }).eq('id', r.id);
+  }
+  btn.disabled = false; btn.textContent = lbl;
+  toast(bad ? `اتخفف ${num(map.size)} صورة، و${num(bad)} ما اتخففتش` : `اتخفف ${num(map.size)} صورة`);
 }
 
 // مدير الصور: أول صورة = الغلاف (أو صورة "حالية" في الإعدادات)
@@ -177,6 +205,7 @@ const NAV = [
   ['requests', '#/requests', 'طلبات الحجز', 'users', 'يومي'],
   ['ledger', '#/ledger', 'شيت الحجوزات', 'coin', 'يومي'],
   ['report', '#/report', 'الجرد', 'chart', 'يومي'],
+  ['stats', '#/stats', 'الزيارات', 'users', 'يومي'],
   ['calendar', '#/calendar', 'التقويم', 'cal', 'يومي'],
   ['owners', '#/owners', 'الملاك', 'key', 'يومي'],
   ['chalets', '#/chalets', 'الشاليهات', 'roof', 'الموقع'],
@@ -323,7 +352,7 @@ async function chaletsList() {
   main.innerHTML = `
     <div class="admin-top">
       <div><h1>الشاليهات</h1><p>كل شاليه بتضيفه هنا بيظهر في صفحة القرية بتاعته</p></div>
-      <a class="btn btn-gold" href="#/chalets/new">+ إضافة شاليه</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" type="button" id="lighten">خفّف الصور</button><a class="btn btn-gold" href="#/chalets/new">+ إضافة شاليه</a></div>
     </div>
     <div class="stats">
       <div><span>كل الشاليهات</span><b>${num(chalets.length)}</b></div>
@@ -382,6 +411,7 @@ async function chaletsList() {
     chalets.find((c) => c.id === id).is_visible = e.target.checked;
     toast(e.target.checked ? 'الشاليه ظاهر في الموقع' : 'الشاليه اتخفى من الموقع');
   });
+  main.querySelector('#lighten').onclick = (e) => lightenAll(e.currentTarget);
   rows.addEventListener('click', async (e) => {
     if (e.target.closest('[data-olink]')) { const c = chalets.find((x) => x.id === e.target.closest('tr').dataset.id); await ownerLinkBox(c, OL); return draw(); }
     if (!e.target.closest('[data-del]')) return;
@@ -1417,6 +1447,7 @@ async function botView() {
       <label class="field">رسالة تأكيد الحجز (قبل التحويل)<textarea name="confirm_msg" rows="5" maxlength="1500" style="${inp}">${esc(C?.confirm_msg || '')}</textarea></label>
       <label class="field">تعليمات الشاليه (بتتبعت مع رسالة التأكيد)<textarea name="house_rules_msg" rows="8" maxlength="3000" style="${inp}">${esc(C?.house_rules_msg || '')}</textarea></label>
       <label class="field">رسالة "تم الحجز" (بتتبعت لما تقبل الطلب) — {الشاليه} {الوصول} {المغادرة} {الليالي} {اللينك} {اللوكيشن}<textarea name="booked_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.booked_msg || '')}</textarea></label>
+      <label class="field">رسالة قبل الوصول بيوم (بتظهر في «النهارده») — {الشاليه} {اللوكيشن}<textarea name="arrive_msg" rows="5" maxlength="1500" style="${inp}">${esc(C?.arrive_msg || '')}</textarea></label>
       <label class="field">رسالة المتابعة (بعد 3 ساعات لو العميل ما ردش على الشاليه)<textarea name="followup_msg" rows="2" maxlength="500" style="${inp}">${esc(C?.followup_msg || '')}</textarea></label>
       <label class="field">الرد على الفويس<textarea name="voice_msg" rows="2" maxlength="500" style="${inp}">${esc(C?.voice_msg || '')}</textarea></label>
       <label class="field">رسالة التقييم — {اللينك}<textarea name="review_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.review_msg || '')}</textarea></label>
@@ -1486,7 +1517,7 @@ async function botView() {
       if (error) return fail(error);
       toast('اتضاف الرد');
     } else if (e.target.id === 'botcfg') {
-      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), ask_type_msg: String(fd.get('ask_type_msg')).trim(), rent_ask_msg: String(fd.get('rent_ask_msg')).trim(), sale_ask_msg: String(fd.get('sale_ask_msg')).trim(), ...Object.fromEntries(['offer_ask_msg', 'unavailable_msg', 'confirm_msg', 'house_rules_msg', 'booked_msg', 'review_msg', 'followup_msg', 'voice_msg'].map((k) => [k, String(fd.get(k) || '').trim()])), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
+      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), ask_type_msg: String(fd.get('ask_type_msg')).trim(), rent_ask_msg: String(fd.get('rent_ask_msg')).trim(), sale_ask_msg: String(fd.get('sale_ask_msg')).trim(), ...Object.fromEntries(['offer_ask_msg', 'unavailable_msg', 'confirm_msg', 'house_rules_msg', 'booked_msg', 'arrive_msg', 'review_msg', 'followup_msg', 'voice_msg'].map((k) => [k, String(fd.get(k) || '').trim()])), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
       if (error) return fail(error);
       toast('اتحفظت الإعدادات');
     }
@@ -1579,15 +1610,30 @@ async function calendarView() {
 
 
 // ============ الملاك: لينك كل مالك + الموافقة على أسعاره وعروضه ============
+let OWN_MONTH = new Date().toISOString().slice(0, 7);
 async function ownersView() {
   const main = shell('owners', '<div class="skeleton"></div>');
-  const [{ data: chalets, error }, { data: links }, { data: reqs }, { data: offers }] = await Promise.all([
+  const [{ data: chalets, error }, { data: links }, { data: reqs }, { data: offers }, books] = await Promise.all([
     sb.from('chalets').select('id, code, title, commission_pct, price_night, weekend_price, price_week').eq('offer_type', 'rent').order('code'),
     sb.from('owner_links').select('chalet_id, token, owner_name, owner_title, owner_phone'),
     sb.from('owner_price_requests').select('*').eq('status', 'pending'),
     sb.from('price_offers').select('*').neq('status', 'rejected').gte('end_day', new Date().toISOString().slice(0, 10)).order('start_day'),
+    loadBookings(),
   ]);
   if (error) return fail(error);
+  // تقرير الشهر لكل مالك: حقه = الإيجار ناقص عمولتك
+  const [ry, rmn] = OWN_MONTH.split('-').map(Number);
+  const mName = `${MONTHS_AR[rmn - 1]} ${yr(ry)}`;
+  const monthOpts = Array.from({ length: 6 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); const k = d.toISOString().slice(0, 7); return `<option value="${k}" ${k === OWN_MONTH ? 'selected' : ''}>${MONTHS_AR[d.getMonth()]} ${yr(d.getFullYear())}</option>`; }).join('');
+  const rep = (cid) => {
+    const list = (books || []).filter((b) => b.chalet_id === cid && b.status === 'active' && b.check_in.slice(0, 7) === OWN_MONTH).sort((a, b) => a.check_in.localeCompare(b.check_in));
+    const share = (b) => Math.max(Number(b.rent_total || 0) - Number(b.my_commission || 0), 0);
+    return { list, nights: list.reduce((x, b) => x + Number(b.nights || 0), 0), total: list.reduce((x, b) => x + share(b), 0), share };
+  };
+  const repMsg = (o, c, r) => `${ownerHi(o) ? `أهلًا ${ownerHi(o)}،` : 'أهلًا،'}\nتقرير شاليه رقم ${c.code} عن شهر ${mName}:\n\n`
+    + (r.list.length ? `${r.list.map((b) => `- من ${dstr(b.check_in)} لـ ${dstr(b.check_out)} (${num(b.nights)} ${Number(b.nights) === 1 ? 'ليلة' : Number(b.nights) === 2 ? 'ليلتين' : 'ليالي'}): ${LM(r.share(b))}`).join('\n')}\n\nعدد الحجوزات: ${num(r.list.length)}\nعدد الليالي: ${num(r.nights)}\nإجمالي حقك: ${LM(r.total)}`
+      : 'مفيش حجوزات عن طريقي الشهر ده.')
+    + '\n\nلو في أي استفسار أنا معاك.';
   const L = new Map((links || []).map((x) => [x.chalet_id, x.token]));
   const LN = new Map((links || []).map((x) => [x.chalet_id, x]));
   const wc = (c, v) => (v == null ? null : Math.round((Number(v) * (1 + (Number(c.commission_pct) || 0) / 100)) / 50) * 50);
@@ -1595,14 +1641,18 @@ async function ownersView() {
   const dd = (s) => new Date(s).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   main.innerHTML = `
     <div class="admin-top"><div><h1>الملاك</h1><p>ابعت لكل صاحب شاليه لينك يقفل منه الأيام اللي أجّرها، ويبعت أسعاره وعروضه. أي سعر أو عرض بيوصلك هنا الأول. اكتب السعر اللي هيظهر على الموقع بنفسك، ودوس «موافق».</p></div></div>
+    <div class="own-month"><label>تقرير شهر <select id="own-m">${monthOpts}</select></label><small>حق المالك = الإيجار ناقص عمولتك، من حجوزات الشيت</small></div>
     <div class="own-list">${chalets.map((c) => {
       const tok = L.get(c.id); const rq = (reqs || []).find((r) => r.chalet_id === c.id); const of = (offers || []).filter((o) => o.chalet_id === c.id);
+      const R = rep(c.id); const O = LN.get(c.id);
+      const repLine = `<div class="own-rep"><div><b>${mName}</b><span>${R.list.length ? `${num(R.list.length)} حجز · ${num(R.nights)} ليلة · حقه ${LM(R.total)}` : 'مفيش حجوزات'}</span></div>${O?.owner_phone ? `<a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="${ownerWa(O, repMsg(O, c, R))}">${icon('whatsapp')} ابعتله التقرير</a>` : '<small>سجّل رقم المالك علشان تبعتله التقرير</small>'}</div>`;
       return `<div class="box own-card" data-cid="${c.id}">
         <div class="own-head"><div><b>${esc(c.code)}</b> <span>${esc(c.title)}</span></div>
           <label class="own-comm" title="بتستخدم بس عشان تقترح السعر">عمولة مقترحة <input type="number" min="0" max="100" step="1" value="${c.commission_pct ?? ''}" data-comm placeholder="0">٪</label></div>
         ${tok ? `<div class="own-link">${ownerFields(LN.get(c.id))}<input class="own-url" readonly value="${esc(ownerHref(c.code, tok))}">
             <div class="own-act"><button class="btn" type="button" data-copy>نسخ</button><a class="btn" target="_blank" rel="noopener" href="${ownerWa(LN.get(c.id), ownerMsg(LN.get(c.id), c.code, ownerHref(c.code, tok)))}">ابعته واتساب</a><button class="btn ghost" type="button" data-new>تغيير</button><button class="btn ghost" type="button" data-off>إلغاء</button></div></div>`
           : '<div class="own-link"><button class="btn btn-dark" type="button" data-new>اعمل لينك للمالك</button></div>'}
+        ${tok ? repLine : ''}
         ${rq ? `<div class="own-req"><b>أسعار جديدة من المالك</b>
             <table><tr><th></th><th>سعر المالك</th><th>السعر على الموقع (تكتبه إنت)</th><th>الحالي</th></tr>
             <tr><td>الليلة</td><td>${m(rq.night)}</td><td><input class="own-price" type="number" min="0" step="50" data-sp="night" value="${wc(c, rq.night) ?? ''}"></td><td>${m(c.price_night)}</td></tr>
@@ -1613,6 +1663,7 @@ async function ownersView() {
       </div>`;
     }).join('')}</div>`;
   main.onchange = async (e) => {
+    if (e.target.id === 'own-m') { OWN_MONTH = e.target.value; return ownersView(); }
     if (e.target.dataset.ofield) {
       const cid = e.target.closest('[data-cid]').dataset.cid;
       const { error: er } = await sb.from('owner_links').update({ [e.target.dataset.ofield]: e.target.value.trim() || null }).eq('chalet_id', cid);
@@ -1702,10 +1753,20 @@ const miniRow = (href, ic, title, sub, val = '') => `<a class="mini-row" href="$
 async function todayView() {
   const main = shell('today', '<div class="skeleton" style="min-height:300px"></div>');
   const t = todayISO();
-  const [{ data: reqs }, books] = await Promise.all([
+  const [{ data: reqs }, books, { data: chs }, { data: bc }] = await Promise.all([
     sb.from('booking_requests').select('id, name, kind, check_in, check_out, created_at, chalets(code)').eq('status', 'pending').order('created_at', { ascending: false }).limit(6),
     loadBookings(),
+    sb.from('chalets').select('id, code, villages(map_url)'),
+    sb.from('bot_config').select('arrive_msg').eq('id', 1).maybeSingle(),
   ]);
+  const CH = new Map((chs || []).map((c) => [c.id, c]));
+  const tmr = addDays(t, 1);
+  const arriveMsg = (b) => {
+    const c = CH.get(b.chalet_id);
+    const tpl = bc?.arrive_msg || 'مستنينك بكره في شاليه رقم {الشاليه}.\nالاستلام من 1 لـ 2 الظهر.\n\nده لوكيشن القرية: {اللوكيشن}';
+    const body = tpl.replace(/\{الشاليه\}/g, c?.code || b.chalet_label || '').replace(/\{اللوكيشن\}/g, c?.villages?.map_url || '').replace(/\n*.*:\s*$/gm, (m) => (m.trim().endsWith(':') ? '' : m));
+    return `أهلًا أستاذ ${String(b.tenant || '').trim().split(/\s+/)[0]}،\n${body}`;
+  };
   const act = books.filter((b) => b.status === 'active');
   const ym = t.slice(0, 7);
   const month = act.filter((b) => b.check_in.slice(0, 7) === ym);
@@ -1736,12 +1797,47 @@ async function todayView() {
       ...arrive.map((b) => miniRow(`#/ledger/${b.id}`, 'door', `وصول: ${esc(b.tenant)}`, `${esc(b.chalet_label || '')} · ${num(b.nights)} ليالي`, remainingOf(b) ? `باقي ${LM(remainingOf(b))}` : 'خالص')),
       ...leave.map((b) => miniRow(`#/ledger/${b.id}`, 'out', `خروج: ${esc(b.tenant)}`, esc(b.chalet_label || ''), Number(b.security) ? `تأمين ${LM(b.security)}` : '')),
     ].join('') : '<div class="mini-empty">مفيش وصول ولا خروج النهارده.</div>'}</div>
+    ${act.filter((b) => b.check_in === tmr).length ? `<div class="sec-h"><h2>واصلين بكره</h2></div>
+    <div class="mini-list">${act.filter((b) => b.check_in === tmr).map((b) => `<div class="mini-row arr-row"><span class="mi">${icon('door')}</span><span class="mt"><b>${esc(b.tenant)}</b><small>${esc(b.chalet_label || '')} · ${num(b.nights)} ليالي</small></span>${b.phone ? `<a class="btn btn-dark btn-sm" target="_blank" rel="noopener" href="https://wa.me/${waNum(b.phone)}?text=${encodeURIComponent(arriveMsg(b))}">${icon('whatsapp')} فكّره بالوصول</a>` : '<span class="mv muted">مفيش رقم</span>'}</div>`).join('')}</div>` : ''}
     <div class="sec-h"><h2>جايين الأسبوع ده</h2><a href="#/ledger">الشيت كله</a></div>
     <div class="mini-list">${soon.length ? soon.map((b) => miniRow(`#/ledger/${b.id}`, 'cal', esc(b.tenant), `${esc(b.chalet_label || '')} · ${dstr(b.check_in)} ← ${dstr(b.check_out)}`, remainingOf(b) ? `باقي ${LM(remainingOf(b))}` : 'خالص')).join('') : '<div class="mini-empty">مفيش حجوزات في الأسبوع الجاي.</div>'}</div>
     ${sec.length ? `<div class="sec-h"><h2>تأمينات ترجع النهارده</h2></div>
     <div class="mini-list">${sec.map((b) => miniRow(`#/ledger/${b.id}`, 'key', esc(b.tenant), `${esc(b.chalet_label || '')} · خارج النهارده`, LM(b.security))).join('')}</div>` : ''}
     ${owed.length ? `<div class="sec-h"><h2>فلوس باقية قريب</h2></div>
     <div class="mini-list">${owed.map((b) => miniRow(`#/ledger/${b.id}`, 'coin', esc(b.tenant), `${esc(b.chalet_label || '')} · ${dstr(b.check_in)}`, LM(remainingOf(b)))).join('')}</div>` : ''}`;
+}
+
+// ---------- الزيارات ----------
+const SRC_AR = { facebook: 'فيسبوك', instagram: 'إنستجرام', google: 'جوجل', tiktok: 'تيك توك', whatsapp: 'واتساب', direct: 'لينك مباشر أو واتساب', site: 'من جوه الموقع', other: 'مواقع تانية', fb: 'فيسبوك', wa: 'واتساب', ig: 'إنستجرام', tt: 'تيك توك' };
+const PAGE_AR = { index: 'الصفحة الرئيسية', lh: 'الصفحة الرئيسية', chalet: 'صفحات الشاليهات', village: 'صفحة القرية', results: 'نتايج البحث', book: 'الحجز', 'index-old': 'الصفحة القديمة' };
+let STATS_DAYS = 7;
+async function statsView() {
+  const main = shell('stats', '<div class="skeleton" style="min-height:300px"></div>');
+  const { data: d, error } = await sb.rpc('admin_stats', { p_days: STATS_DAYS });
+  const head = `<div class="admin-top"><div><h1>الزيارات</h1><p>مين دخل الموقع، وجه منين، وبيتفرج على أنهي شاليه</p></div></div>
+    <div class="seg per" role="group" aria-label="الفترة" style="margin-bottom:16px">${[[1, 'النهارده'], [7, 'آخر ٧ أيام'], [30, 'آخر ٣٠ يوم'], [90, 'آخر ٣ شهور']].map(([k, t]) => `<button type="button" data-days="${k}" aria-pressed="${k === STATS_DAYS}">${t}</button>`).join('')}</div>`;
+  if (error || !d || !Array.isArray(d.days)) { main.innerHTML = `${head}<div class="empty">الإحصائيات لسه بتتجهز. جرب كمان شوية.</div>`; return bind(); }
+  const max = Math.max(1, ...d.days.map((x) => x.u));
+  const bar = (label, n, of, sub = '') => `<div class="st-row"><span>${label}</span><i><em style="width:${Math.round((n / Math.max(of, 1)) * 100)}%"></em></i><b>${num(n)}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const srcMax = Math.max(1, ...d.sources.map((x) => x.n));
+  const chMax = Math.max(1, ...d.chalets.map((x) => x.n));
+  main.innerHTML = `${head}
+    <div class="kpis">
+      <div class="kpi gold"><span>زوار</span><b>${num(d.visitors)}</b><small>كل زائر بيتحسب مرة</small></div>
+      <div class="kpi"><span>مشاهدات</span><b>${num(d.views)}</b><small>صفحات اتفتحت</small></div>
+      <div class="kpi"><span>طلبات حجز</span><b>${num(d.requests)}</b><small>من الموقع في نفس الفترة</small></div>
+      <div class="kpi"><span>نسبة الطلبات</span><b>${d.visitors ? `${num(Math.round((d.requests / d.visitors) * 1000) / 10)}٪` : '—'}</b><small>طلبات ÷ زوار</small></div>
+    </div>
+    ${STATS_DAYS > 1 && d.days.length ? `<div class="sec-h"><h2>كل يوم</h2></div><div class="box st-days">${d.days.map((x) => `<div title="${num(x.u)} زائر"><i style="height:${Math.max(4, Math.round((x.u / max) * 100))}%"></i><small>${dstr(x.d).split(' ')[0]}</small></div>`).join('')}</div>` : ''}
+    <div class="sec-h"><h2>الناس جاية منين</h2></div>
+    <div class="box st-list">${d.sources.length ? d.sources.map((x) => bar(SRC_AR[x.s] || x.s, x.n, srcMax, 'زائر')).join('') : '<div class="mini-empty">لسه مفيش زيارات.</div>'}</div>
+    <div class="sec-h"><h2>أكتر شاليهات اتشافت</h2></div>
+    <div class="box st-list">${d.chalets.length ? d.chalets.map((x) => bar(`${esc(x.code)} <small>${esc(x.title || '')}</small>`, x.n, chMax, `${num(x.u)} زائر`)).join('') : '<div class="mini-empty">لسه مفيش زيارات لشاليهات.</div>'}</div>
+    <div class="sec-h"><h2>الصفحات</h2></div>
+    <div class="box st-list">${d.pages.length ? d.pages.map((x) => bar(PAGE_AR[x.p] || esc(x.p), x.n, d.pages[0].n)).join('') : '<div class="mini-empty">لسه مفيش زيارات.</div>'}</div>
+    <p class="hint" style="margin-top:14px">علشان تعرف البوستات بتجيب كام زائر: ضيف <b dir="ltr">&s=fb</b> في آخر لينك بوست الفيسبوك، و<b dir="ltr">&s=ig</b> للإنستجرام. مثال: <span dir="ltr">chalet.html?c=9&s=fb</span></p>`;
+  bind();
+  function bind() { main.querySelectorAll('[data-days]').forEach((b) => (b.onclick = () => { STATS_DAYS = Number(b.dataset.days); statsView(); })); }
 }
 
 // ---------- سجل الحجوزات ----------
@@ -1958,6 +2054,18 @@ async function ledgerForm(id) {
       payment_method: f.payment_method.value, source: f.source.value, broker: sOrNull(f.broker.value), broker_commission: V('broker_commission'), owner: sOrNull(f.owner.value), my_commission: V('my_commission'),
       notes: sOrNull(f.notes.value), booked_at: f.booked_at.value || todayISO(),
     };
+    // تحذير لو الأيام دي محجوزة أو مقفولة لحد تاني
+    if (row.chalet_id && row.check_out > row.check_in && row.status !== 'cancelled') {
+      const { data: hit } = await sb.from('blocked_dates').select('day, request_id, booking_id, by_owner, booking_requests(name), bookings(tenant)')
+        .eq('chalet_id', row.chalet_id).gte('day', row.check_in).lt('day', row.check_out).order('day');
+      const mine = (x) => (id && x.booking_id === Number(id)) || (b.request_id && x.request_id === b.request_id);
+      const clash = (hit || []).filter((x) => !mine(x));
+      if (clash.length) {
+        const who = clash[0].booking_requests?.name || clash[0].bookings?.tenant || (clash[0].by_owner ? 'المالك قافلها' : 'مقفولة من التقويم');
+        const days = clash.map((x) => dstr(x.day)).join('، ');
+        if (!(await confirmBox('الأيام دي مش فاضية', `${days}\n(${who})\nتسجل الحجز برضه؟`, 'سجّل برضه'))) return;
+      }
+    }
     f.classList.add('busy');
     const { error } = id ? await sb.from('bookings').update(row).eq('id', id) : await sb.from('bookings').insert(row);
     f.classList.remove('busy');
@@ -2077,6 +2185,7 @@ async function route() {
   if (h === '#/ledger') return ledgerView();
   if ((m = h.match(/^#\/ledger\/(new|\d+)$/))) return ledgerForm(m[1] === 'new' ? null : Number(m[1]));
   if (h === '#/report') return reportView();
+  if (h === '#/stats') return statsView();
   if (h.startsWith('#/calendar')) return calendarView();
   if (h === '#/owners') return ownersView();
   return chaletsList();

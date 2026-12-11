@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel, EN, tr, vt } from './lib.js?v=27';
+import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel, EN, tr, vt, thumb } from './lib.js?v=28';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -163,7 +163,7 @@ export function slidesHtml(pics, alt, cls = 'sheet-img', extra = '') {
   </div>`;
 }
 function thumbsHtml(pics) {
-  return pics.length > 1 && SHOW('thumbs') ? `<div class="thumbs">${pics.map((p, i) => `<button type="button" data-i="${i}" aria-label="صورة ${i + 1}" aria-current="${i === 0}"><img src="${esc(img(p))}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
+  return pics.length > 1 && SHOW('thumbs') ? `<div class="thumbs">${pics.map((p, i) => `<button type="button" data-i="${i}" aria-label="صورة ${i + 1}" aria-current="${i === 0}"><img src="${esc(thumb(p))}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
 }
 export function wireSlider(root, { interval = 3500 } = {}) {
   const box = $('[data-slider]', root);
@@ -472,7 +472,7 @@ export function chaletCardHtml(c, { rate, village = true } = {}) {
   const sub = chaletSubline(c);
   return `<article class="rcard">
     <div class="media">
-      <div class="mslides" dir="ltr">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy" draggable="false">`).join('')}</div>
+      <div class="mslides" dir="ltr">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(thumb(u))}" alt="" loading="lazy" draggable="false">`).join('')}</div>
       ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="الصورة اللي قبلها">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="الصورة اللي بعدها">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
       <a class="peek" href="chalet.html?id=${c.id}" aria-label="تفاصيل شاليه ${esc(c.code)}">${icon('eye')}التفاصيل</a>
     </div>

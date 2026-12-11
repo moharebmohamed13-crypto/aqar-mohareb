@@ -1,8 +1,8 @@
-import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L } from './lib.js?v=27';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=34';
+import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb } from './lib.js?v=28';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=35';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=4';
-import { placeSheet, mark } from './place.js?v=8';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=5';
+import { placeSheet, mark } from './place.js?v=9';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
@@ -17,6 +17,7 @@ const { data: c } = /^[0-9a-f-]{36}$/i.test(p.id || '')
   : p.c ? await sb.from('chalets').select(SEL).ilike('code', /^\d+$/.test(p.c) ? `L\\_H.${String(p.c).padStart(2, '0')}` : String(p.c).replace(/[%_]/g, (m) => `\\${m}`)).limit(1).maybeSingle()
   : { data: null };
 
+if (c) window.__cid = c.id;
 if (!c) {
   page.innerHTML = `<div class="wrap" style="padding-top:24px"><div class="empty">${tr('الشاليه ده مش موجود أو اتشال.', 'This chalet is no longer available.')} <a href="index.html">${tr('ارجع للرئيسية', 'Back to home')}</a></div></div>`;
 } else {
@@ -81,7 +82,7 @@ if (!c) {
     <div class="wrap c-layout">
       <div>
         ${slidesHtml(pics, c.title, 'gal')}
-        ${pics.length > 1 ? `<div class="thumbs" style="padding-inline:0">${pics.map((q, i) => `<button type="button" data-i="${i}" aria-label="صورة ${i + 1}" aria-current="${i === 0}"><img src="${esc(img(q))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+        ${pics.length > 1 ? `<div class="thumbs" style="padding-inline:0">${pics.map((q, i) => `<button type="button" data-i="${i}" aria-label="صورة ${i + 1}" aria-current="${i === 0}"><img src="${esc(thumb(q))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
         ${pics.length > 4 ? `<button type="button" class="all-ph" data-allph>${icon('grid')}${tr(`عرض كل الصور (${num(pics.length)})`, `Show all ${pics.length} photos`)}</button>` : ''}
         <div class="c-head am-up">
           <div style="display:flex;gap:6px;align-items:center">${statusBadge(c.status)}<span class="tag code" style="padding:2px 9px">${esc(c.code)}</span>
@@ -183,7 +184,7 @@ if (!c) {
       <div class="sheet-top"><h2>${rent ? tr('طلب الحجز', 'Booking request') : tr('طلب معاينة', 'Viewing request')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
       <form class="sheet-pad" id="rq" style="display:flex;flex-direction:column;gap:12px" novalidate>
         <div id="rq-fields" style="display:flex;flex-direction:column;gap:12px">
-        <div class="sum"><img src="${esc(img(c.cover_image))}" alt=""><div><b>${esc(L(c, 'title'))}</b><span>${esc(v.name || '')} · ${esc(c.code)}</span>
+        <div class="sum"><img src="${esc(thumb(c.cover_image))}" alt=""><div><b>${esc(L(c, 'title'))}</b><span>${esc(v.name || '')} · ${esc(c.code)}</span>
           ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)}، ${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}، ${num(stay.guests)} ${tr('أفراد', 'guests')}</span><b>${money(pr.total)}${pr.hk ? ` <small style="font-weight:400;color:var(--muted)">${tr('شامل هاوس كيبنج', 'incl. housekeeping')}</small>` : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
         ${stay ? `<button type="button" class="rq-recal" data-recal>${calIcon()} ${tr('تعديل التواريخ أو عدد الأفراد', 'Change dates or guests')}</button>` : ''}
         ${stay ? `<div class="price-note-box" style="margin:0">${esc(T('checkin'))} · ${esc(T('checkout'))}</div>` : ''}
@@ -217,7 +218,7 @@ if (!c) {
       review.innerHTML = `
         <p class="rv-lead">${tr('اتأكد إن كل حاجة مظبوطة قبل ما تبعت. لو فيه حاجة محتاجة تتغير دوس «تعديل».', 'Check everything before sending. Tap Edit to change anything.')}</p>
         <div class="rv-sec"><div class="rv-h"><b>${tr('الشاليه', 'Chalet')}</b></div>
-          <div class="rv-chalet"><img src="${esc(img(c.cover_image))}" alt=""><span><b>${esc(chaletHeadline(c))}</b><small>${esc(c.code)} · ${tr('قرية', '')} ${esc(v.name || '')}</small></span></div></div>
+          <div class="rv-chalet"><img src="${esc(thumb(c.cover_image))}" alt=""><span><b>${esc(chaletHeadline(c))}</b><small>${esc(c.code)} · ${tr('قرية', '')} ${esc(v.name || '')}</small></span></div></div>
         ${stay ? `<div class="rv-sec"><div class="rv-h"><b>${tr('الإقامة', 'Stay')}</b>${edit(tr('تعديل', 'Edit'), 'data-rv-dates')}</div>
           <div class="rows"><div><span>${tr('الوصول', 'Check-in')}</span><b>${esc(dayLabel(stay.from))}</b></div><div><span>${tr('المغادرة', 'Check-out')}</span><b>${esc(dayLabel(stay.to))}</b></div><div><span>${tr('عدد الليالي', 'Nights')}</span><b>${num(n)}</b></div><div><span>${tr('عدد الأفراد', 'Guests')}</span><b>${num(stay.guests)}</b></div></div></div>
         <div class="rv-sec"><div class="rv-h"><b>${tr('الحساب', 'Price')}</b></div><div class="rows">${priceRowsHtml(c, pr)}</div></div>` : `<div class="rv-sec"><div class="rv-h"><b>${tr('السعر', 'Price')}</b></div><div class="rows"><div class="tot"><span>${tr('السعر الإجمالي', 'Total price')}</span><b>${money(c.price_total)}</b></div></div></div>`}

@@ -424,3 +424,23 @@ body.admin { --ink: #30312D; --gold: #89917A; --gold-dark: #535F49; --gold-soft:
 .seg.per { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
 .seg.per::-webkit-scrollbar { display: none; }
 .seg.per button { flex: 0 0 auto; white-space: nowrap; }
+#confirm-text { white-space: pre-line; }
+.arr-row { align-items: center; } .arr-row .btn { flex-shrink: 0; min-height: 38px; padding: 0 12px; font-size: 13.5px; white-space: nowrap; }
+.own-month { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 14px; }
+.own-month label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.own-month select { min-height: 40px; padding: 0 10px; border: 1px solid #E6DED2; border-radius: 10px; background: #fff; font: inherit; }
+.own-month small { font-size: 12.5px; color: #8A8C80; }
+.own-rep { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin-top: 10px; background: #F6F4EE; border-radius: 10px; }
+.own-rep div { display: grid; gap: 2px; } .own-rep b { font-size: 13px; color: #535F49; } .own-rep span { font-size: 14px; }
+.own-rep small { font-size: 12px; color: #8A8C80; }
+.st-list { display: grid; gap: 12px; }
+.st-row { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+.st-row > span small { color: #8A8C80; font-size: 12px; }
+.st-row i { height: 8px; background: #EFEBE3; border-radius: 99px; overflow: hidden; }
+.st-row em { display: block; height: 100%; background: #89917A; border-radius: 99px; }
+.st-row b { min-width: 28px; text-align: end; }
+.st-row > small { grid-column: 3; font-size: 11px; color: #8A8C80; margin-top: -8px; text-align: end; }
+.st-days { display: flex; align-items: flex-end; gap: 4px; height: 150px; padding-top: 18px; }
+.st-days div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; }
+.st-days i { width: 100%; max-width: 28px; background: #535F49; border-radius: 4px 4px 0 0; }
+.st-days small { font-size: 10px; color: #8A8C80; }
