@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN } from './lib.js?v=27';
-import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=32';
+import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=34';
 
 const p = params();
 document.body.classList.add('lux');

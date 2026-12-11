@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang } from './lib.js?v=27';
-import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=32';
+import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=34';
 import { favs, isFav, toggleFav, me, reqs, heartSvg, note } from './guest.js?v=3';
-import { placeSheet, mark } from './place.js?v=6';
+import { placeSheet, mark } from './place.js?v=8';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -241,7 +241,7 @@ function contactMenu() {
     <div class="sheet-top"><h2>${tr('تواصل معنا', 'Contact us')}</h2>${closeBtn}</div>
     <div class="sheet-pad x-menu">${items}</div>`, { label: tr('تواصل معنا', 'Contact us') });
   sh.el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-review]') || e.target.closest('[data-profile]') || e.target.closest('[data-favs]') || e.target.closest('[data-reqs]')) { e.preventDefault(); sh.close(); }
+    if (e.target.closest('[data-review]') || e.target.closest('[data-profile]') || e.target.closest('[data-favs]') || e.target.closest('[data-reqs]')) { e.preventDefault(); /* النافذة الجديدة بتفتح فوقها، والرجوع بيرجّعك هنا */ }
   });
 }
 
@@ -251,7 +251,7 @@ async function guideMenu() {
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${tr('الخدمات', 'Services')}</h2><div class="sub">${tr(`كل ما تحتاجه حول ${v?.name || 'لا هاسياندا'} وراس سدر`, `Everything you need around ${v?.name || 'La Hacienda'} and Ras Sudr`)}</div></div>${closeBtn}</div>
     <div class="sheet-pad x-menu">${GUIDE.length ? GROUPS.map(([k, title]) => { const items = GUIDE.filter((g) => (g.kind || 'service') === k); return items.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles x-fill">${items.map((g) => tile('', mark(g), '', false, `data-place="${g.id}" aria-label="${esc(L(g, 'name'))}"`, L(g, 'subtitle'))).join('')}</div></div>` : ''; }).join('') : `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div>`, { label: tr('الخدمات', 'Services') });
-  sh.el.addEventListener('click', (e) => { const g = e.target.closest('[data-place]'); if (g) { e.preventDefault(); sh.close(); placeSheet(GUIDE.find((x) => x.id === g.dataset.place), { onBack: guideMenu }); } });
+  sh.el.addEventListener('click', (e) => { const g = e.target.closest('[data-place]'); if (g) { e.preventDefault(); placeSheet(GUIDE.find((x) => x.id === g.dataset.place), { onBack: () => {} }); } });
 }
 
 // ============ تعرّف على مُحارب (مسودة لحد ما نكتب النص النهائي) ============

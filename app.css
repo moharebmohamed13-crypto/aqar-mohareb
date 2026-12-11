@@ -1691,3 +1691,6 @@ body.lux .ab-top h2 { font-family: var(--serif); font-weight: 400; font-size: 26
 .ab-go:disabled { opacity: .35; }
 body.lux .ab-go { background: var(--olive) !important; border-radius: 0 !important; }
 @media (min-width: 700px) { .sheet.ab-sheet { height: min(86vh, 760px); border-radius: 20px; } }
+.rq-recal { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 12px; border: 1px solid var(--line-2, #D9D3C7); border-radius: var(--r, 12px); background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink, #30312D); cursor: pointer; }
+.rq-recal .icon, .rq-recal svg { width: 18px; height: 18px; }
+body.lux .rq-recal { border-radius: 0; color: var(--olive); border-color: var(--sand); }

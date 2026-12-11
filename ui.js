@@ -107,18 +107,43 @@ export function footer(s) {
 }
 
 // ---------- اللوحة السفلية ----------
+// ---------- زرار الرجوع: كل نافذة بتفتح ليها خطوة في سجل المتصفح ----------
+// الرجوع بيقفل آخر نافذة مفتوحة بس (مش بيطلّعك من الصفحة)
+const LAYERS = [];
+export function layer(closeFn) {
+  const id = `L${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
+  try { if (history.state && history.state.dead) history.replaceState({ layer: id }, ''); else history.pushState({ layer: id }, ''); } catch { /* */ }
+  LAYERS.push({ id, closeFn });
+  return () => { // اتقفلت من جوه الصفحة (زرار ×)
+    const i = LAYERS.findIndex((x) => x.id === id); if (i < 0) return;
+    LAYERS.splice(i, 1);
+    try { if (history.state && history.state.layer === id) history.replaceState({ dead: true }, ''); } catch { /* */ }
+  };
+}
+window.addEventListener('popstate', () => {
+  const st = history.state || {};
+  // اقفل كل نافذة مالهاش خطوة في المكان اللي رجعنا له
+  while (LAYERS.length && LAYERS[LAYERS.length - 1].id !== st.layer) { const top = LAYERS.pop(); top.closeFn(true); }
+  // خطوة فاضية أو قديمة من نافذة اتقفلت قبل كده: عدّيها
+  if (st.dead || (st.layer && !LAYERS.some((l) => l.id === st.layer))) history.back();
+});
+
 export function sheet(html, { label = '', onClose } = {}) {
   const scrim = document.createElement('div');
   scrim.className = 'scrim';
   scrim.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(label)}">${html}</div>`;
   const prevOverflow = document.body.style.overflow;
   document.body.style.overflow = 'hidden';
-  const close = () => {
+  let done = false; let unlayer = () => {};
+  const close = (fromBack) => {
+    if (done) return; done = true;
     scrim.remove();
     document.body.style.overflow = prevOverflow;
     document.removeEventListener('keydown', onKey);
+    if (fromBack !== true) unlayer();
     onClose && onClose();
   };
+  unlayer = layer(close);
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   scrim.addEventListener('click', (e) => { if (e.target === scrim || e.target.closest('[data-close]')) close(); });
   document.addEventListener('keydown', onKey);
@@ -245,7 +270,9 @@ export function lightbox(srcs, start = 0) {
   const go = (i, smooth = true) => { cur = (i + n) % n; track.scrollTo({ left: cur * w(), behavior: smooth ? 'smooth' : 'auto' }); show(); };
   track.addEventListener('scroll', () => { cur = Math.min(n - 1, Math.max(0, Math.round(track.scrollLeft / w()))); show(); }, { passive: true });
   requestAnimationFrame(() => go(start, false));
-  const close = () => { el.remove(); document.body.style.overflow = prevOverflow; document.removeEventListener('keydown', onKey); };
+  let lbDone = false; let unlb = () => {};
+  const close = (fromBack) => { if (lbDone) return; lbDone = true; el.remove(); document.body.style.overflow = prevOverflow; document.removeEventListener('keydown', onKey); if (fromBack !== true) unlb(); };
+  unlb = layer(close);
   const onKey = (e) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1); };
   document.addEventListener('keydown', onKey);
   $('.lb-x', el).addEventListener('click', close);
@@ -396,7 +423,13 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     const b = e.target.closest('[data-day]');
     if (!b || b.disabled) return;
     const k = b.dataset.day; say('');
-    if (!st.from || st.to || k <= st.from) { st.from = k; st.to = null; }
+    // دوسة على اليوم اللي بعد آخر يوم: نزوّد يوم (عشان اللي بيدوس على الأيام واحد واحد)
+    if (st.from && st.to && k === iso(addDays(parse(st.to), 1)) && free(st.from, k) && !(Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights))) { st.to = k; }
+    // دوسة على اليوم اللي قبل يوم الوصول: نبدأ بدري يوم
+    else if (st.from && k === iso(addDays(parse(st.from), -1)) && (!st.to || free(k, st.to))) { st.from = k; }
+    // دوسة على آخر يوم تاني: نشيل يوم
+    else if (st.from && st.to && k === st.to && nightsBetween(st.from, st.to) > Math.max(1, Number(R.minNights) || 1)) { st.to = iso(addDays(parse(st.to), -1)); }
+    else if (!st.from || st.to || k <= st.from) { st.from = k; st.to = null; }
     else if (!free(st.from, k)) { say(tr('فيه أيام محجوزة في الفترة دي. اختار يوم مغادرة أقرب.', 'Some nights in between are booked. Pick an earlier check-out.')); }
     else if (nightsBetween(st.from, k) < (Number(R.minNights) || 1)) { say(tr(`أقل مدة للحجز ${nightsW(Number(R.minNights))}.`, `Minimum stay is ${nightsW(Number(R.minNights))}.`)); }
     else if (Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights)) { say(tr(`أقصى مدة للحجز ${nightsW(Number(R.maxNights))}.`, `Maximum stay is ${nightsW(Number(R.maxNights))}.`)); }

@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L } from './lib.js?v=27';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=32';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=34';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note } from './guest.js?v=3';
-import { placeSheet, mark } from './place.js?v=6';
+import { placeSheet, mark } from './place.js?v=8';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
@@ -173,6 +173,7 @@ if (!c) {
     });
   }
 
+  let rqDraft = null; // اللي الزبون كتبه في فورم الطلب، عشان ما يضيعش لما يرجع يعدل التواريخ
   const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(EN ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
   function openRequest() {
     if (rent && !stay) return openCal(openRequest);
@@ -183,7 +184,8 @@ if (!c) {
       <form class="sheet-pad" id="rq" style="display:flex;flex-direction:column;gap:12px" novalidate>
         <div id="rq-fields" style="display:flex;flex-direction:column;gap:12px">
         <div class="sum"><img src="${esc(img(c.cover_image))}" alt=""><div><b>${esc(L(c, 'title'))}</b><span>${esc(v.name || '')} · ${esc(c.code)}</span>
-          ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)} · ${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')} · ${num(stay.guests)} ${tr('أفراد', 'guests')} <button type="button" class="linklike" data-recal style="padding:0;border:0;background:none;color:var(--gold-dark);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline">${tr('تغيير', 'Change')}</button></span><b>${money(pr.total)}${pr.hk ? ` <small style="font-weight:400;color:var(--muted)">${tr('شامل هاوس كيبنج', 'incl. housekeeping')}</small>` : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
+          ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)}، ${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}، ${num(stay.guests)} ${tr('أفراد', 'guests')}</span><b>${money(pr.total)}${pr.hk ? ` <small style="font-weight:400;color:var(--muted)">${tr('شامل هاوس كيبنج', 'incl. housekeeping')}</small>` : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
+        ${stay ? `<button type="button" class="rq-recal" data-recal>${calIcon()} ${tr('تعديل التواريخ أو عدد الأفراد', 'Change dates or guests')}</button>` : ''}
         ${stay ? `<div class="price-note-box" style="margin:0">${esc(T('checkin'))} · ${esc(T('checkout'))}</div>` : ''}
         ${pr && (pr.deposit || pr.wkN) ? `<div class="price-note-box" style="margin:0">${pr.deposit ? `<b>${tr('تأمين مسترد', 'Refundable deposit')} ${money(pr.deposit)}</b> — ${esc(T('depositNote'))}` : ''}${pr.deposit && pr.wkN ? '<br>' : ''}${pr.wkN ? esc(T('seasonNote')) : ''}</div>` : ''}
         <label class="field">${tr('الاسم', 'Full name')}<input name="name" autocomplete="name" required minlength="2" maxlength="80" placeholder="${tr('اسمك بالكامل', '')}"></label>
@@ -198,8 +200,10 @@ if (!c) {
       </form>`, { label: tr('طلب الحجز', 'Booking request') });
     const f = $('#rq', sh.el);
     { const m = me(); if (m.name && !f.name.value) f.name.value = m.name; if (m.phone && !f.phone.value) f.phone.value = m.phone; }
+    if (rqDraft) { ['name', 'phone', 'notes'].forEach((k) => { if (rqDraft[k]) f[k].value = rqDraft[k]; }); }
+    const keep = () => { rqDraft = { name: f.name.value, phone: f.phone.value, notes: f.notes.value }; };
     const rc = $('[data-recal]', sh.el);
-    if (rc) rc.addEventListener('click', () => { sh.close(); openCal(openRequest); });
+    if (rc) rc.addEventListener('click', () => { keep(); openCal(() => { sh.close(); openRequest(); }); });
     const err = $('#rq-err', sh.el);
     const fields = $('#rq-fields', sh.el), review = $('#rq-review', sh.el), go = $('#rq-go', sh.el), wa = $('#rq-wa', sh.el);
     const sendLabel = rent ? tr('تأكيد وإرسال الطلب', 'Confirm and send') : tr('تأكيد وإرسال', 'Confirm and send');
@@ -223,7 +227,7 @@ if (!c) {
         ${rent && rulesHtml(true) ? `${rulesHtml(true)}<label class="rv-agree"><input type="checkbox" id="rv-ok"><span>${tr('قريت تعليمات الإقامة وموافق عليها', 'I have read and accept the house rules')}</span></label>` : ''}`;
       fields.hidden = true; review.hidden = false; wa.hidden = true; go.textContent = sendLabel; err.hidden = true;
       sh.el.scrollTop = 0;
-      const d = $('[data-rv-dates]', review); if (d) d.onclick = () => { sh.close(); openCal(openRequest); };
+      const d = $('[data-rv-dates]', review); if (d) d.onclick = () => { keep(); openCal(() => { sh.close(); openRequest(); }); };
       $('[data-rv-info]', review).onclick = () => backToForm('name');
     };
     f.addEventListener('submit', async (e) => {
