@@ -275,7 +275,7 @@ function loginView(msg = '') {
 // لينك المالك: فيه رقم الشاليه عشان يبان، والجزء السري هو اللي بيفتح
 const ownerHref = (code, k) => new URL(`owner.html?chalet=${encodeURIComponent(code || '')}&k=${k}`, ROOT).href;
 const ownerHi = (o) => (o && o.owner_name ? `${o.owner_title ? `${o.owner_title} ` : ''}${o.owner_name}` : '');
-const ownerMsg = (o, code, url) => `${ownerHi(o) ? `أهلًا ${ownerHi(o)}،\n` : ''}ده لينك شاليه ${code} على موقع عقار مُحارب. منه تقفل الأيام اللي بتأجرها بنفسك، وتبعت أسعارك وعروضك:\n${url}`;
+const ownerMsg = (o, code, url) => `${ownerHi(o) ? `أهلًا ${ownerHi(o)}،` : 'أهلًا،'}\nده لينك لوحة التحكم الخاصة بشاليه حضرتك رقم ${code}:\n${url}\n\nتقدر منها:\n1- تقفل الأيام اللي أجّرتها\n2- تعدّل أسعارك\n3- تعمل عروض بأسعار خاصة\n\nاللينك خاص بحضرتك بس.`;
 // لو رقم المالك متسجل، الرسالة بتروح له على طول
 const ownerWa = (o, text) => { let d = String(o?.owner_phone || '').replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`; return `https://wa.me/${d}?text=${encodeURIComponent(text)}`; };
 const ownerFields = (o) => `<div class="own-fields"><select data-ofield="owner_title" aria-label="اللقب"><option value="">اللقب</option><option ${o?.owner_title === 'Mr.' ? 'selected' : ''}>Mr.</option><option ${o?.owner_title === 'Ms.' ? 'selected' : ''}>Ms.</option></select><input data-ofield="owner_name" value="${esc(o?.owner_name || '')}" placeholder="اسم المالك"><input data-ofield="owner_phone" type="tel" dir="ltr" value="${esc(o?.owner_phone || '')}" placeholder="رقم المالك 01xxxxxxxxx"></div>`;
@@ -567,7 +567,7 @@ async function villagesList() {
     ${villages.length ? villages.map((v) => `<tr data-id="${v.id}">
       <td><div class="row-title">${v.cover_image ? `<img class="thumb" src="${esc(img(v.cover_image))}" alt="">` : '<span class="thumb"></span>'}<div><b>${esc(v.name)}</b><small style="font-family:inherit;direction:rtl">${esc(v.tagline || '')}</small></div></div></td>
       <td class="hide-sm">${num(v.sort_order)}</td>
-      <td>${num(v.chalets?.length || 0)}</td>
+      <td>${num(v.chalets?.length || 0)} شاليه</td>
       <td><label class="switch"><span class="sr-only">ظاهرة في الموقع</span><input type="checkbox" data-vis ${v.is_visible ? 'checked' : ''}></label></td>
       <td><div class="acts">
         <a class="icon-btn" href="#/villages/${v.id}" aria-label="تعديل" title="تعديل"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></a>
@@ -864,7 +864,8 @@ async function appearanceView() {
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" type="button" id="th-reset">رجوع للشكل الافتراضي</button><button class="btn btn-gold" type="button" id="th-save">حفظ ونشر</button></div></div>
   <div class="th-layout">
     <div class="th-form">
-      ${TH_GROUPS.map(([g, fs]) => `<section class="box"><h2>${g}</h2><div class="g2">${fs.map(field).join('')}</div></section>`).join('')}
+      <p class="hint" style="margin:0 2px 4px">ألوان الموقع وخطوطه ثابتة على هوية عقار مُحارب، علشان الشكل يفضل واحد في كل الصفحات.</p>
+      ${TH_GROUPS.filter(([g]) => !['الألوان', 'الواجهة (أول الصفحة الرئيسية)', 'كروت القرى'].includes(g)).map(([g, fs]) => `<section class="box"><h2>${g}</h2><div class="g2">${fs.map(field).join('')}</div></section>`).join('')}
 
       <section class="box"><h2>الهوية</h2>
         <div class="g2">
@@ -1036,7 +1037,7 @@ async function settingsView() {
           </div>
         </div>
         <div class="hint" style="margin:12px 0 6px">أرقام بتظهر في مربعات (اللي تسيبه فاضي مش هيظهر) — <b>حط أرقام حقيقية بس</b></div>
-        <div class="g3" id="about-stats">${[0, 1, 2].map((i) => { const x = (s.about_stats || [])[i] || {}; return `<div style="display:flex;gap:6px"><input name="stat_n${i}" value="${esc(x.n || '')}" placeholder="75+" style="width:80px;min-height:44px;padding:0 10px;border:1px solid #E4DFD5;border-radius:12px"><input name="stat_t${i}" value="${esc(x.t || '')}" placeholder="قرية في راس سدر" style="flex:1;min-height:44px;padding:0 10px;border:1px solid #E4DFD5;border-radius:12px"></div>`; }).join('')}</div>
+        <div class="g3" id="about-stats">${[0, 1, 2].map((i) => { const x = (s.about_stats || [])[i] || {}; return `<div style="display:flex;gap:6px"><input name="stat_n${i}" value="${esc(x.n || '')}" placeholder="75+" style="width:72px;flex-shrink:0;min-height:44px;padding:0 10px;border:1px solid #E4DFD5;border-radius:12px"><input name="stat_t${i}" value="${esc(x.t || '')}" placeholder="قرية في راس سدر" style="flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid #E4DFD5;border-radius:12px"></div>`; }).join('')}</div>
         <div class="box" style="margin-top:12px;background:#FAF9F6">
           <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="about_clients_auto" style="width:20px;height:20px;min-height:0;padding:0;accent-color:#8A6D35" ${s.about_clients_auto ? 'checked' : ''}> مربع «عدد العملاء» يتحسب تلقائي من الحجوزات</label>
           <p class="hint" style="margin:6px 0 10px">كل عميل (رقم موبايل) ليه حجز مقبول بيتزود لوحده. اكتب عدد عملائك من قبل الموقع علشان يتضافوا عليه. دلوقتي: <b id="cc-now">…</b></p>
@@ -1241,7 +1242,7 @@ async function reviewsView() {
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(r.name)}</b><span class="badge ${cls}">${lbl}</span></div>
           <div class="muted" style="font-size:13px">${esc(r.place || '')}${r.place ? ' · ' : ''}${new Date(r.created_at).toLocaleDateString('ar-EG', { dateStyle: 'medium' })} · ${r.source === 'site' ? 'من الموقع' : 'أضفته إنت'}${r.chalet_id ? ` · <b>${esc(chName(r.chalet_id))}</b>` : ' · رأي عام'}</div>
           ${PH[r.id] ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline" style="min-height:38px;padding:0 12px;font-size:13px" href="tel:${esc(PH[r.id])}" dir="ltr">${icon('phone')} ${esc(PH[r.id])}</a><a class="btn btn-outline" style="min-height:38px;padding:0 12px;font-size:13px" href="https://wa.me/${waNum(PH[r.id])}" target="_blank" rel="noopener">${icon('whatsapp')} واتساب</a></div>` : ''}
-          <div style="color:#C9A96A;letter-spacing:2px;font-size:18px">${rvStars(r.rating)}</div>
+          <div style="color:#535F49;letter-spacing:2px;font-size:18px">${rvStars(r.rating)}</div>
           <p style="margin:0;line-height:1.85;white-space:pre-line">${esc(r.body)}</p>
           ${r.image ? `<img src="${esc(img(r.image))}" alt="" style="max-height:200px;border-radius:12px;object-fit:cover;object-position:top">` : ''}
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -1536,14 +1537,14 @@ async function calendarView() {
         <label class="field" style="min-width:260px">الشاليه<select id="ch">${chalets.map((c) => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.code)} · ${esc(c.villages?.name || '')}</option>`).join('')}</select></label></div>
       <div class="box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-          <div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" type="button" data-m="-1" aria-label="الشهر اللي فات">›</button><b style="font-size:20px">${MONTHS_AR[view.getMonth()]} ${num(view.getFullYear())}</b><button class="icon-btn" type="button" data-m="1" aria-label="الشهر الجاي">‹</button></div>
-          <div class="cal-legend"><span><i style="background:#1A1A1A"></i>محجوز</span><span><i style="background:#DCD6CA"></i>مقفول من الأدمن</span><span><i style="background:#89917A"></i>قفله المالك</span><span><i style="border:2px dashed #C9A96A"></i>طلب مستني الرد</span></div>
+          <div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" type="button" data-m="-1" aria-label="الشهر اللي فات">›</button><b style="font-size:20px">${MONTHS_AR[view.getMonth()]} ${yr(view.getFullYear())}</b><button class="icon-btn" type="button" data-m="1" aria-label="الشهر الجاي">‹</button></div>
+          <div class="cal-legend"><span><i style="background:#30312D"></i>محجوز</span><span><i style="background:#DCD6CA"></i>مقفول من الأدمن</span><span><i style="background:#89917A"></i>قفله المالك</span><span><i style="border:2px dashed #89917A"></i>طلب مستني الرد</span></div>
         </div>
+        <div class="cal-grid">${cells}</div>
         <div class="own-box">${ownerLink
           ? `<div><b>لينك المالك</b><p>صاحب الشاليه يقدر يقفل ويفتح الأيام اللي بيأجرها بنفسه من اللينك ده.</p><input class="own-url" readonly value="${esc(ownerUrl(ownerLink.token))}"></div>
              <div class="own-act"><button class="btn" type="button" data-own="copy">نسخ</button><a class="btn" target="_blank" rel="noopener" href="${ownerWa(ownerLink, ownerMsg(ownerLink, chalets.find((x) => x.id === cid)?.code, ownerUrl(ownerLink.token)))}">ابعته واتساب</a><button class="btn ghost" type="button" data-own="new">تغيير اللينك</button><button class="btn ghost" type="button" data-own="off">إلغاء</button></div>`
-          : `<div><b>لينك المالك</b><p>لو صاحب الشاليه بيأجره من ناحيته، اعمله لينك يقفل منه الأيام بنفسه.</p></div><div class="own-act"><button class="btn" type="button" data-own="new">اعمل لينك للمالك</button></div>`}</div>
-        <div class="cal-grid">${cells}</div>
+          : `<div><b>لينك المالك</b><p>لو صاحب الشاليه بيأجره من ناحيته، اعمله لينك يقفل منه الأيام بنفسه.</p></div><div class="own-act"><button class="btn btn-dark" type="button" data-own="new">اعمل لينك للمالك</button></div>`}</div>
       </div>`;
   }
   const reload = async () => { await load(); draw(); };
@@ -1601,7 +1602,7 @@ async function ownersView() {
           <label class="own-comm" title="بتستخدم بس عشان تقترح السعر">عمولة مقترحة <input type="number" min="0" max="100" step="1" value="${c.commission_pct ?? ''}" data-comm placeholder="0">٪</label></div>
         ${tok ? `<div class="own-link">${ownerFields(LN.get(c.id))}<input class="own-url" readonly value="${esc(ownerHref(c.code, tok))}">
             <div class="own-act"><button class="btn" type="button" data-copy>نسخ</button><a class="btn" target="_blank" rel="noopener" href="${ownerWa(LN.get(c.id), ownerMsg(LN.get(c.id), c.code, ownerHref(c.code, tok)))}">ابعته واتساب</a><button class="btn ghost" type="button" data-new>تغيير</button><button class="btn ghost" type="button" data-off>إلغاء</button></div></div>`
-          : '<div class="own-link"><button class="btn" type="button" data-new>اعمل لينك للمالك</button></div>'}
+          : '<div class="own-link"><button class="btn btn-dark" type="button" data-new>اعمل لينك للمالك</button></div>'}
         ${rq ? `<div class="own-req"><b>أسعار جديدة من المالك</b>
             <table><tr><th></th><th>سعر المالك</th><th>السعر على الموقع (تكتبه إنت)</th><th>الحالي</th></tr>
             <tr><td>الليلة</td><td>${m(rq.night)}</td><td><input class="own-price" type="number" min="0" step="50" data-sp="night" value="${wc(c, rq.night) ?? ''}"></td><td>${m(c.price_night)}</td></tr>
@@ -2030,7 +2031,7 @@ async function reportView() {
     <div class="admin-top"><div><h1>الجرد</h1><p>اختار الفترة، والحسابات بتطلع لوحدها من شيت الحجوزات</p></div>
       <button class="btn btn-outline btn-sm" type="button" id="r-xls">${icon('grid')} تنزيل إكسل للفترة دي</button></div>
     <div class="tools-row">
-      <div class="seg" role="group" aria-label="الفترة">${Object.entries(P).map(([k, [t]]) => `<button type="button" data-p="${k}" aria-pressed="${k === key}">${t}</button>`).join('')}</div>
+      <div class="seg per" role="group" aria-label="الفترة">${Object.entries(P).map(([k, [t]]) => `<button type="button" data-p="${k}" aria-pressed="${k === key}">${t}</button>`).join('')}</div>
       <label class="muted" style="font-size:13px">من <input type="date" id="r-from" value="${from}"></label>
       <label class="muted" style="font-size:13px">لحد <input type="date" id="r-to" value="${to}"></label>
     </div>
