@@ -374,3 +374,6 @@ body.admin { position: relative; width: 100%; touch-action: pan-y; }
 .admin-main > * { max-width: 100%; }
 .stats, .stats > *, .box, .admin-top, .filters { min-width: 0; }
 .admin-top { flex-wrap: wrap; }
+.olink-name { display: grid; gap: 6px; margin-bottom: 10px; font-size: 13px; color: #555; }
+.olink-name input, .own-oname { padding: 9px 10px; border: 1px solid #ECE7DC; border-radius: 8px; font: inherit; }
+.own-oname { width: 140px; }

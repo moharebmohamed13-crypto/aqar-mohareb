@@ -54,3 +54,6 @@
 .ow-check { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border: 1px solid var(--sand, #E8DDCC); background: #FCFBF8; cursor: pointer; }
 .ow-check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--olive, #535F49); flex-shrink: 0; }
 .ow-check span { display: grid; gap: 3px; } .ow-check b { font-size: 15px; font-weight: 600; } .ow-check small { font-size: 12.5px; color: #6E7064; line-height: 1.6; }
+.ow-hi { margin: 20px 0 0; font-size: 15px; color: var(--sage, #89917A); }
+.ow-hi + .ow-h { margin-top: 4px; }
+.ow-code { margin: -2px 0 14px; font-size: 13px; color: #8A8C80; letter-spacing: .3px; }

@@ -35,7 +35,7 @@ function draw() {
   }
   const isFirst = view.getFullYear() === t0.getFullYear() && view.getMonth() === t0.getMonth();
   app.innerHTML = `
-    <h1 class="ow-h">${esc(info.title)}</h1>
+    ${head()}
     ${tabs()}
     <p class="ow-sub">اضغط على اليوم اللي أجّرته عشان يتقفل على الموقع، واضغط تاني عشان تفتحه.</p>
     <div class="ow-card">
@@ -75,7 +75,7 @@ async function loadPrices() {
 function drawPrices() {
   const today = iso(new Date());
   app.innerHTML = `
-    <h1 class="ow-h">${esc(info.title)}</h1>
+    ${head()}
     ${tabs()}
     <p class="ow-sub">اكتب السعر اللي عايزه يوصلك. مُحارب هيراجعه وينزله على الموقع.</p>
     ${pr.pending ? '<p class="ow-wait">أسعارك الجديدة اتبعتت ومستنية موافقة مُحارب.</p>' : ''}
@@ -120,3 +120,5 @@ app.addEventListener('submit', async (e) => {
   }
   loadPrices();
 });
+
+function head() { return `${info.owner ? `<p class="ow-hi">أهلًا أ/ ${esc(info.owner)}</p>` : ''}<h1 class="ow-h">${esc(info.title)}</h1><p class="ow-code">شاليه رقم ${esc(info.code)}</p>`; }
