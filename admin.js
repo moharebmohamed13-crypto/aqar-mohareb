@@ -1383,14 +1383,16 @@ async function calendarView() {
   let cid = q.get('c') && chalets.some((c) => c.id === q.get('c')) ? q.get('c') : chalets[0].id;
   const t = new Date(); let view = new Date(t.getFullYear(), t.getMonth(), 1);
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  let blocked = new Map(); let pending = new Map();
+  let blocked = new Map(); let pending = new Map(); let ownerLink = null;
+  const ownerUrl = (k) => new URL(`owner.html?k=${k}`, ROOT).href;
 
   async function load() {
     const a = iso(view); const b = iso(new Date(view.getFullYear(), view.getMonth() + 1, 0));
     const [{ data: bd }, { data: rq }] = await Promise.all([
-      sb.from('blocked_dates').select('day, request_id, booking_requests(name)').eq('chalet_id', cid).gte('day', a).lte('day', b),
+      sb.from('blocked_dates').select('day, request_id, by_owner, booking_requests(name)').eq('chalet_id', cid).gte('day', a).lte('day', b),
       sb.from('booking_requests').select('id, name, check_in, check_out').eq('chalet_id', cid).eq('status', 'pending').eq('kind', 'rent').lte('check_in', b).gte('check_out', a),
-    ]);
+      sb.from('owner_links').select('token, owner_name').eq('chalet_id', cid).maybeSingle(),
+    ]).then((x) => { ownerLink = x[2]?.data || null; return x; });
     blocked = new Map((bd || []).map((r) => [r.day, r]));
     pending = new Map();
     (rq || []).forEach((r) => { for (let d = new Date(r.check_in); d < new Date(r.check_out); d.setDate(d.getDate() + 1)) pending.set(iso(d), r.name); });
@@ -1404,8 +1406,8 @@ async function calendarView() {
     for (let d = 1; d <= days; d++) {
       const k = iso(new Date(view.getFullYear(), view.getMonth(), d));
       const b = blocked.get(k); const pn = pending.get(k); const past = k < today;
-      const cls = b ? (b.request_id ? 'booked' : 'blocked') : pn ? 'pending' : 'free';
-      const label = b ? (b.request_id ? (b.booking_requests?.name || 'محجوز') : 'مقفول') : pn ? `طلب: ${pn}` : '';
+      const cls = b ? (b.request_id ? 'booked' : b.by_owner ? 'blocked by-owner' : 'blocked') : pn ? 'pending' : 'free';
+      const label = b ? (b.request_id ? (b.booking_requests?.name || 'محجوز') : b.by_owner ? 'قفله المالك' : 'مقفول') : pn ? `طلب: ${pn}` : '';
       cells += `<button type="button" class="cal-cell ${cls} ${past ? 'past' : ''}" data-day="${k}" ${b?.request_id || past ? 'disabled' : ''}><b>${num(d)}</b><small>${esc(label)}</small></button>`;
     }
     main.innerHTML = `
@@ -1414,14 +1416,30 @@ async function calendarView() {
       <div class="box">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div style="display:flex;align-items:center;gap:10px"><button class="icon-btn" type="button" data-m="-1" aria-label="الشهر اللي فات">›</button><b style="font-size:20px">${MONTHS_AR[view.getMonth()]} ${num(view.getFullYear())}</b><button class="icon-btn" type="button" data-m="1" aria-label="الشهر الجاي">‹</button></div>
-          <div class="cal-legend"><span><i style="background:#1A1A1A"></i>محجوز</span><span><i style="background:#DCD6CA"></i>مقفول من الأدمن</span><span><i style="border:2px dashed #C9A96A"></i>طلب مستني الرد</span></div>
+          <div class="cal-legend"><span><i style="background:#1A1A1A"></i>محجوز</span><span><i style="background:#DCD6CA"></i>مقفول من الأدمن</span><span><i style="background:#89917A"></i>قفله المالك</span><span><i style="border:2px dashed #C9A96A"></i>طلب مستني الرد</span></div>
         </div>
+        <div class="own-box">${ownerLink
+          ? `<div><b>لينك المالك</b><p>صاحب الشاليه يقدر يقفل ويفتح الأيام اللي بيأجرها بنفسه من اللينك ده.</p><input class="own-url" readonly value="${esc(ownerUrl(ownerLink.token))}"></div>
+             <div class="own-act"><button class="btn" type="button" data-own="copy">نسخ</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`ده لينك تقفل منه الأيام اللي بتأجر فيها الشاليه بنفسك، عشان ما يتحجزش مرتين:\n${ownerUrl(ownerLink.token)}`)}">ابعته واتساب</a><button class="btn ghost" type="button" data-own="new">تغيير اللينك</button><button class="btn ghost" type="button" data-own="off">إلغاء</button></div>`
+          : `<div><b>لينك المالك</b><p>لو صاحب الشاليه بيأجره من ناحيته، اعمله لينك يقفل منه الأيام بنفسه.</p></div><div class="own-act"><button class="btn" type="button" data-own="new">اعمل لينك للمالك</button></div>`}</div>
         <div class="cal-grid">${cells}</div>
       </div>`;
   }
   const reload = async () => { await load(); draw(); };
   main.addEventListener('change', async (e) => { if (e.target.id === 'ch') { cid = e.target.value; await reload(); } });
   main.addEventListener('click', async (e) => {
+    const ow = e.target.closest('[data-own]');
+    if (ow) {
+      const a = ow.dataset.own;
+      if (a === 'copy') { const u = main.querySelector('.own-url'); u.select(); try { await navigator.clipboard.writeText(u.value); ow.textContent = 'اتنسخ'; } catch { document.execCommand('copy'); } return; }
+      if (a === 'off') { if (!confirm('اللينك القديم هيبطل يشتغل. متأكد؟')) return; const { error: er } = await sb.from('owner_links').delete().eq('chalet_id', cid); if (er) return fail(er); return reload(); }
+      if (a === 'new') {
+        if (ownerLink && !confirm('هيتعمل لينك جديد، والقديم هيبطل يشتغل. متأكد؟')) return;
+        const tok = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, '');
+        const { error: er } = await sb.from('owner_links').upsert({ chalet_id: cid, token: tok });
+        if (er) return fail(er); return reload();
+      }
+    }
     const m = e.target.closest('[data-m]');
     if (m) { view = new Date(view.getFullYear(), view.getMonth() + Number(m.dataset.m), 1); return reload(); }
     const c = e.target.closest('[data-day]');
