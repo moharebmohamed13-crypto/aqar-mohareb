@@ -274,26 +274,30 @@ function loginView(msg = '') {
 // ============ الشاليهات ============
 // لينك المالك: فيه رقم الشاليه عشان يبان، والجزء السري هو اللي بيفتح
 const ownerHref = (code, k) => new URL(`owner.html?chalet=${encodeURIComponent(code || '')}&k=${k}`, ROOT).href;
-const ownerMsg = (name, code, url) => `${name ? `أهلًا أ/ ${name}،\n` : ''}ده لينك شاليه ${code} على موقع عقار مُحارب. منه تقفل الأيام اللي بتأجرها بنفسك، وتبعت أسعارك وعروضك:\n${url}`;
+const ownerHi = (o) => (o && o.owner_name ? `${o.owner_title ? `${o.owner_title} ` : ''}${o.owner_name}` : '');
+const ownerMsg = (o, code, url) => `${ownerHi(o) ? `أهلًا ${ownerHi(o)}،\n` : ''}ده لينك شاليه ${code} على موقع عقار مُحارب. منه تقفل الأيام اللي بتأجرها بنفسك، وتبعت أسعارك وعروضك:\n${url}`;
+// لو رقم المالك متسجل، الرسالة بتروح له على طول
+const ownerWa = (o, text) => { let d = String(o?.owner_phone || '').replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`; return `https://wa.me/${d}?text=${encodeURIComponent(text)}`; };
+const ownerFields = (o) => `<div class="own-fields"><select data-ofield="owner_title" aria-label="اللقب"><option value="">اللقب</option><option ${o?.owner_title === 'Mr.' ? 'selected' : ''}>Mr.</option><option ${o?.owner_title === 'Ms.' ? 'selected' : ''}>Ms.</option></select><input data-ofield="owner_name" value="${esc(o?.owner_name || '')}" placeholder="اسم المالك"><input data-ofield="owner_phone" type="tel" dir="ltr" value="${esc(o?.owner_phone || '')}" placeholder="رقم المالك 01xxxxxxxxx"></div>`;
 // نافذة لينك المالك (من صفحة الشاليهات)
 async function ownerLinkBox(c, OL) {
   const make = async () => { const tok = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, ''); const { error } = await sb.from('owner_links').upsert({ chalet_id: c.id, token: tok }); if (error) { fail(error); return null; } OL.set(c.id, tok); return tok; };
   let tok = OL.get(c.id) || await make(); if (!tok) return;
-  let oname = (await sb.from('owner_links').select('owner_name').eq('chalet_id', c.id).maybeSingle()).data?.owner_name || '';
+  let oinfo = (await sb.from('owner_links').select('owner_name, owner_title, owner_phone').eq('chalet_id', c.id).maybeSingle()).data || {};
   const url = () => ownerHref(c.code, tok);
-  const msg = () => ownerMsg(oname, c.code, url());
+  const msg = () => ownerMsg(oinfo, c.code, url());
   const d = document.createElement('dialog'); d.className = 'olink-dlg';
-  const paint = () => { d.innerHTML = `<b>لينك المالك</b><p>${esc(c.code)} · ${esc(c.title)}</p><label class="olink-name">اسم صاحب الشاليه<input type="text" data-oname value="${esc(oname)}" placeholder="مثال: أحمد"></label><input class="own-url" readonly value="${esc(url())}">
-    <div class="olink-act"><button class="btn" type="button" data-a="copy">نسخ</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg())}">ابعته واتساب</a></div>
+  const paint = () => { d.innerHTML = `<b>لينك المالك</b><p>${esc(c.code)} · ${esc(c.title)}</p><div class="olink-name">بيانات المالك ${ownerFields(oinfo)}</div><input class="own-url" readonly value="${esc(url())}">
+    <div class="olink-act"><button class="btn" type="button" data-a="copy">نسخ</button><a class="btn" target="_blank" rel="noopener" href="${ownerWa(oinfo, msg())}">${oinfo.owner_phone ? 'ابعته للمالك واتساب' : 'ابعته واتساب'}</a></div>
     <div class="olink-act sm"><button class="linklike" type="button" data-a="new">تغيير اللينك</button><button class="linklike" type="button" data-a="off">إلغاء اللينك</button><button class="linklike" type="button" data-a="close">إغلاق</button></div>`; };
   paint(); document.body.append(d); d.showModal();
   await new Promise((res) => {
     d.addEventListener('close', () => { d.remove(); res(); });
     d.addEventListener('change', async (e) => {
-      if (!e.target.matches('[data-oname]')) return;
-      oname = e.target.value.trim();
-      const { error } = await sb.from('owner_links').update({ owner_name: oname || null }).eq('chalet_id', c.id);
-      if (error) return fail(error); toast('الاسم اتحفظ'); paint();
+      const k = e.target.dataset.ofield; if (!k) return;
+      oinfo[k] = e.target.value.trim() || null;
+      const { error } = await sb.from('owner_links').update({ [k]: oinfo[k] }).eq('chalet_id', c.id);
+      if (error) return fail(error); toast('اتحفظ'); paint();
     });
     d.addEventListener('click', async (e) => {
       if (e.target === d) return d.close();
@@ -1494,7 +1498,7 @@ async function calendarView() {
     const [{ data: bd }, { data: rq }] = await Promise.all([
       sb.from('blocked_dates').select('day, request_id, by_owner, booking_requests(name)').eq('chalet_id', cid).gte('day', a).lte('day', b),
       sb.from('booking_requests').select('id, name, check_in, check_out').eq('chalet_id', cid).eq('status', 'pending').eq('kind', 'rent').lte('check_in', b).gte('check_out', a),
-      sb.from('owner_links').select('token, owner_name').eq('chalet_id', cid).maybeSingle(),
+      sb.from('owner_links').select('token, owner_name, owner_title, owner_phone').eq('chalet_id', cid).maybeSingle(),
     ]).then((x) => { ownerLink = x[2]?.data || null; return x; });
     blocked = new Map((bd || []).map((r) => [r.day, r]));
     pending = new Map();
@@ -1523,7 +1527,7 @@ async function calendarView() {
         </div>
         <div class="own-box">${ownerLink
           ? `<div><b>لينك المالك</b><p>صاحب الشاليه يقدر يقفل ويفتح الأيام اللي بيأجرها بنفسه من اللينك ده.</p><input class="own-url" readonly value="${esc(ownerUrl(ownerLink.token))}"></div>
-             <div class="own-act"><button class="btn" type="button" data-own="copy">نسخ</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(ownerMsg(ownerLink.owner_name, chalets.find((x) => x.id === cid)?.code, ownerUrl(ownerLink.token)))}">ابعته واتساب</a><button class="btn ghost" type="button" data-own="new">تغيير اللينك</button><button class="btn ghost" type="button" data-own="off">إلغاء</button></div>`
+             <div class="own-act"><button class="btn" type="button" data-own="copy">نسخ</button><a class="btn" target="_blank" rel="noopener" href="${ownerWa(ownerLink, ownerMsg(ownerLink, chalets.find((x) => x.id === cid)?.code, ownerUrl(ownerLink.token)))}">ابعته واتساب</a><button class="btn ghost" type="button" data-own="new">تغيير اللينك</button><button class="btn ghost" type="button" data-own="off">إلغاء</button></div>`
           : `<div><b>لينك المالك</b><p>لو صاحب الشاليه بيأجره من ناحيته، اعمله لينك يقفل منه الأيام بنفسه.</p></div><div class="own-act"><button class="btn" type="button" data-own="new">اعمل لينك للمالك</button></div>`}</div>
         <div class="cal-grid">${cells}</div>
       </div>`;
@@ -1564,40 +1568,40 @@ async function ownersView() {
   const main = shell('owners', '<div class="skeleton"></div>');
   const [{ data: chalets, error }, { data: links }, { data: reqs }, { data: offers }] = await Promise.all([
     sb.from('chalets').select('id, code, title, commission_pct, price_night, weekend_price, price_week').eq('offer_type', 'rent').order('code'),
-    sb.from('owner_links').select('chalet_id, token, owner_name'),
+    sb.from('owner_links').select('chalet_id, token, owner_name, owner_title, owner_phone'),
     sb.from('owner_price_requests').select('*').eq('status', 'pending'),
     sb.from('price_offers').select('*').neq('status', 'rejected').gte('end_day', new Date().toISOString().slice(0, 10)).order('start_day'),
   ]);
   if (error) return fail(error);
   const L = new Map((links || []).map((x) => [x.chalet_id, x.token]));
-  const LN = new Map((links || []).map((x) => [x.chalet_id, x.owner_name || '']));
+  const LN = new Map((links || []).map((x) => [x.chalet_id, x]));
   const wc = (c, v) => (v == null ? null : Math.round((Number(v) * (1 + (Number(c.commission_pct) || 0) / 100)) / 50) * 50);
   const m = (v) => (v == null ? '—' : money(v));
   const dd = (s) => new Date(s).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   main.innerHTML = `
-    <div class="admin-top"><div><h1>الملاك</h1><p>ابعت لكل صاحب شاليه لينك يقفل منه الأيام اللي أجّرها، ويبعت أسعاره وعروضه. أي سعر بيوصلك هنا الأول، ولما توافق بيتضاف عليه عمولتك وينزل على الموقع.</p></div></div>
+    <div class="admin-top"><div><h1>الملاك</h1><p>ابعت لكل صاحب شاليه لينك يقفل منه الأيام اللي أجّرها، ويبعت أسعاره وعروضه. أي سعر أو عرض بيوصلك هنا الأول. اكتب السعر اللي هيظهر على الموقع بنفسك، ودوس «موافق».</p></div></div>
     <div class="own-list">${chalets.map((c) => {
       const tok = L.get(c.id); const rq = (reqs || []).find((r) => r.chalet_id === c.id); const of = (offers || []).filter((o) => o.chalet_id === c.id);
       return `<div class="box own-card" data-cid="${c.id}">
         <div class="own-head"><div><b>${esc(c.code)}</b> <span>${esc(c.title)}</span></div>
-          <label class="own-comm">العمولة <input type="number" min="0" max="100" step="1" value="${c.commission_pct ?? ''}" data-comm placeholder="0">٪</label></div>
-        ${tok ? `<div class="own-link"><input class="own-oname" data-oname value="${esc(LN.get(c.id))}" placeholder="اسم المالك"><input class="own-url" readonly value="${esc(ownerHref(c.code, tok))}">
-            <div class="own-act"><button class="btn" type="button" data-copy>نسخ</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(ownerMsg(LN.get(c.id), c.code, ownerHref(c.code, tok)))}">ابعته واتساب</a><button class="btn ghost" type="button" data-new>تغيير</button><button class="btn ghost" type="button" data-off>إلغاء</button></div></div>`
+          <label class="own-comm" title="بتستخدم بس عشان تقترح السعر">عمولة مقترحة <input type="number" min="0" max="100" step="1" value="${c.commission_pct ?? ''}" data-comm placeholder="0">٪</label></div>
+        ${tok ? `<div class="own-link">${ownerFields(LN.get(c.id))}<input class="own-url" readonly value="${esc(ownerHref(c.code, tok))}">
+            <div class="own-act"><button class="btn" type="button" data-copy>نسخ</button><a class="btn" target="_blank" rel="noopener" href="${ownerWa(LN.get(c.id), ownerMsg(LN.get(c.id), c.code, ownerHref(c.code, tok)))}">ابعته واتساب</a><button class="btn ghost" type="button" data-new>تغيير</button><button class="btn ghost" type="button" data-off>إلغاء</button></div></div>`
           : '<div class="own-link"><button class="btn" type="button" data-new>اعمل لينك للمالك</button></div>'}
         ${rq ? `<div class="own-req"><b>أسعار جديدة من المالك</b>
-            <table><tr><th></th><th>سعر المالك</th><th>هيظهر على الموقع</th><th>الحالي</th></tr>
-            <tr><td>الليلة</td><td>${m(rq.night)}</td><td><b>${m(wc(c, rq.night))}</b></td><td>${m(c.price_night)}</td></tr>
-            <tr><td>خميس وجمعة</td><td>${m(rq.weekend)}</td><td><b>${m(wc(c, rq.weekend))}</b></td><td>${m(c.weekend_price)}</td></tr>
-            <tr><td>الأسبوع</td><td>${m(rq.week)}</td><td><b>${m(wc(c, rq.week))}</b></td><td>${m(c.price_week)}</td></tr></table>
+            <table><tr><th></th><th>سعر المالك</th><th>السعر على الموقع (تكتبه إنت)</th><th>الحالي</th></tr>
+            <tr><td>الليلة</td><td>${m(rq.night)}</td><td><input class="own-price" type="number" min="0" step="50" data-sp="night" value="${wc(c, rq.night) ?? ''}"></td><td>${m(c.price_night)}</td></tr>
+            <tr><td>خميس وجمعة</td><td>${m(rq.weekend)}</td><td>${rq.weekend != null ? `<input class="own-price" type="number" min="0" step="50" data-sp="weekend" value="${wc(c, rq.weekend) ?? ''}">` : '—'}</td><td>${m(c.weekend_price)}</td></tr>
+            <tr><td>الأسبوع</td><td>${m(rq.week)}</td><td>${rq.week != null ? `<input class="own-price" type="number" min="0" step="50" data-sp="week" value="${wc(c, rq.week) ?? ''}">` : '—'}</td><td>${m(c.price_week)}</td></tr></table>
             <div class="own-act"><button class="btn" type="button" data-ok-req="${rq.id}">موافق</button><button class="btn ghost" type="button" data-no-req="${rq.id}">رفض</button></div></div>` : ''}
-        ${of.length ? `<div class="own-offs"><b>العروض</b>${of.map((o) => `<div class="own-off"><span>${dd(o.start_day)} – ${dd(o.end_day)} · المالك ${m(o.owner_price)} · الموقع <b>${m(o.price)}</b>${o.promote ? ' · <em>عايزه في المختارة</em>' : ''}</span>${o.status === 'pending' ? `<span class="own-act"><button class="btn" type="button" data-ok-off="${o.id}">موافق</button><button class="btn ghost" type="button" data-no-off="${o.id}">رفض</button></span>` : '<em>شغال</em>'}</div>`).join('')}</div>` : ''}
+        ${of.length ? `<div class="own-offs"><b>العروض</b>${of.map((o) => `<div class="own-off"><span>${dd(o.start_day)} – ${dd(o.end_day)} · المالك ${m(o.owner_price)} · الموقع ${o.status === 'pending' ? `<input class="own-price" type="number" min="0" step="50" data-op="${o.id}" value="${o.price ?? ''}">` : `<b>${m(o.price)}</b>`}${o.promote ? ' · <em>عايزه في المختارة</em>' : ''}</span>${o.status === 'pending' ? `<span class="own-act"><button class="btn" type="button" data-ok-off="${o.id}">موافق</button><button class="btn ghost" type="button" data-no-off="${o.id}">رفض</button></span>` : '<em>شغال</em>'}</div>`).join('')}</div>` : ''}
       </div>`;
     }).join('')}</div>`;
   main.onchange = async (e) => {
-    if (e.target.matches('[data-oname]')) {
+    if (e.target.dataset.ofield) {
       const cid = e.target.closest('[data-cid]').dataset.cid;
-      const { error: er } = await sb.from('owner_links').update({ owner_name: e.target.value.trim() || null }).eq('chalet_id', cid);
-      if (er) return fail(er); toast('الاسم اتحفظ'); return ownersView();
+      const { error: er } = await sb.from('owner_links').update({ [e.target.dataset.ofield]: e.target.value.trim() || null }).eq('chalet_id', cid);
+      if (er) return fail(er); toast('اتحفظ'); return ownersView();
     }
     if (!e.target.matches('[data-comm]')) return;
     const cid = e.target.closest('[data-cid]').dataset.cid;
@@ -1612,9 +1616,9 @@ async function ownersView() {
     if (b.matches('[data-copy]')) { const u = card.querySelector('.own-url'); u.select(); try { await navigator.clipboard.writeText(u.value); } catch { document.execCommand('copy'); } b.textContent = 'اتنسخ'; return; }
     if (b.matches('[data-new]')) { if (L.has(cid) && !confirm('هيتعمل لينك جديد، والقديم هيبطل يشتغل. متأكد؟')) return; ({ error: er } = await sb.from('owner_links').upsert({ chalet_id: cid, token: (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, '') })); }
     else if (b.matches('[data-off]')) { if (!confirm('اللينك هيبطل يشتغل. متأكد؟')) return; ({ error: er } = await sb.from('owner_links').delete().eq('chalet_id', cid)); }
-    else if (b.dataset.okReq) ({ error: er } = await sb.rpc('approve_owner_prices', { p_id: Number(b.dataset.okReq) }));
+    else if (b.dataset.okReq) { const g = (k) => { const x = card.querySelector(`[data-sp="${k}"]`); return x && x.value !== '' ? Number(x.value) : null; }; ({ error: er } = await sb.rpc('approve_owner_prices', { p_id: Number(b.dataset.okReq), p_night: g('night'), p_weekend: g('weekend'), p_week: g('week') })); }
     else if (b.dataset.noReq) ({ error: er } = await sb.from('owner_price_requests').update({ status: 'rejected' }).eq('id', b.dataset.noReq));
-    else if (b.dataset.okOff) ({ error: er } = await sb.rpc('approve_offer', { p_id: Number(b.dataset.okOff) }));
+    else if (b.dataset.okOff) { const x = card.querySelector(`[data-op="${b.dataset.okOff}"]`); ({ error: er } = await sb.rpc('approve_offer', { p_id: Number(b.dataset.okOff), p_price: x && x.value !== '' ? Number(x.value) : null })); }
     else if (b.dataset.noOff) ({ error: er } = await sb.from('price_offers').update({ status: 'rejected' }).eq('id', b.dataset.noOff));
     else return;
     if (er) return fail(er);

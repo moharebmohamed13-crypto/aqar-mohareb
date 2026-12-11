@@ -411,3 +411,8 @@ body.admin .side-foot { border-color: #4E5945 !important; color: #B8BCA8 !import
 body.admin .btn-gold, body.admin .btn-dark { background: #535F49 !important; border-color: #535F49 !important; color: #fff !important; }
 body.admin .a-top { background: #F8F6F0 !important; }
 .near-pick .np select { padding: 6px 8px; border: 1px solid #ECE7DC; border-radius: 8px; font: inherit; font-size: 13px; background: #fff; }
+.own-fields { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.own-fields select, .own-fields input { padding: 8px 10px; border: 1px solid #ECE7DC; border-radius: 8px; font: inherit; font-size: 13.5px; background: #fff; }
+.own-fields input[data-ofield="owner_name"] { flex: 1 1 140px; } .own-fields input[data-ofield="owner_phone"] { flex: 1 1 150px; }
+.own-price { width: 96px; padding: 6px 8px; border: 1.5px solid #535F49; border-radius: 8px; font: inherit; font-weight: 600; text-align: center; }
+.olink-name { display: grid; gap: 4px; }

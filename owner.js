@@ -121,4 +121,4 @@ app.addEventListener('submit', async (e) => {
   loadPrices();
 });
 
-function head() { return `${info.owner ? `<p class="ow-hi">أهلًا أ/ ${esc(info.owner)}</p>` : ''}<h1 class="ow-h">${esc(info.title)}</h1><p class="ow-code">شاليه رقم ${esc(info.code)}</p>`; }
+function head() { return `${info.owner ? `<p class="ow-hi">أهلًا ${info.otitle ? `${esc(info.otitle)} ` : ''}${esc(info.owner)}</p>` : ''}<h1 class="ow-h">${esc(info.title)}</h1><p class="ow-code">شاليه رقم ${esc(info.code)}</p>`; }
