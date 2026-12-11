@@ -7,64 +7,92 @@ const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي�
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const LABEL = { owner: 'قفلته إنت', booked: 'محجوز', admin: 'مقفول', pending: 'طلب حجز' };
 const t0 = new Date();
-let view = new Date(t0.getFullYear(), t0.getMonth(), 1);
+const MN = 6; // عدد الشهور اللي بتظهر
 let info = null; let days = new Map(); let busy = false; let tab = 'days'; let pr = null;
+let sa = null; let sb2 = null; // أول وآخر يوم في الاختيار
 
 const bad = () => { app.innerHTML = '<p class="ow-msg">اللينك ده مش شغال. كلّم مُحارب يبعتلك اللينك الجديد.</p>'; };
 if (token.length < 20) bad(); else load();
 
 async function load() {
-  const a = iso(view); const b = iso(new Date(view.getFullYear(), view.getMonth() + 1, 0));
+  const a = iso(new Date(t0.getFullYear(), t0.getMonth(), 1)); const b = iso(new Date(t0.getFullYear(), t0.getMonth() + MN, 0));
   const { data, error } = await sb.rpc('owner_calendar', { p_token: token, p_from: a, p_to: b });
   if (error) return bad();
   info = data; days = new Map((data.days || []).map((x) => [x.d, x.s]));
   draw();
 }
 
+const fmt = (d) => { const [y, m, dd] = d.split('-').map(Number); return `${num(dd)} ${MONTHS[m - 1]}`; };
+const span = () => { if (!sa) return []; const out = []; const e = sb2 || sa; const [y0, m0, d0] = sa.split('-').map(Number); for (let d = new Date(y0, m0 - 1, d0); iso(d) <= e; d.setDate(d.getDate() + 1)) out.push(iso(d)); return out; };
+
+function month(y, m, today) {
+  const first = new Date(y, m, 1); const n = new Date(y, m + 1, 0).getDate();
+  let g = ''; for (let i = 0; i < (first.getDay() + 1) % 7; i++) g += '<i class="ab-e"></i>';
+  const e = sb2 || sa;
+  for (let d = 1; d <= n; d++) {
+    const k = iso(new Date(y, m, d)); const s = days.get(k) || 'free'; const past = k < today;
+    const lock = s === 'booked' || s === 'admin';
+    let cls = `ab-d ow-${s}${past ? ' past' : ''}`;
+    if (sa && k === sa) cls += ' start'; if (sa && k === e) cls += ' end';
+    if (sa && sb2 && sb2 !== sa) { if (k > sa && k < sb2) cls += ' in'; if (k === sa || k === sb2) cls += ' range'; }
+    g += `<button type="button" class="${cls}" data-day="${k}" ${past || lock ? 'disabled' : ''} aria-label="${num(d)} ${MONTHS[m]}${LABEL[s] ? `، ${LABEL[s]}` : ''}"><span>${num(d)}</span></button>`;
+  }
+  return `<div class="ab-m"><h3>${MONTHS[m]} ${String(y).replace(/\d/g, (c) => '٠١٢٣٤٥٦٧٨٩'[c])}</h3><div class="ab-g">${g}</div></div>`;
+}
+
 function draw() {
   const today = iso(new Date());
-  const offset = (view.getDay() + 1) % 7;
-  const n = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
-  let cells = ['سبت', 'أحد', 'إتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map((w) => `<span class="ow-wd">${w}</span>`).join('');
-  for (let i = 0; i < offset; i++) cells += '<span></span>';
-  for (let d = 1; d <= n; d++) {
-    const k = iso(new Date(view.getFullYear(), view.getMonth(), d));
-    const s = days.get(k) || 'free'; const past = k < today;
-    const can = !past && (s === 'free' || s === 'owner');
-    cells += `<button type="button" class="ow-d ${s}${past ? ' past' : ''}" data-day="${k}" ${can ? '' : 'disabled'} aria-label="${num(d)} ${MONTHS[view.getMonth()]}${LABEL[s] ? `، ${LABEL[s]}` : ''}"><b>${num(d)}</b>${LABEL[s] ? `<small>${LABEL[s]}</small>` : ''}</button>`;
-  }
-  const isFirst = view.getFullYear() === t0.getFullYear() && view.getMonth() === t0.getMonth();
+  let ms = ''; for (let i = 0; i < MN; i++) { const d = new Date(t0.getFullYear(), t0.getMonth() + i, 1); ms += month(d.getFullYear(), d.getMonth(), today); }
+  const keep = document.querySelector('.ow-cal')?.scrollTop || 0;
   app.innerHTML = `
     ${head()}
     ${tabs()}
-    <p class="ow-sub">اضغط على اليوم اللي أجّرته عشان يتقفل على الموقع، واضغط تاني عشان تفتحه.</p>
-    <div class="ow-card">
-      <div class="ow-nav">
-        <button type="button" data-m="-1" ${isFirst ? 'disabled' : ''} aria-label="الشهر اللي فات">›</button>
-        <b>${MONTHS[view.getMonth()]} ${num(view.getFullYear())}</b>
-        <button type="button" data-m="1" aria-label="الشهر الجاي">‹</button>
-      </div>
-      <div class="ow-grid">${cells}</div>
-      <div class="ow-legend"><span><i class="owner"></i>قفلته إنت</span><span><i class="booked"></i>محجوز عن طريق مُحارب</span><span><i class="pending"></i>طلب حجز</span></div>
+    <p class="ow-sub">اختار أول يوم وآخر يوم، وبعدين اقفلهم أو افتحهم.</p>
+    <div class="ow-card ow-calcard">
+      <div class="ab-wd">${['سبت', 'أحد', 'إتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map((w) => `<span>${w}</span>`).join('')}</div>
+      <div class="ow-cal">${ms}</div>
+      ${foot()}
     </div>
+    <div class="ow-legend"><span><i class="owner"></i>قفلته إنت</span><span><i class="booked"></i>محجوز عن طريق مُحارب</span><span><i class="pending"></i>طلب حجز</span></div>
     <p class="ow-note">الأيام المحجوزة عن طريق مُحارب مش بتتفتح من هنا. لو في أي تغيير كلّمه.</p>`;
+  const c = document.querySelector('.ow-cal'); if (c) c.scrollTop = keep;
+}
+
+function foot() {
+  const list = span().filter((k) => k >= iso(new Date()));
+  const free = list.filter((k) => !days.has(k) || days.get(k) === 'pending').length;
+  const mine = list.filter((k) => days.get(k) === 'owner').length;
+  const lbl = !sa ? 'اختار الأيام من التقويم' : `${fmt(sa)}${sb2 && sb2 !== sa ? ` – ${fmt(sb2)}` : ''}`;
+  const sub = !sa ? '' : `${num(list.length)} ${list.length === 1 ? 'يوم' : list.length === 2 ? 'يومين' : list.length <= 10 ? 'أيام' : 'يوم'}`;
+  return `<div class="ow-foot">
+    <div class="ow-sel"><b>${lbl}</b>${sub ? `<small>${sub}</small>` : ''}${sa ? '<button type="button" class="ab-clear" data-clear>امسح</button>' : ''}</div>
+    <div class="ow-acts"><button type="button" class="ow-btn" data-set="1" ${free && !busy ? '' : 'disabled'}>اقفل الأيام دي</button><button type="button" class="ow-btn ow-ghost" data-set="0" ${mine && !busy ? '' : 'disabled'}>افتحها</button></div>
+  </div>`;
 }
 
 app.addEventListener('click', async (e) => {
-  const m = e.target.closest('[data-m]');
-  if (m && !m.disabled) { view = new Date(view.getFullYear(), view.getMonth() + Number(m.dataset.m), 1); return load(); }
+  if (e.target.closest('[data-clear]')) { sa = sb2 = null; return draw(); }
+  const st = e.target.closest('[data-set]');
+  if (st && !st.disabled && sa) {
+    busy = true; draw();
+    const close = st.dataset.set === '1';
+    const { error } = await sb.rpc('owner_set_range', { p_token: token, p_from: sa, p_to: sb2 || sa, p_close: close });
+    busy = false;
+    toast(error ? 'في مشكلة، جرب تاني' : close ? 'الأيام اتقفلت على الموقع' : 'الأيام اتفتحت على الموقع');
+    if (!error) sa = sb2 = null;
+    return load();
+  }
   const c = e.target.closest('[data-day]');
   if (!c || c.disabled || busy) return;
-  busy = true; c.classList.add('busy');
-  const { data, error } = await sb.rpc('owner_toggle', { p_token: token, p_day: c.dataset.day });
-  busy = false;
-  if (error) { c.classList.remove('busy'); return load(); }
-  if (data === 'closed') days.set(c.dataset.day, 'owner'); else days.delete(c.dataset.day);
+  const k = c.dataset.day;
+  if (!sa || (sb2 && sb2 !== sa)) { sa = k; sb2 = null; }
+  else if (k === sa && !sb2) { sa = null; }
+  else if (k < sa) { sb2 = sb2 || sa; sa = k; }
+  else sb2 = k;
   draw();
 });
 
 const tabs = () => `<div class="ow-tabs" role="tablist"><button type="button" role="tab" data-tab="days" aria-selected="${tab === 'days'}">الأيام</button><button type="button" role="tab" data-tab="prices" aria-selected="${tab === 'prices'}">الأسعار</button></div>`;
-const fmt = (d) => { const [y, m, dd] = d.split('-').map(Number); return `${num(dd)} ${MONTHS[m - 1]}`; };
 const field = (n, label, v, hint = '') => `<label class="ow-f"><span>${label}</span><input type="number" inputmode="numeric" min="100" step="50" name="${n}" value="${v ?? ''}" placeholder="مثال: 2500"><em>جنيه</em>${hint ? `<small>${hint}</small>` : ''}</label>`;
 
 async function loadPrices() {

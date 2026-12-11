@@ -57,3 +57,25 @@
 .ow-hi { margin: 20px 0 0; font-size: 15px; color: var(--sage, #89917A); }
 .ow-hi + .ow-h { margin-top: 4px; }
 .ow-code { margin: -2px 0 14px; font-size: 13px; color: #8A8C80; letter-spacing: .3px; }
+/* تقويم بنفس شكل الموقع */
+.ow-calcard { padding: 0; }
+.ow-calcard .ab-wd { padding: 10px 10px 8px; }
+.ow-cal { max-height: max(300px, calc(100svh - 380px)); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 14px; -webkit-overflow-scrolling: touch; }
+.ow-cal .ab-m h3 { font-family: 'Amiri', serif; font-weight: 700; font-size: 18px; color: var(--olive, #535F49); }
+.ab-d.ow-owner span { background: var(--latte, #E9DCCB); color: var(--olive, #535F49); font-weight: 600; }
+.ab-d.ow-booked, .ab-d.ow-admin { color: #B9B6AE; cursor: not-allowed; }
+.ab-d.ow-booked span, .ab-d.ow-admin span { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.ab-d.ow-pending span { box-shadow: inset 0 0 0 1.5px var(--sage, #89917A); border: 0; outline: 1.5px dashed var(--sage, #89917A); outline-offset: -1.5px; box-shadow: none; }
+.ab-d.start span, .ab-d.end span { background: var(--olive, #535F49) !important; color: #fff !important; outline: 0; }
+.ow-foot { border-top: 1px solid var(--sand, #E8DDCC); background: #fff; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 10px; }
+.ow-sel { display: flex; align-items: baseline; gap: 10px; }
+.ow-sel b { font-size: 15px; font-weight: 600; }
+.ow-sel small { font-size: 13px; color: #8A8C80; }
+.ow-sel .ab-clear { margin-inline-start: auto; font-size: 13.5px; }
+.ow-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ow-acts .ow-btn { padding: 13px 8px; font-size: 15px; }
+.ow-acts .ow-btn:disabled { opacity: .3; cursor: default; }
+.ow-ghost { background: #fff !important; color: var(--olive, #535F49) !important; border: 1px solid var(--olive, #535F49) !important; }
+.ow-legend i.owner { background: var(--latte, #E9DCCB); border-radius: 50%; }
+.ow-legend i.booked { background: none; border-top: 1.5px solid #8A8C80; height: 0; width: 14px; vertical-align: 3px; }
+.ow-legend i.pending { border-radius: 50%; }
