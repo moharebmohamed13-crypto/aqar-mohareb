@@ -1486,3 +1486,25 @@ body.has-dock .x-note { bottom: 96px; }
 .near { font: inherit; text-align: start; cursor: pointer; }
 :root { --olive: #1A1A1A; --sand: #ECE8E0; --sage: #8A6D35; --ivory: #FAF9F6; --charcoal: #1A1A1A; --serif: inherit; }
 .x-tile[data-logo] .x-tile-box { overflow: hidden; } .x-tile[data-logo] .x-tile-box img { width: 100%; height: 100%; object-fit: cover; }
+/* ===== هيدر: تعرّف على محارب لوحده، والخدمات وتواصل جنب بعض، واللغة فوق اللوجو ===== */
+.x-pair { display: flex; gap: 2px; }
+.x-pair .x-mb { width: 58px; }
+.x-meb { width: 64px; }
+.x-meb-ph { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 1px solid rgba(255,255,255,.75); }
+.x-meb .x-mono { display: grid; place-items: center; background: rgba(36,38,33,.25); color: #fff; font-family: var(--serif); font-size: 19px; }
+.x-center .x-lng2 { order: -1; margin-bottom: 2px; }
+/* إيجار/تمليك على الصورة، والأنواع تحت الصورة على طول */
+.x-in { inset: auto 0 22px !important; gap: 18px !important; }
+.x-in .x-tabs { margin: 0 !important; }
+.x-search { margin-top: 0 !important; }
+.x-search .x-tabs { display: none !important; }
+.x-types { border-top: 0 !important; box-shadow: 0 14px 30px rgba(48,49,45,.07) !important; }
+/* مربعات بتملا الصف (مفيش فراغات) */
+.x-fill { display: flex !important; flex-wrap: wrap; gap: 12px !important; }
+.x-fill .x-tile { flex: 1 1 calc(33.333% - 12px); min-width: calc(33.333% - 12px); }
+.x-fill .x-tile-box { aspect-ratio: auto; height: 96px; }
+.x-tile-s { margin-top: -4px; font-size: 11px; line-height: 1.4; color: #6E7064; }
+.x-wm { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; background: var(--sand); color: var(--olive); }
+.x-wm svg { width: 22px !important; height: 22px !important; }
+.x-wm b { font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.2; text-align: center; }
+.x-wm svg { width: 30px !important; height: 30px !important; stroke-width: 1.2; }

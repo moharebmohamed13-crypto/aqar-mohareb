@@ -204,27 +204,32 @@ const closeBtn = `<button class="x-btn" type="button" data-close aria-label="${t
 const telOf = (n) => `tel:${String(n).replace(/[^\d+]/g, '')}`;
 const waOf = (n, text = '') => { let d = String(n).replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`; return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ''}`; };
 const BI = (n) => `<i class="brand-ic" style="--ic:url(https://cdn.jsdelivr.net/npm/simple-icons@11/icons/${n}.svg)" aria-hidden="true"></i>`;
-const tile = (href, inner, label, ext = true, attrs = '') => `<a class="x-tile" ${href ? `href="${esc(href)}"` : 'href="#" role="button"'}${ext && href ? ' target="_blank" rel="noopener"' : ''} ${attrs}><span class="x-tile-box">${inner}</span><span class="x-tile-l">${esc(label)}</span></a>`;
+const tile = (href, inner, label, ext = true, attrs = '', sub = '') => `<a class="x-tile" ${href ? `href="${esc(href)}"` : 'href="#" role="button"'}${ext && href ? ' target="_blank" rel="noopener"' : ''} ${attrs}><span class="x-tile-box">${inner}</span><span class="x-tile-l">${esc(label)}</span>${sub ? `<span class="x-tile-s">${esc(sub)}</span>` : ''}</a>`;
+// لو المكان ملوش لوجو: لوجو كتابي بحروف اسمه بدل ما المربع يبقى فاضي
+const wordmark = (g) => { const n = String(L(g, 'name') || '').replace(/^(الحاج|صيدلية|مطعم)\s+/, '').split('·')[0].trim(); void n; return `<span class="x-wm">${SV(IC[PIC[g.name] || (g.name.includes('صيدلية') ? 'cross' : '') || KIND_IC[g.kind] || 'place'])}</span>`; };
 const mi = (href, ic, label, sub, ext = true, attrs = '') => `<a class="x-mi" ${href ? `href="${esc(href)}"` : 'href="#" role="button"'}${ext && href ? ' target="_blank" rel="noopener"' : ''} ${attrs}><span class="x-mi-ic">${SV(IC[ic] || IC.place)}</span><span class="x-mi-t"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="x-mi-ch">${chevM}</span></a>`;
 
 function contactMenu() {
   const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
-  const items = [
-    s.whatsapp && tile(waLink(s, tr('مرحبًا، أستفسر عن الإقامة في لا هاسياندا', 'Hello, I would like to ask about staying at La Hacienda')), BI('whatsapp'), tr('واتساب', 'WhatsApp')),
-    s.phone && tile(telOf(s.phone), SV(IC.phone), tr('اتصال', 'Call'), false),
+  const direct = [
+    s.whatsapp && tile(waLink(s, tr('مرحبًا، أستفسر عن الإقامة في لا هاسياندا', 'Hello, I would like to ask about staying at La Hacienda')), BI('whatsapp'), tr('واتساب', 'WhatsApp'), true, '', tr('رد سريع', 'Quick reply')),
+    s.phone && tile(telOf(s.phone), SV(IC.phone), tr('اتصال', 'Call'), false, '', s.phone),
+  ].filter(Boolean);
+  const social = [
     safe(s.facebook) && tile(s.facebook, BI('facebook'), tr('فيسبوك', 'Facebook')),
     safe(s.instagram) && tile(s.instagram, BI('instagram'), tr('إنستجرام', 'Instagram')),
     safe(s.tiktok) && tile(s.tiktok, BI('tiktok'), tr('تيك توك', 'TikTok')),
-    tile('', SV(IC.star), tr('شاركنا رأيك', 'Review'), false, 'data-review'),
-    tile('', avatar('x-tile-av'), tr('تعرّف على مُحارب', 'Meet Moharb'), false, 'data-profile'),
+  ].filter(Boolean);
+  const mine = [
     tile('', `<span class="x-badge-w">${heartSvg}${favs().length ? `<em>${num(favs().length)}</em>` : ''}</span>`, tr('مفضلتي', 'Favourites'), false, 'data-favs'),
     tile('', SV('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 9h16M8 13h5M8 17h8"/>'), tr('طلباتي', 'My requests'), false, 'data-reqs'),
-  ].filter(Boolean).join('');
+    tile('', SV(IC.star), tr('شاركنا رأيك', 'Review'), false, 'data-review'),
+  ];
+  const grp = (title, arr) => (arr.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles x-fill">${arr.join('')}</div></div>` : '');
+  const items = grp(tr('كلّمنا', 'Talk to us'), direct) + grp(tr('تابعنا', 'Follow us'), social) + grp(tr('حسابك', 'Your stay'), mine);
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><h2>${tr('تواصل معنا', 'Contact us')}</h2>${closeBtn}</div>
-    <div class="sheet-pad x-menu">
-      <div class="x-tiles">${items}</div>
-    </div>`, { label: tr('تواصل معنا', 'Contact us') });
+    <div class="sheet-pad x-menu">${items}</div>`, { label: tr('تواصل معنا', 'Contact us') });
   sh.el.addEventListener('click', (e) => {
     if (e.target.closest('[data-review]') || e.target.closest('[data-profile]') || e.target.closest('[data-favs]') || e.target.closest('[data-reqs]')) { e.preventDefault(); sh.close(); }
   });
@@ -234,8 +239,8 @@ let GUIDE = null;
 async function guideMenu() {
   if (!GUIDE) { const { data } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; }
   const sh = sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><div><h2>${tr('دليلك', 'Your guide')}</h2><div class="sub">${tr(`كل ما تحتاجه حول ${v?.name || 'لا هاسياندا'} وراس سدر`, `Everything you need around ${v?.name || 'La Hacienda'} and Ras Sudr`)}</div></div>${closeBtn}</div>
-    <div class="sheet-pad x-menu">${GUIDE.length ? GROUPS.map(([k, title]) => { const items = GUIDE.filter((g) => (g.kind || 'service') === k); return items.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles">${items.map((g) => tile('', g.logo ? `<img src="${esc(img(g.logo))}" alt="">` : SV(IC[PIC[g.name] || (g.name.includes('صيدلية') ? 'cross' : '') || KIND_IC[g.kind] || 'place']), L(g, 'name'), false, `data-place="${g.id}"${g.logo ? ' data-logo' : ''}`)).join('')}</div></div>` : ''; }).join('') : `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div>`, { label: tr('دليلك', 'Your guide') });
+    <div class="sheet-top"><div><h2>${tr('الخدمات', 'Services')}</h2><div class="sub">${tr(`كل ما تحتاجه حول ${v?.name || 'لا هاسياندا'} وراس سدر`, `Everything you need around ${v?.name || 'La Hacienda'} and Ras Sudr`)}</div></div>${closeBtn}</div>
+    <div class="sheet-pad x-menu">${GUIDE.length ? GROUPS.map(([k, title]) => { const items = GUIDE.filter((g) => (g.kind || 'service') === k); return items.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles x-fill">${items.map((g) => tile('', g.logo ? `<img src="${esc(img(g.logo))}" alt="">` : wordmark(g), L(g, 'name'), false, `data-place="${g.id}"${g.logo ? ' data-logo' : ''}`, L(g, 'subtitle'))).join('')}</div></div>` : ''; }).join('') : `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div>`, { label: tr('الخدمات', 'Services') });
   sh.el.addEventListener('click', (e) => { const g = e.target.closest('[data-place]'); if (g) { e.preventDefault(); sh.close(); placeSheet(GUIDE.find((x) => x.id === g.dataset.place), { onBack: guideMenu }); } });
 }
 
@@ -250,7 +255,7 @@ const ME = {
   facts: [[tr('٥', '5'), tr('سنوات خبرة', 'years of experience')], [tr('راس سدر', 'Ras Sudr'), tr('من أهل المدينة', 'born and raised')], [tr('مباشر', 'Direct'), tr('تتعامل معي شخصيًا', 'you deal with me')]],
 };
 const avatar = (cls) => (s.about_photo ? `<img class="${cls}" src="${esc(img(s.about_photo))}" alt="${esc(ME.name)}">` : `<span class="${cls} x-mono" aria-hidden="true">${tr('م', 'M')}</span>`);
-$('#x-pill').innerHTML = `${avatar('x-pill-ph')}<span>${tr('تعرّف على مُحارب', 'Meet Moharb')}</span>`;
+$('#x-pill').innerHTML = `${avatar('x-meb-ph')}<small>${tr('مين مُحارب؟', 'Meet Moharb')}</small>`;
 $('#x-me').innerHTML = `${avatar('x-me-ph')}<div class="x-me-t"><small>${tr('تعرّف على مُحارب', 'Meet Moharb')}</small><b>${esc(ME.name)}</b><em>${esc(ME.line)}</em></div><button type="button" class="xb line" data-profile>${tr('اقرأ المزيد', 'Read more')}</button>`;
 function profileSheet() {
   sheet(`<div class="sheet-handle"></div>
