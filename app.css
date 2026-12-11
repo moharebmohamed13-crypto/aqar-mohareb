@@ -1641,3 +1641,7 @@ html[lang="en"] .x-offtag { letter-spacing: .14em; text-transform: uppercase; fo
 .x-price { padding-top: 12px; border-top: 1px solid rgba(83,95,73,.18); }
 .x-price b { color: var(--olive) !important; font-size: 19px !important; }
 .x-price span { color: #6A6B62 !important; }
+/* الكارت لحد آخر الصورة، والعنوان أوطى */
+.x-hero .x-search { bottom: 0 !important; border-bottom: 0 !important; }
+.x-in { bottom: 222px !important; }
+@media (min-width: 900px) { .x-hero .x-search { bottom: 0 !important; } .x-in { bottom: 128px !important; } }
