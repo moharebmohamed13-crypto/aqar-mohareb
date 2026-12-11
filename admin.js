@@ -1121,11 +1121,22 @@ async function requestsView() {
   const main = shell('requests', '<div class="skeleton"></div>');
   let filter = 'pending';
   const load = async () => {
-    const { data, error } = await sb.from('booking_requests').select('*, chalets(code, title, villages(name))').order('created_at', { ascending: false }).limit(300);
+    const { data, error } = await sb.from('booking_requests').select('*, chalets(id, code, title, price_night, villages(name, map_url))').order('created_at', { ascending: false }).limit(300);
     if (error) { fail(error); return []; }
     return data;
   };
   let rows = await load();
+  // رسايل الواتساب الجاهزة (من «إعدادات البوت»)
+  const { data: MSG } = await sb.from('bot_config').select('confirm_msg, booked_msg').eq('id', 1).maybeSingle();
+  const fill = (tpl, r) => {
+    const n = r.check_in ? nights(r.check_in, r.check_out) : 0;
+    const map = { 'الاسم': r.name || '', 'الشاليه': `${r.chalets?.code || ''}${r.chalets?.title ? ` (${r.chalets.title})` : ''}`, 'الوصول': r.check_in ? dstr(r.check_in) : '', 'المغادرة': r.check_out ? dstr(r.check_out) : '',
+      'الليالي': num(n), 'الإجمالي': money(r.total), 'اللينك': r.chalets?.id ? new URL(`chalet.html?id=${r.chalets.id}`, ROOT).href : '', 'اللوكيشن': r.chalets?.villages?.map_url || '' };
+    return String(tpl || '').replace(/\{([^}]+)\}/g, (m, k) => (k in map ? map[k] : m));
+  };
+  const askMsg = (r) => `أهلًا ${r.name || ''}،\nالأيام متاحة في شاليه ${fill('{الشاليه}', r)}\nمن ${fill('{الوصول}', r)} لـ ${fill('{المغادرة}', r)} (${fill('{الليالي}', r)} ليالي)\nالإجمالي: ${money(r.total)}\n\n${fill(MSG?.confirm_msg, r)}`;
+  const doneMsg = (r) => `أهلًا ${r.name || ''}،\n${fill(MSG?.booked_msg, r)}`;
+  const waBtn = (r, text, label, dark) => `<a class="btn ${dark ? 'btn-dark' : 'btn-outline'}" style="min-height:40px;padding:0 12px;font-size:14px" href="https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${icon('whatsapp')} ${label}</a>`;
   const draw = () => {
     const list = filter === 'all' ? rows : rows.filter((r) => r.status === filter);
     const c = (k) => rows.filter((r) => k === 'all' || r.status === k).length;
@@ -1144,6 +1155,8 @@ async function requestsView() {
             <a class="btn btn-outline" style="min-height:40px;padding:0 12px;font-size:14px" href="tel:${esc(r.phone)}" dir="ltr">${icon('phone')} ${esc(r.phone)}</a>
             <a class="btn btn-outline" style="min-height:40px;padding:0 12px;font-size:14px" href="https://wa.me/${waNum(r.phone)}" target="_blank" rel="noopener">${icon('whatsapp')} واتساب</a>
           </div>
+          ${r.kind === 'rent' && r.status === 'pending' ? `<div class="req-wa">${waBtn(r, askMsg(r), 'ابعتله المطلوب للتأكيد', true)}<small>الأيام متاحة + صور البطايق + الديبوزيت (تقدر تعدل الكلام من «رسالة تأكيد الحجز»)</small></div>` : ''}
+          ${r.kind === 'rent' && r.status === 'accepted' ? `<div class="req-wa">${waBtn(r, doneMsg(r), 'ابعتله «تم الحجز»', true)}<small>التواريخ ومواعيد الاستلام واللوكيشن (تقدر تعدل الكلام من «رسالة تم الحجز»)</small></div>` : ''}
           <div class="rows-mini">
             <div><span>الشاليه</span><b>${esc(r.chalets?.code || '')} · ${esc(r.chalets?.villages?.name || '')}</b></div>
             <div><span>النوع</span><b>${r.kind === 'rent' ? 'حجز إيجار' : 'طلب معاينة (بيع)'}</b></div>
