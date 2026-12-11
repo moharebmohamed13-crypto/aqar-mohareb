@@ -46,7 +46,7 @@ const guestsW = (n) => (EN ? `${n} ${n === 1 ? 'guest' : 'guests'}` : n === 1 ? 
 const roomsW = (r) => (EN ? (r === 0 ? 'Studio' : r === 1 ? '1 bedroom' : r != null ? `${r} bedrooms` : '') : r === 0 ? 'استوديو' : r === 1 ? 'غرفة' : r === 2 ? 'غرفتين' : r != null ? `${num(r)} غرف` : '');
 const bathW = (b) => (!b ? '' : EN ? `${b} ${b === 1 ? 'bathroom' : 'bathrooms'}` : b === 1 ? 'حمام' : b === 2 ? 'حمامان' : `${num(b)} حمامات`);
 const nameOf = (c) => (L(c, 'title') && L(c, 'title').trim()) || (c.rooms === 0 ? tr('استوديو', 'Studio') : tr('شاليه', 'Chalet'));
-const roomsOf = (c) => (c.rooms >= 4 ? 4 : Number(c.rooms) || 0);
+const roomsOf = (c) => (c.is_villa || c.rooms >= 4 ? 4 : Number(c.rooms) || 0);
 const KIND = EN ? { 0: 'studios', 1: '1-bedroom chalets', 2: '2-bedroom chalets', 3: '3-bedroom chalets', 4: 'villas' } : { 0: 'استوديو', 1: 'شاليه غرفة', 2: 'شاليه غرفتين', 3: 'شاليه ٣ غرف', 4: 'فيلا' };
 const ROOM_CH = EN
   ? [['all', 'All'], [0, 'Studio'], [1, '1 bedroom'], [2, '2 bedrooms'], [3, '3 bedrooms'], [4, 'Villa']]

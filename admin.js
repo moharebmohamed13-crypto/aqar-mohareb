@@ -467,6 +467,7 @@ async function chaletForm(id) {
             <label class="field">السراير بالإنجليزي<input name="beds_en" dir="ltr" value="${v('beds_en')}" placeholder="1 queen bed, 2 single beds, sofa bed"></label>
           </div>
           <label class="switch" style="margin-top:8px"><span>الحيوانات الأليفة مسموحة</span><input type="checkbox" name="pets_allowed" ${c.pets_allowed ? 'checked' : ''}></label>
+          <label class="switch" style="margin-top:8px"><span>فيلا (تظهر في قسم الفلل مهما كان عدد الغرف)</span><input type="checkbox" name="is_villa" ${c.is_villa ? 'checked' : ''}></label>
         </section>
         <section class="box"><h2>حواليه في القرية</h2><p class="hint">علّم على الأماكن القريبة من الشاليه واكتب كام دقيقة مشي. بتظهر في صفحة الشاليه تحت «حواليك في القرية» (أقصى ٤).</p>
           <div class="near-pick">${(gplaces || []).map((g) => { const n = (Array.isArray(c.nearby) ? c.nearby : []).find((x) => x.id === g.id); return `<label class="np"><input type="checkbox" name="near" value="${g.id}" ${n ? 'checked' : ''}><span>${esc(g.name)}</span><input type="number" min="0" max="60" name="near_min_${g.id}" value="${n && n.min != null ? n.min : ''}" placeholder="دقايق"></label>`; }).join('') || '<p class="hint">ضيف أماكن من «دليل القرية» الأول.</p>'}</div>
@@ -526,7 +527,7 @@ async function chaletForm(id) {
       installment_period: rent ? null : sOrNull(fd.get('installment_period')),
       description: sOrNull(fd.get('description')),
       title_en: sOrNull(fd.get('title_en')), description_en: sOrNull(fd.get('description_en')),
-      beds: sOrNull(fd.get('beds')), beds_en: sOrNull(fd.get('beds_en')), pets_allowed: !!form.pets_allowed?.checked,
+      beds: sOrNull(fd.get('beds')), beds_en: sOrNull(fd.get('beds_en')), pets_allowed: !!form.pets_allowed?.checked, is_villa: !!form.is_villa?.checked,
       nearby: fd.getAll('near').slice(0, 4).map((gid) => ({ id: gid, min: nOrNull(fd.get(`near_min_${gid}`)) })),
       status: fd.get('status'),
       is_visible: form.is_visible.checked,
