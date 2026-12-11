@@ -1430,3 +1430,4 @@ body.lux .cancel-box { background: var(--sand) !important; }
 body.lux .near-ic { border-color: var(--sand); border-radius: 2px; }
 body.lux .am-all h3 { font-family: var(--serif); font-weight: 400; font-size: 20px; color: var(--olive); }
 body.lux .am-all li { border-color: var(--sand); }
+.x-bg { object-position: center 55% !important; }
