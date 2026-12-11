@@ -1645,3 +1645,6 @@ html[lang="en"] .x-offtag { letter-spacing: .14em; text-transform: uppercase; fo
 .x-hero .x-search { bottom: 0 !important; border-bottom: 0 !important; }
 .x-in { bottom: 222px !important; }
 @media (min-width: 900px) { .x-hero .x-search { bottom: 0 !important; } .x-in { bottom: 128px !important; } }
+/* الصورة طالعة لفوق شوية عشان راكب الكايت يبان في النص الفاضي فوق العنوان */
+.x-bg { inset: auto 0 auto 0 !important; top: -22% !important; height: 122% !important; object-position: center bottom !important; }
+@media (min-width: 900px) { .x-bg { top: -12% !important; height: 112% !important; } }
