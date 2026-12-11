@@ -1625,3 +1625,7 @@ html[lang="en"] .x-offtag { letter-spacing: .14em; text-transform: uppercase; fo
 .x-code { margin-top: -4px; }
 .c-code { margin: -2px 0 6px; font-size: 13px; }
 .x-code b, .c-code b { font-weight: 600; color: var(--olive, #535F49); }
+/* العنوان أوطى سنة، و«لا هاسياندا · راس سدر» تحته */
+.x-in { bottom: 244px !important; gap: 12px !important; }
+.x-in .x-eyebrow { margin-top: 2px; }
+@media (min-width: 900px) { .x-in { bottom: 150px !important; } }
