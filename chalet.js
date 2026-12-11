@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L } from './lib.js?v=27';
 import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=34';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note } from './guest.js?v=3';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=4';
 import { placeSheet, mark } from './place.js?v=8';
 const p = params();
 document.body.classList.add('lux');
@@ -255,6 +255,7 @@ if (!c) {
         return;
       }
       saveMe(name, phone); addReq(id, phone);
+      if (ACC) sb.rpc('link_request_to_me', { p_id: id, p_phone: phone }).then(() => {});
       sh.el.innerHTML = `<div class="done">
         <span class="ok am-pop">${icon('check')}</span>
         <h2>${tr('طلبك وصل', 'Request received')}</h2>

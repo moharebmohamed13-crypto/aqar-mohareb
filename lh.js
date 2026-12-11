@@ -1,6 +1,6 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang } from './lib.js?v=27';
 import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=34';
-import { favs, isFav, toggleFav, me, reqs, heartSvg, note } from './guest.js?v=3';
+import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=4';
 import { placeSheet, mark } from './place.js?v=8';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
@@ -234,6 +234,7 @@ function contactMenu() {
   const mine = [
     tile('', `<span class="x-badge-w">${heartSvg}${favs().length ? `<em>${num(favs().length)}</em>` : ''}</span>`, tr('مفضلتي', 'Favourites'), false, 'data-favs'),
     tile('', SV('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 9h16M8 13h5M8 17h8"/>'), tr('طلباتي', 'My requests'), false, 'data-reqs'),
+    tile('', SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'), ACC ? tr('حسابي', 'My account') : tr('سجّل دخولك', 'Sign in'), false, 'data-acc', ACC ? (ACC.name || ACC.email) : tr('ضيوف مُحارب', 'Mohareb Guests')),
   ];
   const grp = (title, arr) => (arr.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles x-fill">${arr.join('')}</div></div>` : '');
   const items = grp(tr('كلّمنا', 'Talk to us'), direct) + grp(tr('تابعنا', 'Follow us'), social) + grp(tr('حسابك', 'Your stay'), mine);
@@ -241,7 +242,7 @@ function contactMenu() {
     <div class="sheet-top"><h2>${tr('تواصل معنا', 'Contact us')}</h2>${closeBtn}</div>
     <div class="sheet-pad x-menu">${items}</div>`, { label: tr('تواصل معنا', 'Contact us') });
   sh.el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-review]') || e.target.closest('[data-profile]') || e.target.closest('[data-favs]') || e.target.closest('[data-reqs]')) { e.preventDefault(); /* النافذة الجديدة بتفتح فوقها، والرجوع بيرجّعك هنا */ }
+    if (e.target.closest('[data-review]') || e.target.closest('[data-profile]') || e.target.closest('[data-favs]') || e.target.closest('[data-reqs]') || e.target.closest('[data-acc]')) { e.preventDefault(); /* النافذة الجديدة بتفتح فوقها، والرجوع بيرجّعك هنا */ }
   });
 }
 
@@ -288,19 +289,19 @@ function favsSheet() {
   const link = (c) => new URL(`chalet.html?id=${c.id}`, location.href).href;
   const msg = encodeURIComponent(`${tr('الشاليهات اللي عجبتني في لا هاسياندا:', 'Chalets I liked at La Hacienda:')}\n${list.map((c) => `${nameOf(c)}: ${link(c)}`).join('\n')}`);
   sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><div><h2>${tr('مفضلتي', 'Favourites')}</h2><div class="sub">${tr('محفوظة على موبايلك', 'Saved on this phone')}</div></div>${closeBtn}</div>
+    <div class="sheet-top"><div><h2>${tr('مفضلتي', 'Favourites')}</h2><div class="sub">${ACC ? tr('محفوظة على حسابك', 'Saved to your account') : tr('محفوظة على موبايلك', 'Saved on this phone')}</div></div>${closeBtn}</div>
     <div class="sheet-pad x-menu">${list.length ? `<div class="x-rows">${list.map((c) => `<a class="x-row" href="chalet.html?id=${c.id}"><img src="${esc(img(c.cover_image))}" alt=""><span><b>${esc(nameOf(c))}</b><small>${c.offer_type === 'sale' ? money(c.price_total) : `${money(c.price_night)} ${tr('لليلة', '/ night')}`}</small></span><span class="x-mi-ch">${chevM}</span></a>`).join('')}</div>
       <a class="xb line" href="https://wa.me/?text=${msg}" target="_blank" rel="noopener">${tr('ابعتها لأهلك على واتساب', 'Share on WhatsApp')}</a>`
       : `<p class="x-rvf-lead">${tr('دوس على القلب اللي على أي شاليه عشان تحفظه هنا، وترجعله أو تبعته لأهلك تختاروا مع بعض.', 'Tap the heart on any chalet to save it here, then come back to it or share it with your family.')}</p>`}</div>`, { label: tr('مفضلتي', 'Favourites') });
 }
 async function reqsSheet() {
-  const rs = reqs();
+  const rs = ACC ? [{ id: 0 }] : reqs();
   const sh = sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><div><h2>${tr('طلباتي', 'My requests')}</h2><div class="sub">${tr('الطلبات اللي بعتها من الموبايل ده', 'Requests sent from this phone')}</div></div>${closeBtn}</div>
+    <div class="sheet-top"><div><h2>${tr('طلباتي', 'My requests')}</h2><div class="sub">${ACC ? tr('كل طلباتك على حسابك', 'All requests on your account') : tr('الطلبات اللي بعتها من الموبايل ده', 'Requests sent from this phone')}</div></div>${closeBtn}</div>
     <div class="sheet-pad x-menu" id="rq-list">${rs.length ? `<p class="x-rvf-lead">${tr('جاري التحميل…', 'Loading…')}</p>` : `<p class="x-rvf-lead">${tr('لسه مبعتش طلبات. لما تبعت طلب حجز هتلاقيه هنا وتتابع حالته.', 'No requests yet. When you send a booking request, you can follow it here.')}</p>`}</div>`, { label: tr('طلباتي', 'My requests') });
   if (!rs.length) return;
   const phone = rs[0].phone || me().phone;
-  const { data } = await sb.rpc('my_requests', { p_ids: rs.map((x) => x.id), p_phone: phone });
+  const { data } = ACC ? await sb.rpc('guest_requests') : await sb.rpc('my_requests', { p_ids: rs.map((x) => x.id), p_phone: phone });
   const ST = { pending: [tr('مستني التأكيد', 'Awaiting confirmation'), 'wait'], accepted: [tr('متأكد', 'Confirmed'), 'ok'], rejected: [tr('غير متاح', 'Not available'), 'off'] };
   const box = sh.el.querySelector('#rq-list');
   box.innerHTML = (data || []).length ? `<div class="x-rows">${data.map((r) => { const [lbl, cls] = ST[r.status] || [r.status, 'wait']; return `<a class="x-row" href="chalet.html?id=${r.chalet_id}"><img src="${esc(img(r.cover_image))}" alt=""><span><b>${esc(EN && r.title_en ? r.title_en : r.title || r.code || '')}</b><small>${r.check_in ? fmtRange(r.check_in, r.check_out) : tr('طلب معاينة', 'Viewing request')} · #${r.id}</small></span><em class="x-st ${cls}">${lbl}</em></a>`; }).join('')}</div>` : `<p class="x-rvf-lead">${tr('مش لاقيين طلباتك. لو غيرت رقمك كلمنا على واتساب.', 'We could not find your requests. Contact us on WhatsApp.')}</p>`;
@@ -311,6 +312,7 @@ document.addEventListener('click', (e) => {
   if (fv) { e.preventDefault(); e.stopPropagation(); const on = toggleFav(fv.dataset.fav); fv.setAttribute('aria-pressed', on); note(on ? tr('اتحفظ في مفضلتك · تلاقيها في «تواصل»', 'Saved · find it under Contact') : tr('اتشال من المفضلة', 'Removed from favourites')); return; }
   if (e.target.closest('[data-favs]')) { favsSheet(); return; }
   if (e.target.closest('[data-reqs]')) { reqsSheet(); return; }
+  if (e.target.closest('[data-acc]')) { accSheet(); return; }
   if (e.target.closest('[data-profile]')) { profileSheet(); return; }
   const m = e.target.closest('[data-menu]');
   if (!m) return;
@@ -327,3 +329,44 @@ drawTypes();
 drawList();
 drawVillage();
 drawReviews();
+
+// ---------- ضيوف مُحارب: الدخول والحساب ----------
+function accSheet() {
+  const sh = sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><div><h2>${ACC ? tr('حسابي', 'My account') : tr('ضيوف مُحارب', 'Mohareb Guests')}</h2><div class="sub">${ACC ? esc(ACC.email || '') : tr('حساب مجاني، من غير باسورد', 'Free account, no password')}</div></div>${closeBtn}</div>
+    <div class="sheet-pad x-menu" data-accbox></div>`, { label: tr('حسابي', 'My account') });
+  const box = sh.el.querySelector('[data-accbox]');
+  const draw = () => {
+    if (!ACC) {
+      box.innerHTML = `<ul class="acc-perks">
+          <li>${tr('مفضلتك وطلباتك محفوظة على أي موبايل أو كمبيوتر', 'Your favourites and requests on any device')}</li>
+          <li>${tr('مش هتكتب اسمك ورقمك كل مرة تحجز', 'No need to type your details every time')}</li>
+          <li>${tr('تتابع حالة كل طلب من مكان واحد', 'Follow every request in one place')}</li></ul>
+        <form class="acc-form" data-accform>
+          <label class="field">${tr('الإيميل', 'Email')}<input name="email" type="email" inputmode="email" autocomplete="email" required dir="ltr" placeholder="name@email.com"></label>
+          <button class="xb" type="submit">${tr('ابعتلي لينك الدخول', 'Email me a sign-in link')}</button>
+          <p class="acc-note">${tr('هيوصلك إيميل فيه لينك. دوس عليه وهترجع هنا وإنت مسجّل.', 'We will email you a link. Tap it and you will come back here signed in.')}</p>
+        </form>`;
+      box.querySelector('[data-accform]').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = e.target.email.value.trim(); const btn = e.target.querySelector('button');
+        btn.disabled = true; btn.textContent = tr('بيتبعت…', 'Sending…');
+        const { error } = await signInEmail(email);
+        if (error) { btn.disabled = false; btn.textContent = tr('ابعتلي لينك الدخول', 'Email me a sign-in link'); note(tr('في مشكلة، اتأكد من الإيميل وجرب تاني', 'Something went wrong. Check the email and try again')); return; }
+        box.innerHTML = `<div class="acc-sent"><b>${tr('افتح إيميلك', 'Check your email')}</b><p>${tr(`بعتنالك لينك على <span dir="ltr">${esc(email)}</span>. دوس عليه وهترجع هنا وإنت مسجّل. لو مش لاقيه، بص في الـ Spam.`, `We sent a link to <span dir="ltr">${esc(email)}</span>. Tap it to come back signed in. Check spam if you cannot find it.`)}</p></div>`;
+      });
+      return;
+    }
+    box.innerHTML = `<form class="acc-form" data-profform>
+        <label class="field">${tr('الاسم', 'Name')}<input name="name" value="${esc(ACC.name || '')}" autocomplete="name"></label>
+        <label class="field">${tr('رقم الموبايل', 'Phone')}<input name="phone" type="tel" dir="ltr" style="text-align:right" value="${esc(ACC.phone || '')}" autocomplete="tel" placeholder="01xxxxxxxxx"></label>
+        <button class="xb" type="submit">${tr('حفظ', 'Save')}</button></form>
+      <div class="x-tiles x-fill acc-links">${tile('', SV('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'), tr('مفضلتي', 'Favourites'), false, 'data-favs')}${tile('', SV('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 9h16M8 13h5M8 17h8"/>'), tr('طلباتي', 'My requests'), false, 'data-reqs')}</div>
+      <button type="button" class="xb line" data-signout>${tr('تسجيل خروج', 'Sign out')}</button>`;
+    box.querySelector('[data-profform]').addEventListener('submit', (e) => { e.preventDefault(); saveMe(e.target.name.value.trim(), e.target.phone.value.trim()); note(tr('اتحفظ', 'Saved')); });
+    box.querySelector('[data-signout]').addEventListener('click', async () => { await signOutAcc(); sh.close(); note(tr('اتسجل خروجك', 'Signed out')); });
+  };
+  draw();
+}
+// أول ما يرجع من لينك الإيميل
+onAcc((a) => { if (a && /access_token|type=magiclink/.test(location.hash + location.search)) { history.replaceState(null, '', location.pathname); note(tr('أهلًا بيك في ضيوف مُحارب', 'Welcome to Mohareb Guests')); } });

@@ -1,4 +1,6 @@
-// مميزات الضيف من غير تسجيل: المفضلة، وبياناته، وطلباته (محفوظين على موبايله)
+// مميزات الضيف: المفضلة، وبياناته، وطلباته
+// من غير تسجيل: محفوظين على موبايله. ولو سجّل (ضيوف مُحارب): محفوظين على حسابه وبيظهروا على أي موبايل
+import { sb } from './lib.js?v=27';
 const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* */ } };
 
@@ -9,11 +11,12 @@ export function toggleFav(id) {
   const i = f.indexOf(id);
   if (i >= 0) f.splice(i, 1); else f.unshift(id);
   set('aqar-fav', f.slice(0, 50));
+  pushAcc({ favs: f.slice(0, 50) });
   return i < 0;
 }
 
 export const me = () => get('aqar-me', {});
-export const saveMe = (name, phone) => set('aqar-me', { name, phone });
+export const saveMe = (name, phone) => { set('aqar-me', { name, phone }); pushAcc({ name, phone }); };
 
 export const reqs = () => get('aqar-reqs', []);
 export function addReq(id, phone) {
@@ -33,3 +36,35 @@ export function note(text) {
   clearTimeout(note.t);
   note.t = setTimeout(() => el.classList.remove('on'), 2600);
 }
+
+// ---------- ضيوف مُحارب (حساب الزبون) ----------
+export let ACC = null; // { id, email, name, phone }
+const accListeners = [];
+export const onAcc = (fn) => { accListeners.push(fn); };
+const fire = () => accListeners.forEach((fn) => { try { fn(ACC); } catch { /* */ } });
+function pushAcc(patch) {
+  if (!ACC) return;
+  Object.assign(ACC, patch);
+  sb.from('guests').update({ ...patch, updated_at: new Date().toISOString() }).eq('user_id', ACC.id).then(() => {});
+}
+async function loadAcc(user) {
+  if (!user) { ACC = null; fire(); return; }
+  let { data: g } = await sb.from('guests').select('*').eq('user_id', user.id).maybeSingle();
+  if (!g) { const m = me(); const r = await sb.from('guests').insert({ user_id: user.id, name: m.name || null, phone: m.phone || null, favs: favs() }).select('*').maybeSingle(); g = r.data || { favs: [] }; }
+  // نجمع المفضلة اللي على الموبايل مع اللي على الحساب
+  const merged = [...new Set([...(g.favs || []), ...favs()])].slice(0, 50);
+  set('aqar-fav', merged);
+  if (merged.length !== (g.favs || []).length) await sb.from('guests').update({ favs: merged }).eq('user_id', user.id);
+  if (g.name || g.phone) set('aqar-me', { name: g.name || me().name || '', phone: g.phone || me().phone || '' });
+  ACC = { id: user.id, email: user.email, name: g.name || '', phone: g.phone || '' };
+  // نربط الطلبات اللي اتبعتت من الموبايل ده بالحساب
+  for (const r of reqs().slice(0, 10)) sb.rpc('link_request_to_me', { p_id: r.id, p_phone: r.phone || ACC.phone || '' }).then(() => {});
+  fire();
+}
+sb.auth.getSession().then(({ data }) => loadAcc(data.session?.user || null));
+sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') loadAcc(session?.user || null); });
+export async function signInEmail(email) {
+  const back = new URL(location.pathname, location.origin).href;
+  return sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: back } });
+}
+export async function signOutAcc() { await sb.auth.signOut(); ACC = null; fire(); }
