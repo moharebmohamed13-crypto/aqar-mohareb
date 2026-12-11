@@ -2,6 +2,7 @@ import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabe
 import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=29';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note } from './guest.js?v=1';
+import { placeSheet } from './place.js?v=1';
 const p = params();
 try { if (p.lux === '1') sessionStorage.setItem('aqar-lux', '1'); if (sessionStorage.getItem('aqar-lux') === '1') document.body.classList.add('lux'); } catch { /* */ }
 const page = $('#page');
@@ -31,16 +32,16 @@ if (!c) {
   // الأماكن القريبة (من دليل القرية)
   const near = Array.isArray(c.nearby) ? c.nearby.filter((x) => x && x.id) : [];
   let places = [];
-  { const { data: gp } = await sb.from('guide_places').select('id, name, name_en, subtitle, subtitle_en, logo, kind').eq('is_visible', true).order('sort_order'); places = gp || []; }
+  { const { data: gp } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); places = gp || []; }
   const nearList = near.length
     ? near.map((x) => ({ ...places.find((g) => g.id === x.id), min: x.min })).filter((x) => x.name).slice(0, 4)
     : places.filter((g) => ['مطعم سول', 'باسم ماركت', 'سول للكايت سيرف'].includes(g.name)).map((g) => ({ ...g, min: null }));
   const NEAR_IC = { food: 'food', activity: 'sports', shop: 'market', service: 'clinic' };
   const nearHtml = nearList.length && v.id ? `<div class="block c-near"><h2 class="h3">${tr('حواليك في القرية', 'Around you')}</h2>
-    <div class="near-row">${nearList.map((g) => `<a class="near" href="lh.html?place=${g.id}">
+    <div class="near-row">${nearList.map((g) => `<button type="button" class="near" data-near="${g.id}">
       <span class="near-ic">${g.logo ? `<img src="${esc(img(g.logo))}" alt="">` : icon(NEAR_IC[g.kind] || 'pin')}</span>
       <b>${esc(L(g, 'name'))}</b>
-      <small>${g.min ? (EN ? `${g.min} min walk` : `${num(g.min)} دقيقة مشي`) : esc(L(g, 'subtitle') || '')}</small></a>`).join('')}</div></div>` : '';
+      <small>${g.min ? (EN ? `${g.min} min walk` : `${num(g.min)} دقيقة مشي`) : esc(L(g, 'subtitle') || '')}</small></button>`).join('')}</div></div>` : '';
 
   // آراء الشاليه ده، ولو لسه مفيش: آراء عامة من عملاء عقار محارب
   const RV = 'id, name, place, body, rating, image';
@@ -259,6 +260,8 @@ if (!c) {
 
   page.addEventListener('click', (e) => {
     if (e.target.closest('[data-share]')) shareChalet(c, v.name);
+    const nb = e.target.closest('[data-near]');
+    if (nb) placeSheet(places.find((g) => g.id === nb.dataset.near));
     const fb = e.target.closest('[data-favc]');
     if (fb) { const on = toggleFav(c.id); fb.setAttribute('aria-pressed', on); note(on ? tr('اتحفظ في مفضلتك', 'Saved to your favourites') : tr('اتشال من المفضلة', 'Removed from favourites')); }
     if (e.target.closest('[data-cal]')) openCal();

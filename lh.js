@@ -1,6 +1,7 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang } from './lib.js?v=25';
 import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=29';
 import { favs, isFav, toggleFav, me, reqs, heartSvg, note } from './guest.js?v=1';
+import { placeSheet } from './place.js?v=1';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -235,32 +236,7 @@ async function guideMenu() {
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${tr('دليلك', 'Your guide')}</h2><div class="sub">${tr(`كل ما تحتاجه حول ${v?.name || 'لا هاسياندا'} وراس سدر`, `Everything you need around ${v?.name || 'La Hacienda'} and Ras Sudr`)}</div></div>${closeBtn}</div>
     <div class="sheet-pad x-menu">${GUIDE.length ? GROUPS.map(([k, title]) => { const items = GUIDE.filter((g) => (g.kind || 'service') === k); return items.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles">${items.map((g) => tile('', g.logo ? `<img src="${esc(img(g.logo))}" alt="">` : SV(IC[PIC[g.name] || (g.name.includes('صيدلية') ? 'cross' : '') || KIND_IC[g.kind] || 'place']), L(g, 'name'), false, `data-place="${g.id}"${g.logo ? ' data-logo' : ''}`)).join('')}</div></div>` : ''; }).join('') : `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div>`, { label: tr('دليلك', 'Your guide') });
-  sh.el.addEventListener('click', (e) => { const g = e.target.closest('[data-place]'); if (g) { e.preventDefault(); sh.close(); placeSheet(GUIDE.find((x) => x.id === g.dataset.place)); } });
-}
-
-function placeSheet(g) {
-  if (!g) return;
-  const pics = (g.photos || []).filter(Boolean);
-  const menu = (g.menu || []).filter(Boolean);
-  const lines = String(L(g, 'description') || '').split('\n').map((x) => x.trim()).filter(Boolean);
-  const acts = [
-    g.phone && `<a class="xb" href="${esc(telOf(g.phone))}">${tr('اتصال', 'Call')}</a>`,
-    g.whatsapp && `<a class="xb line" href="${esc(waOf(g.whatsapp, tr('مرحبًا، وصلت لرقمكم من موقع عقار مُحارب', 'Hello, I found your number on Aqar Mohareb')))}" target="_blank" rel="noopener">${tr('واتساب', 'WhatsApp')}</a>`,
-  ].filter(Boolean).join('');
-  const sh = sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><div><h2>${esc(L(g, 'name'))}</h2>${L(g, 'subtitle') ? `<div class="sub">${esc(L(g, 'subtitle'))}</div>` : ''}</div>${closeBtn}</div>
-    <div class="sheet-pad x-place">
-      ${g.logo ? `<img class="x-place-logo" src="${esc(img(g.logo))}" alt="${esc(L(g, 'name'))}">` : ''}
-      ${pics.length ? `<div class="x-strip-img">${pics.map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy">`).join('')}</div>` : ''}
-      ${lines.length ? `<div class="x-place-txt">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div>` : ''}
-      ${menu.length ? `<div class="x-place-sec"><h3>${tr('المنيو', 'Menu')}</h3><div class="x-strip-img menu">${menu.map((u) => `<a href="${esc(img(u))}" target="_blank" rel="noopener"><img src="${esc(img(u))}" alt="${tr('المنيو', 'Menu')}" loading="lazy"></a>`).join('')}</div></div>` : ''}
-      ${acts ? `<div class="x-place-acts">${acts}</div>` : ''}
-      ${g.link ? `<a class="xb line" href="${esc(g.link)}" target="_blank" rel="noopener">${tr('زيارة الصفحة', 'Visit page')}</a>` : ''}
-      ${g.map_url ? `<a class="x-map" href="${esc(g.map_url)}" target="_blank" rel="noopener">${SV(IC.pin)}${tr('الموقع على الخريطة', 'View on map')}</a>` : ''}
-      ${!g.logo && !g.link && !pics.length && !lines.length && !menu.length && !acts ? `<p class="x-rvf-lead">${tr('التفاصيل تُضاف قريبًا.', 'Details coming soon.')}</p>` : ''}
-      <button type="button" class="x-back" data-back>${tr('الرجوع للدليل', 'Back to guide')}</button>
-    </div>`, { label: L(g, 'name') });
-  sh.el.querySelector('[data-back]').addEventListener('click', () => { sh.close(); guideMenu(); });
+  sh.el.addEventListener('click', (e) => { const g = e.target.closest('[data-place]'); if (g) { e.preventDefault(); sh.close(); placeSheet(GUIDE.find((x) => x.id === g.dataset.place), { onBack: guideMenu }); } });
 }
 
 // ============ تعرّف على مُحارب (مسودة لحد ما نكتب النص النهائي) ============
@@ -288,7 +264,7 @@ function profileSheet() {
 }
 
 // لينك مباشر لمكان في الدليل (من صفحة الشاليه): lh.html?place=<id>
-if (p.place) { (async () => { if (!GUIDE) { const { data } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; } placeSheet(GUIDE.find((g) => g.id === p.place)); })(); }
+if (p.place) { (async () => { if (!GUIDE) { const { data } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; } placeSheet(GUIDE.find((g) => g.id === p.place), { onBack: guideMenu }); })(); }
 
 // ============ مفضلتي وطلباتي ============
 function favsSheet() {
