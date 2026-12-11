@@ -223,7 +223,6 @@ function contactMenu() {
   const mine = [
     tile('', `<span class="x-badge-w">${heartSvg}${favs().length ? `<em>${num(favs().length)}</em>` : ''}</span>`, tr('مفضلتي', 'Favourites'), false, 'data-favs'),
     tile('', SV('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 9h16M8 13h5M8 17h8"/>'), tr('طلباتي', 'My requests'), false, 'data-reqs'),
-    tile('', SV(IC.star), tr('شاركنا رأيك', 'Review'), false, 'data-review'),
   ];
   const grp = (title, arr) => (arr.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles x-fill">${arr.join('')}</div></div>` : '');
   const items = grp(tr('كلّمنا', 'Talk to us'), direct) + grp(tr('تابعنا', 'Follow us'), social) + grp(tr('حسابك', 'Your stay'), mine);
