@@ -1509,3 +1509,9 @@ body.has-dock .x-note { bottom: 96px; }
 .x-wm b { font-family: var(--serif); font-weight: 400; font-size: 16px; line-height: 1.2; text-align: center; }
 .x-wm svg { width: 30px !important; height: 30px !important; stroke-width: 1.2; }
 .x-tile[data-logo] .x-tile-box { padding: 8px; background: #fff; } .x-tile[data-logo] .x-tile-box img { object-fit: contain !important; }
+/* لوجو بالاسم على خلفية سادة للأماكن اللي ملهاش لوجو */
+.x-wm { gap: 4px !important; background: var(--sand) !important; }
+.x-wm b { font-size: 19px !important; color: var(--olive); }
+.x-wm small { font-size: 11px; color: #6E7064; }
+.x-tile-l:empty { display: none; }
+.x-tile:has(.x-wm) .x-tile-s { margin-top: 6px; }
