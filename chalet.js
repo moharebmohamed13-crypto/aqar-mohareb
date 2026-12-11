@@ -1,6 +1,7 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L } from './lib.js?v=25';
 import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=29';
 
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note } from './guest.js?v=1';
 const p = params();
 try { if (p.lux === '1') sessionStorage.setItem('aqar-lux', '1'); if (sessionStorage.getItem('aqar-lux') === '1') document.body.classList.add('lux'); } catch { /* */ }
 const page = $('#page');
@@ -80,6 +81,7 @@ if (!c) {
         ${pics.length > 4 ? `<button type="button" class="all-ph" data-allph>${icon('grid')}${tr(`عرض كل الصور (${num(pics.length)})`, `Show all ${pics.length} photos`)}</button>` : ''}
         <div class="c-head am-up">
           <div style="display:flex;gap:6px;align-items:center">${statusBadge(c.status)}<span class="tag code" style="padding:2px 9px">${esc(c.code)}</span>
+            ${document.body.classList.contains('lux') ? `<button class="share-btn fav-btn" type="button" data-favc aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save')}">${heartSvg}<span>${tr('احفظ', 'Save')}</span></button>` : ''}
             ${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="${tr('مشاركة الشاليه', 'Share')}">${shareIcon()}<span>${tr('مشاركة', 'Share')}</span></button>` : ''}</div>
           <h1>${esc(chaletHeadline(c))}</h1>
           <span class="sub" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} ${tr('قرية', '')} ${esc(v.name || '')}${chaletSubline(c) ? ` · ${esc(chaletSubline(c))}` : ''}</span>
@@ -190,6 +192,7 @@ if (!c) {
         <a class="btn btn-soft btn-block" id="rq-wa" href="${waLink(s, waMessage(s, c, v) + (stay ? tr(`\nمن ${stay.from} لـ ${stay.to} · ${stay.guests} أفراد`, `\nFrom ${stay.from} to ${stay.to} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener">${icon('whatsapp')} ${tr('أو كمّل على واتساب', 'Or continue on WhatsApp')}</a>
       </form>`, { label: tr('طلب الحجز', 'Booking request') });
     const f = $('#rq', sh.el);
+    { const m = me(); if (m.name && !f.name.value) f.name.value = m.name; if (m.phone && !f.phone.value) f.phone.value = m.phone; }
     const rc = $('[data-recal]', sh.el);
     if (rc) rc.addEventListener('click', () => { sh.close(); openCal(openRequest); });
     const err = $('#rq-err', sh.el);
@@ -242,10 +245,12 @@ if (!c) {
         err.hidden = false;
         return;
       }
+      saveMe(name, phone); addReq(id, phone);
       sh.el.innerHTML = `<div class="done">
         <span class="ok am-pop">${icon('check')}</span>
         <h2>${tr('طلبك وصل', 'Request received')}</h2>
         <p>${tr('رقم الطلب', 'Request')} <b style="color:var(--ink)">#${esc(id)}</b><br>${EN ? `We will contact you soon on ${esc(phone)} to confirm the ${rent ? 'booking' : 'viewing'}.` : `هنكلمك قريب على ${esc(phone)} نأكد ${rent ? 'الحجز' : 'المعاد'}.`}</p>
+        ${document.body.classList.contains('lux') ? `<p class="done-track">${tr('تقدر تتابع طلبك في أي وقت من «تواصل» ثم «طلباتي».', 'You can follow your request anytime from Contact, then My requests.')}</p>` : ''}
         <a class="btn btn-gold" href="${document.body.classList.contains('lux') ? 'lh.html' : 'index.html'}" style="margin-top:8px">${tr('رجوع للرئيسية', 'Back to home')}</a>
         <button class="btn btn-soft" type="button" data-close>${tr('إغلاق', 'Close')}</button>
       </div>`;
@@ -254,6 +259,8 @@ if (!c) {
 
   page.addEventListener('click', (e) => {
     if (e.target.closest('[data-share]')) shareChalet(c, v.name);
+    const fb = e.target.closest('[data-favc]');
+    if (fb) { const on = toggleFav(c.id); fb.setAttribute('aria-pressed', on); note(on ? tr('اتحفظ في مفضلتك', 'Saved to your favourites') : tr('اتشال من المفضلة', 'Removed from favourites')); }
     if (e.target.closest('[data-cal]')) openCal();
     if (e.target.closest('[data-req]')) openRequest();
     if (e.target.closest('[data-write]')) openReview();

@@ -1,5 +1,6 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang } from './lib.js?v=25';
-import { $, $$, params, footer, wireCards, sheet } from './ui.js?v=29';
+import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=29';
+import { favs, isFav, toggleFav, me, reqs, heartSvg, note } from './guest.js?v=1';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -58,6 +59,7 @@ function card(c) {
   return `<article class="rcard x-card">
     <div class="media">
       <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy" draggable="false">`).join('')}</a>
+      <button type="button" class="x-fav" data-fav="${c.id}" aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save to favourites')}">${heartSvg}</button>
       ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
     </div>
     <a class="x-txt" href="${href}">
@@ -214,6 +216,8 @@ function contactMenu() {
     safe(s.tiktok) && tile(s.tiktok, BI('tiktok'), tr('تيك توك', 'TikTok')),
     tile('', SV(IC.star), tr('شاركنا رأيك', 'Review'), false, 'data-review'),
     tile('', avatar('x-tile-av'), tr('تعرّف على مُحارب', 'Meet Moharb'), false, 'data-profile'),
+    tile('', `<span class="x-badge-w">${heartSvg}${favs().length ? `<em>${num(favs().length)}</em>` : ''}</span>`, tr('مفضلتي', 'Favourites'), false, 'data-favs'),
+    tile('', SV('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 9h16M8 13h5M8 17h8"/>'), tr('طلباتي', 'My requests'), false, 'data-reqs'),
   ].filter(Boolean).join('');
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><h2>${tr('تواصل معنا', 'Contact us')}</h2>${closeBtn}</div>
@@ -221,7 +225,7 @@ function contactMenu() {
       <div class="x-tiles">${items}</div>
     </div>`, { label: tr('تواصل معنا', 'Contact us') });
   sh.el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-review]') || e.target.closest('[data-profile]')) { e.preventDefault(); sh.close(); }
+    if (e.target.closest('[data-review]') || e.target.closest('[data-profile]') || e.target.closest('[data-favs]') || e.target.closest('[data-reqs]')) { e.preventDefault(); sh.close(); }
   });
 }
 
@@ -286,7 +290,36 @@ function profileSheet() {
 // لينك مباشر لمكان في الدليل (من صفحة الشاليه): lh.html?place=<id>
 if (p.place) { (async () => { if (!GUIDE) { const { data } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; } placeSheet(GUIDE.find((g) => g.id === p.place)); })(); }
 
+// ============ مفضلتي وطلباتي ============
+function favsSheet() {
+  const ids = favs();
+  const list = ids.map((id) => ALL.find((c) => c.id === id)).filter(Boolean);
+  const link = (c) => new URL(`chalet.html?id=${c.id}`, location.href).href;
+  const msg = encodeURIComponent(`${tr('الشاليهات اللي عجبتني في لا هاسياندا:', 'Chalets I liked at La Hacienda:')}\n${list.map((c) => `${nameOf(c)}: ${link(c)}`).join('\n')}`);
+  sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><div><h2>${tr('مفضلتي', 'Favourites')}</h2><div class="sub">${tr('محفوظة على موبايلك', 'Saved on this phone')}</div></div>${closeBtn}</div>
+    <div class="sheet-pad x-menu">${list.length ? `<div class="x-rows">${list.map((c) => `<a class="x-row" href="chalet.html?id=${c.id}"><img src="${esc(img(c.cover_image))}" alt=""><span><b>${esc(nameOf(c))}</b><small>${c.offer_type === 'sale' ? money(c.price_total) : `${money(c.price_night)} ${tr('لليلة', '/ night')}`}</small></span><span class="x-mi-ch">${chevM}</span></a>`).join('')}</div>
+      <a class="xb line" href="https://wa.me/?text=${msg}" target="_blank" rel="noopener">${tr('ابعتها لأهلك على واتساب', 'Share on WhatsApp')}</a>`
+      : `<p class="x-rvf-lead">${tr('دوس على القلب اللي على أي شاليه عشان تحفظه هنا، وترجعله أو تبعته لأهلك تختاروا مع بعض.', 'Tap the heart on any chalet to save it here, then come back to it or share it with your family.')}</p>`}</div>`, { label: tr('مفضلتي', 'Favourites') });
+}
+async function reqsSheet() {
+  const rs = reqs();
+  const sh = sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><div><h2>${tr('طلباتي', 'My requests')}</h2><div class="sub">${tr('الطلبات اللي بعتها من الموبايل ده', 'Requests sent from this phone')}</div></div>${closeBtn}</div>
+    <div class="sheet-pad x-menu" id="rq-list">${rs.length ? `<p class="x-rvf-lead">${tr('جاري التحميل…', 'Loading…')}</p>` : `<p class="x-rvf-lead">${tr('لسه مبعتش طلبات. لما تبعت طلب حجز هتلاقيه هنا وتتابع حالته.', 'No requests yet. When you send a booking request, you can follow it here.')}</p>`}</div>`, { label: tr('طلباتي', 'My requests') });
+  if (!rs.length) return;
+  const phone = rs[0].phone || me().phone;
+  const { data } = await sb.rpc('my_requests', { p_ids: rs.map((x) => x.id), p_phone: phone });
+  const ST = { pending: [tr('مستني التأكيد', 'Awaiting confirmation'), 'wait'], accepted: [tr('متأكد', 'Confirmed'), 'ok'], rejected: [tr('غير متاح', 'Not available'), 'off'] };
+  const box = sh.el.querySelector('#rq-list');
+  box.innerHTML = (data || []).length ? `<div class="x-rows">${data.map((r) => { const [lbl, cls] = ST[r.status] || [r.status, 'wait']; return `<a class="x-row" href="chalet.html?id=${r.chalet_id}"><img src="${esc(img(r.cover_image))}" alt=""><span><b>${esc(EN && r.title_en ? r.title_en : r.title || r.code || '')}</b><small>${r.check_in ? fmtRange(r.check_in, r.check_out) : tr('طلب معاينة', 'Viewing request')} · #${r.id}</small></span><em class="x-st ${cls}">${lbl}</em></a>`; }).join('')}</div>` : `<p class="x-rvf-lead">${tr('مش لاقيين طلباتك. لو غيرت رقمك كلمنا على واتساب.', 'We could not find your requests. Contact us on WhatsApp.')}</p>`;
+}
+
 document.addEventListener('click', (e) => {
+  const fv = e.target.closest('[data-fav]');
+  if (fv) { e.preventDefault(); e.stopPropagation(); const on = toggleFav(fv.dataset.fav); fv.setAttribute('aria-pressed', on); note(on ? tr('اتحفظ في مفضلتك · تلاقيها في «تواصل»', 'Saved · find it under Contact') : tr('اتشال من المفضلة', 'Removed from favourites')); return; }
+  if (e.target.closest('[data-favs]')) { favsSheet(); return; }
+  if (e.target.closest('[data-reqs]')) { reqsSheet(); return; }
   if (e.target.closest('[data-profile]')) { profileSheet(); return; }
   const m = e.target.closest('[data-menu]');
   if (!m) return;
