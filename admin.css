@@ -365,3 +365,12 @@ td .ask-rv { display: flex; width: max-content; }
   .filters input[type="search"] { grid-column: 1 / -1; }
   .filters > * { min-width: 0; width: 100%; box-sizing: border-box; }
 }
+/* تثبيت اللوحة: مفيش حركة يمين وشمال على أي موبايل (حتى الآيفون القديم) */
+html, body { overflow-x: hidden; }
+@supports (overflow: clip) { html, body { overflow-x: clip; } }
+body.admin { position: relative; width: 100%; touch-action: pan-y; }
+.admin-shell, .admin-main, .a-top, .a-tabs { max-width: 100vw; box-sizing: border-box; }
+.admin-shell { overflow-x: hidden; }
+.admin-main > * { max-width: 100%; }
+.stats, .stats > *, .box, .admin-top, .filters { min-width: 0; }
+.admin-top { flex-wrap: wrap; }
