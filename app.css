@@ -1696,14 +1696,3 @@ body.lux .ab-go { background: var(--olive) !important; border-radius: 0 !importa
 body.lux .rq-recal { border-radius: 0; color: var(--olive); border-color: var(--sand); }
 /* الحروف العربي ما تتفصلش عن بعض */
 html[lang="ar"] .x-txt small, html:not([lang="en"]) .x-txt small { letter-spacing: 0 !important; }
-/* ===== كارت الشاليه: مربع التفاصيل زجاج رملي طالع على آخر الصورة ===== */
-.x-card { position: relative; background: none !important; }
-.x-card .media { position: relative; z-index: 1; }
-.x-card .mdots { bottom: 84px !important; }
-.x-card .x-txt { position: relative; z-index: 2; margin: -72px 12px 0 !important; padding: 22px 20px 20px !important;
-  background: rgba(232,221,204,.74) !important; -webkit-backdrop-filter: blur(18px) saturate(1.25); backdrop-filter: blur(18px) saturate(1.25);
-  border: 1px solid rgba(255,255,255,.55) !important; box-shadow: 0 20px 44px rgba(48,49,45,.14); }
-.x-card .x-txt::before { content: ""; position: absolute; inset: 7px; border: 1px solid rgba(83,95,73,.2); pointer-events: none; }
-.x-card .x-txt h3 { font-size: 29px !important; }
-.x-card .x-feats span { background: rgba(255,255,255,.6) !important; }
-.x-card .x-cta { width: 100%; justify-content: center; }
