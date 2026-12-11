@@ -58,6 +58,12 @@ async function upload(file, folder) {
 }
 
 // مدير الصور: أول صورة = الغلاف (أو صورة "حالية" في الإعدادات)
+// صور لسه بترفع: ممنوع الحفظ أو الخروج قبل ما تخلص عشان الصور ما تضيعش
+let UPLOADING = 0;
+document.addEventListener('submit', (e) => { if (UPLOADING > 0) { e.preventDefault(); e.stopImmediatePropagation(); toast('استنى الصور تخلص رفع، وبعدين احفظ', true); } }, true);
+window.addEventListener('beforeunload', (e) => { if (UPLOADING > 0) { e.preventDefault(); e.returnValue = ''; } });
+const clearGhosts = () => document.querySelectorAll('.it.ghost').forEach((g) => g.remove());
+window.addEventListener('hashchange', clearGhosts);
 function imageManager(el, { images = [], folder, current = null, currentLabel = 'الغلاف', pickMode = false }) {
   // مدير الصور: اسحب الصورة (ضغطة مطولة على الموبايل) عشان ترتبها، وأول صورة هي الغلاف
   let list = [...images];
@@ -133,18 +139,19 @@ function imageManager(el, { images = [], folder, current = null, currentLabel = 
     if (!drag) return;
     clearTimeout(drag.timer);
     if (drag.on) {
-      drag.g.remove();
+      drag.g.remove(); clearGhosts();
       const order = [...el.querySelectorAll('.it[data-i]')].map((n) => list[Number(n.dataset.i)]);
       list = order; el.classList.remove('sorting'); draw();
     }
     drag = null;
   };
-  window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur'].forEach((n) => window.addEventListener(n, end));
+  document.addEventListener('visibilitychange', end);
   async function add(files) {
     files = files.filter((f) => /^image\//.test(f.type));
     if (!files.length) return;
     const jobs = files.map((f, i) => ({ id: `${Date.now()}-${i}`, f, pct: 8 }));
-    uploading.push(...jobs); draw();
+    uploading.push(...jobs); UPLOADING += jobs.length; draw();
     const tick = setInterval(() => { jobs.forEach((j) => { if (j.pct < 90) j.pct += 6; }); if (uploading.length) draw(); }, 400);
     let k = 0;
     const worker = async () => {
@@ -152,7 +159,7 @@ function imageManager(el, { images = [], folder, current = null, currentLabel = 
         const j = jobs[k++];
         try { const u = await upload(j.f, folder); list.push(u); if (!cur) cur = list[0]; }
         catch (err) { fail(err, err.message?.startsWith('نوع') ? err.message : 'صورة ماترفعتش'); }
-        uploading = uploading.filter((x) => x !== j); draw();
+        uploading = uploading.filter((x) => x !== j); UPLOADING = Math.max(0, UPLOADING - 1); draw();
       }
     };
     await Promise.all([worker(), worker(), worker()]);
@@ -199,6 +206,7 @@ async function refreshPending() {
   $$('[data-badge="own"]').forEach((b) => { b.textContent = ownPending; b.hidden = !ownPending; });
 }
 function shell(active, inner) {
+  clearGhosts();
   const badge = (k) => (k === 'requests' ? `<span class="nav-badge" data-badge="req" ${pendingCount ? '' : 'hidden'}>${pendingCount}</span>` : k === 'reviews' ? `<span class="nav-badge" data-badge="rv" ${rvPending ? '' : 'hidden'}>${rvPending}</span>` : k === 'owners' ? `<span class="nav-badge" data-badge="own" ${ownPending ? '' : 'hidden'}>${ownPending}</span>` : '');
   const groups = [...new Set(NAV.map((n) => n[4]))];
   const cur = NAV.find((n) => n[0] === active);
@@ -2021,7 +2029,11 @@ async function reportView() {
   draw();
 }
 
+let lastHash = location.hash; let skipGuard = false;
 async function route() {
+  if (skipGuard) { skipGuard = false; return; }
+  if (UPLOADING > 0 && !confirm('في صور لسه بترفع، ولو خرجت هتضيع. تخرج برضه؟')) { skipGuard = true; location.hash = lastHash; return; }
+  UPLOADING = 0; lastHash = location.hash;
   if (!session) return loginView();
   if (!isAdmin) {
     app.innerHTML = `<div class="login"><div class="box" style="max-width:420px"><h2>الحساب ده مش أدمن</h2><p class="muted">${esc(session.user.email)} مالوش صلاحية على لوحة التحكم.</p><button class="btn btn-dark" id="out">تسجيل الخروج</button></div></div>`;
