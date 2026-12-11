@@ -1134,8 +1134,9 @@ async function requestsView() {
       'الليالي': num(n), 'الإجمالي': money(r.total), 'اللينك': r.chalets?.id ? new URL(`chalet.html?id=${r.chalets.id}`, ROOT).href : '', 'اللوكيشن': r.chalets?.villages?.map_url || '' };
     return String(tpl || '').replace(/\{([^}]+)\}/g, (m, k) => (k in map ? map[k] : m));
   };
-  const askMsg = (r) => `أهلًا ${r.name || ''}،\nالأيام متاحة في شاليه ${fill('{الشاليه}', r)}\nمن ${fill('{الوصول}', r)} لـ ${fill('{المغادرة}', r)} (${fill('{الليالي}', r)} ليالي)\nالإجمالي: ${money(r.total)}\n\n${fill(MSG?.confirm_msg, r)}`;
-  const doneMsg = (r) => `أهلًا ${r.name || ''}،\n${fill(MSG?.booked_msg, r)}`;
+  const first = (n) => String(n || '').trim().split(/\s+/)[0] || '';
+  const askMsg = (r) => `أهلًا أستاذ ${first(r.name)}،\nتم تأكيد حجز شاليه رقم ${r.chalets?.code || ''}${r.chalets?.title ? `، ${r.chalets.title}` : ''}\nمن ${fill('{الوصول}', r)} لـ ${fill('{المغادرة}', r)} (${fill('{الليالي}', r)} ليالي)\nالإجمالي: ${money(r.total)}\n\n${fill(MSG?.confirm_msg, r)}`;
+  const doneMsg = (r) => `أهلًا أستاذ ${first(r.name)}،\n${fill(MSG?.booked_msg, r)}`;
   const waBtn = (r, text, label, dark) => `<a class="btn ${dark ? 'btn-dark' : 'btn-outline'}" style="min-height:40px;padding:0 12px;font-size:14px" href="https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${icon('whatsapp')} ${label}</a>`;
   const draw = () => {
     const list = filter === 'all' ? rows : rows.filter((r) => r.status === filter);
