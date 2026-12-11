@@ -7,7 +7,7 @@ if (EN) {
   $$('[data-en]').forEach((el) => { el.innerHTML = el.dataset.en; });
   $$('[data-en-aria]').forEach((el) => el.setAttribute('aria-label', el.dataset.enAria));
 }
-{ const lb = $('#x-lang1'); lb.textContent = EN ? 'عربي' : 'English'; lb.lang = EN ? 'ar' : 'en'; lb.addEventListener('click', () => setLang(EN ? 'ar' : 'en')); }
+$$('.x-lng2 [data-lang]').forEach((b) => { b.setAttribute('aria-pressed', (b.dataset.lang === 'en') === EN); b.addEventListener('click', () => { if ((b.dataset.lang === 'en') !== EN) setLang(b.dataset.lang); }); });
 
 const s = await getSettings();
 footer(s);
@@ -190,17 +190,18 @@ const chevM = SV(EN ? '<path d="M9 6l6 6-6 6"/>' : '<path d="M15 6l-6 6 6 6"/>')
 const closeBtn = `<button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 const telOf = (n) => `tel:${String(n).replace(/[^\d+]/g, '')}`;
 const waOf = (n, text = '') => { let d = String(n).replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`; return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ''}`; };
+const BI = (n) => `<i class="brand-ic" style="--ic:url(https://cdn.jsdelivr.net/npm/simple-icons@11/icons/${n}.svg)" aria-hidden="true"></i>`;
 const tile = (href, inner, label, ext = true, attrs = '') => `<a class="x-tile" ${href ? `href="${esc(href)}"` : 'href="#" role="button"'}${ext && href ? ' target="_blank" rel="noopener"' : ''} ${attrs}><span class="x-tile-box">${inner}</span><span class="x-tile-l">${esc(label)}</span></a>`;
 const mi = (href, ic, label, sub, ext = true, attrs = '') => `<a class="x-mi" ${href ? `href="${esc(href)}"` : 'href="#" role="button"'}${ext && href ? ' target="_blank" rel="noopener"' : ''} ${attrs}><span class="x-mi-ic">${SV(IC[ic] || IC.place)}</span><span class="x-mi-t"><b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="x-mi-ch">${chevM}</span></a>`;
 
 function contactMenu() {
   const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
   const items = [
-    s.whatsapp && tile(waLink(s, tr('مرحبًا، أستفسر عن الإقامة في لا هاسياندا', 'Hello, I would like to ask about staying at La Hacienda')), SV(IC.whatsapp), tr('واتساب', 'WhatsApp')),
+    s.whatsapp && tile(waLink(s, tr('مرحبًا، أستفسر عن الإقامة في لا هاسياندا', 'Hello, I would like to ask about staying at La Hacienda')), BI('whatsapp'), tr('واتساب', 'WhatsApp')),
     s.phone && tile(telOf(s.phone), SV(IC.phone), tr('اتصال', 'Call'), false),
-    safe(s.facebook) && tile(s.facebook, SV(IC.facebook), tr('فيسبوك', 'Facebook')),
-    safe(s.instagram) && tile(s.instagram, SV(IC.instagram), tr('إنستجرام', 'Instagram')),
-    safe(s.tiktok) && tile(s.tiktok, SV(IC.tiktok), tr('تيك توك', 'TikTok')),
+    safe(s.facebook) && tile(s.facebook, BI('facebook'), tr('فيسبوك', 'Facebook')),
+    safe(s.instagram) && tile(s.instagram, BI('instagram'), tr('إنستجرام', 'Instagram')),
+    safe(s.tiktok) && tile(s.tiktok, BI('tiktok'), tr('تيك توك', 'TikTok')),
     tile('', SV(IC.star), tr('شاركنا رأيك', 'Review'), false, 'data-review'),
     tile('', avatar('x-tile-av'), tr('تعرّف على مُحارب', 'Meet Moharb'), false, 'data-profile'),
   ].filter(Boolean).join('');
@@ -259,6 +260,7 @@ const ME = {
   facts: [[tr('٥', '5'), tr('سنوات خبرة', 'years of experience')], [tr('راس سدر', 'Ras Sudr'), tr('من أهل المدينة', 'born and raised')], [tr('مباشر', 'Direct'), tr('تتعامل معي شخصيًا', 'you deal with me')]],
 };
 const avatar = (cls) => (s.about_photo ? `<img class="${cls}" src="${esc(img(s.about_photo))}" alt="${esc(ME.name)}">` : `<span class="${cls} x-mono" aria-hidden="true">${tr('م', 'M')}</span>`);
+$('#x-pill').innerHTML = `${avatar('x-pill-ph')}<span>${tr('تعرّف على مُحارب', 'Meet Moharb')}</span>`;
 $('#x-me').innerHTML = `${avatar('x-me-ph')}<div class="x-me-t"><small>${tr('تعرّف على مُحارب', 'Meet Moharb')}</small><b>${esc(ME.name)}</b><em>${esc(ME.line)}</em></div><button type="button" class="xb line" data-profile>${tr('اقرأ المزيد', 'Read more')}</button>`;
 function profileSheet() {
   sheet(`<div class="sheet-handle"></div>
