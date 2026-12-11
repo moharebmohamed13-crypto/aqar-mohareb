@@ -1,5 +1,5 @@
-import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang } from './lib.js?v=24';
-import { $, $$, params, footer, wireCards, sheet } from './ui.js?v=28';
+import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang } from './lib.js?v=25';
+import { $, $$, params, footer, wireCards, sheet } from './ui.js?v=29';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -270,6 +270,9 @@ function profileSheet() {
       ${s.whatsapp ? `<a class="xb" href="${esc(waLink(s, tr('أهلًا يا محارب، شفت موقعك وعايز أستفسر', 'Hello Moharb, I saw your website and have a question')))}" target="_blank" rel="noopener">${tr('كلّمني على واتساب', 'Message me on WhatsApp')}</a>` : ''}
     </div>`, { label: tr('تعرّف على مُحارب', 'Meet Moharb') });
 }
+
+// لينك مباشر لمكان في الدليل (من صفحة الشاليه): lh.html?place=<id>
+if (p.place) { (async () => { if (!GUIDE) { const { data } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; } placeSheet(GUIDE.find((g) => g.id === p.place)); })(); }
 
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-profile]')) { profileSheet(); return; }

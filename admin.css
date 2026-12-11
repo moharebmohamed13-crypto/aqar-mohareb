@@ -322,3 +322,7 @@ img, svg, video, iframe, table { max-width: 100%; }
 .ask-rv .icon { width: 14px; height: 14px; }
 td .ask-rv { display: flex; width: max-content; }
 .l-card .ask-rv { margin-top: 10px; }
+.feat-gh { margin: 14px 0 6px; font-size: 13px; color: #8A6D35; }
+.near-pick { display: grid; gap: 8px; }
+.np { display: grid; grid-template-columns: auto 1fr 90px; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #ECE8E0; border-radius: 10px; }
+.np input[type=number] { height: 36px; border: 1px solid #E6DED2; border-radius: 8px; padding: 0 8px; font: inherit; }

@@ -1394,3 +1394,39 @@ html[dir="ltr"] .x-pill { padding: 0 4px 0 14px; }
 .x-gsec + .x-gsec { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--sand); }
 .x-gh { margin: 0 0 14px; font-family: var(--serif); font-weight: 400; font-size: 20px; color: var(--olive); }
 .x-tile-box svg { stroke-width: 1.2; }
+/* ===== صفحة الشاليه: المميزات، السراير، كل الصور، القواعد، الإلغاء، حواليك ===== */
+.am-hi { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.am-hi div { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.am-hi .icon { width: 22px; height: 22px; color: var(--gold-dark); flex-shrink: 0; }
+.c-beds { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font-size: 14px; color: var(--ink-2); }
+.c-beds .icon { width: 20px; height: 20px; color: var(--gold-dark); }
+.all-ph { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 14px; border: 1px solid var(--line-2); border-radius: 10px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.all-ph .icon { width: 17px; height: 17px; }
+.ph-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-bottom: 24px; }
+.ph-grid button { padding: 0; border: 0; background: none; cursor: zoom-in; }
+.ph-grid button:first-child { grid-column: 1 / -1; }
+.ph-grid img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.ph-grid button:first-child img { aspect-ratio: 16 / 10; }
+.rules-q { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); }
+.rules-q div { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.5; }
+.rules-q .icon { width: 19px; height: 19px; color: var(--gold-dark); flex-shrink: 0; margin-top: 1px; }
+.cancel-box { display: flex; gap: 12px; padding: 14px; background: var(--gold-soft); border-radius: var(--r); }
+.cancel-box .icon { width: 22px; height: 22px; color: var(--gold-dark); flex-shrink: 0; }
+.cancel-box b { font-size: 14px; } .cancel-box p { margin: 4px 0 0; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
+.am-all { padding-bottom: 24px; }
+.am-all h3 { margin: 18px 0 8px; font-size: 16px; } .am-all h3:first-child { margin-top: 0; }
+.am-all ul { list-style: none; margin: 0; padding: 0; }
+.am-all li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.am-all .icon { width: 22px; height: 22px; color: var(--gold-dark); }
+.near-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.near { display: flex; flex-direction: column; gap: 4px; padding: 14px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); color: var(--ink); text-decoration: none; }
+.near-ic { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--gold-dark); margin-bottom: 4px; overflow: hidden; }
+.near-ic .icon { width: 20px; height: 20px; } .near-ic img { width: 80%; height: 80%; object-fit: contain; }
+.near b { font-size: 14px; } .near small { font-size: 12px; color: var(--muted); }
+/* نفس الحاجات بهوية lux */
+body.lux .am-hi .icon, body.lux .c-beds .icon, body.lux .rules-q .icon, body.lux .cancel-box .icon, body.lux .am-all .icon, body.lux .near-ic { color: var(--sage) !important; }
+body.lux .all-ph, body.lux .rules-q, body.lux .near, body.lux .cancel-box { border-radius: 2px !important; border-color: var(--sand) !important; }
+body.lux .cancel-box { background: var(--sand) !important; }
+body.lux .near-ic { border-color: var(--sand); border-radius: 2px; }
+body.lux .am-all h3 { font-family: var(--serif); font-weight: 400; font-size: 20px; color: var(--olive); }
+body.lux .am-all li { border-color: var(--sand); }

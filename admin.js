@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES } from './lib.js?v=24';
+import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES } from './lib.js?v=25';
 
 const app = document.getElementById('app');
 let session = null;
@@ -304,6 +304,7 @@ async function chaletForm(id) {
     sb.from('features').select('*').eq('scope', 'chalet').order('sort_order'),
     id ? sb.from('chalets').select('*, chalet_features(feature_id)').eq('id', id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const { data: gplaces } = await sb.from('guide_places').select('id, name, kind').eq('is_visible', true).order('sort_order');
   const c = res.data || { offer_type: 'rent', status: 'available', is_visible: true, gallery: [], chalet_features: [] };
   if (id && !res.data) { main.innerHTML = '<div class="empty">الشاليه ده مش موجود</div>'; return; }
   if (!villages?.length) { main.innerHTML = '<div class="empty">لازم تضيف قرية الأول. <a href="#/villages/new">إضافة قرية</a></div>'; return; }
@@ -357,8 +358,16 @@ async function chaletForm(id) {
             <label class="field">مدة التقسيط<input name="installment_period" placeholder="مثال: ٥ سنين أو كاش" value="${v('installment_period')}"></label>
           </div>
         </section>
-        <section class="box"><h2>مميزات الشاليه</h2>
-          <div class="checks">${(feats || []).map((x) => `<label><input type="checkbox" name="feat" value="${x.id}" ${has.has(x.id) ? 'checked' : ''}>${esc(x.name)}</label>`).join('')}</div>
+        <section class="box"><h2>مميزات الشاليه</h2><p class="hint">أول ٦ مميزات بتظهر في صفحة الشاليه، والباقي في «كل المميزات».</p>
+          ${[['comfort', 'الراحة والترفيه'], ['kitchen', 'المطبخ'], ['sleep', 'النوم'], ['outdoor', 'برّه الشاليه'], ['safety', 'الأمان'], ['', 'تاني']].map(([g, l]) => { const fs = (feats || []).filter((x) => (x.grp || '') === g); return fs.length ? `<h3 class="feat-gh">${l}</h3><div class="checks">${fs.map((x) => `<label><input type="checkbox" name="feat" value="${x.id}" ${has.has(x.id) ? 'checked' : ''}>${esc(x.name)}</label>`).join('')}</div>` : ''; }).join('')}
+          <div class="g2" style="margin-top:12px">
+            <label class="field">السراير<input name="beds" value="${v('beds')}" placeholder="مثال: سرير ١٦٠ + سريرين ١٢٠ + كنبة سرير"></label>
+            <label class="field">السراير بالإنجليزي<input name="beds_en" dir="ltr" value="${v('beds_en')}" placeholder="1 queen bed, 2 single beds, sofa bed"></label>
+          </div>
+          <label class="switch" style="margin-top:8px"><span>الحيوانات الأليفة مسموحة</span><input type="checkbox" name="pets_allowed" ${c.pets_allowed ? 'checked' : ''}></label>
+        </section>
+        <section class="box"><h2>حواليه في القرية</h2><p class="hint">علّم على الأماكن القريبة من الشاليه واكتب كام دقيقة مشي. بتظهر في صفحة الشاليه تحت «حواليك في القرية» (أقصى ٤).</p>
+          <div class="near-pick">${(gplaces || []).map((g) => { const n = (Array.isArray(c.nearby) ? c.nearby : []).find((x) => x.id === g.id); return `<label class="np"><input type="checkbox" name="near" value="${g.id}" ${n ? 'checked' : ''}><span>${esc(g.name)}</span><input type="number" min="0" max="60" name="near_min_${g.id}" value="${n && n.min != null ? n.min : ''}" placeholder="دقايق"></label>`; }).join('') || '<p class="hint">ضيف أماكن من «دليل القرية» الأول.</p>'}</div>
         </section>
         <section class="box"><label class="field" style="font-size:18px;font-weight:700">وصف الشاليه<textarea name="description" rows="5" placeholder="التشطيب، الفرش، القرب من البحر أو اللاجون...">${v('description')}</textarea></label></section>
         <section class="box"><h2>بالإنجليزي (للعملاء الأجانب)</h2><p class="hint">لو سبتها فاضية بيظهر الكلام العربي.</p>
@@ -415,6 +424,8 @@ async function chaletForm(id) {
       installment_period: rent ? null : sOrNull(fd.get('installment_period')),
       description: sOrNull(fd.get('description')),
       title_en: sOrNull(fd.get('title_en')), description_en: sOrNull(fd.get('description_en')),
+      beds: sOrNull(fd.get('beds')), beds_en: sOrNull(fd.get('beds_en')), pets_allowed: !!form.pets_allowed?.checked,
+      nearby: fd.getAll('near').slice(0, 4).map((gid) => ({ id: gid, min: nOrNull(fd.get(`near_min_${gid}`)) })),
       status: fd.get('status'),
       is_visible: form.is_visible.checked,
       featured: form.featured.checked,
@@ -720,7 +731,7 @@ const TH_GROUPS = [
     ['galH', 'ارتفاع الصور – موبايل', 'range', 180, 520, 10, 'px'], ['galHD', 'ارتفاع الصور – كمبيوتر', 'range', 280, 700, 10, 'px'],
   ]],
 ];
-const TX_LABELS = { villagesTitle: 'عنوان قسم القرى', villagesSub: 'السطر تحت عنوان القرى', moreVillages: 'زرار عرض كل القرى', searchBtn: 'كلمة زرار البحث',
+const TX_LABELS = { cancelPolicy: 'سياسة الإلغاء (بتظهر في صفحة الشاليه وطلب الحجز)', quietHours: 'ساعات الهدوء', villagesTitle: 'عنوان قسم القرى', villagesSub: 'السطر تحت عنوان القرى', moreVillages: 'زرار عرض كل القرى', searchBtn: 'كلمة زرار البحث',
   footerTitle: 'عنوان الفوتر', rentInfoTitle: 'عنوان صندوق ملاحظات الإيجار', checkin: 'ميعاد الدخول', checkout: 'ميعاد المغادرة',
   depositNote: 'ملاحظة التأمين المسترد', seasonNote: 'ملاحظة أسعار الويك إند والمواسم', requestNote: 'الرسالة تحت طلب الحجز',
   searchVillage: 'خانة البحث: القرية', searchOffer: 'خانة البحث: بيع أو إيجار', navHome: 'القايمة: الرئيسية', navBook: 'القايمة: احجز شاليه', navContact: 'القايمة: تواصل معنا',

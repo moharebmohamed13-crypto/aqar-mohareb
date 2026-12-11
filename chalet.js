@@ -1,5 +1,5 @@
-import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L } from './lib.js?v=24';
-import { $, $$, params, bar, footer, sheet, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=28';
+import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L } from './lib.js?v=25';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=29';
 
 const p = params();
 try { if (p.lux === '1') sessionStorage.setItem('aqar-lux', '1'); if (sessionStorage.getItem('aqar-lux') === '1') document.body.classList.add('lux'); } catch { /* */ }
@@ -10,7 +10,7 @@ document.body.classList.add('has-dock');
 footer(s);
 
 const { data: c } = /^[0-9a-f-]{36}$/i.test(p.id || '')
-  ? await sb.from('chalets').select('*, villages(id, name, slug, tagline, cover_image, village_features(features(name, sort_order)), name_en), chalet_features(features(name, name_en, icon, sort_order))').eq('id', p.id).maybeSingle()
+  ? await sb.from('chalets').select('*, villages(id, name, slug, tagline, cover_image, village_features(features(name, sort_order)), name_en), chalet_features(features(name, name_en, icon, sort_order, grp))').eq('id', p.id).maybeSingle()
   : { data: null };
 
 if (!c) {
@@ -24,6 +24,22 @@ if (!c) {
   const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order);
   let stay = rent && p.from && p.to && nightsBetween(p.from, p.to) > 0 ? { from: p.from, to: p.to, guests: Number(p.g) || 2 } : null;
   document.title = `${chaletHeadline(c)} – ${v.name || ''} | ${tr('عقار محارب', 'Aqar Mohareb')}`;
+
+  // سياسة الإلغاء: في المعاينة دايمًا، وفي الموقع الحالي بس لو اتكتبت من لوحة التحكم
+  const showCancel = document.body.classList.contains('lux') || !!(s.theme && s.theme.texts && String(s.theme.texts.cancelPolicy || '').trim());
+  // الأماكن القريبة (من دليل القرية)
+  const near = Array.isArray(c.nearby) ? c.nearby.filter((x) => x && x.id) : [];
+  let places = [];
+  { const { data: gp } = await sb.from('guide_places').select('id, name, name_en, subtitle, subtitle_en, logo, kind').eq('is_visible', true).order('sort_order'); places = gp || []; }
+  const nearList = near.length
+    ? near.map((x) => ({ ...places.find((g) => g.id === x.id), min: x.min })).filter((x) => x.name).slice(0, 4)
+    : places.filter((g) => ['مطعم سول', 'باسم ماركت', 'سول للكايت سيرف'].includes(g.name)).map((g) => ({ ...g, min: null }));
+  const NEAR_IC = { food: 'food', activity: 'sports', shop: 'market', service: 'clinic' };
+  const nearHtml = nearList.length && v.id ? `<div class="block c-near"><h2 class="h3">${tr('حواليك في القرية', 'Around you')}</h2>
+    <div class="near-row">${nearList.map((g) => `<a class="near" href="lh.html?place=${g.id}">
+      <span class="near-ic">${g.logo ? `<img src="${esc(img(g.logo))}" alt="">` : icon(NEAR_IC[g.kind] || 'pin')}</span>
+      <b>${esc(L(g, 'name'))}</b>
+      <small>${g.min ? (EN ? `${g.min} min walk` : `${num(g.min)} دقيقة مشي`) : esc(L(g, 'subtitle') || '')}</small></a>`).join('')}</div></div>` : '';
 
   // آراء الشاليه ده، ولو لسه مفيش: آراء عامة من عملاء عقار محارب
   const RV = 'id, name, place, body, rating, image';
@@ -61,6 +77,7 @@ if (!c) {
       <div>
         ${slidesHtml(pics, c.title, 'gal')}
         ${pics.length > 1 ? `<div class="thumbs" style="padding-inline:0">${pics.map((q, i) => `<button type="button" data-i="${i}" aria-label="صورة ${i + 1}" aria-current="${i === 0}"><img src="${esc(img(q))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+        ${pics.length > 4 ? `<button type="button" class="all-ph" data-allph>${icon('grid')}${tr(`عرض كل الصور (${num(pics.length)})`, `Show all ${pics.length} photos`)}</button>` : ''}
         <div class="c-head am-up">
           <div style="display:flex;gap:6px;align-items:center">${statusBadge(c.status)}<span class="tag code" style="padding:2px 9px">${esc(c.code)}</span>
             ${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="${tr('مشاركة الشاليه', 'Share')}">${shareIcon()}<span>${tr('مشاركة', 'Share')}</span></button>` : ''}</div>
@@ -80,13 +97,22 @@ if (!c) {
           </div>
           ${rent && n && pr.wkN ? `<p class="price-note-box">${esc(T('seasonNote'))}</p>` : ''}
         </div>
-        <div class="block"><h2 class="h3">${tr('المواصفات', 'Details')}</h2><div class="spec-grid am-list" style="margin-top:0">${specs.map(([ic, val, l]) => `<div class="spec">${icon(ic)}<b>${esc(val)}</b>${l ? `<small>${l}</small>` : ''}</div>`).join('')}</div></div>
-        ${feats.length ? `<div class="block"><h2 class="h3">${tr('مميزات الشاليه', 'Amenities')}</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat" style="background:#fff;border:1px solid var(--line)">${icon(f.icon)}${esc(L(f, 'name'))}</div>`).join('')}</div></div>` : ''}
-        ${rent ? `<div class="block"><h2 class="h3">${tr('قبل ما تحجز', 'Before you book')}</h2><div class="rows">
-          <div><span style="color:var(--ink)">${esc(T('checkin'))}</span></div>
-          <div><span style="color:var(--ink)">${esc(T('checkout'))}</span></div>
-          <div><span>${tr('السعر ممكن يختلف في المواسم والأعياد', 'Rates may vary during holidays and peak seasons')}</span></div>
-        </div>${rulesHtml()}</div>` : ''}
+        <div class="block"><h2 class="h3">${tr('المواصفات', 'Details')}</h2><div class="spec-grid am-list" style="margin-top:0">${specs.map(([ic, val, l]) => `<div class="spec">${icon(ic)}<b>${esc(val)}</b>${l ? `<small>${l}</small>` : ''}</div>`).join('')}</div>${L(c, 'beds') ? `<p class="c-beds">${icon('bed')}<span><b>${tr('السراير', 'Beds')}</b> ${esc(L(c, 'beds'))}</span></p>` : ''}</div>
+        ${feats.length ? `<div class="block"><h2 class="h3">${tr('هتلاقي إيه في الشاليه', 'What this place offers')}</h2>
+          <div class="am-hi">${feats.slice(0, 6).map((f) => `<div>${icon(f.icon)}<span>${esc(L(f, 'name'))}</span></div>`).join('')}</div>
+          ${feats.length > 6 ? `<button type="button" class="btn btn-soft btn-block" data-amen>${tr(`كل المميزات (${num(feats.length)})`, `Show all ${feats.length} amenities`)}</button>` : ''}</div>` : ''}
+        ${nearHtml}
+        ${rent ? `<div class="block"><h2 class="h3">${tr('قبل ما تحجز', 'Before you book')}</h2>
+          <div class="rules-q">
+            <div>${icon('clock')}<span>${esc(T('checkin'))}</span></div>
+            <div>${icon('door')}<span>${esc(T('checkout'))}</span></div>
+            <div>${icon('moon')}<span>${esc(T('quietHours'))}</span></div>
+            <div>${icon('noparty')}<span>${tr('ممنوع الحفلات والتجمعات الكبيرة', 'No parties or large gatherings')}</span></div>
+            <div>${icon('nosmoke')}<span>${tr('التدخين برّه الشاليه بس', 'Smoking outdoors only')}</span></div>
+            <div>${icon('paw')}<span>${c.pets_allowed ? tr('الحيوانات الأليفة مسموحة', 'Pets allowed') : tr('ممنوع الحيوانات الأليفة', 'No pets')}</span></div>
+          </div>
+          ${showCancel ? `<div class="cancel-box">${icon('shield')}<div><b>${tr('سياسة الإلغاء', 'Cancellation policy')}</b><p>${esc(T('cancelPolicy'))}</p></div></div>` : ''}
+          ${rulesHtml(true)}</div>` : ''}
         ${rvHtml}
         ${rent ? `<div class="block" style="margin-top:${rvs.length ? '10px' : '26px'}"><button type="button" class="btn btn-soft btn-block" data-write>${rvs.length ? tr('اكتب رأيك في الشاليه ده', 'Review this chalet') : tr('أجّرت الشاليه ده؟ اكتب رأيك', 'Stayed here? Leave a review')}</button></div>` : ''}
       </div>
@@ -185,6 +211,7 @@ if (!c) {
         <div class="rv-sec"><div class="rv-h"><b>${tr('الحساب', 'Price')}</b></div><div class="rows">${priceRowsHtml(c, pr)}</div></div>` : `<div class="rv-sec"><div class="rv-h"><b>${tr('السعر', 'Price')}</b></div><div class="rows"><div class="tot"><span>${tr('السعر الإجمالي', 'Total price')}</span><b>${money(c.price_total)}</b></div></div></div>`}
         <div class="rv-sec"><div class="rv-h"><b>${tr('بياناتك', 'Your details')}</b>${edit(tr('تعديل', 'Edit'), 'data-rv-info')}</div>
           <div class="rows"><div><span>${tr('الاسم', 'Name')}</span><b>${esc(name)}</b></div><div><span>${tr('الموبايل', 'Phone')}</span><b dir="ltr">${esc(phone)}</b></div>${f.notes.value.trim() ? `<div><span>${tr('ملاحظات', 'Notes')}</span><b style="font-weight:400">${esc(f.notes.value.trim())}</b></div>` : ''}</div></div>
+        ${rent && showCancel ? `<div class="cancel-box">${icon('shield')}<div><b>${tr('سياسة الإلغاء', 'Cancellation policy')}</b><p>${esc(T('cancelPolicy'))}</p></div></div>` : ''}
         ${rent && rulesHtml(true) ? `${rulesHtml(true)}<label class="rv-agree"><input type="checkbox" id="rv-ok"><span>${tr('قريت تعليمات الإقامة وموافق عليها', 'I have read and accept the house rules')}</span></label>` : ''}`;
       fields.hidden = true; review.hidden = false; wa.hidden = true; go.textContent = sendLabel; err.hidden = true;
       sh.el.scrollTop = 0;
@@ -230,6 +257,16 @@ if (!c) {
     if (e.target.closest('[data-cal]')) openCal();
     if (e.target.closest('[data-req]')) openRequest();
     if (e.target.closest('[data-write]')) openReview();
+    if (e.target.closest('[data-allph]')) {
+      const sh = sheet(`<div class="sheet-handle"></div><div class="sheet-top"><h2>${tr('كل الصور', 'All photos')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
+        <div class="sheet-pad ph-grid">${pics.map((q, i) => `<button type="button" data-ph="${i}"><img src="${esc(img(q))}" alt="" loading="lazy"></button>`).join('')}</div>`, { label: tr('كل الصور', 'All photos') });
+      sh.el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-ph]'); if (b) lightbox(pics.map(img), Number(b.dataset.ph)); });
+    }
+    if (e.target.closest('[data-amen]')) {
+      const GR = [['sleep', tr('النوم', 'Bedroom')], ['kitchen', tr('المطبخ', 'Kitchen')], ['comfort', tr('الراحة والترفيه', 'Comfort')], ['outdoor', tr('برّه الشاليه', 'Outdoors')], ['safety', tr('الأمان', 'Safety')], ['', tr('تاني', 'Other')]];
+      sheet(`<div class="sheet-handle"></div><div class="sheet-top"><h2>${tr('هتلاقي إيه في الشاليه', 'What this place offers')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
+        <div class="sheet-pad am-all">${GR.map(([k, l]) => { const fs = feats.filter((f) => (f.grp || '') === k); return fs.length ? `<h3>${l}</h3><ul>${fs.map((f) => `<li>${icon(f.icon)}${esc(L(f, 'name'))}</li>`).join('')}</ul>` : ''; }).join('')}</div>`, { label: tr('المميزات', 'Amenities') });
+    }
   });
   render();
   if (p.book === '1') openRequest();
