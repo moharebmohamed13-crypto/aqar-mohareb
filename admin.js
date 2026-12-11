@@ -470,7 +470,7 @@ async function chaletForm(id) {
           <label class="switch" style="margin-top:8px"><span>فيلا (تظهر في قسم الفلل مهما كان عدد الغرف)</span><input type="checkbox" name="is_villa" ${c.is_villa ? 'checked' : ''}></label>
         </section>
         <section class="box"><h2>حواليه في القرية</h2><p class="hint">علّم على الأماكن القريبة من الشاليه واكتب كام دقيقة مشي. بتظهر في صفحة الشاليه تحت «حواليك في القرية» (أقصى ٤).</p>
-          <div class="near-pick">${(gplaces || []).map((g) => { const n = (Array.isArray(c.nearby) ? c.nearby : []).find((x) => x.id === g.id); return `<label class="np"><input type="checkbox" name="near" value="${g.id}" ${n ? 'checked' : ''}><span>${esc(g.name)}</span><input type="number" min="0" max="60" name="near_min_${g.id}" value="${n && n.min != null ? n.min : ''}" placeholder="دقايق"></label>`; }).join('') || '<p class="hint">ضيف أماكن من «دليل القرية» الأول.</p>'}</div>
+          <div class="near-pick">${(gplaces || []).map((g) => { const n = (Array.isArray(c.nearby) ? c.nearby : []).find((x) => x.id === g.id); return `<label class="np"><input type="checkbox" name="near" value="${g.id}" ${n ? 'checked' : ''}><span>${esc(g.name)}</span><input type="number" min="0" max="90" name="near_min_${g.id}" value="${n && n.min != null ? n.min : ''}" placeholder="دقايق"><select name="near_by_${g.id}" aria-label="مشي ولا عربية"><option value="walk" ${!n || n.by !== 'car' ? 'selected' : ''}>مشي</option><option value="car" ${n && n.by === 'car' ? 'selected' : ''}>عربية</option></select></label>`; }).join('') || '<p class="hint">ضيف أماكن من «دليل القرية» الأول.</p>'}</div>
         </section>
         <section class="box"><label class="field" style="font-size:18px;font-weight:700">وصف الشاليه<textarea name="description" rows="5" placeholder="التشطيب، الفرش، القرب من البحر أو اللاجون...">${v('description')}</textarea></label></section>
         <section class="box"><h2>بالإنجليزي (للعملاء الأجانب)</h2><p class="hint">لو سبتها فاضية بيظهر الكلام العربي.</p>
@@ -528,7 +528,7 @@ async function chaletForm(id) {
       description: sOrNull(fd.get('description')),
       title_en: sOrNull(fd.get('title_en')), description_en: sOrNull(fd.get('description_en')),
       beds: sOrNull(fd.get('beds')), beds_en: sOrNull(fd.get('beds_en')), pets_allowed: !!form.pets_allowed?.checked, is_villa: !!form.is_villa?.checked,
-      nearby: fd.getAll('near').slice(0, 4).map((gid) => ({ id: gid, min: nOrNull(fd.get(`near_min_${gid}`)) })),
+      nearby: fd.getAll('near').slice(0, 4).map((gid) => ({ id: gid, min: nOrNull(fd.get(`near_min_${gid}`)), by: fd.get(`near_by_${gid}`) === 'car' ? 'car' : 'walk' })),
       status: fd.get('status'),
       is_visible: form.is_visible.checked,
       featured: form.featured.checked,

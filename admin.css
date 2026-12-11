@@ -410,3 +410,4 @@ body.admin .side .brand small { color: #C9CDB8 !important; }
 body.admin .side-foot { border-color: #4E5945 !important; color: #B8BCA8 !important; }
 body.admin .btn-gold, body.admin .btn-dark { background: #535F49 !important; border-color: #535F49 !important; color: #fff !important; }
 body.admin .a-top { background: #F8F6F0 !important; }
+.near-pick .np select { padding: 6px 8px; border: 1px solid #ECE7DC; border-radius: 8px; font: inherit; font-size: 13px; background: #fff; }

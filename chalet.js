@@ -37,14 +37,14 @@ if (!c) {
   let places = [];
   { const { data: gp } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); places = gp || []; }
   const nearList = near.length
-    ? near.map((x) => ({ ...places.find((g) => g.id === x.id), min: x.min })).filter((x) => x.name).slice(0, 4)
+    ? near.map((x) => ({ ...places.find((g) => g.id === x.id), min: x.min, by: x.by })).filter((x) => x.name).slice(0, 4)
     : places.filter((g) => ['مطعم سول', 'باسم ماركت', 'سول للكايت سيرف'].includes(g.name)).map((g) => ({ ...g, min: null }));
   const NEAR_IC = { food: 'food', activity: 'sports', shop: 'market', service: 'clinic' };
   const nearHtml = nearList.length && v.id ? `<div class="block c-near"><h2 class="h3">${tr('حواليك في القرية', 'Around you')}</h2>
     <div class="near-row">${nearList.map((g) => `<button type="button" class="near" data-near="${g.id}">
       <span class="near-lg">${mark(g)}</span>
       <b>${esc(L(g, 'name'))}</b>
-      <small>${g.min ? (EN ? `${g.min} min walk` : `${num(g.min)} دقيقة مشي`) : esc(L(g, 'subtitle') || '')}</small></button>`).join('')}</div></div>` : '';
+      <small>${g.min ? (g.by === 'car' ? (EN ? `${g.min} min by car` : `${num(g.min)} دقيقة بالعربية`) : (EN ? `${g.min} min walk` : `${num(g.min)} دقيقة مشي`)) : esc(L(g, 'subtitle') || '')}</small></button>`).join('')}</div></div>` : '';
 
   // آراء الشاليه ده، ولو لسه مفيش: آراء عامة من عملاء عقار محارب
   const RV = 'id, name, place, body, rating, image';
