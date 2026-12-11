@@ -1458,3 +1458,4 @@ body.lux a { -webkit-tap-highlight-color: transparent; }
 .acc-sent b { display: block; font-family: var(--serif); font-weight: 400; font-size: 22px; color: var(--olive); margin-bottom: 6px; }
 .acc-sent p { margin: 0; font-size: 14px; line-height: 1.7; }
 .acc-links { margin: 18px 0 14px; }
+body.lux .x-in h1, body.lux .x-hero h1 { color: #fff !important; }
