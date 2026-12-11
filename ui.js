@@ -22,10 +22,19 @@ export const isWeekendNight = (d) => (RULES().weekend || []).includes(d.getDay()
 export function stayPrice(c, from, to) {
   const base = Number(c.price_night) || 0;
   const wk = c.weekend_price != null && c.weekend_price !== '' ? Number(c.weekend_price) : base;
-  let nights = 0; let wkN = 0; let rent = 0;
-  if (from && to) for (let d = parse(from); d < parse(to); d = addDays(d, 1)) { nights++; if (isWeekendNight(d)) { wkN++; rent += wk; } else rent += base; }
+  const offs = Array.isArray(c._offers) ? c._offers : [];
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  let nights = 0; let wkN = 0; let rent = 0; let offN = 0; let offRent = 0;
+  if (from && to) {
+    for (let d = parse(from); d < parse(to); d = addDays(d, 1)) {
+      nights++;
+      const k = ymd(d); const o = offs.find((x) => k >= x.start_day && k <= x.end_day);
+      if (o) { offN++; offRent += Number(o.price); } else if (isWeekendNight(d)) { wkN++; rent += wk; } else rent += base;
+    }
+  }
+  rent += offRent;
   const hk = nights ? Number(c.housekeeping_fee) || 0 : 0;
-  return { nights, wkN, normN: nights - wkN, base, wk, rent, hk, total: rent + hk, deposit: Number(c.security_deposit) || 0 };
+  return { nights, wkN, normN: nights - wkN - offN, offN, offRent, base, wk, rent, hk, total: rent + hk, deposit: Number(c.security_deposit) || 0, offs };
 }
 
 // صفوف تفاصيل السعر
@@ -34,11 +43,13 @@ export function priceRowsHtml(c, p) {
   if (p.nights) {
     if (p.normN) r.push(`<div><span>${money(p.base)} × ${num(p.normN)} ${EN ? (p.normN === 1 ? 'night' : 'nights') : p.normN === 1 ? 'ليلة' : 'ليالي'}${p.wkN ? tr(' (أيام عادية)', ' (weekdays)') : ''}</span><b>${money(p.base * p.normN)}</b></div>`);
     if (p.wkN) r.push(`<div><span>${money(p.wk)} × ${num(p.wkN)} ${EN ? (p.wkN === 1 ? 'night' : 'nights') : p.wkN === 1 ? 'ليلة' : 'ليالي'} (${weekendLabel('/')})</span><b>${money(p.wk * p.wkN)}</b></div>`);
+    if (p.offN) r.push(`<div class="offer"><span>${tr('ليالي العرض', 'Offer nights')} × ${num(p.offN)}</span><b>${money(p.offRent)}</b></div>`);
     if (p.hk) r.push(`<div><span>${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(p.hk)}</b></div>`);
     r.push(`<div class="tot"><span>${tr('الإجمالي', 'Total')}</span><b>${money(p.total)}</b></div>`);
   } else {
     r.push(`<div><span>${tr('سعر الليلة (أيام الأسبوع)', 'Weeknight rate')}</span><b>${money(p.base)}</b></div>`);
     if (p.wk !== p.base) r.push(`<div><span>${tr(`ليلة ${weekendLabel()}`, `${weekendLabel()} night`)}</span><b>${money(p.wk)}</b></div>`);
+    (p.offs || []).forEach((o) => r.push(`<div class="offer"><span>${tr('عرض', 'Offer')}: ${fmtRange(o.start_day, o.end_day)}</span><b>${money(o.price)} ${tr('/ الليلة', '/ night')}</b></div>`));
     if (c.housekeeping_fee) r.push(`<div><span>${tr('هاوس كيبنج (مرة واحدة للحجز)', 'Housekeeping (once per booking)')}</span><b>${money(c.housekeeping_fee)}</b></div>`);
   }
   if (p.deposit) r.push(`<div class="dep"><span>${tr('تأمين مسترد', 'Refundable deposit')}<small>${T('depositNote')}</small></span><b>${money(p.deposit)}</b></div>`);

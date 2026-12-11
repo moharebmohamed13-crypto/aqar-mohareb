@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN } from './lib.js?v=26';
-import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=29';
+import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=30';
 
 const p = params();
 try { if (p.lux === '1') sessionStorage.setItem('aqar-lux', '1'); if (sessionStorage.getItem('aqar-lux') === '1') document.body.classList.add('lux'); } catch { /* */ }

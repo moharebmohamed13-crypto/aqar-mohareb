@@ -8,7 +8,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 const LABEL = { owner: 'قفلته إنت', booked: 'محجوز', admin: 'مقفول', pending: 'طلب حجز' };
 const t0 = new Date();
 let view = new Date(t0.getFullYear(), t0.getMonth(), 1);
-let info = null; let days = new Map(); let busy = false;
+let info = null; let days = new Map(); let busy = false; let tab = 'days'; let pr = null;
 
 const bad = () => { app.innerHTML = '<p class="ow-msg">اللينك ده مش شغال. كلّم مُحارب يبعتلك اللينك الجديد.</p>'; };
 if (token.length < 20) bad(); else load();
@@ -36,6 +36,7 @@ function draw() {
   const isFirst = view.getFullYear() === t0.getFullYear() && view.getMonth() === t0.getMonth();
   app.innerHTML = `
     <h1 class="ow-h">${esc(info.title)}</h1>
+    ${tabs()}
     <p class="ow-sub">اضغط على اليوم اللي أجّرته عشان يتقفل على الموقع، واضغط تاني عشان تفتحه.</p>
     <div class="ow-card">
       <div class="ow-nav">
@@ -60,4 +61,61 @@ app.addEventListener('click', async (e) => {
   if (error) { c.classList.remove('busy'); return load(); }
   if (data === 'closed') days.set(c.dataset.day, 'owner'); else days.delete(c.dataset.day);
   draw();
+});
+
+const tabs = () => `<div class="ow-tabs" role="tablist"><button type="button" role="tab" data-tab="days" aria-selected="${tab === 'days'}">الأيام</button><button type="button" role="tab" data-tab="prices" aria-selected="${tab === 'prices'}">الأسعار</button></div>`;
+const fmt = (d) => { const [y, m, dd] = d.split('-').map(Number); return `${num(dd)} ${MONTHS[m - 1]}`; };
+const field = (n, label, v, hint = '') => `<label class="ow-f"><span>${label}</span><input type="number" inputmode="numeric" min="100" step="50" name="${n}" value="${v ?? ''}" placeholder="مثال: 2500"><em>جنيه</em>${hint ? `<small>${hint}</small>` : ''}</label>`;
+
+async function loadPrices() {
+  const { data, error } = await sb.rpc('owner_prices', { p_token: token });
+  if (error) return bad();
+  pr = data; drawPrices();
+}
+function drawPrices() {
+  const today = iso(new Date());
+  app.innerHTML = `
+    <h1 class="ow-h">${esc(info.title)}</h1>
+    ${tabs()}
+    <p class="ow-sub">اكتب السعر اللي عايزه يوصلك. مُحارب هيراجعه وينزله على الموقع.</p>
+    ${pr.pending ? '<p class="ow-wait">أسعارك الجديدة اتبعتت ومستنية موافقة مُحارب.</p>' : ''}
+    <form class="ow-card ow-form" id="pf">
+      ${field('night', 'الليلة العادية', pr.night)}
+      ${field('weekend', 'ليلة الخميس والجمعة', pr.weekend)}
+      ${field('week', 'الأسبوع كامل', pr.week, 'اختياري')}
+      <button class="ow-btn" type="submit">حفظ الأسعار</button>
+    </form>
+    <h2 class="ow-h2">عروض على أيام معينة</h2>
+    <p class="ow-sub">مثلًا: من ٢٠ لـ ٢٥ يناير الليلة بسعر أقل. السعر ده بيغلب على السعر العادي في الأيام دي.</p>
+    ${(pr.offers || []).length ? `<div class="ow-offers">${pr.offers.map((o) => `<div class="ow-offer"><div><b>${fmt(o.from)} – ${fmt(o.to)}</b><span>${num(o.price)} جنيه الليلة</span><small>${o.status === 'approved' ? 'شغال على الموقع' : 'مستني موافقة مُحارب'}</small></div><button type="button" data-del="${o.id}" aria-label="امسح العرض">مسح</button></div>`).join('')}</div>` : ''}
+    <form class="ow-card ow-form" id="of">
+      <div class="ow-row"><label class="ow-f"><span>من يوم</span><input type="date" name="from" min="${today}" required></label><label class="ow-f"><span>لحد يوم</span><input type="date" name="to" min="${today}" required></label></div>
+      ${field('price', 'سعر الليلة في العرض', '')}
+      <button class="ow-btn" type="submit">أضف العرض</button>
+    </form>`;
+}
+const toast = (m) => { const n = document.createElement('div'); n.className = 'ow-toast'; n.textContent = m; document.body.append(n); setTimeout(() => n.remove(), 2600); };
+
+app.addEventListener('click', async (e) => {
+  const tb = e.target.closest('[data-tab]');
+  if (tb) { tab = tb.dataset.tab; return tab === 'days' ? draw() : loadPrices(); }
+  const del = e.target.closest('[data-del]');
+  if (del) { if (!confirm('تمسح العرض ده؟')) return; await sb.rpc('owner_delete_offer', { p_token: token, p_id: Number(del.dataset.del) }); toast('العرض اتمسح'); return loadPrices(); }
+}, true);
+
+app.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target); const n = (k) => (f.get(k) ? Number(f.get(k)) : null);
+  const btn = e.target.querySelector('button'); btn.disabled = true;
+  if (e.target.id === 'pf') {
+    if (!n('night') || n('night') < 100) { btn.disabled = false; return toast('اكتب سعر الليلة العادية'); }
+    const { error } = await sb.rpc('owner_set_prices', { p_token: token, p_night: n('night'), p_weekend: n('weekend'), p_week: n('week') });
+    toast(error ? 'في مشكلة، جرب تاني' : 'اتبعت لمُحارب للموافقة');
+  } else {
+    if (!f.get('from') || !f.get('to') || f.get('to') < f.get('from')) { btn.disabled = false; return toast('اختار الأيام صح'); }
+    if (!n('price') || n('price') < 100) { btn.disabled = false; return toast('اكتب سعر الليلة'); }
+    const { error } = await sb.rpc('owner_add_offer', { p_token: token, p_from: f.get('from'), p_to: f.get('to'), p_price: n('price') });
+    toast(error ? 'في مشكلة، جرب تاني' : 'العرض اتبعت لمُحارب للموافقة');
+  }
+  loadPrices();
 });

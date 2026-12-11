@@ -331,3 +331,16 @@ td .ask-rv { display: flex; width: max-content; }
 .own-box p { margin: 4px 0 8px; font-size: 13px; color: #777; }
 .own-url { width: min(420px, 100%); padding: 9px 10px; border: 1px solid #ECE7DC; border-radius: 8px; font: inherit; font-size: 12px; direction: ltr; background: #FAF8F4; }
 .own-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.own-list { display: grid; gap: 14px; }
+.own-card { display: grid; gap: 12px; }
+.own-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.own-head span { color: #777; font-size: 14px; }
+.own-comm { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #555; }
+.own-comm input { width: 64px; padding: 6px 8px; border: 1px solid #ECE7DC; border-radius: 8px; font: inherit; text-align: center; }
+.own-link { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.own-req, .own-offs { padding: 12px; border: 1.5px dashed var(--gold, #C9A96A); border-radius: 10px; background: #FBF6EC; display: grid; gap: 10px; }
+.own-req table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.own-req th, .own-req td { padding: 6px 4px; text-align: right; border-bottom: 1px solid #EFE6D3; }
+.own-req th { color: #888; font-weight: 500; }
+.own-off { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.own-off em { font-style: normal; color: #4F7A4A; font-size: 12px; }

@@ -123,6 +123,7 @@ const NAV = [
   ['ledger', '#/ledger', 'شيت الحجوزات', 'coin', 'يومي'],
   ['report', '#/report', 'الجرد', 'chart', 'يومي'],
   ['calendar', '#/calendar', 'التقويم', 'cal', 'يومي'],
+  ['owners', '#/owners', 'الملاك', 'key', 'يومي'],
   ['chalets', '#/chalets', 'الشاليهات', 'roof', 'الموقع'],
   ['villages', '#/villages', 'القرى', 'lagoon', 'الموقع'],
   ['reviews', '#/reviews', 'آراء العملاء', 'star', 'الموقع'],
@@ -134,6 +135,7 @@ const NAV = [
 const TABS = ['today', 'requests', 'ledger'];
 let pendingCount = 0;
 let rvPending = 0;
+let ownPending = 0;
 async function refreshPending() {
   const { count } = await sb.from('booking_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending');
   pendingCount = count || 0;
@@ -141,9 +143,15 @@ async function refreshPending() {
   const { count: rc } = await sb.from('reviews').select('id', { count: 'exact', head: true }).eq('status', 'pending');
   rvPending = rc || 0;
   $$('[data-badge="rv"]').forEach((b) => { b.textContent = rvPending; b.hidden = !rvPending; });
+  const [{ count: o1 }, { count: o2 }] = await Promise.all([
+    sb.from('owner_price_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    sb.from('price_offers').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+  ]);
+  ownPending = (o1 || 0) + (o2 || 0);
+  $$('[data-badge="own"]').forEach((b) => { b.textContent = ownPending; b.hidden = !ownPending; });
 }
 function shell(active, inner) {
-  const badge = (k) => (k === 'requests' ? `<span class="nav-badge" data-badge="req" ${pendingCount ? '' : 'hidden'}>${pendingCount}</span>` : k === 'reviews' ? `<span class="nav-badge" data-badge="rv" ${rvPending ? '' : 'hidden'}>${rvPending}</span>` : '');
+  const badge = (k) => (k === 'requests' ? `<span class="nav-badge" data-badge="req" ${pendingCount ? '' : 'hidden'}>${pendingCount}</span>` : k === 'reviews' ? `<span class="nav-badge" data-badge="rv" ${rvPending ? '' : 'hidden'}>${rvPending}</span>` : k === 'owners' ? `<span class="nav-badge" data-badge="own" ${ownPending ? '' : 'hidden'}>${ownPending}</span>` : '');
   const groups = [...new Set(NAV.map((n) => n[4]))];
   const cur = NAV.find((n) => n[0] === active);
   app.innerHTML = `
@@ -1455,6 +1463,65 @@ async function calendarView() {
   await reload();
 }
 
+
+// ============ الملاك: لينك كل مالك + الموافقة على أسعاره وعروضه ============
+async function ownersView() {
+  const main = shell('owners', '<div class="skeleton"></div>');
+  const [{ data: chalets, error }, { data: links }, { data: reqs }, { data: offers }] = await Promise.all([
+    sb.from('chalets').select('id, code, title, commission_pct, price_night, weekend_price, price_week').eq('offer_type', 'rent').order('code'),
+    sb.from('owner_links').select('chalet_id, token'),
+    sb.from('owner_price_requests').select('*').eq('status', 'pending'),
+    sb.from('price_offers').select('*').neq('status', 'rejected').gte('end_day', new Date().toISOString().slice(0, 10)).order('start_day'),
+  ]);
+  if (error) return fail(error);
+  const L = new Map((links || []).map((x) => [x.chalet_id, x.token]));
+  const url = (k) => new URL(`owner.html?k=${k}`, ROOT).href;
+  const wc = (c, v) => (v == null ? null : Math.round((Number(v) * (1 + (Number(c.commission_pct) || 0) / 100)) / 50) * 50);
+  const m = (v) => (v == null ? '—' : money(v));
+  const dd = (s) => new Date(s).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+  main.innerHTML = `
+    <div class="admin-top"><div><h1>الملاك</h1><p>ابعت لكل صاحب شاليه لينك يقفل منه الأيام اللي أجّرها، ويبعت أسعاره وعروضه. أي سعر بيوصلك هنا الأول، ولما توافق بيتضاف عليه عمولتك وينزل على الموقع.</p></div></div>
+    <div class="own-list">${chalets.map((c) => {
+      const tok = L.get(c.id); const rq = (reqs || []).find((r) => r.chalet_id === c.id); const of = (offers || []).filter((o) => o.chalet_id === c.id);
+      return `<div class="box own-card" data-cid="${c.id}">
+        <div class="own-head"><div><b>${esc(c.code)}</b> <span>${esc(c.title)}</span></div>
+          <label class="own-comm">العمولة <input type="number" min="0" max="100" step="1" value="${c.commission_pct ?? ''}" data-comm placeholder="0">٪</label></div>
+        ${tok ? `<div class="own-link"><input class="own-url" readonly value="${esc(url(tok))}">
+            <div class="own-act"><button class="btn" type="button" data-copy>نسخ</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`ده لينك الشاليه بتاعك على موقع عقار مُحارب. منه تقفل الأيام اللي بتأجرها بنفسك، وتبعت أسعارك وعروضك:\n${url(tok)}`)}">ابعته واتساب</a><button class="btn ghost" type="button" data-new>تغيير</button><button class="btn ghost" type="button" data-off>إلغاء</button></div></div>`
+          : '<div class="own-link"><button class="btn" type="button" data-new>اعمل لينك للمالك</button></div>'}
+        ${rq ? `<div class="own-req"><b>أسعار جديدة من المالك</b>
+            <table><tr><th></th><th>سعر المالك</th><th>هيظهر على الموقع</th><th>الحالي</th></tr>
+            <tr><td>الليلة</td><td>${m(rq.night)}</td><td><b>${m(wc(c, rq.night))}</b></td><td>${m(c.price_night)}</td></tr>
+            <tr><td>خميس وجمعة</td><td>${m(rq.weekend)}</td><td><b>${m(wc(c, rq.weekend))}</b></td><td>${m(c.weekend_price)}</td></tr>
+            <tr><td>الأسبوع</td><td>${m(rq.week)}</td><td><b>${m(wc(c, rq.week))}</b></td><td>${m(c.price_week)}</td></tr></table>
+            <div class="own-act"><button class="btn" type="button" data-ok-req="${rq.id}">موافق</button><button class="btn ghost" type="button" data-no-req="${rq.id}">رفض</button></div></div>` : ''}
+        ${of.length ? `<div class="own-offs"><b>العروض</b>${of.map((o) => `<div class="own-off"><span>${dd(o.start_day)} – ${dd(o.end_day)} · المالك ${m(o.owner_price)} · الموقع <b>${m(o.price)}</b></span>${o.status === 'pending' ? `<span class="own-act"><button class="btn" type="button" data-ok-off="${o.id}">موافق</button><button class="btn ghost" type="button" data-no-off="${o.id}">رفض</button></span>` : '<em>شغال</em>'}</div>`).join('')}</div>` : ''}
+      </div>`;
+    }).join('')}</div>`;
+  main.onchange = async (e) => {
+    if (!e.target.matches('[data-comm]')) return;
+    const cid = e.target.closest('[data-cid]').dataset.cid;
+    const v = e.target.value === '' ? null : Number(e.target.value);
+    const { error: er } = await sb.from('chalets').update({ commission_pct: v }).eq('id', cid);
+    if (er) return fail(er); toast('العمولة اتحفظت');
+  };
+  main.onclick = async (e) => {
+    const card = e.target.closest('[data-cid]'); if (!card) return;
+    const cid = card.dataset.cid; const b = e.target.closest('button'); if (!b) return;
+    let er = null;
+    if (b.matches('[data-copy]')) { const u = card.querySelector('.own-url'); u.select(); try { await navigator.clipboard.writeText(u.value); } catch { document.execCommand('copy'); } b.textContent = 'اتنسخ'; return; }
+    if (b.matches('[data-new]')) { if (L.has(cid) && !confirm('هيتعمل لينك جديد، والقديم هيبطل يشتغل. متأكد؟')) return; ({ error: er } = await sb.from('owner_links').upsert({ chalet_id: cid, token: (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, '') })); }
+    else if (b.matches('[data-off]')) { if (!confirm('اللينك هيبطل يشتغل. متأكد؟')) return; ({ error: er } = await sb.from('owner_links').delete().eq('chalet_id', cid)); }
+    else if (b.dataset.okReq) ({ error: er } = await sb.rpc('approve_owner_prices', { p_id: Number(b.dataset.okReq) }));
+    else if (b.dataset.noReq) ({ error: er } = await sb.from('owner_price_requests').update({ status: 'rejected' }).eq('id', b.dataset.noReq));
+    else if (b.dataset.okOff) ({ error: er } = await sb.from('price_offers').update({ status: 'approved' }).eq('id', b.dataset.okOff));
+    else if (b.dataset.noOff) ({ error: er } = await sb.from('price_offers').update({ status: 'rejected' }).eq('id', b.dataset.noOff));
+    else return;
+    if (er) return fail(er);
+    await refreshPending(); ownersView();
+  };
+}
+
 // ============ التوجيه ============
 
 // ============ صور المشاركة (JPG) ============
@@ -1888,6 +1955,7 @@ async function route() {
   if ((m = h.match(/^#\/ledger\/(new|\d+)$/))) return ledgerForm(m[1] === 'new' ? null : Number(m[1]));
   if (h === '#/report') return reportView();
   if (h.startsWith('#/calendar')) return calendarView();
+  if (h === '#/owners') return ownersView();
   return chaletsList();
 }
 

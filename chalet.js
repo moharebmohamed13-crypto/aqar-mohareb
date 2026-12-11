@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L } from './lib.js?v=26';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=29';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=30';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note } from './guest.js?v=2';
-import { placeSheet, mark } from './place.js?v=3';
+import { placeSheet, mark } from './place.js?v=4';
 const p = params();
 try { if (p.lux === '1') sessionStorage.setItem('aqar-lux', '1'); if (sessionStorage.getItem('aqar-lux') === '1') document.body.classList.add('lux'); } catch { /* */ }
 const page = $('#page');
@@ -20,6 +20,7 @@ const { data: c } = /^[0-9a-f-]{36}$/i.test(p.id || '')
 if (!c) {
   page.innerHTML = `<div class="wrap" style="padding-top:24px"><div class="empty">${tr('الشاليه ده مش موجود أو اتشال.', 'This chalet is no longer available.')} <a href="${EN ? 'lh.html' : 'index.html'}">${tr('ارجع للرئيسية', 'Back to home')}</a></div></div>`;
 } else {
+  { const td = new Date(); const { data: offs } = await sb.from('price_offers').select('start_day, end_day, price').eq('chalet_id', c.id).eq('status', 'approved').gte('end_day', `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, '0')}-${String(td.getDate()).padStart(2, '0')}`).order('start_day'); c._offers = offs || []; }
   const v = c.villages || {};
   if (EN && v.name_en) v.name = v.name_en;
   const rent = c.offer_type === 'rent';

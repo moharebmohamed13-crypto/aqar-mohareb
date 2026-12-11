@@ -27,3 +27,27 @@
 .ow-legend i.booked { background: #30312D; }
 .ow-legend i.pending { border: 1.5px dashed var(--sage, #89917A); }
 .ow-note { margin-top: 14px; font-size: 12.5px; color: #8A8C80; line-height: 1.7; }
+.ow-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: 4px 0 16px; border: 1px solid var(--sand, #E8DDCC); background: #fff; }
+.ow-tabs button { padding: 12px 0; border: 0; background: none; font: inherit; font-size: 15px; color: var(--olive, #535F49); cursor: pointer; }
+.ow-tabs button[aria-selected="true"] { background: var(--olive, #535F49); color: #fff; font-weight: 600; }
+.ow-h2 { margin: 28px 0 6px; font-family: 'Amiri', serif; font-weight: 700; font-size: 21px; color: var(--olive, #535F49); }
+.ow-form { display: grid; gap: 14px; }
+.ow-f { position: relative; display: grid; gap: 6px; font-size: 14px; }
+.ow-f span { color: #55524D; }
+.ow-f input { width: 100%; box-sizing: border-box; padding: 13px 12px; border: 1px solid var(--sand, #E8DDCC); background: #FCFBF8; font: inherit; font-size: 17px; color: inherit; }
+.ow-f input:focus { outline: none; border-color: var(--olive, #535F49); background: #fff; }
+.ow-f em { position: absolute; inset-inline-end: 12px; bottom: 14px; font-style: normal; font-size: 13px; color: #8A8C80; pointer-events: none; }
+.ow-f:has(small) em { bottom: 34px; }
+.ow-f small { font-size: 12px; color: #8A8C80; }
+.ow-f input[type="date"] { font-size: 15px; }
+.ow-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ow-btn { padding: 14px; border: 0; background: var(--olive, #535F49); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.ow-btn:disabled { opacity: .6; }
+.ow-wait { margin: 0 0 14px; padding: 12px 14px; border: 1px dashed var(--sage, #89917A); background: #F6F4EE; font-size: 13.5px; color: var(--olive, #535F49); }
+.ow-offers { display: grid; gap: 8px; margin-bottom: 12px; }
+.ow-offer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; background: #fff; border: 1px solid var(--sand, #E8DDCC); }
+.ow-offer div { display: grid; gap: 2px; }
+.ow-offer b { font-size: 15px; } .ow-offer span { font-size: 14px; color: var(--olive, #535F49); } .ow-offer small { font-size: 12px; color: #8A8C80; }
+.ow-offer button { padding: 8px 12px; border: 1px solid var(--sand, #E8DDCC); background: #fff; font: inherit; font-size: 13px; color: #8A4B3F; cursor: pointer; }
+.ow-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50; padding: 12px 18px; background: #30312D; color: #fff; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.2); }
+.ow-row > .ow-f { min-width: 0; } .ow-f input[type="date"] { min-width: 0; max-width: 100%; -webkit-appearance: none; appearance: none; }

@@ -1612,3 +1612,4 @@ body.has-dock .x-note { bottom: 96px; }
 .near { padding: 0 0 12px !important; overflow: hidden; gap: 2px !important; }
 .near-lg { display: block; height: 84px; margin-bottom: 8px; }
 .near > b, .near > small { padding-inline: 12px; }
+.price-rows .offer span, .offer span { color: var(--olive, #535F49); }
