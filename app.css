@@ -1572,3 +1572,15 @@ body.has-dock .x-note { bottom: 96px; }
 .x-search .x-tabs button { min-width: 0; padding: 12px 0 !important; border: 0 !important; background: #fff !important; color: var(--olive) !important; font: inherit; font-size: 15px !important; letter-spacing: 0; cursor: pointer; }
 .x-search .x-tabs button[aria-selected="true"] { background: var(--olive) !important; color: #fff !important; font-weight: 600; }
 .x-search .x-types { margin-top: 0 !important; }
+/* ===== هيبة الواجهة + البحث طالع على الصورة ===== */
+.x-hero { height: 74vh !important; min-height: 520px !important; max-height: 640px !important; }
+.x-hero::after { background: linear-gradient(180deg, rgba(30,31,28,.55) 0%, rgba(30,31,28,.05) 30%, rgba(30,31,28,.12) 55%, rgba(30,31,28,.72) 100%) !important; }
+.x-in { bottom: 96px !important; gap: 10px !important; }
+.x-eyebrow { margin: 0; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 12px; letter-spacing: .28em; color: rgba(255,255,255,.88); }
+.x-eyebrow::before, .x-eyebrow::after { content: ""; width: 28px; height: 1px; background: rgba(255,255,255,.6); }
+.x-in h1 { font-size: 46px !important; line-height: 1.2 !important; letter-spacing: .01em; text-shadow: 0 4px 30px rgba(0,0,0,.35); }
+.x-search { position: relative; z-index: 3; margin-top: -64px !important; box-shadow: 0 24px 50px rgba(30,31,28,.18); background: #fff; }
+.x-search .x-tabs { border: 0 !important; }
+.x-search .x-types { box-shadow: none !important; border-inline: 0 !important; }
+@media (min-width: 900px) { .x-in h1 { font-size: 66px !important; } .x-in { bottom: 120px !important; } .x-search { margin-top: -80px !important; } }
+.x-eyebrow { letter-spacing: 0; font-size: 13px; } html[lang="en"] .x-eyebrow { letter-spacing: .28em; font-size: 11px; }
