@@ -391,7 +391,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       const past = date < today || date > max; const isB = booked.has(k);
       h += `<button type="button" class="ab-d${past ? ' past' : ''}${isB ? ' booked' : ''}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr('، محجوز', ', booked') : ''}"><span>${num(d)}</span></button>`;
     }
-    return `<section class="ab-m" data-m="${iso(m).slice(0, 7)}"><h3>${MONTHS[m.getMonth()]} ${num(m.getFullYear())}</h3><div class="ab-g">${h}</div></section>`;
+    return `<section class="ab-m" data-m="${iso(m).slice(0, 7)}"><h3>${MONTHS[m.getMonth()]} ${EN ? m.getFullYear() : String(m.getFullYear()).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x])}</h3><div class="ab-g">${h}</div></section>`;
   }).join('');
   const cells = [...box.querySelectorAll('[data-day]')];
 
@@ -415,7 +415,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     $('[data-plus]', s.el).disabled = st.guests >= maxG;
     $('[data-reset]', s.el).disabled = !st.from;
     $('[data-total]', s.el).textContent = n ? money(pr.total) : `${money(c.price_night)} ${tr('/ الليلة', '/ night')}`;
-    $('[data-note]', s.el).textContent = n ? `${tr('الإجمالي', 'Total')}${pr.hk ? tr(' شامل هاوس كيبنج', ' incl. housekeeping') : ''}${pr.deposit ? tr(` · + ${money(pr.deposit)} تأمين مسترد`, ` · + ${money(pr.deposit)} refundable deposit`) : ''}`
+    $('[data-note]', s.el).textContent = n ? `${tr('الإجمالي', 'Total')}${pr.hk ? tr(' شامل هاوس كيبنج', ' incl. housekeeping') : ''}${pr.deposit ? tr(`، + ${money(pr.deposit)} تأمين مسترد`, ` · + ${money(pr.deposit)} refundable deposit`) : ''}`
       : (c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? `${weekendLabel()} ${money(c.weekend_price)}` : '');
     $('[data-go]', s.el).disabled = !n;
   }

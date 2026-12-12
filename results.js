@@ -1,5 +1,5 @@
 import { sb, esc, num } from './lib.js?v=28';
-import { $, params, bar, footer, unitName, UNITS, chaletCardHtml, wireCards } from './ui.js?v=35';
+import { $, params, bar, footer, unitName, UNITS, chaletCardHtml, wireCards } from './ui.js?v=36';
 
 const p = params();
 const s = await bar({ back: `book.html?v=${p.v || ''}&o=${p.o || ''}&step=3`, title: 'النتائج' });
