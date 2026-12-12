@@ -50,6 +50,8 @@ const roomsW = (r) => (EN ? (r === 0 ? 'Studio' : r === 1 ? '1 bedroom' : r != n
 const bathW = (b) => (!b ? '' : EN ? `${b} ${b === 1 ? 'bathroom' : 'bathrooms'}` : b === 1 ? 'حمام' : b === 2 ? 'حمامان' : `${num(b)} حمامات`);
 const nameOf = (c) => (L(c, 'title') && L(c, 'title').trim()) || (c.rooms === 0 ? tr('استوديو', 'Studio') : tr('شاليه', 'Chalet'));
 const roomsOf = (c) => (c.is_villa || c.rooms >= 4 ? 4 : Number(c.rooms) || 0);
+// الشاليه بيظهر تحت عدد غرفه الحقيقي، والفيلا كمان تحت «فيلا»، فالفيلا التلات غرف بتظهر في الاتنين
+const fits = (c, k) => k === 'all' || (k === 4 ? !!c.is_villa || Number(c.rooms) >= 4 : Number(c.rooms) === k && Number(c.rooms) < 4);
 const KIND = EN ? { 0: 'studios', 1: '1-bedroom chalets', 2: '2-bedroom chalets', 3: '3-bedroom chalets', 4: 'villas' } : { 0: 'استوديو', 1: 'شاليه غرفة', 2: 'شاليه غرفتين', 3: 'شاليه ٣ غرف', 4: 'فيلا' };
 const ROOM_CH = EN
   ? [['all', 'All'], [0, 'Studio'], [1, '1 bedroom'], [2, '2 bedrooms'], [3, '3 bedrooms'], [4, 'Villa']]
@@ -91,7 +93,8 @@ function drawTypes() {
   $$('.x-tabs [data-o]').forEach((b) => b.setAttribute('aria-selected', b.dataset.o === st.o));
   const pool = ALL.filter((c) => c.offer_type === st.o);
   $('#types').innerHTML = ROOM_CH.map(([k, l]) => {
-    const n = k === 'all' ? pool.length : pool.filter((c) => roomsOf(c) === k).length;
+    const n = pool.filter((c) => fits(c, k)).length;
+    if (!n && k !== 'all') return '';
     return `<button type="button" class="x-t${n ? '' : ' none'}" role="radio" data-r="${k}" aria-checked="${String(st.rooms) === String(k)}"><b>${l}</b><small>${countW(n)}</small></button>`;
   }).join('');
 }
@@ -105,7 +108,7 @@ function sync() {
 
 function drawList() {
   const pool = ALL.filter((c) => c.offer_type === st.o);
-  const list = pool.filter((c) => st.rooms === 'all' || roomsOf(c) === st.rooms);
+  const list = pool.filter((c) => fits(c, st.rooms));
   const key = st.o === 'rent' ? 'price_night' : 'price_total';
   list.sort((a, b) => (Number(a[key]) || 9e9) - (Number(b[key]) || 9e9));
   const label = (ROOM_CH.find(([k]) => k === st.rooms) || [])[1];
