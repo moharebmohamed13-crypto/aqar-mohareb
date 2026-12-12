@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=33';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=46';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=47';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=10';
-import { placeSheet, mark } from './place.js?v=20';
+import { placeSheet, mark } from './place.js?v=21';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
@@ -54,15 +54,7 @@ if (!c) {
     if (!stay || `${stay.from}|${stay.to}` !== k) return;
     stayOk = !(data && data.length); if (ready) render();
   };
-  // العربون: ليلة واحدة، بسعر الويك إند لو الإقامة فيها خميس أو جمعة (نفس حساب سجل الحجوزات)
-  const arboun = () => {
-    if (!stay) return null;
-    let we = false;
-    for (let d = parse(stay.from); d < parse(stay.to); d = addDays(d, 1)) if (isWeekendNight(d)) { we = true; break; }
-    const base = Number(c.price_night) || 0;
-    return we && c.weekend_price != null && c.weekend_price !== '' ? Number(c.weekend_price) : base;
-  };
-  const arbounHtml = () => (rent && stay && arboun() ? `<div class="pay-box"><b>${tr('العربون', 'Deposit to confirm')} ${money(arboun())}</b><span>${tr('ليلة واحدة بإنستا باي (InstaPay) عشان الحجز يتأكد. الباقي عند الوصول، والدفع كاش عند الوصول متاح بس لوحده مش بيأكد الحجز.', 'One night via InstaPay confirms the booking. The rest is paid on arrival; cash on arrival is accepted but does not confirm the booking on its own.')}</span></div>` : '');
+  const arboun = () => (stay ? stayPrice(c, stay.from, stay.to).arboun : null);
   let ready = false;
   staticData('avail').then((a) => { setAvail(a); if (ready && !stay && rent) render(); });
   document.title = `${chaletHeadline(c)} – ${v.name || ''} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
@@ -235,8 +227,8 @@ if (!c) {
           ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)}، ${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}، ${num(stay.guests)} ${tr('أفراد', 'guests')}</span><b>${money(pr.total)}${pr.hk ? ` <small style="font-weight:400;color:var(--muted)">${tr('شامل هاوس كيبنج', 'incl. housekeeping')}</small>` : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
         ${stay ? `<button type="button" class="rq-recal" data-recal>${calIcon()} ${tr('تعديل التواريخ أو عدد الأفراد', 'Change dates or guests')}</button>` : ''}
         ${stay ? `<div class="price-note-box" style="margin:0">${esc(T('checkin'))} · ${esc(T('checkout'))}</div>` : ''}
-        ${arbounHtml()}
-        ${pr && (pr.deposit || pr.wkN) ? `<div class="price-note-box" style="margin:0">${pr.deposit ? `<b>${tr('تأمين مسترد', 'Refundable deposit')} ${money(pr.deposit)}</b> — ${esc(T('depositNote'))}` : ''}${pr.deposit && pr.wkN ? '<br>' : ''}${pr.wkN ? esc(T('seasonNote')) : ''}</div>` : ''}
+        ${pr && pr.nights ? `<div class="rows pay-rows">${pr.hk ? `<div><span>${tr('الإيجار', 'Rent')} (${num(pr.nights)} ${tr(pr.nights === 1 ? 'ليلة' : pr.nights === 2 ? 'ليلتين' : 'ليالي', pr.nights === 1 ? 'night' : 'nights')})</span><b>${money(pr.rent)}</b></div><div><span>+ ${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(pr.hk)}</b></div>` : ''}${payRowsHtml(pr)}</div>` : ''}
+        ${pr && pr.wkN ? `<div class="price-note-box" style="margin:0">${esc(T('seasonNote'))}</div>` : ''}
         <label class="field">${tr('الاسم', 'Full name')}<input name="name" autocomplete="name" required minlength="2" maxlength="80" placeholder="${tr('اسمك بالكامل', '')}" aria-describedby="e-name"><span class="f-err" id="e-name" hidden></span></label>
         <label class="field">${tr('رقم الموبايل', 'Phone number')}<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx" aria-describedby="e-phone"><span class="f-err" id="e-phone" hidden></span></label>
         <label class="field">${tr('ملاحظات (اختياري)', 'Notes (optional)')}<textarea name="notes" rows="2" maxlength="500" placeholder="${rent ? tr('أي طلب خاص؟', 'Any special request?') : tr('أنسب معاد للمعاينة؟', 'Best time for the viewing?')}"></textarea></label>
@@ -326,7 +318,8 @@ if (!c) {
           ${row(tr('الشاليه', 'Chalet'), `${esc(c.code)}${v.name ? ` · ${esc(v.name)}` : ''}`)}
           ${stay ? row(tr('التواريخ', 'Dates'), `${esc(fmtRange(stay.from, stay.to))} <small>${num(n)} ${tr(n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : 'ليالي', n === 1 ? 'night' : 'nights')}</small>`) + row(tr('الأفراد', 'Guests'), num(stay.guests)) : ''}
           ${pr ? row(tr('الإجمالي', 'Total'), money(pr.total)) : !rent ? row(tr('السعر', 'Price'), money(c.price_total)) : ''}
-          ${dep ? row(tr('العربون', 'Deposit'), `${money(dep)} <small>${tr('بإنستا باي', 'via InstaPay')}</small>`) : ''}
+          ${pr && pr.deposit ? row(tr('تأمين مسترد عند الخروج', 'Refundable deposit'), money(pr.deposit)) : ''}
+          ${dep ? row(tr('العربون بإنستا باي', 'Deposit via InstaPay'), money(dep)) + row(tr('الباقي عند الوصول', 'Paid on arrival'), money(pr.rest)) : ''}
           ${row(tr('الاسم', 'Name'), `${esc(name)} <small dir="ltr">${esc(phone)}</small>`)}
         </div>
         <p class="done-eta">${tr('بنرد على الطلبات خلال ساعة، من ١٠ الصبح لـ ٢ بالليل.', 'We usually reply within an hour, 10 am to 2 am.')}</p>

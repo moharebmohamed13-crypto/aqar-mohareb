@@ -1571,3 +1571,16 @@ body.lux .rq-foot { background: #F8F6F0; }
 .lg-bm i, .lg-sh i { font-size: 11.5px !important; }
 .empty .btn { margin-top: 14px; }
 .lg-sh b { color: #30312D !important; }
+/* العروض في التقويم: خلفية رملي فاتحة بدل الدايرة الغامقة، وسطر يشرح العرض */
+.ab-d.off:not(.start):not(.end):not(.in) span { box-shadow: none; background: #EFE6D6; }
+.ab-d.off em { color: #535F49; font-weight: 700; }
+.ab-key .k-of { background: #EFE6D6; }
+.ab-offer { padding: 9px 16px; background: #535F49; color: #F8F6F0; font-size: 13.5px; text-align: center; flex-shrink: 0; }
+/* جدول الدفع */
+.rows .tot2 { font-weight: 600; border-top: 1px solid var(--line, #E5DED1); }
+.rows .tot2 b { color: #30312D; }
+.rows .arb span, .rows .arb b { color: #535F49; }
+.rows .pay-note { margin: 6px 0 0; padding: 0; font-size: 12.5px; color: #6E7064; line-height: 1.7; border: 0; }
+.pay-rows { margin: 0; }
+.pay-rows > div { padding-top: 10px !important; padding-bottom: 10px !important; }
+.rows .pay-note { padding: 8px 14px 10px; }
