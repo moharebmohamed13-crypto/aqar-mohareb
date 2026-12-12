@@ -202,7 +202,8 @@ window.__applyTheme = applyTheme;
 
 export async function getSettings() {
   if (_settings) return _settings;
-  const { data } = await sb.from('site_settings').select('*').eq('id', 1).maybeSingle();
+  const pre = window.__ps ? await window.__ps : null;
+  const { data } = pre ? { data: pre } : await sb.from('site_settings').select('*').eq('id', 1).maybeSingle();
   _settings = data || {};
   let t = _settings.theme;
   // جوه معاينة لوحة التحكم: نستخدم التعديلات اللي لسه ما اتحفظتش

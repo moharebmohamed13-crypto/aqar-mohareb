@@ -1,8 +1,8 @@
-import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb } from './lib.js?v=29';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=40';
+import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb } from './lib.js?v=30';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=41';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=6';
-import { placeSheet, mark } from './place.js?v=14';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=7';
+import { placeSheet, mark } from './place.js?v=15';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
@@ -205,9 +205,11 @@ if (!c) {
         ${rent ? `<p class="note-box" style="margin:0;display:block;line-height:1.7">${esc(T('requestNote'))}</p>` : ''}
         </div>
         <div id="rq-review" hidden style="display:flex;flex-direction:column;gap:12px"></div>
+        <div class="rq-foot"><div id="rq-agree"></div>
         <p class="err" id="rq-err" hidden></p>
         <button class="btn btn-dark btn-block" type="submit" id="rq-go">${tr('راجع طلبك', 'Review your request')}</button>
         <a class="btn btn-soft btn-block" id="rq-wa" href="${waLink(s, waMessage(s, c, v) + (stay ? tr(`\nمن ${stay.from} لـ ${stay.to} · ${stay.guests} أفراد`, `\nFrom ${stay.from} to ${stay.to} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener">${icon('whatsapp')} ${tr('أو كمّل على واتساب', 'Or continue on WhatsApp')}</a>
+        </div>
       </form>`, { label: tr('طلب الحجز', 'Booking request') });
     const f = $('#rq', sh.el);
     { const m = me(); if (m.name && !f.name.value) f.name.value = m.name; if (m.phone && !f.phone.value) f.phone.value = m.phone; }
@@ -219,7 +221,7 @@ if (!c) {
     const fields = $('#rq-fields', sh.el), review = $('#rq-review', sh.el), go = $('#rq-go', sh.el), wa = $('#rq-wa', sh.el);
     const sendLabel = rent ? tr('تأكيد وإرسال الطلب', 'Confirm and send') : tr('تأكيد وإرسال', 'Confirm and send');
     let mode = 'form';
-    const backToForm = (focus) => { mode = 'form'; review.hidden = true; fields.hidden = false; wa.hidden = false; go.textContent = tr('راجع طلبك', 'Review your request'); err.hidden = true; sh.el.querySelector('.sheet-top h2').textContent = rent ? tr('طلب الحجز', 'Booking request') : tr('طلب معاينة', 'Viewing request'); if (focus) f[focus].focus(); };
+    const backToForm = (focus) => { mode = 'form'; $('#rq-agree', sh.el).innerHTML = ''; review.hidden = true; fields.hidden = false; wa.hidden = false; go.textContent = tr('راجع طلبك', 'Review your request'); err.hidden = true; sh.el.querySelector('.sheet-top h2').textContent = rent ? tr('طلب الحجز', 'Booking request') : tr('طلب معاينة', 'Viewing request'); if (focus) f[focus].focus(); };
     const edit = (label, attr) => `<button type="button" class="rv-edit" ${attr}>${label}</button>`;
     // شاشة "راجع طلبك" قبل الإرسال
     const showReview = (name, phone) => {
@@ -235,7 +237,8 @@ if (!c) {
         <div class="rv-sec"><div class="rv-h"><b>${tr('بياناتك', 'Your details')}</b>${edit(tr('تعديل', 'Edit'), 'data-rv-info')}</div>
           <div class="rows"><div><span>${tr('الاسم', 'Name')}</span><b>${esc(name)}</b></div><div><span>${tr('الموبايل', 'Phone')}</span><b dir="ltr">${esc(phone)}</b></div>${f.notes.value.trim() ? `<div><span>${tr('ملاحظات', 'Notes')}</span><b style="font-weight:400">${esc(f.notes.value.trim())}</b></div>` : ''}</div></div>
         ${rent && showCancel ? `<div class="cancel-box">${icon('shield')}<div><b>${tr('سياسة الإلغاء', 'Cancellation policy')}</b><p>${esc(T('cancelPolicy'))}</p></div></div>` : ''}
-        ${rent && rulesHtml(true) ? `${rulesHtml(true)}<label class="rv-agree"><input type="checkbox" id="rv-ok"><span>${tr('قريت تعليمات الإقامة وموافق عليها', 'I have read and accept the house rules')}</span></label>` : ''}`;
+        ${rent && rulesHtml(true) ? rulesHtml(true) : ''}`;
+      $('#rq-agree', sh.el).innerHTML = rent && rulesHtml(true) ? `<label class="rv-agree"><input type="checkbox" id="rv-ok"><span>${tr('قريت تعليمات الإقامة وموافق عليها', 'I have read and accept the house rules')}</span></label>` : '';
       fields.hidden = true; review.hidden = false; wa.hidden = true; go.textContent = sendLabel; err.hidden = true;
       sh.el.scrollTop = 0;
       const d = $('[data-rv-dates]', review); if (d) d.onclick = () => { keep(); openCal(() => { sh.close(); openRequest(); }); };

@@ -1,5 +1,5 @@
-import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN } from './lib.js?v=29';
-import { $, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards } from './ui.js?v=40';
+import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN } from './lib.js?v=30';
+import { $, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards } from './ui.js?v=41';
 
 const p = params();
 document.body.classList.add('lux');
@@ -41,9 +41,12 @@ if (!v) {
       </div>
       ${lines.length ? `<div class="block"><h2 class="h3">${tr('نبذة', 'Overview')}</h2><div class="v-about-txt">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div></div>` : ''}
       ${feats.length ? `<div class="block"><h2 class="h3">${tr('مميزات القرية', 'Facilities')}</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat">${icon(f.icon)}${esc(L(f, 'name'))}</div>`).join('')}</div></div>` : ''}
-      ${chalets.length ? `<div class="block v-chalets"><h2 class="h3">${tr('الشاليهات في القرية', 'Chalets in this village')}</h2>
-        <div class="v-list">${[...rent, ...sale].map((c) => chaletCardHtml(c, { village: false })).join('')}</div>
+      ${rent.length ? `<div class="block v-chalets"><h2 class="h3">${tr('شاليهات للإيجار', 'Chalets for rent')}</h2>
+        <div class="v-list">${rent.map((c) => chaletCardHtml(c, { village: false })).join('')}</div>
         <a class="btn btn-soft btn-block" href="index.html#list" style="margin-top:12px">${tr('فلتر الشاليهات بعدد الغرف', 'Filter chalets by bedrooms')}</a></div>` : ''}
+      ${sale.length ? `<div class="block v-chalets"><h2 class="h3">${tr('شاليهات للتمليك', 'Chalets for sale')}</h2>
+        <div class="v-list">${sale.map((c) => chaletCardHtml(c, { village: false })).join('')}</div>
+        <a class="btn btn-soft btn-block" href="index.html?o=sale#list" style="margin-top:12px">${tr('كل شاليهات التمليك', 'All chalets for sale')}</a></div>` : ''}
       <div class="block"><a class="v-ask" href="${ask}" target="_blank" rel="noopener">${icon('whatsapp')}<span>${tr('عندك سؤال؟ كلمنا واتساب', 'Questions? Message us on WhatsApp')}</span></a></div>
     </div>
   </div>`;

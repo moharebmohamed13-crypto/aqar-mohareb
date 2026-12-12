@@ -1485,3 +1485,14 @@ body.lux .x-in h1, body.lux .x-hero h1 { color: #fff !important; }
 .x-skel b + b { width: 45%; }
 .x-skel i, .x-skel b { animation: xskel 1.4s ease-in-out infinite; }
 @keyframes xskel { 50% { opacity: .55; } }
+/* فوتر ثابت لزرار الطلب: الزرار وشرط الموافقة ظاهرين دايمًا والمحتوى بيتحرك فوقهم */
+.rq-foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 10px; margin: 0 -16px -12px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line, #E8DDCC); box-shadow: 0 -8px 18px rgba(48,49,45,.06); }
+.rq-foot:empty, #rq-agree:empty { display: none; }
+.rq-foot .rv-agree { padding: 10px 12px; }
+/* شكل التحميل في صفحة القرية */
+.v-skel b { display: block; height: 16px; width: 60%; margin-top: 16px; background: #EFE7DA; }
+.v-skel b + b { width: 40%; margin-top: 10px; }
+.v-skel-cards { display: grid; gap: 14px; margin-top: 22px; }
+.v-skel-cards i { display: block; aspect-ratio: 4 / 3; background: #E9DCCB; }
+.v-skel b, .v-skel-cards i, .v-skel .skel { animation: xskel 1.4s ease-in-out infinite; }
+body.lux .rq-foot { background: #F8F6F0; }

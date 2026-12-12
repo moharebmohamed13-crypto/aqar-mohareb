@@ -1,7 +1,7 @@
-import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb } from './lib.js?v=29';
-import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=40';
-import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=6';
-import { placeSheet, mark } from './place.js?v=14';
+import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb } from './lib.js?v=30';
+import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=41';
+import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=7';
+import { placeSheet, mark } from './place.js?v=15';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -26,7 +26,7 @@ const DEF_F = '8f4519ca-b17a-41e9-abd7-86f532bf448f';
 const td0 = new Date(); const today0 = `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`;
 const loadVillage = (f) => Promise.all([
   sb.from('villages').select('id, name, name_en, tagline, tagline_en, description, description_en, map_url').eq('id', f).maybeSingle(),
-  sb.from('chalets').select('*, chalet_features(features(name, name_en, sort_order))').eq('village_id', f).eq('is_visible', true),
+  (f === DEF_F && window.__pc ? window.__pc.then((d) => (d ? { data: d, error: null } : sb.from('chalets').select('*, chalet_features(features(name, name_en, sort_order))').eq('village_id', f).eq('is_visible', true))) : sb.from('chalets').select('*, chalet_features(features(name, name_en, sort_order))').eq('village_id', f).eq('is_visible', true)),
   sb.from('price_offers').select('chalet_id, start_day, end_day, price, chalets!inner(village_id)').eq('status', 'approved').gte('end_day', today0).eq('chalets.village_id', f).order('start_day'),
 ]);
 let pending = loadVillage(DEF_F);
