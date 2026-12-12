@@ -1538,3 +1538,11 @@ body.lux .rq-foot { background: #F8F6F0; }
 @media (max-width: 899px) { .x-hero { height: 66vh !important; min-height: 540px !important; max-height: 600px !important; } .x-quick { padding-top: 14px; gap: 8px; } }
 .ab-d.booked span { background: #EFE7E2; }
 .x-qc { font-size: 12px; color: #8A8C80; }
+/* الشاليهات اللي في أول شاشة: صف واحد بيتسحب يمين وشمال، والكارت اللي بعده باين حتة منه */
+.x-quick { display: block; }
+.x-qk { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 8px; }
+.x-qk span { font-size: 12px; color: #8A8C80; }
+.x-qrow { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin-inline: -20px; padding: 0 20px 4px; scroll-padding-inline: 20px; overscroll-behavior-x: contain; }
+.x-qrow::-webkit-scrollbar { display: none; }
+.x-qrow .x-q { flex: 0 0 84%; max-width: 340px; scroll-snap-align: start; }
+@media (min-width: 900px) { .x-qrow .x-q { flex-basis: 340px; } .x-quick { display: block; } }

@@ -132,22 +132,25 @@ function drawList() {
   $('#list').innerHTML = list.length ? list.map(card).join('') : `<div class="x-empty"><b>${none}</b><small>${tr('أخبرنا بما تبحث عنه، ونبلغك فور توفره.', 'Tell us what you are looking for and we will let you know as soon as it is available.')}</small>${wa ? `<a class="xb" href="${esc(wa)}" target="_blank" rel="noopener">${tr('تواصل معنا', 'Contact us')}</a>` : ''}</div>`;
 }
 
-// أول شاشة: شاليهين بصورتهم وسعرهم وأقرب يوم فاضي، قبل ما العميل ينزل
+// أول شاشة: شاليهات بصورتها وسعرها وأقرب يوم فاضي، جنب بعض والعميل يسحبهم يمين وشمال.
+// المميزة (featured) الأول، وبعدها الأقرب فاضي، وبعدها الأرخص
 function drawQuick() {
   const box = $('#quick'); if (!box) return;
   const t = (k) => (k ? Date.parse(k) : 9e15);
   const pick = ALL.filter((c) => c.offer_type === 'rent' && c.status !== 'reserved' && Number(c.price_night) > 0)
-    .sort((a, b) => t(nextFree(a)) - t(nextFree(b)) || (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || Number(a.price_night) - Number(b.price_night))
-    .slice(0, 2);
+    .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || t(nextFree(a)) - t(nextFree(b)) || Number(a.price_night) - Number(b.price_night))
+    .slice(0, 8);
   if (!pick.length) { box.hidden = true; return; }
-  box.innerHTML = `<p class="x-qk">${tr('متاح قريب', 'Available soon')}</p>${pick.map((c) => {
+  const chosen = pick.some((c) => c.featured);
+  box.innerHTML = `<p class="x-qk">${chosen ? tr('مختارة لك', 'Picked for you') : tr('متاح قريب', 'Available soon')}${pick.length > 1 ? `<span>${tr('اسحب للمزيد', 'Swipe for more')}</span>` : ''}</p>
+    <div class="x-qrow">${pick.map((c, i) => {
     const f = nextFree(c);
     return `<a class="x-q" href="chalet.html?id=${c.id}">
-      <img src="${esc(thumb(c.cover_image))}" alt="${esc(nameOf(c))}" width="104" height="78" fetchpriority="high">
+      <img src="${esc(thumb(c.cover_image))}" alt="${esc(nameOf(c))}" width="104" height="78" ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'}>
       <span class="x-qt"><b>${esc(nameOf(c))}</b>${c.code ? `<small class="x-qc">${tr('رقم', 'No.')} <span dir="ltr">${esc(c.code)}</span></small>` : ''}
         <span class="x-qp">${tr('تبدأ من', 'From')} <b>${money(c.price_night)}</b> ${tr('لليلة', '/ night')}</span>
         ${f ? `<span class="x-qf">${esc(freeLabel(f))}</span>` : ''}</span></a>`;
-  }).join('')}`;
+  }).join('')}</div>`;
   box.hidden = false;
 }
 
