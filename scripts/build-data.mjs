@@ -61,7 +61,7 @@ for (const [name, rows] of Object.entries(out)) {
 }
 
 // خريطة الموقع بتتعمل لوحدها من الشاليهات والقرى الظاهرة
-const SITE = 'https://moharebmohamed13-crypto.github.io/aqar-mohareb/';
+const SITE = 'https://aqarmohareb.com/';
 const day = (x) => String(x || '').slice(0, 10) || iso(t0);
 const urls = [[SITE, iso(t0)],
   ...out.villages.filter((v) => v.is_visible !== false && v.slug && out.chalets.some((c) => c.village_id === v.id)).map((v) => [`${SITE}village.html?v=${v.slug}`, day(v.updated_at)]),

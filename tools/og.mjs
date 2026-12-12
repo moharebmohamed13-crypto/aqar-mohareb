@@ -3,7 +3,7 @@
 // الاستخدام: node tools/og.mjs data.json   (data.json = صفوف الشاليهات الظاهرة)
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
-const SITE = 'https://moharebmohamed13-crypto.github.io/aqar-mohareb/';
+const SITE = 'https://aqarmohareb.com/';
 const rows = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 
 const AR = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);

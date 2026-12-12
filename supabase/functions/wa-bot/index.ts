@@ -3,7 +3,7 @@
 // Secrets المطلوبة: WA_TOKEN, WA_PHONE_ID, WA_VERIFY_TOKEN, WA_APP_SECRET, GEMINI_KEY, (اختياري) GEMINI_MODEL
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const SITE = "https://moharebmohamed13-crypto.github.io/aqar-mohareb/";
+const SITE = "https://aqarmohareb.com/";
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
 const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };

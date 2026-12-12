@@ -5,7 +5,7 @@ import { mkdir, writeFile, readdir, access } from 'node:fs/promises';
 
 const URL_ = 'https://opsidojhkffasrescocy.supabase.co';
 const KEY = 'sb_publishable_0INFRpOSwK8JWcxdGTo34Q_wvKQt10l';
-const SITE = 'https://moharebmohamed13-crypto.github.io/aqar-mohareb/';
+const SITE = 'https://aqarmohareb.com/';
 
 const AR = '٠١٢٣٤٥٦٧٨٩';
 const num = (n) => Math.round(Number(n)).toLocaleString('en-US').replace(/,/g, '٬').replace(/\d/g, (d) => AR[d]);

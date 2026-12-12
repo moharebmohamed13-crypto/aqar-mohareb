@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 
-const BASE = process.env.BASE || 'https://moharebmohamed13-crypto.github.io/aqar-mohareb/';
+const BASE = process.env.BASE || 'https://aqarmohareb.com/';
 const OUT = 'out';
 mkdirSync(OUT, { recursive: true });
 const chalets = JSON.parse(readFileSync('data/chalets.json', 'utf8'));

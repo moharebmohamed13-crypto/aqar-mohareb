@@ -1,7 +1,7 @@
 // قياس سرعة الرئيسية على نت موبايل بطيء (٤G بطيء + معالج أبطأ ٤ مرات)، ٣ مرات وناخد الوسط
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
-const BASE = process.env.BASE || 'https://moharebmohamed13-crypto.github.io/aqar-mohareb/';
+const BASE = process.env.BASE || 'https://aqarmohareb.com/';
 mkdirSync('out', { recursive: true });
 const browser = await chromium.launch();
 const runs = [];
