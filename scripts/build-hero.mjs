@@ -5,7 +5,7 @@ const SRC = (process.env.HERO_SRC || '').trim() || 'https://images.unsplash.com/
 const buf = Buffer.from(await (await fetch(SRC)).arrayBuffer());
 mkdirSync('img', { recursive: true });
 const out = {};
-for (const [w, q, max] of [[420, 62, 80], [800, 64, 200]]) {
+for (const [w, q, max] of [[420, 62, 80], [800, 64, 200], [1600, 66, 320]]) {
   let qq = q, b;
   do { b = await sharp(buf).resize({ width: w }).webp({ quality: qq, effort: 6 }).toBuffer(); qq -= 4; } while (b.length > max * 1024 && qq > 30);
   writeFileSync(`img/hero-${w}.webp`, b);
