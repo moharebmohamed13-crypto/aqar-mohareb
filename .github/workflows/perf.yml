@@ -1,0 +1,17 @@
+name: Perf
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: node scripts/perf.mjs
+      - if: always()
+        run: |
+          cd out && git init -q -b live-perf && git config user.name perf && git config user.email perf@users.noreply.github.com
+          git add -A && git commit -qm perf && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" live-perf
