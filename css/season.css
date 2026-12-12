@@ -7,3 +7,34 @@ html.season .x-hero .x-top { top: 34px; }
 .ssn-cta:hover { background: var(--gold, #C9A96A); color: var(--charcoal, #30312D); }
 .ssn-badge { position: absolute; z-index: 2; bottom: 12px; inset-inline-start: 12px; padding: 5px 10px; background: var(--ivory, #F8F6F0); color: var(--charcoal, #30312D); border-inline-start: 2px solid var(--gold, #C9A96A); font: 500 12px/1.4 'IBM Plex Sans Arabic', sans-serif; }
 @media (min-width: 900px) { .ssn-cta { position: static; transform: none; margin: 4px 0 64px; } }
+/* الرسومات */
+.ssn-strip { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ssn-strip svg { width: 13px; height: 18px; color: var(--gold, #C9A96A); flex-shrink: 0; }
+.ssn-deco { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.ssn-hang { position: absolute; top: 34px; display: flex; flex-direction: column; align-items: center; color: var(--gold, #C9A96A); }
+.ssn-hang i { width: 1px; background: rgba(201,169,106,.85); }
+.ssn-hang svg { filter: drop-shadow(0 1px 3px rgba(0,0,0,.35)); }
+.ssn-hang svg { width: 20px; height: 30px; margin-top: -1px; stroke-width: 1.5; }
+.ssn-hang.o2 svg, .ssn-hang.o5 svg { width: 16px; height: 16px; }
+.ssn-hang.o1 { inset-inline-start: 6px; } .ssn-hang.o1 i { height: 168px; }
+.ssn-hang.o2 { inset-inline-start: 16px; } .ssn-hang.o2 i { height: 214px; }
+.ssn-hang.o3 { inset-inline-start: 8px; } .ssn-hang.o3 i { height: 250px; }
+.ssn-hang.o4 { inset-inline-end: 6px; } .ssn-hang.o4 i { height: 186px; }
+.ssn-hang.o5 { inset-inline-end: 16px; } .ssn-hang.o5 i { height: 230px; }
+.ssn-hang.o6 { inset-inline-end: 8px; } .ssn-hang.o6 i { height: 140px; }
+
+.ssn-cta { overflow: visible; }
+.ssn-tr { position: absolute; top: 50%; width: 26px; height: 36px; margin-top: -20px; color: var(--gold, #C9A96A); }
+.ssn-tr svg { width: 100%; height: 100%; }
+.ssn-tr.l { left: -40px; } .ssn-tr.r { right: -40px; }
+.ssn-badge { display: inline-flex; align-items: center; gap: 6px; }
+.ssn-badge svg { width: 10px; height: 15px; color: var(--gold-dark, #8A6D35); }
+@media (min-width: 900px) {
+  .ssn-cta { position: relative; left: auto; }
+  .ssn-hang svg { width: 28px; height: 42px; } .ssn-hang.o2 svg, .ssn-hang.o5 svg { width: 22px; height: 22px; }
+  .ssn-hang.o1 { inset-inline-start: 12%; } .ssn-hang.o2 { inset-inline-start: 18%; } .ssn-hang.o3 { inset-inline-start: 24%; }
+  .ssn-hang.o4 { inset-inline-end: 12%; } .ssn-hang.o5 { inset-inline-end: 18%; } .ssn-hang.o6 { inset-inline-end: 24%; }
+  .ssn-tr { width: 34px; height: 46px; margin-top: -25px; } .ssn-tr.l { left: -56px; } .ssn-tr.r { right: -56px; }
+}
+@media (max-width: 899px) { .ssn-strip { gap: 6px; padding-inline: 8px; font-size: 12px; white-space: nowrap; } .ssn-strip svg:last-child { display: none; } }
+.ssn-hang svg circle, .ssn-hang svg path:only-child { fill: rgba(201,169,106,.28); } .ssn-hang svg { color: #D9BC7E; }
