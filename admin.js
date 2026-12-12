@@ -287,7 +287,7 @@ function loginView(msg = '') {
       <label class="field">الإيميل<input type="email" name="email" autocomplete="username" required dir="ltr"></label>
       <label class="field">الباسوورد<input type="password" name="password" autocomplete="current-password" required dir="ltr"></label>
       <button class="btn btn-gold btn-block" type="submit">دخول</button>
-      <a href="${ROOT}index.html" class="muted" style="text-align:center">الرجوع للموقع</a>
+      <a href="${ROOT}index.html" class="muted" style="text-align:center;padding:10px;display:block">الرجوع للموقع</a>
     </form>
   </div>`;
   $('#login').onsubmit = async (e) => {
