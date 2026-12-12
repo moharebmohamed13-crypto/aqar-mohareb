@@ -144,7 +144,7 @@ function drawQuick() {
     const f = nextFree(c);
     return `<a class="x-q" href="chalet.html?id=${c.id}">
       <img src="${esc(thumb(c.cover_image))}" alt="${esc(nameOf(c))}" width="104" height="78" fetchpriority="high">
-      <span class="x-qt"><b>${esc(nameOf(c))}</b>
+      <span class="x-qt"><b>${esc(nameOf(c))}</b>${c.code ? `<small class="x-qc">${tr('رقم', 'No.')} <span dir="ltr">${esc(c.code)}</span></small>` : ''}
         <span class="x-qp">${tr('تبدأ من', 'From')} <b>${money(c.price_night)}</b> ${tr('لليلة', '/ night')}</span>
         ${f ? `<span class="x-qf">${esc(freeLabel(f))}</span>` : ''}</span></a>`;
   }).join('')}`;
