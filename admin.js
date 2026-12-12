@@ -303,6 +303,16 @@ function loginView(msg = '') {
 // ============ الشاليهات ============
 // لينك المالك: فيه رقم الشاليه عشان يبان، والجزء السري هو اللي بيفتح
 const ownerHref = (code, k) => new URL(`owner.html?chalet=${encodeURIComponent(code || '')}&k=${k}`, ROOT).href;
+// اسم المالك والعمولة في جدول خاص بالأدمن بس (chalet_private)
+async function withPriv(list) {
+  const arr = Array.isArray(list) ? list : list ? [list] : [];
+  if (!arr.length) return list;
+  const { data } = await sb.from('chalet_private').select('chalet_id, owner_name, commission_pct').in('chalet_id', arr.map((c) => c.id));
+  const m = new Map((data || []).map((r) => [r.chalet_id, r]));
+  arr.forEach((c) => { const r = m.get(c.id); c.owner_name = r ? r.owner_name : null; c.commission_pct = r ? r.commission_pct : null; });
+  return list;
+}
+const savePriv = (cid, patch) => sb.from('chalet_private').upsert({ chalet_id: cid, ...patch, updated_at: new Date().toISOString() });
 const ownerHi = (o) => (o && o.owner_name ? `${o.owner_title ? `${o.owner_title} ` : ''}${o.owner_name}` : '');
 const ownerMsg = (o, code, url) => `${ownerHi(o) ? `أهلًا ${ownerHi(o)}،` : 'أهلًا،'}\nده لينك لوحة التحكم الخاصة بشاليه حضرتك رقم ${code}:\n${url}\n\nتقدر منها:\n1- تقفل الأيام اللي أجّرتها\n2- تعدّل أسعارك\n3- تعمل عروض بأسعار خاصة\n\nاللينك خاص بحضرتك بس.`;
 // لو رقم المالك متسجل، الرسالة بتروح له على طول
@@ -441,6 +451,7 @@ async function chaletForm(id) {
     id ? sb.from('chalets').select('*, chalet_features(feature_id)').eq('id', id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const { data: gplaces } = await sb.from('guide_places').select('id, name, kind').eq('is_visible', true).order('sort_order');
+  if (res.data) await withPriv(res.data);
   const c = res.data || { offer_type: 'rent', status: 'available', is_visible: true, gallery: [], chalet_features: [] };
   if (id && !res.data) { main.innerHTML = '<div class="empty">الشاليه ده مش موجود</div>'; return; }
   if (!villages?.length) { main.innerHTML = '<div class="empty">لازم تضيف قرية الأول. <a href="#/villages/new">إضافة قرية</a></div>'; return; }
@@ -566,8 +577,6 @@ async function chaletForm(id) {
       status: fd.get('status'),
       is_visible: form.is_visible.checked,
       featured: form.featured.checked,
-      owner_name: sOrNull(form.owner_name.value),
-      commission_pct: nOrNull(form.commission_pct.value),
       cover_image: list[0] || null,
       gallery: list,
     };
@@ -576,6 +585,7 @@ async function chaletForm(id) {
       let cid = id;
       if (id) { const { error } = await sb.from('chalets').update(row).eq('id', id); if (error) throw error; }
       else { const { data, error } = await sb.from('chalets').insert(row).select('id').single(); if (error) throw error; cid = data.id; }
+      { const { error: pe } = await savePriv(cid, { owner_name: sOrNull(form.owner_name.value), commission_pct: nOrNull(form.commission_pct.value) }); if (pe) throw pe; }
       const chosen = fd.getAll('feat');
       const { error: d } = await sb.from('chalet_features').delete().eq('chalet_id', cid); if (d) throw d;
       if (chosen.length) { const { error: i } = await sb.from('chalet_features').insert(chosen.map((f) => ({ chalet_id: cid, feature_id: f }))); if (i) throw i; }
@@ -1614,7 +1624,7 @@ let OWN_MONTH = new Date().toISOString().slice(0, 7);
 async function ownersView() {
   const main = shell('owners', '<div class="skeleton"></div>');
   const [{ data: chalets, error }, { data: links }, { data: reqs }, { data: offers }, books] = await Promise.all([
-    sb.from('chalets').select('id, code, title, commission_pct, price_night, weekend_price, price_week').eq('offer_type', 'rent').order('code'),
+    sb.from('chalets').select('id, code, title, price_night, weekend_price, price_week').eq('offer_type', 'rent').order('code').then(async (r) => { if (r.data) await withPriv(r.data); return r; }),
     sb.from('owner_links').select('chalet_id, token, owner_name, owner_title, owner_phone'),
     sb.from('owner_price_requests').select('*').eq('status', 'pending'),
     sb.from('price_offers').select('*').neq('status', 'rejected').gte('end_day', new Date().toISOString().slice(0, 10)).order('start_day'),
@@ -1672,7 +1682,7 @@ async function ownersView() {
     if (!e.target.matches('[data-comm]')) return;
     const cid = e.target.closest('[data-cid]').dataset.cid;
     const v = e.target.value === '' ? null : Number(e.target.value);
-    const { error: er } = await sb.from('chalets').update({ commission_pct: v }).eq('id', cid);
+    const { error: er } = await savePriv(cid, { commission_pct: v });
     if (er) return fail(er); toast('العمولة اتحفظت');
   };
   main.onclick = async (e) => {
@@ -1937,7 +1947,7 @@ async function exportXlsx(list) {
 async function ledgerForm(id) {
   const main = shell('ledger', '<div class="skeleton" style="min-height:300px"></div>');
   const [{ data: cs }, { data: st }, rowRes] = await Promise.all([
-    sb.from('chalets').select('id, code, offer_type, price_night, weekend_price, housekeeping_fee, security_deposit, owner_name, commission_pct, villages(name)').order('code'),
+    sb.from('chalets').select('id, code, offer_type, price_night, weekend_price, housekeeping_fee, security_deposit, villages(name)').order('code').then(async (r) => { if (r.data) await withPriv(r.data); return r; }),
     sb.from('site_settings').select('theme').eq('id', 1).single(),
     id ? sb.from('bookings').select('*').eq('id', id).single() : Promise.resolve({ data: null }),
   ]);
