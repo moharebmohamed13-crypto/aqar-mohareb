@@ -1,5 +1,5 @@
 import { sb, img, esc, num, icon, T, SHOW, waLink, FOCUS } from './lib.js?v=28';
-import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, villageHomeCardsHtml, sortVillages, soonSheet } from './ui.js?v=37';
+import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, villageHomeCardsHtml, sortVillages, soonSheet } from './ui.js?v=38';
 
 const s = await bar({ float: true });
 footer(s);
@@ -34,7 +34,7 @@ async function focusHome(fid) {
     e.preventDefault(); e.stopImmediatePropagation();
     const o = e.target.o.value; const p = new URLSearchParams({ v: fid });
     if (o) p.set('o', o); p.set('step', o ? 3 : 2);
-    location.href = `book.html?${p}`;
+    location.href = `index.html${o === 'sale' ? '?o=sale' : ''}#list`;
   }, true);
 }
 
@@ -75,7 +75,7 @@ if (!F) $('#search').addEventListener('submit', (e) => {
   const p = new URLSearchParams();
   if (v) p.set('v', v);
   p.set('step', v ? 2 : 1);
-  location.href = `book.html?${p}`;
+  location.href = 'index.html#list';
 });
 
 // ============ مين محارب ============

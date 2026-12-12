@@ -929,7 +929,7 @@ async function appearanceView() {
         <div class="checks">${Object.entries(SH_LABELS).map(([k, l]) => `<label><input type="checkbox" data-s="${k}" ${(th.show[k] ?? SHOW_DEFAULTS[k]) ? 'checked' : ''}>${l}</label>`).join('')}</div></section>
     </div>
     <aside class="th-preview">
-      <div class="th-prev-bar"><select id="th-page"><option value="index.html">الرئيسية</option><option value="book.html">اختيار القرية</option><option value="results.html">النتائج</option><option value="__chalet">صفحة شاليه</option></select>
+      <div class="th-prev-bar"><select id="th-page"><option value="index.html">الرئيسية</option><option value="__chalet">صفحة شاليه</option></select>
         <div class="th-dev"><button type="button" data-w="390" aria-pressed="true">موبايل</button><button type="button" data-w="1200">كمبيوتر</button></div></div>
       <div class="th-frame-wrap"><iframe id="th-frame" title="معاينة الموقع" src="${ROOT}index.html?preview=1"></iframe></div>
     </aside>

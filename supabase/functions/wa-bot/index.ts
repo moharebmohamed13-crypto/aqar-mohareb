@@ -164,13 +164,13 @@ send_list لما تستخدمها شكلها: {"rooms":2,"village":"اسم ال�
   return { ...res, chalets, cfg };
 }
 
-// لينك صفحة النتايج بنفس عدد الغرف (والقرية لو محددة)
-function listLink(chalets: any[], sl: any) {
+// لينك قايمة الشاليهات في الرئيسية بنفس النوع وعدد الغرف
+function listLink(_chalets: any[], sl: any) {
   if (!sl) return "";
-  const v = chalets.find((c) => sl.village && c.village === sl.village)?._vid || chalets.find((c) => String(c.rooms) === String(sl.rooms))?._vid || chalets[0]?._vid;
-  const q = new URLSearchParams({ v, o: sl.type === "بيع" ? "sale" : "rent" });
-  if (sl.rooms !== undefined && sl.rooms !== null && sl.rooms !== "") q.set("r", String(sl.rooms));
-  return `${SITE}results.html?${q}`;
+  const q = new URLSearchParams();
+  if (sl.type === "بيع") q.set("o", "sale");
+  if (sl.rooms !== undefined && sl.rooms !== null && sl.rooms !== "") q.set("r", String(Math.min(4, Number(sl.rooms))));
+  return `${SITE}index.html${q.toString() ? `?${q}` : ""}#list`;
 }
 
 // ---------- رسالة عميل ----------

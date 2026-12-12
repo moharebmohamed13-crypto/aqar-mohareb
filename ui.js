@@ -71,7 +71,7 @@ export async function bar({ back, close, title, float } = {}) {
   el.innerHTML = `<div class="wrap">
     ${back ? `<a class="bar-btn" href="${back}" aria-label="${tr('رجوع', 'Back')}">${arrowBack()}</a>` : ''}
     ${title && back ? `<span class="bar-title">${esc(title)}</span>` : `<a class="brand" href="index.html"><img src="${br.logo ? esc(img(br.logo)) : logo}" alt=""><span><b>${esc(br.name)}</b><small>${esc(br.latin)}</small></span></a>`}
-    <nav class="bar-links" aria-label="${tr('القائمة', 'Menu')}"><a href="index.html">${esc(T('navHome'))}</a><a href="book.html">${esc(T('navBook'))}</a><a href="#contact">${esc(T('navContact'))}</a></nav>
+    <nav class="bar-links" aria-label="${tr('القائمة', 'Menu')}"><a href="index.html">${esc(T('navHome'))}</a><a href="index.html#list">${esc(T('navBook'))}</a><a href="#contact">${esc(T('navContact'))}</a></nav>
     ${left}
   </div>`;
   return s;
@@ -530,7 +530,7 @@ export function villageCardsHtml(list, { pick = false, selected = '' } = {}) {
     if (!n) return `<div class="vc-wrap"><button type="button" class="vc soon" data-soon="${esc(v.name)}">${inner}</button>${v.description ? info : ''}</div>`;
     return `<div class="vc-wrap">${pick
       ? `<button type="button" class="vc opt" role="radio" aria-checked="${v.id === selected}" data-v="${v.id}"><span class="vtick">${icon('check')}</span>${inner}</button>`
-      : `<a class="vc" href="book.html?v=${v.id}&step=2">${inner}</a>`}${info}</div>`;
+      : `<a class="vc" href="index.html#list">${inner}</a>`}${info}</div>`;
   }).join('');
 }
 // لوحة "قريبًا" لما يدوس على قرية لسه مفيهاش شاليهات
@@ -550,9 +550,9 @@ export function villageHomeCardsHtml(list) {
     const n = (v.chalets || []).length;
     const det = v.description ? `<a class="v2-btn soft" href="village.html?v=${encodeURIComponent(v.slug || v.id)}">${icon('eye')}تفاصيل القرية</a>` : '';
     const main = n
-      ? `<a class="v2-btn dark" href="book.html?v=${v.id}&step=2">شوف الشاليهات ${arrowNext()}</a>`
+      ? `<a class="v2-btn dark" href="index.html#list">شوف الشاليهات ${arrowNext()}</a>`
       : `<button type="button" class="v2-btn dark" data-soon="${esc(v.name)}">${icon('whatsapp')}اسأل عن المتاح</button>`;
-    const href = n ? `book.html?v=${v.id}&step=2` : '#';
+    const href = n ? 'index.html#list' : '#';
     return `<article class="v2">
       <a class="v2-logo" href="${href}"${n ? '' : ` data-soon="${esc(v.name)}"`}><img src="${esc(img(v.cover_image))}" alt="" loading="lazy">
         <span class="v2-badge ${n ? 'on' : ''}">${n ? `${chaletsCount(n)} متاحة` : 'قريبًا'}</span></a>
