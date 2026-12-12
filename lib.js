@@ -392,6 +392,7 @@ export function lightbox() {
   try {
     const p = location.pathname.split('/').pop() || 'index.html';
     if (/^(admin|owner|preview)/.test(p) || window.self !== window.top || /bot|crawl|spider/i.test(navigator.userAgent)) return;
+    if (navigator.webdriver) return; // فحص الموقع الآلي ما يتحسبش زيارة
     const page = p.replace(/\.html$/, '') || 'index';
     const q = new URLSearchParams(location.search);
     let vid = localStorage.getItem('aqar-vid');

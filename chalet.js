@@ -1,8 +1,8 @@
-import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=31';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=43';
+import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=32';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=44';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=8';
-import { placeSheet, mark } from './place.js?v=17';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=9';
+import { placeSheet, mark } from './place.js?v=18';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');

@@ -1,6 +1,6 @@
 // مميزات الضيف: المفضلة، وبياناته، وطلباته
 // من غير تسجيل: محفوظين على موبايله. ولو سجّل (ضيوف مُحارب): محفوظين على حسابه وبيظهروا على أي موبايل
-import { sb } from './lib.js?v=31';
+import { sb } from './lib.js?v=32';
 const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* */ } };
 
