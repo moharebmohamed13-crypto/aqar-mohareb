@@ -1,5 +1,5 @@
-import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN } from './lib.js?v=30';
-import { $, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards } from './ui.js?v=41';
+import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN, staticData } from './lib.js?v=31';
+import { $, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards } from './ui.js?v=42';
 
 const p = params();
 document.body.classList.add('lux');
@@ -9,7 +9,9 @@ const s = await bar({ back: fromSite ? 'javascript:history.back()' : 'index.html
 footer(s);
 const key = p.v || p.id || '';
 const isUuid = /^[0-9a-f-]{36}$/i.test(key);
-const { data: v } = key
+const vList = await staticData('villages');
+const vHit = (vList || []).find((x) => (isUuid ? x.id === key : x.slug === key));
+const { data: v } = vHit ? { data: vHit } : key
   ? await sb.from('villages').select('*, village_features(features(name, name_en, icon, sort_order))').eq(isUuid ? 'id' : 'slug', key).maybeSingle()
   : { data: null };
 
@@ -17,7 +19,8 @@ if (v && FOCUS() && v.id !== FOCUS()) location.replace('index.html');
 if (!v) {
   page.innerHTML = `<div class="wrap" style="padding-top:24px"><div class="empty">${tr('القرية دي مش موجودة.', 'Village not found.')} <a href="index.html">${tr('ارجع للرئيسية', 'Back to home')}</a></div></div>`;
 } else {
-  const { data: cs } = await sb.from('chalets').select('*, villages(id, name), chalet_features(features(name, icon, sort_order))').eq('village_id', v.id).eq('is_visible', true).order('created_at', { ascending: false });
+  const cAll = await staticData('chalets');
+  const { data: cs } = cAll ? { data: cAll.filter((x) => x.village_id === v.id) } : await sb.from('chalets').select('*, villages(id, name), chalet_features(features(name, icon, sort_order))').eq('village_id', v.id).eq('is_visible', true).order('created_at', { ascending: false });
   const chalets = (cs || []).sort((a, b) => (a.status === 'available' ? 0 : 1) - (b.status === 'available' ? 0 : 1));
   if (EN) { v.name = L(v, 'name'); v.tagline = L(v, 'tagline'); v.description = L(v, 'description'); }
   document.title = `${v.name} | ${tr('عقار محارب', 'Aqar Mohareb')}`;

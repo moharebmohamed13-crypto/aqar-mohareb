@@ -1,28 +1,42 @@
-import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb } from './lib.js?v=30';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=41';
+import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=31';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=42';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=7';
-import { placeSheet, mark } from './place.js?v=15';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=8';
+import { placeSheet, mark } from './place.js?v=16';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
 const fromSite = document.referrer && new URL(document.referrer).host === location.host;
 // الطلبات بتبدأ مع بعض بدل ما تستنى بعض
 const SEL = '*, villages(id, name, slug, tagline, cover_image, map_url, village_features(features(name, sort_order)), name_en), chalet_features(features(name, name_en, icon, sort_order, grp))';
-const chP = /^[0-9a-f-]{36}$/i.test(p.id || '')
+const liveCh = () => (/^[0-9a-f-]{36}$/i.test(p.id || '')
   ? sb.from('chalets').select(SEL).eq('id', p.id).maybeSingle()
   : p.c ? sb.from('chalets').select(SEL).ilike('code', /^\d+$/.test(p.c) ? `L\\_H.${String(p.c).padStart(2, '0')}` : String(p.c).replace(/[%_]/g, (m) => `\\${m}`)).limit(1).maybeSingle()
-  : Promise.resolve({ data: null });
+  : Promise.resolve({ data: null }));
+// الشاليه من الملف الثابت الأول (سريع)، ولو مش فيه من قاعدة البيانات
+const pick = (list) => (!list ? null : /^[0-9a-f-]{36}$/i.test(p.id || '') ? list.find((x) => x.id === p.id)
+  : p.c ? list.find((x) => (/^\d+$/.test(p.c) ? x.code === `L_H.${String(p.c).padStart(2, '0')}` : String(x.code).toLowerCase() === String(p.c).toLowerCase())) : null);
+const chP = staticData('chalets').then((list) => { const hit = pick(list); return hit ? { data: hit, fromFile: true } : liveCh(); });
+const td0 = new Date();
+const offP = chP.then(({ data }) => (data ? sb.from('price_offers').select('start_day, end_day, price').eq('chalet_id', data.id).eq('status', 'approved').gte('end_day', `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`) : { data: null }));
 const s = await bar({ back: fromSite ? 'javascript:history.back()' : 'index.html', title: tr('تفاصيل الشاليه', 'Chalet details') });
 document.body.classList.add('has-dock');
 footer(s);
-const { data: c } = await chP;
+const chRes = await chP;
+const c = chRes.data;
 
 if (c) window.__cid = c.id;
+// لو الشاليه اتعدل بعد آخر تحديث للملف الثابت، نعيد فتح الصفحة من قاعدة البيانات
+if (c && chRes.fromFile) {
+  sb.from('chalets').select('updated_at').eq('id', c.id).maybeSingle().then(({ data }) => {
+    if (data && data.updated_at !== c.updated_at && !document.querySelector('.scrim')) { const u = new URL(location.href); u.searchParams.set('live', '1'); location.replace(u); }
+  }, () => {});
+}
 if (!c) {
   page.innerHTML = `<div class="wrap" style="padding-top:24px"><div class="empty">${tr('الشاليه ده مش موجود أو اتشال.', 'This chalet is no longer available.')} <a href="index.html">${tr('ارجع للرئيسية', 'Back to home')}</a></div></div>`;
 } else {
-  { const td = new Date(); const { data: offs } = await sb.from('price_offers').select('start_day, end_day, price').eq('chalet_id', c.id).eq('status', 'approved').gte('end_day', `${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, '0')}-${String(td.getDate()).padStart(2, '0')}`).order('start_day'); c._offers = offs || []; }
+  { let late = false; const { data: offs } = await Promise.race([offP, new Promise((ok) => setTimeout(() => { late = true; ok({ data: null }); }, 800))]); c._offers = offs || [];
+    if (late) offP.then(({ data }) => { if (data && data.length && !document.querySelector('.scrim')) location.reload(); }, () => {}); }
   const v = c.villages || {};
   if (EN && v.name_en) v.name = v.name_en;
   const rent = c.offer_type === 'rent';
@@ -38,7 +52,7 @@ if (!c) {
   // الأماكن القريبة (من دليل القرية)
   const near = Array.isArray(c.nearby) ? c.nearby.filter((x) => x && x.id) : [];
   let places = [];
-  { const { data: gp } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); places = gp || []; }
+  { const sd = await staticData('places'); const { data: gp } = sd ? { data: sd } : await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); places = gp || []; }
   const nearList = near.length
     ? near.map((x) => ({ ...places.find((g) => g.id === x.id), min: x.min, by: x.by })).filter((x) => x.name).slice(0, 4)
     : places.filter((g) => ['مطعم سول', 'باسم ماركت', 'سول للكايت سيرف'].includes(g.name)).map((g) => ({ ...g, min: null }));
@@ -51,9 +65,10 @@ if (!c) {
 
   // آراء الشاليه ده، ولو لسه مفيش: آراء عامة من عملاء عقار محارب
   const RV = 'id, name, place, body, rating, image';
-  let { data: rvs } = await sb.from('reviews').select(RV).eq('status', 'approved').eq('chalet_id', c.id).order('sort_order').order('created_at', { ascending: false }).limit(10);
+  const rvAll = await staticData('reviews');
+  let { data: rvs } = rvAll ? { data: rvAll.filter((r) => r.chalet_id === c.id).slice(0, 10) } : await sb.from('reviews').select(RV).eq('status', 'approved').eq('chalet_id', c.id).order('sort_order').order('created_at', { ascending: false }).limit(10);
   const own = !!(rvs && rvs.length);
-  if (!own) ({ data: rvs } = await sb.from('reviews').select(RV).eq('status', 'approved').order('sort_order').order('created_at', { ascending: false }).limit(3));
+  if (!own) ({ data: rvs } = rvAll ? { data: rvAll.slice(0, 3) } : await sb.from('reviews').select(RV).eq('status', 'approved').order('sort_order').order('created_at', { ascending: false }).limit(3));
   rvs = rvs || [];
   const stars = (k) => '★'.repeat(k) + '☆'.repeat(5 - k);
   const avg = own ? rvs.reduce((a, r) => a + r.rating, 0) / rvs.length : 0;

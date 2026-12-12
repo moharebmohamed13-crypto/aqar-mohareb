@@ -23,18 +23,18 @@
 <link rel="preconnect" href="https://opsidojhkffasrescocy.supabase.co" crossorigin>
 <link rel="preload" as="image" href="https://images.unsplash.com/photo-1688904851329-c41d0a57f536?auto=format&fit=crop&q=70&w=900" imagesrcset="https://images.unsplash.com/photo-1688904851329-c41d0a57f536?auto=format&fit=crop&q=70&w=900 900w, https://images.unsplash.com/photo-1688904851329-c41d0a57f536?auto=format&fit=crop&q=70&w=1600 1600w" imagesizes="100vw" fetchpriority="high">
 <script>
-// بيطلب الإعدادات والشاليهات من أول لحظة، قبل ما باقي ملفات الموقع تتحمّل، علشان الكروت تظهر أسرع
-(function () { var U = 'https://opsidojhkffasrescocy.supabase.co/rest/v1/', K = 'sb_publishable_0INFRpOSwK8JWcxdGTo34Q_wvKQt10l', H = { headers: { apikey: K, Authorization: 'Bearer ' + K } };
-  var get = function (q) { return fetch(U + q, H).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
-  window.__ps = get('site_settings?select=*&id=eq.1').then(function (d) { return d && d[0] ? d[0] : null; });
-  window.__pc = get('chalets?select=*,chalet_features(features(name,name_en,sort_order))&village_id=eq.8f4519ca-b17a-41e9-abd7-86f532bf448f&is_visible=eq.true'); })();
+// بيقرا الإعدادات والشاليهات من الملفات الثابتة من أول لحظة، قبل ما باقي ملفات الموقع تتحمّل
+(function () { if (/[?&]live\b/.test(location.search)) return;
+  var get = function (f) { return fetch('data/' + f + '.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+  window.__ps = get('site').then(function (d) { return d && d[0] ? d[0] : null; });
+  window.__pc = get('chalets'); })();
 </script>
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm" crossorigin>
-<link rel="modulepreload" href="lh.js?v=54">
-<link rel="modulepreload" href="lib.js?v=30">
-<link rel="modulepreload" href="ui.js?v=41">
-<link rel="modulepreload" href="guest.js?v=7">
-<link rel="modulepreload" href="place.js?v=15">
+<link rel="modulepreload" href="lh.js?v=55">
+<link rel="modulepreload" href="lib.js?v=31">
+<link rel="modulepreload" href="ui.js?v=42">
+<link rel="modulepreload" href="guest.js?v=8">
+<link rel="modulepreload" href="place.js?v=16">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -106,6 +106,6 @@
   </section>
 </main>
 <footer id="contact"></footer>
-<script type="module" src="lh.js?v=54"></script>
+<script type="module" src="lh.js?v=55"></script>
 </body>
 </html>

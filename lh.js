@@ -1,7 +1,7 @@
-import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb } from './lib.js?v=30';
-import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=41';
-import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=7';
-import { placeSheet, mark } from './place.js?v=15';
+import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=31';
+import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=42';
+import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=8';
+import { placeSheet, mark } from './place.js?v=16';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -24,11 +24,16 @@ try {
 // كل الطلبات مع بعض في نفس الوقت (بدل واحد ورا التاني) عشان الصفحة تفتح أسرع
 const DEF_F = '8f4519ca-b17a-41e9-abd7-86f532bf448f';
 const td0 = new Date(); const today0 = `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`;
+const CH_SEL = '*, chalet_features(features(name, name_en, sort_order))';
+const liveVillage = (f) => sb.from('villages').select('id, name, name_en, tagline, tagline_en, description, description_en, map_url').eq('id', f).maybeSingle();
+const liveChalets = (f) => sb.from('chalets').select(CH_SEL).eq('village_id', f).eq('is_visible', true);
+// الأول من الملفات الثابتة (سريعة)، ولو مش موجودة من قاعدة البيانات
 const loadVillage = (f) => Promise.all([
-  sb.from('villages').select('id, name, name_en, tagline, tagline_en, description, description_en, map_url').eq('id', f).maybeSingle(),
-  (f === DEF_F && window.__pc ? window.__pc.then((d) => (d ? { data: d, error: null } : sb.from('chalets').select('*, chalet_features(features(name, name_en, sort_order))').eq('village_id', f).eq('is_visible', true))) : sb.from('chalets').select('*, chalet_features(features(name, name_en, sort_order))').eq('village_id', f).eq('is_visible', true)),
-  sb.from('price_offers').select('chalet_id, start_day, end_day, price, chalets!inner(village_id)').eq('status', 'approved').gte('end_day', today0).eq('chalets.village_id', f).order('start_day'),
+  staticData('villages').then((d) => { const v = (d || []).find((x) => x.id === f); return v ? { data: v } : liveVillage(f); }),
+  staticData('chalets').then((d) => (d ? { data: d.filter((c) => c.village_id === f), fromFile: true } : liveChalets(f))),
 ]);
+// العروض من قاعدة البيانات على طول، بس الصفحة ما بتستناهاش
+const loadOffers = (f) => sb.from('price_offers').select('chalet_id, start_day, end_day, price, chalets!inner(village_id)').eq('status', 'approved').gte('end_day', today0).eq('chalets.village_id', f).order('start_day');
 let pending = loadVillage(DEF_F);
 const s = await getSettings();
 footer(s);
@@ -39,10 +44,12 @@ const F = FOCUS() || DEF_F;
 if (F !== DEF_F) pending = loadVillage(F);
 const st = { o: p.o === 'sale' ? 'sale' : 'rent', rooms: p.r != null && p.r !== '' ? Number(p.r) : 'all' };
 
-const [{ data: v0 }, { data: cs }, { data: offs }] = await pending;
+const [{ data: v0 }, chRes] = await pending;
+const cs = chRes.data;
+const offersP = loadOffers(F);
 const v = v0 ? { ...v0, name: L(v0, 'name'), tagline: L(v0, 'tagline'), description: L(v0, 'description') } : null;
-const ALL = cs || [];
-(offs || []).forEach((o) => { const c = ALL.find((x) => x.id === o.chalet_id); if (c && !c._offer) c._offer = o; });
+let ALL = cs || [];
+const applyOffers = (offs) => (offs || []).forEach((o) => { const c = ALL.find((x) => x.id === o.chalet_id); if (c && !c._offer) c._offer = o; });
 if (v) document.title = `${v.name} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
 
 const guestsW = (n) => (EN ? `${n} ${n === 1 ? 'guest' : 'guests'}` : n === 1 ? 'ضيف واحد' : n === 2 ? 'ضيفان' : n < 11 ? `${num(n)} ضيوف` : `${num(n)} ضيفًا`);
@@ -145,7 +152,8 @@ document.addEventListener('click', (e) => {
 });
 
 async function drawReviews() {
-  const { data } = await sb.from('reviews').select('name, place, body, rating').eq('status', 'approved').order('sort_order').order('created_at', { ascending: false }).limit(6);
+  const sd = await staticData('reviews');
+  const { data } = sd ? { data: sd.slice(0, 6) } : await sb.from('reviews').select('name, place, body, rating').eq('status', 'approved').order('sort_order').order('created_at', { ascending: false }).limit(6);
   const rv = data || [];
   $('#rv').innerHTML = `<div class="x-head"><p class="x-k dark">${tr('آراء الضيوف', 'Guest reviews')}</p><h2>${tr('قالوا عن إقامتهم', 'In their words')}</h2><hr></div>
     ${rv.length ? `<div class="x-rvs">${rv.map((r) => `<figure class="x-rv"><span class="x-stars" aria-label="${r.rating} / 5">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><blockquote>${esc(r.body)}</blockquote><figcaption>${esc(r.name)}${r.place ? ` · ${esc(r.place)}` : ''}</figcaption></figure>`).join('')}</div>` : `<p class="x-rv-empty">${tr('كن أول من يشارك تجربته معنا.', 'Be the first to share your stay.')}</p>`}
@@ -251,7 +259,7 @@ function contactMenu() {
 
 let GUIDE = null;
 async function guideMenu() {
-  if (!GUIDE) { const { data } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; }
+  if (!GUIDE) { const sd = await staticData('places'); const { data } = sd ? { data: sd } : await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; }
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${tr('الخدمات', 'Services')}</h2><div class="sub">${tr(`كل ما تحتاجه حول ${v?.name || 'لا هاسياندا'} وراس سدر`, `Everything you need around ${v?.name || 'La Hacienda'} and Ras Sudr`)}</div></div>${closeBtn}</div>
     <div class="sheet-pad x-menu"><a class="x-guide" href="ras-sedr.html"><b>${tr('دليل راس سدر', 'Ras Sudr guide')}</b><span>${tr('إزاي توصل، وأحسن وقت للكايت، وتاكل فين', 'Getting there, best kite season, where to eat')}</span></a>${GUIDE.length ? GROUPS.map(([k, title]) => { const items = GUIDE.filter((g) => (g.kind || 'service') === k); return items.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles x-fill">${items.map((g) => tile('', mark(g), '', false, `data-place="${g.id}" aria-label="${esc(L(g, 'name'))}"`, L(g, 'subtitle'))).join('')}</div></div>` : ''; }).join('') : `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div>`, { label: tr('الخدمات', 'Services') });
@@ -283,7 +291,7 @@ function profileSheet() {
 }
 
 // لينك مباشر لمكان في الدليل (من صفحة الشاليه): lh.html?place=<id>
-if (p.place) { (async () => { if (!GUIDE) { const { data } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; } placeSheet(GUIDE.find((g) => g.id === p.place), { onBack: guideMenu }); })(); }
+if (p.place) { (async () => { if (!GUIDE) { const sd = await staticData('places'); const { data } = sd ? { data: sd } : await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; } placeSheet(GUIDE.find((g) => g.id === p.place), { onBack: guideMenu }); })(); }
 
 // ============ مفضلتي وطلباتي ============
 function favsSheet() {
@@ -323,13 +331,27 @@ document.addEventListener('click', (e) => {
 });
 
 wireCards($('#list'));
-{ // قسم العروض الحصرية: يظهر بس لما يكون في عروض
+wireCards($('#offers-list'));
+// قسم العروض الحصرية: يظهر بس لما يكون في عروض
+function drawOffers() {
   const offC = ALL.filter((c) => c.offer_type === 'rent' && c._offer);
   const sec = $('#offers');
-  if (sec && offC.length) { $('#offers-list').innerHTML = offC.map(card).join(''); sec.hidden = false; wireCards($('#offers-list')); }
+  if (!sec) return;
+  sec.hidden = !offC.length;
+  $('#offers-list').innerHTML = offC.map(card).join('');
 }
 drawTypes();
 drawList();
+offersP.then(({ data }) => { if (data && data.length) { applyOffers(data); drawOffers(); drawList(); } }, () => {});
+// لو الملف الثابت أقدم من قاعدة البيانات (شاليه اتعدل من شوية)، نحدّث الصفحة من قاعدة البيانات
+if (chRes.fromFile) {
+  chaletsChanged(ALL).then(async (changed) => {
+    if (!changed) return;
+    const [{ data: fresh }, { data: offs }] = await Promise.all([liveChalets(F), offersP]);
+    if (!fresh) return;
+    ALL = fresh; applyOffers(offs); drawTypes(); drawList(); drawOffers();
+  });
+}
 drawVillage();
 drawReviews();
 

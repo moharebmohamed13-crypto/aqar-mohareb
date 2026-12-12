@@ -200,9 +200,27 @@ function applyBrandSeo() {
 export const SHOW = (k) => { const v = _theme.show && _theme.show[k]; return v === undefined ? SHOW_DEFAULTS[k] : !!v; };
 window.__applyTheme = applyTheme;
 
+// ---------- بيانات ثابتة (data/*.json) بتتحدث من قاعدة البيانات كل شوية: الصفحة بتفتح منها على طول ----------
+const _sd = {};
+export const LIVE = new URLSearchParams(location.search).has('live');
+export function staticData(name) {
+  if (LIVE) return Promise.resolve(null);
+  if (name === 'chalets' && window.__pc) return window.__pc;
+  return _sd[name] || (_sd[name] = fetch(new URL(`data/${name}.json`, ROOT), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+}
+// بيقارن الملف الثابت بقاعدة البيانات في الخلفية: لو شاليه اتعدل أو اتضاف أو اتشال يرجّع true
+export async function chaletsChanged(list) {
+  try {
+    const { data, error } = await sb.from('chalets').select('id, updated_at').eq('is_visible', true);
+    if (error || !data) return false;
+    const m = new Map((list || []).map((c) => [c.id, c.updated_at]));
+    return m.size !== data.length || data.some((r) => m.get(r.id) !== r.updated_at);
+  } catch { return false; }
+}
+
 export async function getSettings() {
   if (_settings) return _settings;
-  const pre = window.__ps ? await window.__ps : null;
+  const pre = window.__ps ? await window.__ps : !LIVE ? ((await staticData('site')) || [])[0] || null : null;
   const { data } = pre ? { data: pre } : await sb.from('site_settings').select('*').eq('id', 1).maybeSingle();
   _settings = data || {};
   let t = _settings.theme;
