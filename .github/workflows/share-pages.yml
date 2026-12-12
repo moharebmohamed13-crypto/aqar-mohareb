@@ -6,7 +6,7 @@ name: Share pages
 on:
   push:
     branches: [main]
-    paths-ignore: ['c/**']
+    paths-ignore: ['c/**', 'data/**']
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch:

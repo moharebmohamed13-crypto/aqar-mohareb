@@ -1,0 +1,40 @@
+name: Site data
+
+# بيحدّث ملفات البيانات الثابتة (data/*.json) من قاعدة البيانات.
+# كل ١٥ دقيقة، أو بإيدك من Actions، أو فورًا لما قاعدة البيانات تبعت إشارة (repository_dispatch).
+# ما بيعملش commit غير لما البيانات تتغير فعلًا.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+  repository_dispatch:
+    types: [data]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Build data files
+        env:
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: node scripts/build-data.mjs
+      - name: Commit if changed
+        run: |
+          git add data
+          if git diff --cached --quiet; then echo "مفيش تغيير"; exit 0; fi
+          git config user.name "site-data-bot"
+          git config user.email "site-data-bot@users.noreply.github.com"
+          git commit -m "Site data: update $(date -u +%F\ %H:%M)"
+          git pull --rebase origin main
+          git push
