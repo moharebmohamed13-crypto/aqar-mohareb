@@ -494,7 +494,9 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       // يوم محجوز ينفع يبقى يوم مغادرة: كل الليالي من الوصول لحد اليوم اللي قبله فاضية
       if (b.classList.contains('booked') && !b.classList.contains('past')) {
         const co = !!(st.from && k > st.from && (!st.to || en0 || k === iso(addDays(parse(st.to), 1))) && free(st.from, k));
-        b.disabled = !co; b.classList.toggle('co', co);
+        // بعد اختيار الوصول: الأيام المحجوزة بعده تتداس عشان تظهر رسالة واضحة لو مش نافعة كيوم مغادرة
+        b.disabled = !(st.from && !st.to && k > st.from) && !co; b.classList.toggle('co', co);
+        b.setAttribute('aria-disabled', co ? 'false' : 'true');
         const em = b.querySelector('em'); if (em) em.textContent = co ? tr('مغادرة', 'Check-out') : tr('محجوز', 'Booked');
       }
     });
@@ -518,7 +520,8 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     if (!b || b.disabled) return;
     const k = b.dataset.day; say('');
     if (booked.has(k)) {
-      if (!(st.from && k > st.from && free(st.from, k))) return;
+      if (!(st.from && k > st.from)) return;
+      if (!free(st.from, k)) { say(tr('فيه أيام محجوزة في الفترة دي. اختار يوم مغادرة أقرب.', 'Some nights in between are booked. Pick an earlier check-out.')); paint(); return; }
       if (nightsBetween(st.from, k) < (Number(R.minNights) || 1)) say(tr(`أقل مدة للحجز ${nightsW(Number(R.minNights))}.`, `Minimum stay is ${nightsW(Number(R.minNights))}.`));
       else if (Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights)) say(tr(`أقصى مدة للحجز ${nightsW(Number(R.maxNights))}.`, `Maximum stay is ${nightsW(Number(R.maxNights))}.`));
       else st.to = k;
