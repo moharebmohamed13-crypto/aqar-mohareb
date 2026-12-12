@@ -1,4 +1,4 @@
-.ow { max-width: 560px; margin: 0 auto; padding: 18px 16px 40px; min-height: 100vh; background: var(--ivory, #F8F6F0); color: var(--charcoal, #30312D); }
+.ow { max-width: 560px; margin: 0 auto; padding: 18px 16px calc(120px + env(safe-area-inset-bottom)); min-height: 100vh; background: var(--ivory, #F8F6F0); color: var(--charcoal, #30312D); }
 .ow-top { display: flex; align-items: center; justify-content: center; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--sand, #E8DDCC); }
 .ow-top img { width: 26px; height: 26px; object-fit: contain; }
 .ow-top b { font-family: 'Amiri', serif; font-weight: 700; font-size: 19px; color: var(--olive, #535F49); }
@@ -60,7 +60,7 @@
 /* تقويم بنفس شكل الموقع */
 .ow-calcard { padding: 0; }
 .ow-calcard .ab-wd { padding: 10px 10px 8px; }
-.ow-cal { max-height: max(300px, calc(100svh - 380px)); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 14px; -webkit-overflow-scrolling: touch; }
+.ow-cal { max-height: max(260px, calc(100svh - 520px)); overflow-y: auto; overscroll-behavior: auto; padding: 0 10px 14px; -webkit-overflow-scrolling: touch; }
 .ow-cal .ab-m h3 { font-family: 'Amiri', serif; font-weight: 700; font-size: 18px; color: var(--olive, #535F49); }
 .ab-d.ow-owner span { background: var(--latte, #E9DCCB); color: var(--olive, #535F49); font-weight: 600; }
 .ab-d.ow-booked, .ab-d.ow-admin { color: #B9B6AE; cursor: not-allowed; }
