@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb } from './lib.js?v=28';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=36';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=37';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=5';
-import { placeSheet, mark } from './place.js?v=10';
+import { placeSheet, mark } from './place.js?v=11';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
@@ -263,7 +263,8 @@ if (!c) {
         <h2>${tr('طلبك وصل', 'Request received')}</h2>
         <p>${tr('رقم الطلب', 'Request')} <b style="color:var(--ink)">#${esc(id)}</b><br>${EN ? `We will contact you soon on ${esc(phone)} to confirm the ${rent ? 'booking' : 'viewing'}.` : `هنكلمك قريب على ${esc(phone)} نأكد ${rent ? 'الحجز' : 'المعاد'}.`}</p>
         ${document.body.classList.contains('lux') ? `<p class="done-track">${tr('تقدر تتابع طلبك في أي وقت من «تواصل» ثم «طلباتي».', 'You can follow your request anytime from Contact, then My requests.')}</p>` : ''}
-        <a class="btn btn-gold" href="index.html" style="margin-top:8px">${tr('رجوع للرئيسية', 'Back to home')}</a>
+        <p class="done-eta">${tr('بنرد على الطلبات خلال ساعة، من ١٠ الصبح لـ ١١ بالليل.', 'We usually reply within an hour, 10 am to 11 pm.')}</p>
+        <a class="btn btn-gold" target="_blank" rel="noopener" href="${waLink(s, EN ? `Hello, I sent booking request #${id} for chalet ${c.code}${stay ? ` (${stay.from} to ${stay.to}, ${stay.guests} guests)` : ''}.` : `أهلًا، بعت طلب ${rent ? 'حجز' : 'معاينة'} رقم ${id} على شاليه ${c.code}${stay ? `\nمن ${fmtRange(stay.from, stay.to)}، ${stay.guests} أفراد` : ''}`)}" style="margin-top:8px">${icon('whatsapp')} ${tr('تابع طلبك على واتساب', 'Follow up on WhatsApp')}</a>
         <button class="btn btn-soft" type="button" data-close>${tr('إغلاق', 'Close')}</button>
       </div>`;
     });

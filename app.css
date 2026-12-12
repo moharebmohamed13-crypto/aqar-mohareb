@@ -1459,3 +1459,15 @@ body.lux a { -webkit-tap-highlight-color: transparent; }
 .acc-sent p { margin: 0; font-size: 14px; line-height: 1.7; }
 .acc-links { margin: 18px 0 14px; }
 body.lux .x-in h1, body.lux .x-hero h1 { color: #fff !important; }
+.done-eta { margin: 2px 0 4px; padding: 10px 14px; background: #E9DCCB; font-size: 13.5px; color: #535F49; line-height: 1.7; }
+/* سعر الليلة تحت كل يوم في التقويم */
+.ab-d.has-p { aspect-ratio: auto; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 2px; }
+.ab-d.has-p span { width: 40px; max-width: 40px; margin: 0; flex-shrink: 0; }
+.ab-d em { font-style: normal; font-size: 10px; line-height: 1.3; margin-top: 1px; color: #8A8C80; position: relative; z-index: 1; letter-spacing: 0; }
+.ab-d.off em { color: #535F49; font-weight: 700; }
+.ab-d.off:not(.start):not(.end) span { box-shadow: inset 0 0 0 1.5px #89917A; }
+.ab-d.past em, .ab-d.booked em { visibility: hidden; }
+.ab-g { grid-template-columns: repeat(7, minmax(0, 1fr)); } .ab-d { min-width: 0; } .ab-d em { max-width: 100%; overflow: hidden; white-space: nowrap; }
+.x-guide { display: grid; gap: 2px; margin: 0 0 20px; padding: 14px 16px; background: #E9DCCB; color: #30312D; text-decoration: none; }
+.x-guide b { font-family: var(--serif); font-weight: 700; font-size: 20px; color: #535F49; }
+.x-guide span { font-size: 13.5px; color: #6E7064; }

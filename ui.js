@@ -379,6 +379,16 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   const free = (a, b) => { for (let d = parse(a); d < parse(b); d = addDays(d, 1)) if (booked.has(iso(d))) return false; return true; };
   const say = (m) => { msg.textContent = m; msg.hidden = !m; };
 
+  // سعر كل ليلة تحت اليوم: العرض الخاص الأول، وبعده سعر الخميس والجمعة، وبعده السعر العادي
+  const PRICED = c.offer_type !== 'sale' && Number(c.price_night) > 0;
+  const nightPrice = (date, k) => {
+    if (!PRICED) return null;
+    const o = (Array.isArray(c._offers) ? c._offers : []).find((x) => k >= x.start_day && k <= x.end_day);
+    if (o) return { v: Number(o.price), off: true };
+    const base = Number(c.price_night);
+    const wk = c.weekend_price != null && c.weekend_price !== '' ? Number(c.weekend_price) : base;
+    return { v: isWeekendNight(date) ? wk : base, off: false };
+  };
   // الشهور مرة واحدة، وبعدين بنغيّر الكلاسات بس (سريع)
   const months = [];
   for (let m = new Date(today.getFullYear(), today.getMonth(), 1); m <= max; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) months.push(m);
@@ -389,7 +399,8 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     for (let d = 1; d <= n; d++) {
       const date = new Date(m.getFullYear(), m.getMonth(), d); const k = iso(date);
       const past = date < today || date > max; const isB = booked.has(k);
-      h += `<button type="button" class="ab-d${past ? ' past' : ''}${isB ? ' booked' : ''}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr('، محجوز', ', booked') : ''}"><span>${num(d)}</span></button>`;
+      const pr = !past && !isB ? nightPrice(date, k) : null;
+      h += `<button type="button" class="ab-d${past ? ' past' : ''}${isB ? ' booked' : ''}${PRICED ? ' has-p' : ''}${pr && pr.off ? ' off' : ''}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr('، محجوز', ', booked') : ''}${pr ? `، ${pr.v} ${tr('جنيه', 'EGP')}` : ''}"><span>${num(d)}</span>${PRICED ? `<em>${pr ? num(pr.v) : ''}</em>` : ''}</button>`;
     }
     return `<section class="ab-m" data-m="${iso(m).slice(0, 7)}"><h3>${MONTHS[m.getMonth()]} ${EN ? m.getFullYear() : String(m.getFullYear()).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x])}</h3><div class="ab-g">${h}</div></section>`;
   }).join('');

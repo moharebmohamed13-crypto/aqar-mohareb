@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb } from './lib.js?v=28';
-import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=36';
+import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=37';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=5';
-import { placeSheet, mark } from './place.js?v=10';
+import { placeSheet, mark } from './place.js?v=11';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -251,7 +251,7 @@ async function guideMenu() {
   if (!GUIDE) { const { data } = await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); GUIDE = data || []; }
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${tr('الخدمات', 'Services')}</h2><div class="sub">${tr(`كل ما تحتاجه حول ${v?.name || 'لا هاسياندا'} وراس سدر`, `Everything you need around ${v?.name || 'La Hacienda'} and Ras Sudr`)}</div></div>${closeBtn}</div>
-    <div class="sheet-pad x-menu">${GUIDE.length ? GROUPS.map(([k, title]) => { const items = GUIDE.filter((g) => (g.kind || 'service') === k); return items.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles x-fill">${items.map((g) => tile('', mark(g), '', false, `data-place="${g.id}" aria-label="${esc(L(g, 'name'))}"`, L(g, 'subtitle'))).join('')}</div></div>` : ''; }).join('') : `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div>`, { label: tr('الخدمات', 'Services') });
+    <div class="sheet-pad x-menu"><a class="x-guide" href="ras-sedr.html"><b>${tr('دليل راس سدر', 'Ras Sudr guide')}</b><span>${tr('إزاي توصل، وأحسن وقت للكايت، وتاكل فين', 'Getting there, best kite season, where to eat')}</span></a>${GUIDE.length ? GROUPS.map(([k, title]) => { const items = GUIDE.filter((g) => (g.kind || 'service') === k); return items.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles x-fill">${items.map((g) => tile('', mark(g), '', false, `data-place="${g.id}" aria-label="${esc(L(g, 'name'))}"`, L(g, 'subtitle'))).join('')}</div></div>` : ''; }).join('') : `<p class="x-rvf-lead">${tr('قريبًا', 'Coming soon')}</p>`}</div>`, { label: tr('الخدمات', 'Services') });
   sh.el.addEventListener('click', (e) => { const g = e.target.closest('[data-place]'); if (g) { e.preventDefault(); placeSheet(GUIDE.find((x) => x.id === g.dataset.place), { onBack: () => {} }); } });
 }
 
