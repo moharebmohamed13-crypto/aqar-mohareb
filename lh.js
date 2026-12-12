@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=33';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel } from './ui.js?v=45';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel } from './ui.js?v=46';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=10';
-import { placeSheet, mark } from './place.js?v=19';
+import { placeSheet, mark } from './place.js?v=20';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -260,7 +260,7 @@ const mi = (href, ic, label, sub, ext = true, attrs = '') => `<a class="x-mi" ${
 function contactMenu() {
   const safe = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
   const direct = [
-    s.whatsapp && tile(waLink(s, tr('مرحبًا، أستفسر عن الإقامة في لا هاسياندا', 'Hello, I would like to ask about staying at La Hacienda')), BI('whatsapp'), tr('واتساب', 'WhatsApp'), true, '', tr('رد سريع', 'Quick reply')),
+    s.whatsapp && tile(waLink(s, tr('مرحبًا، أستفسر عن الإقامة في لا هاسياندا', 'Hello, I would like to ask about staying at La Hacienda')), BI('whatsapp'), tr('واتساب', 'WhatsApp'), true, '', String(s.whatsapp)),
     s.phone && tile(telOf(s.phone), SV(IC.phone), tr('اتصال', 'Call'), false, '', s.phone),
   ].filter(Boolean);
   const social = [

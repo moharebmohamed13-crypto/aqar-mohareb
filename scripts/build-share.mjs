@@ -11,7 +11,7 @@ const AR = '٠١٢٣٤٥٦٧٨٩';
 const num = (n) => Math.round(Number(n)).toLocaleString('en-US').replace(/,/g, '٬').replace(/\d/g, (d) => AR[d]);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const roomsWord = (r) => (r === 0 ? 'استوديو' : r === 1 ? 'غرفة' : r === 2 ? 'غرفتين' : r != null ? `${num(r)} غرف` : '');
-const headline = (c) => { const u = roomsWord(c.rooms); return [u ? (c.rooms === 0 ? 'استوديو' : `شاليه ${u}`) : 'شاليه', c.floor].filter(Boolean).join(' · '); };
+const headline = (c) => { const u = roomsWord(c.rooms); return [c.is_villa ? (u ? `فيلا ${u}` : 'فيلا') : u ? (c.rooms === 0 ? 'استوديو' : `شاليه ${u}`) : 'شاليه', c.floor].filter(Boolean).join(' · '); };
 const abs = (u) => (!u ? '' : /^https?:/.test(u) ? u : SITE + u.replace(/^\.?\//, ''));
 
 async function get(path) {
@@ -29,7 +29,7 @@ async function get(path) {
 let sharp = null;
 try { sharp = (await import('sharp')).default; } catch { console.warn('sharp مش موجود، صور المعاينة هتبقى صورة الغلاف نفسها'); }
 
-const rows = await get('chalets?select=id,code,title,offer_type,rooms,floor,view,max_guests,bathrooms,price_night,price_total,cover_image,villages!inner(name,is_visible)&is_visible=eq.true');
+const rows = await get('chalets?select=id,code,title,offer_type,rooms,is_villa,floor,view,max_guests,bathrooms,price_night,price_total,cover_image,villages!inner(name,is_visible)&is_visible=eq.true');
 const list = rows.filter((c) => c.villages?.is_visible !== false);
 await mkdir('c/img', { recursive: true });
 

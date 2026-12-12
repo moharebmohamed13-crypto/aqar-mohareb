@@ -503,8 +503,9 @@ export function statusBadge(s) {
 export const roomsWord = (r) => (EN ? (r === 0 ? 'Studio' : r === 1 ? '1 bedroom' : r != null ? `${r} bedrooms` : '') : r === 0 ? 'استوديو' : r === 1 ? 'غرفة' : r === 2 ? 'غرفتين' : r != null ? `${num(r)} غرف` : '');
 export function chaletHeadline(c) {
   const u = roomsWord(c.rooms);
-  if (EN) return [c.rooms === 0 ? 'Studio' : c.rooms != null ? `${c.rooms}-bedroom chalet` : 'Chalet', vt(c.floor)].filter(Boolean).join(' · ');
-  return [u ? (c.rooms === 0 ? 'استوديو' : `شاليه ${u}`) : 'شاليه', c.floor].filter(Boolean).join(' · ');
+  // الفيلا بتتكتب «فيلا ٣ غرف» مش «شاليه ٣ غرف»
+  if (EN) return [c.is_villa ? (c.rooms ? `${c.rooms}-bedroom villa` : 'Villa') : c.rooms === 0 ? 'Studio' : c.rooms != null ? `${c.rooms}-bedroom chalet` : 'Chalet', vt(c.floor)].filter(Boolean).join(' · ');
+  return [c.is_villa ? (u ? `فيلا ${u}` : 'فيلا') : u ? (c.rooms === 0 ? 'استوديو' : `شاليه ${u}`) : 'شاليه', c.floor].filter(Boolean).join(' · ');
 }
 export function chaletSubline(c) {
   if (EN) return [c.max_guests ? `Sleeps ${c.max_guests}` : '', c.view ? `${vt(c.view)} view` : ''].filter(Boolean).join(' · ');

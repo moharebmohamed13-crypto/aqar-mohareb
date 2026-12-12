@@ -1561,3 +1561,13 @@ body.lux .rq-foot { background: #F8F6F0; }
 .done-sum small { font-weight: 400; color: var(--muted); }
 .done-change { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.7; }
 .done-sum > div { padding-top: 9px !important; padding-bottom: 9px !important; }
+/* مراجعة: مساحات لمس أكبر وخط أوضح */
+.rules-q a, .place a { display: inline-block; padding: 8px 0; margin: -8px 0; font-weight: 600; }
+.place a { margin: 0; }
+.x-lng2 button { padding: 10px 6px !important; margin: -10px -2px !important; }
+.bar-links a { padding: 10px 0; }
+.badge { font-size: 12px; }
+.x-mb small { font-size: 12px !important; }
+.lg-bm i, .lg-sh i { font-size: 11.5px !important; }
+.empty .btn { margin-top: 14px; }
+.lg-sh b { color: #30312D !important; }

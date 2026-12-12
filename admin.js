@@ -377,7 +377,7 @@ async function chaletsList() {
         <select data-f="type" aria-label="نوع العرض"><option value="">بيع وإيجار</option><option value="sale">بيع</option><option value="rent">إيجار</option></select>
         <select data-f="status" aria-label="الحالة"><option value="">كل الحالات</option><option value="available">متاح</option><option value="reserved">محجوز</option><option value="sold">تم البيع</option></select>
       </div>
-      <table><thead><tr><th>الشاليه</th><th class="hide-sm">القرية</th><th>العرض</th><th class="hide-sm">السعر</th><th>الحالة</th><th>ظاهر</th><th class="hide-sm">في الرئيسية</th><th style="text-align:left">إجراءات</th></tr></thead><tbody id="rows"></tbody></table>
+      <table><thead><tr><th>الشاليه</th><th class="hide-sm">القرية</th><th>العرض</th><th class="hide-sm">السعر</th><th>الحالة</th><th>ظاهر</th><th>مختار</th><th style="text-align:left">إجراءات</th></tr></thead><tbody id="rows"></tbody></table>
     </div>`;
   const rows = $('#rows', main);
   const draw = () => {
@@ -393,8 +393,8 @@ async function chaletsList() {
         <td><span class="badge ${c.offer_type === 'rent' ? 'badge-gold' : 'badge-dark'}">${c.offer_type === 'rent' ? 'إيجار' : 'بيع'}</span></td>
         <td class="hide-sm">${c.offer_type === 'rent' ? `${money(c.price_night)} / ليلة` : money(c.price_total)}</td>
         <td><span class="badge ${st.cls}">${st.label}</span></td>
-        <td><label class="switch"><span class="sr-only">ظاهر في الموقع</span><input type="checkbox" data-vis ${c.is_visible ? 'checked' : ''}></label></td>
-        <td class="hide-sm"><label class="switch"><span class="sr-only">اعرضه في الرئيسية</span><input type="checkbox" data-feat ${c.featured ? 'checked' : ''}></label></td>
+        <td><label class="switch"><span class="sr-only">ظاهر في الموقع</span><input type="checkbox" data-vis ${c.is_visible ? 'checked' : ''}><small class="sw-l">ظاهر</small></label></td>
+        <td><label class="switch"><span class="sr-only">اعرضه في أول الرئيسية</span><input type="checkbox" data-feat ${c.featured ? 'checked' : ''}><small class="sw-l">مختار</small></label></td>
         <td><div class="acts">
           ${c.offer_type === 'rent' ? `<button class="own-pill ${OL.has(c.id) ? 'on' : ''}" type="button" data-olink>لينك المالك</button>` : ''}
           <a class="icon-btn" href="#/chalets/${c.id}" aria-label="تعديل" title="تعديل"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></a>
@@ -408,7 +408,7 @@ async function chaletsList() {
     if (e.target.matches('[data-feat]')) {
       const fid = e.target.closest('tr').dataset.id;
       const on = e.target.checked;
-      if (on && chalets.filter((c) => c.featured).length >= 4) toast('الرئيسية بتعرض ٤ بس — الأحدث تعديلًا هو اللي هيظهر');
+      if (on && chalets.filter((c) => c.featured).length >= 4) toast('الأحسن ٣ أو ٤ بس، عشان المختار يفضل مميز');
       const { error: fe } = await sb.from('chalets').update({ featured: on }).eq('id', fid);
       if (fe) { e.target.checked = !on; return fail(fe); }
       chalets.find((c) => c.id === fid).featured = on;
@@ -528,7 +528,7 @@ async function chaletForm(id) {
           <label class="switch"><span>ظاهر في الموقع<small>اقفله لو عايز تخفيه مؤقتًا</small></span><input type="checkbox" name="is_visible" ${c.is_visible ? 'checked' : ''}></label>
           <label class="field">المالك (الأونر)<input name="owner_name" value="${esc(c.owner_name || '')}" placeholder="بيتكتب لوحده في سجل الحجوزات"></label>
           <label class="field">نسبة عمولتك من الشاليه ده (٪)<input name="commission_pct" type="number" min="0" max="100" step="0.5" value="${c.commission_pct ?? ''}" placeholder="سيبها فاضية للنسبة العامة"></label>
-          <label class="switch"><span>اعرضه في الرئيسية<small>في قسم «شاليهات مختارة» — الأفضل ٣ أو ٤ بس</small></span><input type="checkbox" name="featured" ${c.featured ? 'checked' : ''}></label>
+          <label class="switch"><span>اعرضه في أول الرئيسية<small>بيظهر أول واحد في «مختارة لك». الأحسن ٣ أو ٤ بس</small></span><input type="checkbox" name="featured" ${c.featured ? 'checked' : ''}></label>
           <button class="btn btn-gold btn-block" type="submit">حفظ الشاليه</button>
           <a class="btn btn-outline btn-block" href="#/chalets">إلغاء</a>
         </section>

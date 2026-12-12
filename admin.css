@@ -445,3 +445,9 @@ body.admin { --ink: #30312D; --gold: #89917A; --gold-dark: #535F49; --gold-soft:
 .st-days i { width: 100%; max-width: 28px; background: #535F49; border-radius: 4px 4px 0 0; }
 .st-days small { font-size: 10px; color: #8A8C80; }
 .nh-warn { display: grid; gap: 4px; margin: 0 0 14px; padding: 14px 16px; background: #E9DCCB; border-inline-start: 4px solid #535F49; border-radius: 10px; } .nh-warn b { color: #535F49; font-size: 15px; } .nh-warn span { font-size: 13.5px; line-height: 1.7; }
+/* اسم كل مفتاح في قايمة الشاليهات على الموبايل (ظاهر / مختار) */
+.switch .sw-l { display: none; font-size: 12px; color: var(--muted, #6E7064); white-space: nowrap; }
+@media (max-width: 760px) { td > .switch { flex-direction: column; gap: 3px; justify-content: center; } .switch .sw-l { display: block; } }
+/* الهوية: زوايا مربعة في كل اللوحة زي الموقع. المفاتيح والدواير الصغيرة بس اللي بتفضل مدورة */
+*, *::before, *::after { border-radius: 0 !important; }
+.switch input, .switch input::after, .nav-badge, .tab-badge, [class*="dot"], .avatar, .x-mono { border-radius: 999px !important; }

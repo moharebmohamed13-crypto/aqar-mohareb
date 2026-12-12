@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN, staticData } from './lib.js?v=33';
-import { $, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards, setAvail } from './ui.js?v=45';
+import { $, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards, setAvail } from './ui.js?v=46';
 const availP = staticData('avail');
 
 const p = params();
@@ -25,7 +25,7 @@ if (!v) {
   const { data: cs } = cAll ? { data: cAll.filter((x) => x.village_id === v.id) } : await sb.from('chalets').select('*, villages(id, name), chalet_features(features(name, icon, sort_order))').eq('village_id', v.id).eq('is_visible', true).order('created_at', { ascending: false });
   const chalets = (cs || []).sort((a, b) => (a.status === 'available' ? 0 : 1) - (b.status === 'available' ? 0 : 1));
   if (EN) { v.name = L(v, 'name'); v.tagline = L(v, 'tagline'); v.description = L(v, 'description'); }
-  document.title = `${v.name} | ${tr('عقار محارب', 'Aqar Mohareb')}`;
+  document.title = `${v.name} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
   const pics = [v.cover_image, ...(v.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
   const feats = (v.village_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order);
   const rent = chalets.filter((c) => c.offer_type === 'rent');

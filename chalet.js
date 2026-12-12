@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=33';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=45';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=46';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=10';
-import { placeSheet, mark } from './place.js?v=19';
+import { placeSheet, mark } from './place.js?v=20';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
@@ -33,7 +33,7 @@ if (c && chRes.fromFile) {
   }, () => {});
 }
 if (!c) {
-  page.innerHTML = `<div class="wrap" style="padding-top:24px"><div class="empty">${tr('الشاليه ده مش موجود أو اتشال.', 'This chalet is no longer available.')} <a href="index.html">${tr('ارجع للرئيسية', 'Back to home')}</a></div></div>`;
+  page.innerHTML = `<div class="wrap" style="padding-top:24px"><div class="empty"><p style="margin:0">${tr('الشاليه ده مش موجود أو اتشال.', 'This chalet is no longer available.')}</p><a class="btn btn-dark" href="index.html#list">${tr('شوف الشاليهات المتاحة', 'See available chalets')}</a></div></div>`;
 } else {
   { let late = false; const { data: offs } = await Promise.race([offP, new Promise((ok) => setTimeout(() => { late = true; ok({ data: null }); }, 800))]); c._offers = offs || [];
     if (late) offP.then(({ data }) => { if (data && data.length && !document.querySelector('.scrim')) location.reload(); }, () => {}); }
@@ -65,7 +65,7 @@ if (!c) {
   const arbounHtml = () => (rent && stay && arboun() ? `<div class="pay-box"><b>${tr('العربون', 'Deposit to confirm')} ${money(arboun())}</b><span>${tr('ليلة واحدة بإنستا باي (InstaPay) عشان الحجز يتأكد. الباقي عند الوصول، والدفع كاش عند الوصول متاح بس لوحده مش بيأكد الحجز.', 'One night via InstaPay confirms the booking. The rest is paid on arrival; cash on arrival is accepted but does not confirm the booking on its own.')}</span></div>` : '');
   let ready = false;
   staticData('avail').then((a) => { setAvail(a); if (ready && !stay && rent) render(); });
-  document.title = `${chaletHeadline(c)} – ${v.name || ''} | ${tr('عقار محارب', 'Aqar Mohareb')}`;
+  document.title = `${chaletHeadline(c)} – ${v.name || ''} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
 
   // سياسة الإلغاء: في المعاينة دايمًا، وفي الموقع الحالي بس لو اتكتبت من لوحة التحكم
   const showCancel = document.body.classList.contains('lux') || !!(s.theme && s.theme.texts && String(s.theme.texts.cancelPolicy || '').trim());
