@@ -1759,6 +1759,7 @@ async function todayView() {
     sb.from('chalets').select('id, code, villages(map_url)'),
     sb.from('bot_config').select('arrive_msg').eq('id', 1).maybeSingle(),
   ]);
+  const { data: nh } = await sb.rpc('notify_health');
   const CH = new Map((chs || []).map((c) => [c.id, c]));
   const tmr = addDays(t, 1);
   const arriveMsg = (b) => {
@@ -1779,6 +1780,7 @@ async function todayView() {
   main.innerHTML = `
     <div class="admin-top"><div><h1>${hi}</h1><p>${new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
       </div>
+    ${nh && nh.bad ? `<div class="nh-warn"><b>تنبيهات الواتساب فيها مشكلة</b><span>${num(nh.bad)} تنبيه ما وصلكش آخر ٧ أيام${nh.last_bad?.detail ? `. آخر سبب: ${esc(nh.last_bad.detail)}` : ''}${nh.last_bad?.request_id ? ` (طلب #${num(nh.last_bad.request_id)})` : ''}. راجع صفحة الطلبات علشان ما يفوتكش طلب، وراجع إعداد CallMeBot.</span></div>` : ''}
     <div class="quick">
       <a href="#/ledger">${icon('coin')}<span><b>شيت الحجوزات</b><small>كل الحجوزات والفلوس</small></span></a>
       <a href="#/report">${icon('chart')}<span><b>الجرد</b><small>كسبت كام وأجّرت كام</small></span></a>

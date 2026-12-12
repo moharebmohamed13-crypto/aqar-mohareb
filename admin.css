@@ -444,3 +444,4 @@ body.admin { --ink: #30312D; --gold: #89917A; --gold-dark: #535F49; --gold-soft:
 .st-days div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; }
 .st-days i { width: 100%; max-width: 28px; background: #535F49; border-radius: 4px 4px 0 0; }
 .st-days small { font-size: 10px; color: #8A8C80; }
+.nh-warn { display: grid; gap: 4px; margin: 0 0 14px; padding: 14px 16px; background: #E9DCCB; border-inline-start: 4px solid #535F49; border-radius: 10px; } .nh-warn b { color: #535F49; font-size: 15px; } .nh-warn span { font-size: 13.5px; line-height: 1.7; }

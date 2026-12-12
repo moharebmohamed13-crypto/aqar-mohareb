@@ -256,6 +256,12 @@ if (!c) {
         err.hidden = false;
         return;
       }
+      const reqMsg = (rid) => {
+        const pr = rent && stay ? stayPrice(c, stay.from, stay.to) : null;
+        return EN
+          ? [`Hello, booking request #${rid}`, `Chalet ${c.code}`, stay ? `${stay.from} to ${stay.to} (${pr.nights} nights)` : '', stay ? `${stay.guests} guests` : '', pr ? `Total: ${pr.total} EGP` : '', `Name: ${name}`].filter(Boolean).join('\n')
+          : [`أهلًا، طلب ${rent ? 'حجز' : 'معاينة'} رقم ${rid}`, `شاليه ${c.code}`, stay ? `من ${fmtRange(stay.from, stay.to)}، ${pr.nights === 1 ? 'ليلة واحدة' : pr.nights === 2 ? 'ليلتين' : `${num(pr.nights)} ليالي`}` : '', stay ? `عدد الأفراد: ${num(stay.guests)}` : '', pr ? `الإجمالي: ${money(pr.total)}` : '', `الاسم: ${name}`].filter(Boolean).join('\n');
+      };
       saveMe(name, phone); addReq(id, phone);
       if (ACC) sb.rpc('link_request_to_me', { p_id: id, p_phone: phone }).then(() => {});
       sh.el.innerHTML = `<div class="done">
@@ -264,7 +270,7 @@ if (!c) {
         <p>${tr('رقم الطلب', 'Request')} <b style="color:var(--ink)">#${esc(id)}</b><br>${EN ? `We will contact you soon on ${esc(phone)} to confirm the ${rent ? 'booking' : 'viewing'}.` : `هنكلمك قريب على ${esc(phone)} نأكد ${rent ? 'الحجز' : 'المعاد'}.`}</p>
         ${document.body.classList.contains('lux') ? `<p class="done-track">${tr('تقدر تتابع طلبك في أي وقت من «تواصل» ثم «طلباتي».', 'You can follow your request anytime from Contact, then My requests.')}</p>` : ''}
         <p class="done-eta">${tr('بنرد على الطلبات خلال ساعة، من ١٠ الصبح لـ ١١ بالليل.', 'We usually reply within an hour, 10 am to 11 pm.')}</p>
-        <a class="btn btn-gold" target="_blank" rel="noopener" href="${waLink(s, EN ? `Hello, I sent booking request #${id} for chalet ${c.code}${stay ? ` (${stay.from} to ${stay.to}, ${stay.guests} guests)` : ''}.` : `أهلًا، بعت طلب ${rent ? 'حجز' : 'معاينة'} رقم ${id} على شاليه ${c.code}${stay ? `\nمن ${fmtRange(stay.from, stay.to)}، ${stay.guests} أفراد` : ''}`)}" style="margin-top:8px">${icon('whatsapp')} ${tr('تابع طلبك على واتساب', 'Follow up on WhatsApp')}</a>
+        <a class="btn btn-gold" target="_blank" rel="noopener" href="${waLink(s, reqMsg(id))}" style="margin-top:8px">${icon('whatsapp')} ${tr('ابعت الطلب على واتساب', 'Send the request on WhatsApp')}</a>
         <button class="btn btn-soft" type="button" data-close>${tr('إغلاق', 'Close')}</button>
       </div>`;
     });
