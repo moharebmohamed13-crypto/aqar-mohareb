@@ -31,7 +31,7 @@ jobs:
         run: node scripts/build-data.mjs
       - name: Commit if changed
         run: |
-          git add data
+          git add data sitemap.xml
           if git diff --cached --quiet; then echo "مفيش تغيير"; exit 0; fi
           git config user.name "site-data-bot"
           git config user.email "site-data-bot@users.noreply.github.com"

@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=31';
-import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=42';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel } from './ui.js?v=43';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=8';
-import { placeSheet, mark } from './place.js?v=16';
+import { placeSheet, mark } from './place.js?v=17';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -35,6 +35,7 @@ const loadVillage = (f) => Promise.all([
 // العروض من قاعدة البيانات على طول، بس الصفحة ما بتستناهاش
 const loadOffers = (f) => sb.from('price_offers').select('chalet_id, start_day, end_day, price, chalets!inner(village_id)').eq('status', 'approved').gte('end_day', today0).eq('chalets.village_id', f).order('start_day');
 let pending = loadVillage(DEF_F);
+const availP = staticData('avail');
 const s = await getSettings();
 footer(s);
 { const br = BRAND(); if (br.logo) $('#x-logo').src = img(br.logo); }
@@ -46,6 +47,7 @@ const st = { o: p.o === 'sale' ? 'sale' : 'rent', rooms: p.r != null && p.r !== 
 
 const [{ data: v0 }, chRes] = await pending;
 const cs = chRes.data;
+setAvail(await availP);
 const offersP = loadOffers(F);
 const v = v0 ? { ...v0, name: L(v0, 'name'), tagline: L(v0, 'tagline'), description: L(v0, 'description') } : null;
 let ALL = cs || [];
@@ -90,7 +92,9 @@ function card(c) {
       ${specs ? `<p class="x-specs">${specs}</p>` : ''}
       ${L(c, 'description') ? `<p class="x-desc">${esc(L(c, 'description').replace(/\n+/g, ' '))}</p>` : ''}
       ${feats.length ? `<div class="x-feats">${feats.map((f) => `<span>${esc(L(f, 'name'))}</span>`).join('')}</div>` : ''}
+      ${c.offer_type === 'rent' && nextFree(c) ? `<p class="x-free">${esc(freeLabel(nextFree(c)))}</p>` : ''}
       <div class="x-price">${price}</div>
+      ${feesLine(c) ? `<p class="x-fees">${esc(feesLine(c))}</p>` : ''}
       <span class="x-cta">${c.offer_type === 'sale' ? tr('اطلب معاينة', 'Request a viewing') : tr('احجز هذا الشاليه', 'Book this chalet')}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>
     </a>
   </article>`;
@@ -126,6 +130,25 @@ function drawList() {
   const wa = s.whatsapp ? waLink(s, EN ? `Hello, I am looking for ${what} ${sale ? 'for sale' : 'for rent'} in ${v?.name || 'La Hacienda'}` : `مرحبًا، أبحث عن ${what} ${sale ? 'للتمليك' : 'للإيجار'} في ${v?.name || 'لا هاسياندا'}`) : '';
   const none = EN ? `No ${st.rooms === 'all' ? 'chalets' : KIND[st.rooms]} ${sale ? 'for sale' : 'for rent'} right now` : `لا يوجد ${st.rooms === 'all' ? 'شاليهات' : KIND[st.rooms]} ${sale ? 'للتمليك' : 'للإيجار'} حاليًا`;
   $('#list').innerHTML = list.length ? list.map(card).join('') : `<div class="x-empty"><b>${none}</b><small>${tr('أخبرنا بما تبحث عنه، ونبلغك فور توفره.', 'Tell us what you are looking for and we will let you know as soon as it is available.')}</small>${wa ? `<a class="xb" href="${esc(wa)}" target="_blank" rel="noopener">${tr('تواصل معنا', 'Contact us')}</a>` : ''}</div>`;
+}
+
+// أول شاشة: شاليهين بصورتهم وسعرهم وأقرب يوم فاضي، قبل ما العميل ينزل
+function drawQuick() {
+  const box = $('#quick'); if (!box) return;
+  const t = (k) => (k ? Date.parse(k) : 9e15);
+  const pick = ALL.filter((c) => c.offer_type === 'rent' && c.status !== 'reserved' && Number(c.price_night) > 0)
+    .sort((a, b) => t(nextFree(a)) - t(nextFree(b)) || (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || Number(a.price_night) - Number(b.price_night))
+    .slice(0, 2);
+  if (!pick.length) { box.hidden = true; return; }
+  box.innerHTML = `<p class="x-qk">${tr('متاح قريب', 'Available soon')}</p>${pick.map((c) => {
+    const f = nextFree(c);
+    return `<a class="x-q" href="chalet.html?id=${c.id}">
+      <img src="${esc(thumb(c.cover_image))}" alt="${esc(nameOf(c))}" width="104" height="78" fetchpriority="high">
+      <span class="x-qt"><b>${esc(nameOf(c))}</b>
+        <span class="x-qp">${tr('تبدأ من', 'From')} <b>${money(c.price_night)}</b> ${tr('لليلة', '/ night')}</span>
+        ${f ? `<span class="x-qf">${esc(freeLabel(f))}</span>` : ''}</span></a>`;
+  }).join('')}`;
+  box.hidden = false;
 }
 
 function drawVillage() {
@@ -341,7 +364,7 @@ function drawOffers() {
   $('#offers-list').innerHTML = offC.map(card).join('');
 }
 drawTypes();
-drawList();
+drawList(); drawQuick();
 offersP.then(({ data }) => { if (data && data.length) { applyOffers(data); drawOffers(); drawList(); } }, () => {});
 // لو الملف الثابت أقدم من قاعدة البيانات (شاليه اتعدل من شوية)، نحدّث الصفحة من قاعدة البيانات
 if (chRes.fromFile) {
@@ -349,7 +372,7 @@ if (chRes.fromFile) {
     if (!changed) return;
     const [{ data: fresh }, { data: offs }] = await Promise.all([liveChalets(F), offersP]);
     if (!fresh) return;
-    ALL = fresh; applyOffers(offs); drawTypes(); drawList(); drawOffers();
+    ALL = fresh; applyOffers(offs); drawTypes(); drawList(); drawOffers(); drawQuick();
   });
 }
 drawVillage();

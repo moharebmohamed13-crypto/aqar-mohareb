@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=31';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline } from './ui.js?v=42';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=43';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=8';
-import { placeSheet, mark } from './place.js?v=16';
+import { placeSheet, mark } from './place.js?v=17';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
@@ -45,6 +45,26 @@ if (!c) {
   const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order);
   const hasF = (ic) => feats.some((f) => f.icon === ic);
   let stay = rent && p.from && p.to && nightsBetween(p.from, p.to) > 0 ? { from: p.from, to: p.to, guests: Number(p.g) || 2 } : null;
+  // التواريخ اللي اختارها العميل: فاضية ولا لأ (null = لسه بنتأكد)
+  let stayOk = null;
+  const checkStay = async () => {
+    if (!stay) { stayOk = null; return; }
+    const k = `${stay.from}|${stay.to}`;
+    const { data } = await sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', stay.from).lt('day', stay.to);
+    if (!stay || `${stay.from}|${stay.to}` !== k) return;
+    stayOk = !(data && data.length); if (ready) render();
+  };
+  // العربون: ليلة واحدة، بسعر الويك إند لو الإقامة فيها خميس أو جمعة (نفس حساب سجل الحجوزات)
+  const arboun = () => {
+    if (!stay) return null;
+    let we = false;
+    for (let d = parse(stay.from); d < parse(stay.to); d = addDays(d, 1)) if (isWeekendNight(d)) { we = true; break; }
+    const base = Number(c.price_night) || 0;
+    return we && c.weekend_price != null && c.weekend_price !== '' ? Number(c.weekend_price) : base;
+  };
+  const arbounHtml = () => (rent && stay && arboun() ? `<div class="pay-box"><b>${tr('العربون', 'Deposit to confirm')} ${money(arboun())}</b><span>${tr('ليلة واحدة بإنستا باي (InstaPay) عشان الحجز يتأكد. الباقي عند الوصول، والدفع كاش عند الوصول متاح بس لوحده مش بيأكد الحجز.', 'One night via InstaPay confirms the booking. The rest is paid on arrival; cash on arrival is accepted but does not confirm the booking on its own.')}</span></div>` : '');
+  let ready = false;
+  staticData('avail').then((a) => { setAvail(a); if (ready && !stay && rent) render(); });
   document.title = `${chaletHeadline(c)} – ${v.name || ''} | ${tr('عقار محارب', 'Aqar Mohareb')}`;
 
   // سياسة الإلغاء: في المعاينة دايمًا، وفي الموقع الحالي بس لو اتكتبت من لوحة التحكم
@@ -102,7 +122,7 @@ if (!c) {
         ${pics.length > 1 ? `<div class="thumbs" style="padding-inline:0">${pics.map((q, i) => `<button type="button" data-i="${i}" aria-label="صورة ${i + 1}" aria-current="${i === 0}"><img src="${esc(thumb(q))}" alt="" loading="lazy" onload="this.classList.add('ld')"></button>`).join('')}</div>` : ''}
         ${pics.length > 4 ? `<button type="button" class="all-ph" data-allph>${icon('grid')}${tr(`عرض كل الصور (${num(pics.length)})`, `Show all ${pics.length} photos`)}</button>` : ''}
         <div class="c-head am-up">
-          <div style="display:flex;gap:6px;align-items:center">${statusBadge(c.status)}<span class="tag code" style="padding:2px 9px">${esc(c.code)}</span>
+          <div style="display:flex;gap:6px;align-items:center">${rent && can ? (stay ? (stayOk === false ? `<span class="badge b-warn">${tr('محجوز في التواريخ دي', 'Booked on these dates')}</span>` : stayOk ? `<span class="badge b-ok">${tr('متاح', 'Available')} ${esc(fmtRange(stay.from, stay.to))}</span>` : '') : nextFree(c) ? `<span class="badge b-ok">${esc(freeLabel(nextFree(c)))}</span>` : '') : statusBadge(c.status)}<span class="tag code" style="padding:2px 9px">${esc(c.code)}</span>
             ${document.body.classList.contains('lux') ? `<button class="share-btn fav-btn" type="button" data-favc aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save')}">${heartSvg}<span>${tr('احفظ', 'Save')}</span></button>` : ''}
             ${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="${tr('مشاركة الشاليه', 'Share')}">${shareIcon()}<span>${tr('مشاركة', 'Share')}</span></button>` : ''}</div>
           <h1>${esc(chaletHeadline(c))}</h1>
@@ -163,7 +183,7 @@ if (!c) {
   const openCal = (next) => calendarSheet(c, {
     from: stay?.from, to: stay?.to, guests: stay?.guests, villageName: v.name,
     onDone: (r) => {
-      stay = r;
+      stay = r; stayOk = null; checkStay();
       history.replaceState(null, '', `chalet.html?id=${c.id}&from=${r.from}&to=${r.to}&g=${r.guests}`);
       render();
       if (next) setTimeout(next, 0);
@@ -213,6 +233,7 @@ if (!c) {
           ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)}، ${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}، ${num(stay.guests)} ${tr('أفراد', 'guests')}</span><b>${money(pr.total)}${pr.hk ? ` <small style="font-weight:400;color:var(--muted)">${tr('شامل هاوس كيبنج', 'incl. housekeeping')}</small>` : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
         ${stay ? `<button type="button" class="rq-recal" data-recal>${calIcon()} ${tr('تعديل التواريخ أو عدد الأفراد', 'Change dates or guests')}</button>` : ''}
         ${stay ? `<div class="price-note-box" style="margin:0">${esc(T('checkin'))} · ${esc(T('checkout'))}</div>` : ''}
+        ${arbounHtml()}
         ${pr && (pr.deposit || pr.wkN) ? `<div class="price-note-box" style="margin:0">${pr.deposit ? `<b>${tr('تأمين مسترد', 'Refundable deposit')} ${money(pr.deposit)}</b> — ${esc(T('depositNote'))}` : ''}${pr.deposit && pr.wkN ? '<br>' : ''}${pr.wkN ? esc(T('seasonNote')) : ''}</div>` : ''}
         <label class="field">${tr('الاسم', 'Full name')}<input name="name" autocomplete="name" required minlength="2" maxlength="80" placeholder="${tr('اسمك بالكامل', '')}"></label>
         <label class="field">${tr('رقم الموبايل', 'Phone number')}<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx"></label>
@@ -248,7 +269,7 @@ if (!c) {
           <div class="rv-chalet"><img src="${esc(thumb(c.cover_image))}" alt=""><span><b>${esc(chaletHeadline(c))}</b><small>${esc(c.code)} · ${tr('قرية', '')} ${esc(v.name || '')}</small></span></div></div>
         ${stay ? `<div class="rv-sec"><div class="rv-h"><b>${tr('الإقامة', 'Stay')}</b>${edit(tr('تعديل', 'Edit'), 'data-rv-dates')}</div>
           <div class="rows"><div><span>${tr('الوصول', 'Check-in')}</span><b>${esc(dayLabel(stay.from))}</b></div><div><span>${tr('المغادرة', 'Check-out')}</span><b>${esc(dayLabel(stay.to))}</b></div><div><span>${tr('عدد الليالي', 'Nights')}</span><b>${num(n)}</b></div><div><span>${tr('عدد الأفراد', 'Guests')}</span><b>${num(stay.guests)}</b></div></div></div>
-        <div class="rv-sec"><div class="rv-h"><b>${tr('الحساب', 'Price')}</b></div><div class="rows">${priceRowsHtml(c, pr)}</div></div>` : `<div class="rv-sec"><div class="rv-h"><b>${tr('السعر', 'Price')}</b></div><div class="rows"><div class="tot"><span>${tr('السعر الإجمالي', 'Total price')}</span><b>${money(c.price_total)}</b></div></div></div>`}
+        <div class="rv-sec"><div class="rv-h"><b>${tr('الحساب', 'Price')}</b></div><div class="rows">${priceRowsHtml(c, pr)}</div>${arbounHtml()}</div>` : `<div class="rv-sec"><div class="rv-h"><b>${tr('السعر', 'Price')}</b></div><div class="rows"><div class="tot"><span>${tr('السعر الإجمالي', 'Total price')}</span><b>${money(c.price_total)}</b></div></div></div>`}
         <div class="rv-sec"><div class="rv-h"><b>${tr('بياناتك', 'Your details')}</b>${edit(tr('تعديل', 'Edit'), 'data-rv-info')}</div>
           <div class="rows"><div><span>${tr('الاسم', 'Name')}</span><b>${esc(name)}</b></div><div><span>${tr('الموبايل', 'Phone')}</span><b dir="ltr">${esc(phone)}</b></div>${f.notes.value.trim() ? `<div><span>${tr('ملاحظات', 'Notes')}</span><b style="font-weight:400">${esc(f.notes.value.trim())}</b></div>` : ''}</div></div>
         ${rent && showCancel ? `<div class="cancel-box">${icon('shield')}<div><b>${tr('سياسة الإلغاء', 'Cancellation policy')}</b><p>${esc(T('cancelPolicy'))}</p></div></div>` : ''}
@@ -280,6 +301,18 @@ if (!c) {
       if (error) {
         btn.disabled = false; btn.textContent = sendLabel;
         err.textContent = error.message.includes('dates_not_available') ? tr('للأسف الأيام دي اتحجزت دلوقتي — اختار تواريخ تانية.', 'Sorry, these dates were just booked. Please choose other dates.') : tr('حصلت مشكلة، جرّب تاني أو كلمنا واتساب.', 'Something went wrong. Try again or contact us on WhatsApp.');
+        if (error.message.includes('dates_not_available') && stay) {
+          stayOk = false;
+          // نعرض شاليهات تانية فاضية في نفس التواريخ (من ملف الأيام المقفولة)
+          Promise.all([staticData('chalets'), staticData('avail')]).then(([list, av]) => {
+            if (!list || !av) return;
+            const days = []; for (let d = parse(stay.from); d < parse(stay.to); d = addDays(d, 1)) days.push(iso(d));
+            const alt = list.filter((x) => x.id !== c.id && x.offer_type === 'rent' && x.status === 'available' && (!x.max_guests || x.max_guests >= (stay.guests || 1)) && !days.some((k) => (av[x.id] || []).includes(k))).sort((a2, b2) => Number(a2.price_night) - Number(b2.price_night)).slice(0, 2);
+            $('#rq-alt', sh.el)?.remove();
+            if (!alt.length) return;
+            err.insertAdjacentHTML('afterend', `<div class="alt-box" id="rq-alt"><b>${tr('فاضيين في نفس التواريخ', 'Free on the same dates')}</b>${alt.map((x) => `<a href="chalet.html?id=${x.id}&from=${stay.from}&to=${stay.to}&g=${stay.guests}"><img src="${esc(thumb(x.cover_image))}" alt=""><span><b>${esc(chaletHeadline(x))}</b><small>${esc(x.code)} · ${money(x.price_night)} ${tr('/ الليلة', '/ night')}</small></span></a>`).join('')}</div>`);
+          });
+        }
         err.hidden = false;
         return;
       }
@@ -323,6 +356,6 @@ if (!c) {
         <div class="sheet-pad am-all">${GR.map(([k, l]) => { const fs = feats.filter((f) => (f.grp || '') === k); return fs.length ? `<h3>${l}</h3><ul>${fs.map((f) => `<li>${icon(f.icon)}${esc(L(f, 'name'))}</li>`).join('')}</ul>` : ''; }).join('')}</div>`, { label: tr('المميزات', 'Amenities') });
     }
   });
-  render();
+  ready = true; render(); checkStay();
   if (p.book === '1') openRequest();
 }

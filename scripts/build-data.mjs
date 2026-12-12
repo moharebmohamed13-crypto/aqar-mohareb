@@ -36,6 +36,15 @@ async function get(q) {
 const out = {};
 for (const [name, q] of Object.entries(QUERIES)) out[name] = await get(q);
 
+// الأيام المقفولة لكل شاليه لـ ١٢٠ يوم قدام (بس التاريخ، من غير أي تفاصيل حجز)، عشان «أقرب يوم فاضي»
+const iso = (d) => d.toISOString().slice(0, 10);
+const t0 = new Date(Date.now() + 2 * 3600e3); // توقيت مصر
+const until = new Date(t0.getTime() + 120 * 864e5);
+const bd = await get(`blocked_dates?select=chalet_id,day&day=gte.${iso(t0)}&day=lte.${iso(until)}&order=day`);
+const ids = new Set(out.chalets.map((c) => c.id));
+out.avail = {};
+for (const r of bd) if (ids.has(r.chalet_id)) (out.avail[r.chalet_id] ||= []).push(r.day);
+
 // حاجات داخلية ما تتنشرش
 for (const s of out.site) { if (s.theme && typeof s.theme === 'object') delete s.theme.ledger; }
 const BANNED = ['owner_name', 'commission_pct', 'owner_phone', 'notes'];
@@ -50,4 +59,16 @@ for (const [name, rows] of Object.entries(out)) {
   const old = await readFile(path, 'utf8').catch(() => '');
   if (old !== txt) { await writeFile(path, txt); changed++; console.log('اتحدث', path, rows.length); }
 }
+
+// خريطة الموقع بتتعمل لوحدها من الشاليهات والقرى الظاهرة
+const SITE = 'https://moharebmohamed13-crypto.github.io/aqar-mohareb/';
+const day = (x) => String(x || '').slice(0, 10) || iso(t0);
+const urls = [[SITE, iso(t0)],
+  ...out.villages.filter((v) => v.is_visible !== false && v.slug && out.chalets.some((c) => c.village_id === v.id)).map((v) => [`${SITE}village.html?v=${v.slug}`, day(v.updated_at)]),
+  ...out.chalets.map((c) => [`${SITE}chalet.html?id=${c.id}`, day(c.updated_at)]),
+  [`${SITE}ras-sedr.html`, null]];
+const sm = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(([u, d]) => `  <url><loc>${u.replace(/&/g, '&amp;')}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`;
+const oldSm = await readFile('sitemap.xml', 'utf8').catch(() => '');
+// تاريخ الرئيسية بيتغير كل يوم؛ نكتب الملف بس لو حاجة غير التاريخ اتغيرت
+if (oldSm.replace(/<lastmod>[^<]*<\/lastmod>/, '') !== sm.replace(/<lastmod>[^<]*<\/lastmod>/, '')) { await writeFile('sitemap.xml', sm); changed++; console.log('اتحدث sitemap.xml', urls.length); }
 console.log(changed ? `${changed} ملف اتغير` : 'مفيش تغيير');

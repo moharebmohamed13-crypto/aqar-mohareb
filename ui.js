@@ -14,6 +14,35 @@ const MONTHS = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 export const fmtDay = (s) => { const d = parse(s); return EN ? `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}` : `${num(d.getDate())} ${MONTHS[d.getMonth()]}`; };
 export const fmtRange = (a, b) => `${fmtDay(a)} ${EN ? '→' : '←'} ${fmtDay(b)}`;
 
+// ---------- سطر المصاريف وأقرب يوم فاضي (للكروت) ----------
+// «الويك إند ٣٬٠٠٠ + ٥٠٠ نظافة + ٢٬٠٠٠ تأمين مسترد»: بالأرقام الحقيقية لكل شاليه، وأي رقم ناقص مش بيتكتب
+export function feesLine(c) {
+  if (!c || c.offer_type === 'sale') return '';
+  const p = [];
+  if (c.weekend_price != null && c.weekend_price !== '' && Number(c.weekend_price) !== Number(c.price_night)) p.push(`${tr('الويك إند', 'Weekend')} ${num(c.weekend_price)}`);
+  if (Number(c.housekeeping_fee) > 0) p.push(`${num(c.housekeeping_fee)} ${tr('نظافة', 'cleaning')}`);
+  if (Number(c.security_deposit) > 0) p.push(`${num(c.security_deposit)} ${tr('تأمين مسترد', 'refundable deposit')}`);
+  return p.join(' + ');
+}
+let _avail = null;
+export const setAvail = (a) => { _avail = a || null; };
+// أقرب ليلة فاضية من النهارده (من ملف الأيام المقفولة). null لو مفيش بيانات
+export function nextFree(c) {
+  if (!_avail || !c || c.offer_type === 'sale') return null;
+  const b = new Set(_avail[c.id] || []);
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  for (let i = 0; i < 120; i++) { const k = iso(addDays(t, i)); if (!b.has(k)) return k; }
+  return null;
+}
+export function freeLabel(k) {
+  if (!k) return '';
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const d = Math.round((parse(k) - t) / 864e5);
+  if (d <= 0) return tr('فاضي النهارده', 'Free tonight');
+  if (d === 1) return tr('فاضي من بكره', 'Free from tomorrow');
+  return `${tr('فاضي من', 'Free from')} ${fmtDay(k)}`;
+}
+
 export let UNITS = UNIT_DEFAULTS;
 export const unitName = (r) => (UNITS.find((u) => u.rooms === Number(r)) || {}).name || '';
 
@@ -359,6 +388,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       <button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}">${x()}</button>
     </div>
     <div class="ab-wd" aria-hidden="true">${WD.map((w) => `<span>${w}</span>`).join('')}</div>
+    <div class="ab-key" aria-hidden="true"><span><i class="k-ok"></i>${tr('متاح، والسعر تحت اليوم', 'Available, price below')}</span><span><i class="k-bk"></i>${tr('محجوز', 'Booked')}</span></div>
     <div class="ab-months" data-months><div class="ab-loading">${tr('جاري تحميل الأيام المتاحة…', 'Loading availability…')}</div></div>
     <div class="ab-msg" data-msg aria-live="polite" hidden></div>
     <div class="ab-foot">
@@ -377,7 +407,14 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   const { data } = await sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', iso(today)).lte('day', iso(max));
   const booked = new Set((data || []).map((r) => r.day));
   const free = (a, b) => { for (let d = parse(a); d < parse(b); d = addDays(d, 1)) if (booked.has(iso(d))) return false; return true; };
-  const say = (m) => { msg.textContent = m; msg.hidden = !m; };
+  const say = (m) => { msg.classList.remove('ask'); msg.textContent = m; msg.hidden = !m; };
+  const ask = (k) => {
+    msg.classList.add('ask');
+    msg.innerHTML = `<span>${tr(`تغيّر يوم الوصول لـ ${fmtDay(k)} بدل ${fmtDay(st.from)}؟`, `Change check-in to ${fmtDay(k)} instead of ${fmtDay(st.from)}?`)}</span><span class="ab-ask"><button type="button" class="btn btn-dark" data-yes>${tr('أيوه، غيّره', 'Yes, change')}</button><button type="button" class="btn btn-soft" data-no>${tr('لأ', 'No')}</button></span>`;
+    msg.hidden = false;
+    $('[data-yes]', msg).onclick = () => { st.from = k; say(''); paint(); };
+    $('[data-no]', msg).onclick = () => say('');
+  };
 
   // سعر كل ليلة تحت اليوم: العرض الخاص الأول، وبعده سعر الخميس والجمعة، وبعده السعر العادي
   const PRICED = c.offer_type !== 'sale' && Number(c.price_night) > 0;
@@ -400,7 +437,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       const date = new Date(m.getFullYear(), m.getMonth(), d); const k = iso(date);
       const past = date < today || date > max; const isB = booked.has(k);
       const pr = !past && !isB ? nightPrice(date, k) : null;
-      h += `<button type="button" class="ab-d${past ? ' past' : ''}${isB ? ' booked' : ''}${PRICED ? ' has-p' : ''}${pr && pr.off ? ' off' : ''}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr('، محجوز', ', booked') : ''}${pr ? `، ${pr.v} ${tr('جنيه', 'EGP')}` : ''}"><span>${num(d)}</span>${PRICED ? `<em>${pr ? num(pr.v) : ''}</em>` : ''}</button>`;
+      h += `<button type="button" class="ab-d${past ? ' past' : ''}${isB ? ' booked' : ''}${PRICED ? ' has-p' : ''}${pr && pr.off ? ' off' : ''}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr('، محجوز', ', booked') : ''}${pr ? `، ${pr.v} ${tr('جنيه', 'EGP')}` : ''}"><span>${num(d)}</span>${isB && !past ? `<em class="bk">${tr('محجوز', 'Booked')}</em>` : PRICED ? `<em>${pr ? num(pr.v) : ''}</em>` : ''}</button>`;
     }
     return `<section class="ab-m" data-m="${iso(m).slice(0, 7)}"><h3>${MONTHS[m.getMonth()]} ${EN ? m.getFullYear() : String(m.getFullYear()).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x])}</h3><div class="ab-g">${h}</div></section>`;
   }).join('');
@@ -436,8 +473,8 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     const k = b.dataset.day; say('');
     // دوسة على اليوم اللي بعد آخر يوم: نزوّد يوم (عشان اللي بيدوس على الأيام واحد واحد)
     if (st.from && st.to && k === iso(addDays(parse(st.to), 1)) && free(st.from, k) && !(Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights))) { st.to = k; }
-    // دوسة على اليوم اللي قبل يوم الوصول: نبدأ بدري يوم
-    else if (st.from && k === iso(addDays(parse(st.from), -1)) && (!st.to || free(k, st.to))) { st.from = k; }
+    // دوسة على اليوم اللي قبل يوم الوصول: نسأل الأول قبل ما نغيّر يوم الوصول
+    else if (st.from && k === iso(addDays(parse(st.from), -1)) && (!st.to || free(k, st.to))) { ask(k); return; }
     // دوسة على آخر يوم تاني: نشيل يوم
     else if (st.from && st.to && k === st.to && nightsBetween(st.from, st.to) > Math.max(1, Number(R.minNights) || 1)) { st.to = iso(addDays(parse(st.to), -1)); }
     else if (!st.from || st.to || k <= st.from) { st.from = k; st.to = null; }
@@ -488,14 +525,15 @@ export function chaletCardHtml(c, { rate, village = true } = {}) {
       <a class="peek" href="chalet.html?id=${c.id}" aria-label="تفاصيل شاليه ${esc(c.code)}">${icon('eye')}التفاصيل</a>
     </div>
     <a class="info" href="chalet.html?id=${c.id}">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span class="code">${esc(c.code)}</span>${statusBadge(c.status)}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span class="code">${esc(c.code)}</span>${rent && c.status === 'available' && nextFree(c) ? `<span class="badge b-ok">${esc(freeLabel(nextFree(c)))}</span>` : rent && c.status === 'available' ? '' : statusBadge(c.status)}</div>
       <span class="ttl">${esc(chaletHeadline(c))}</span>
       ${rate ? `<span style="font-size:12px;color:#8A6D35;font-weight:600">★ ${num((rate.s / rate.n).toFixed(1))} <span style="color:var(--muted);font-weight:400">(${num(rate.n)})</span></span>` : ''}
       <span class="sub">${[village ? c.villages?.name : '', sub].filter(Boolean).map(esc).join(' · ')}</span>
       ${feats.length ? `<div class="mini-tags">${feats.map((f) => `<span>${esc(f.name)}</span>`).join('')}</div>` : ''}
       <div class="bottom">
-        <div class="price">${rent ? `<b>${money(c.price_night)}</b><small>/ الليلة</small>` : `<b>${money(c.price_total)}</b><small>${c.installment_period ? `تقسيط ${esc(c.installment_period)}` : 'السعر الإجمالي'}</small>`}</div>
+        <div class="price">${rent ? `<small>تبدأ من</small><b>${money(c.price_night)}</b><small>/ الليلة</small>` : `<b>${money(c.price_total)}</b><small>${c.installment_period ? `تقسيط ${esc(c.installment_period)}` : 'السعر الإجمالي'}</small>`}</div>
       </div>
+      ${feesLine(c) ? `<p class="x-fees">${esc(feesLine(c))}</p>` : ''}
     </a>
   </article>`;
 }
