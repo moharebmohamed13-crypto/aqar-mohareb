@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb } from './lib.js?v=28';
-import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=38';
+import { $, $$, params, footer, wireCards, sheet, fmtRange } from './ui.js?v=39';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=5';
-import { placeSheet, mark } from './place.js?v=12';
+import { placeSheet, mark } from './place.js?v=13';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -70,7 +70,7 @@ function card(c) {
   if (c.offer_type === 'rent' && c._offer) price = `<span class="x-offd">${fmtRange(c._offer.start_day, c._offer.end_day)}</span><b>${money(c._offer.price)}</b><span>${tr('لليلة', '/ night')}</span>${Number(c.price_night) > Number(c._offer.price) ? `<s>${money(c.price_night)}</s>` : ''}`;
   return `<article class="rcard x-card">
     <div class="media">
-      <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(thumb(u))}" alt="" loading="lazy" draggable="false">`).join('')}</a>
+      <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${(ps.length ? ps : ['']).map((u, i) => `<img src="${esc(thumb(u))}" alt="${esc(nameOf(c))} – ${tr('صورة', 'photo')} ${i + 1}" loading="lazy" draggable="false">`).join('')}</a>
       ${c.offer_type === 'rent' && c._offer ? `<span class="x-offtag">${tr('عرض خاص', 'Special offer')}</span>` : ''}
       <button type="button" class="x-fav" data-fav="${c.id}" aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save to favourites')}">${heartSvg}</button>
       ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}

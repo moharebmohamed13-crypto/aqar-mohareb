@@ -1472,3 +1472,7 @@ body.lux .x-in h1, body.lux .x-hero h1 { color: #fff !important; }
 .x-guide b { font-family: var(--serif); font-weight: 700; font-size: 20px; color: #535F49; }
 .x-guide span { font-size: 13.5px; color: #6E7064; }
 .c-layout > * { min-width: 0; }
+/* المربعات وهي بتحمّل: لون هادي من الهوية والصورة بتظهر بنعومة */
+.thumbs button { background: #E9DCCB; }
+.thumbs img { opacity: 0; transition: opacity .3s ease; }
+.thumbs img.ld { opacity: 1; }

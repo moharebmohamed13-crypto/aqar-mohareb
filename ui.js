@@ -156,7 +156,7 @@ export function sheet(html, { label = '', onClose } = {}) {
 // ---------- معرض صور يتحرك لوحده ويتسحب يمين وشمال ----------
 export function slidesHtml(pics, alt, cls = 'sheet-img', extra = '') {
   return `<div class="${cls} slider" data-slider>
-    <div class="slides">${pics.map((p, i) => `<img src="${esc(img(p))}" alt="${i === 0 ? esc(alt) : ''}" ${i ? 'loading="lazy"' : ''} draggable="false">`).join('') || '<img alt="">'}</div>
+    <div class="slides">${pics.map((p, i) => `<img src="${esc(img(p))}" alt="${esc(alt)}${pics.length > 1 ? ` – ${tr('صورة', 'photo')} ${i + 1}` : ''}" ${i ? 'loading="lazy"' : ''} draggable="false">`).join('') || '<img alt="">'}</div>
     ${extra}
     ${pics.length > 1 ? `<span class="count-pill" data-count>${num(1)} / ${num(pics.length)}</span>
       <div class="sdots">${pics.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
@@ -483,7 +483,7 @@ export function chaletCardHtml(c, { rate, village = true } = {}) {
   const sub = chaletSubline(c);
   return `<article class="rcard">
     <div class="media">
-      <div class="mslides" dir="ltr">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(thumb(u))}" alt="" loading="lazy" draggable="false">`).join('')}</div>
+      <div class="mslides" dir="ltr">${(ps.length ? ps : ['']).map((u, i) => `<img src="${esc(thumb(u))}" alt="${esc(chaletHeadline(c))} – ${tr('صورة', 'photo')} ${i + 1}" loading="lazy" draggable="false">`).join('')}</div>
       ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="الصورة اللي قبلها">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="الصورة اللي بعدها">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
       <a class="peek" href="chalet.html?id=${c.id}" aria-label="تفاصيل شاليه ${esc(c.code)}">${icon('eye')}التفاصيل</a>
     </div>
