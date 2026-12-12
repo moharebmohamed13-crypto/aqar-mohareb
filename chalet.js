@@ -127,7 +127,7 @@ if (!c) {
             ${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="${tr('مشاركة الشاليه', 'Share')}">${shareIcon()}<span>${tr('مشاركة', 'Share')}</span></button>` : ''}</div>
           <h1>${esc(chaletHeadline(c))}</h1>
           <span class="sub" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} ${tr('قرية', '')} ${esc(v.name || '')}${chaletSubline(c) ? ` · ${esc(chaletSubline(c))}` : ''}</span>
-          ${L(c, 'title') && !chaletHeadline(c).includes(L(c, 'title').trim()) ? `<span class="sub" style="font-size:13px">${esc(L(c, 'title'))}</span>` : ''}
+          ${!(EN && !c.title_en) && L(c, 'title') && !chaletHeadline(c).includes(L(c, 'title').trim()) ? `<span class="sub" style="font-size:13px">${esc(L(c, 'title'))}</span>` : ''}
           ${L(c, 'description') ? `<p class="c-desc">${esc(L(c, 'description'))}</p>` : ''}
         </div>
         <div class="block am-up">
@@ -194,7 +194,7 @@ if (!c) {
   function openReview() {
     let rating = 5;
     const sh = sheet(`<div class="sheet-handle"></div>
-      <div class="sheet-top"><h2>${tr('رأيك في', 'Review')} ${esc(L(c, 'title'))}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
+      <div class="sheet-top"><h2>${tr('رأيك في', 'Review')} ${esc(EN && !c.title_en ? chaletHeadline(c) : L(c, 'title'))}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
       <form class="sheet-pad" id="rvf" style="display:flex;flex-direction:column;gap:12px;padding-bottom:22px">
         <p style="margin:0;font-size:13px;color:var(--muted)">${tr('رأيك بيساعد غيرك يختار، وهيظهر بعد مراجعته.', 'Your review helps others choose. It appears after we check it.')}</p>
         <div class="rv-pick" role="radiogroup" aria-label="${tr('التقييم', 'Rating')}" style="display:flex;gap:6px;justify-content:center;direction:ltr">${[1, 2, 3, 4, 5].map((k) => `<button type="button" role="radio" data-n="${k}" aria-label="${k} / 5" style="width:46px;height:46px;border:0;background:none;font-size:34px;cursor:pointer;padding:0">★</button>`).join('')}</div>
@@ -231,7 +231,7 @@ if (!c) {
     const sh = sheet(`<div class="sheet-handle"></div>
       <div class="sheet-top"><h2>${title}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
       <form class="sheet-pad rq-form" id="rq" novalidate>
-        <div class="sum"><img src="${esc(thumb(c.cover_image))}" alt=""><div><b>${esc(L(c, 'title'))}</b><span>${esc(v.name || '')} · ${esc(c.code)}</span>
+        <div class="sum"><img src="${esc(thumb(c.cover_image))}" alt=""><div><b>${esc(EN && !c.title_en ? chaletHeadline(c) : L(c, 'title'))}</b><span>${esc(v.name || '')} · ${esc(c.code)}</span>
           ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)}، ${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}، ${num(stay.guests)} ${tr('أفراد', 'guests')}</span><b>${money(pr.total)}${pr.hk ? ` <small style="font-weight:400;color:var(--muted)">${tr('شامل هاوس كيبنج', 'incl. housekeeping')}</small>` : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
         ${stay ? `<button type="button" class="rq-recal" data-recal>${calIcon()} ${tr('تعديل التواريخ أو عدد الأفراد', 'Change dates or guests')}</button>` : ''}
         ${stay ? `<div class="price-note-box" style="margin:0">${esc(T('checkin'))} · ${esc(T('checkout'))}</div>` : ''}

@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=33';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel } from './ui.js?v=46';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, chaletHeadline } from './ui.js?v=46';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=10';
 import { placeSheet, mark } from './place.js?v=20';
 
@@ -57,7 +57,8 @@ if (v) document.title = `${v.name} | ${tr('عقار مُحارب', 'Aqar Mohareb
 const guestsW = (n) => (EN ? `${n} ${n === 1 ? 'guest' : 'guests'}` : n === 1 ? 'ضيف واحد' : n === 2 ? 'ضيفان' : n < 11 ? `${num(n)} ضيوف` : `${num(n)} ضيفًا`);
 const roomsW = (r) => (EN ? (r === 0 ? 'Studio' : r === 1 ? '1 bedroom' : r != null ? `${r} bedrooms` : '') : r === 0 ? 'استوديو' : r === 1 ? 'غرفة' : r === 2 ? 'غرفتين' : r != null ? `${num(r)} غرف` : '');
 const bathW = (b) => (!b ? '' : EN ? `${b} ${b === 1 ? 'bathroom' : 'bathrooms'}` : b === 1 ? 'حمام' : b === 2 ? 'حمامان' : `${num(b)} حمامات`);
-const nameOf = (c) => (L(c, 'title') && L(c, 'title').trim()) || (c.rooms === 0 ? tr('استوديو', 'Studio') : tr('شاليه', 'Chalet'));
+// بالإنجليزي: لو مفيش عنوان إنجليزي نكتب وصف الشاليه بالإنجليزي بدل ما يظهر العنوان العربي
+const nameOf = (c) => (EN && !(c.title_en && c.title_en.trim()) ? chaletHeadline(c) : (L(c, 'title') && L(c, 'title').trim())) || (c.rooms === 0 ? tr('استوديو', 'Studio') : tr('شاليه', 'Chalet'));
 const roomsOf = (c) => (c.is_villa || c.rooms >= 4 ? 4 : Number(c.rooms) || 0);
 // الشاليه بيظهر تحت عدد غرفه الحقيقي، والفيلا كمان تحت «فيلا»، فالفيلا التلات غرف بتظهر في الاتنين
 const fits = (c, k) => k === 'all' || (k === 4 ? !!c.is_villa || Number(c.rooms) >= 4 : Number(c.rooms) === k && Number(c.rooms) < 4);

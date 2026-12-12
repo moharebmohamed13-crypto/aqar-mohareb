@@ -11,7 +11,7 @@ const MN = 6; // عدد الشهور اللي بتظهر
 let info = null; let days = new Map(); let busy = false; let tab = 'days'; let pr = null;
 let sa = null; let sb2 = null; // أول وآخر يوم في الاختيار
 
-const bad = () => { app.innerHTML = '<p class="ow-msg">اللينك ده مش شغال. كلّم مُحارب يبعتلك اللينك الجديد.</p>'; };
+const bad = () => { app.innerHTML = '<p class="ow-msg">اللينك ده مش شغال. كلّم مُحارب يبعتلك اللينك الجديد.</p><p class="ow-msg"><a class="ow-wa" href="https://wa.me/201271064555?text=' + encodeURIComponent('أهلًا، لينك أيام الشاليه مش شغال معايا، ممكن تبعتلي اللينك الجديد؟') + '" target="_blank" rel="noopener">كلّم مُحارب على واتساب</a></p>'; };
 if (token.length < 20) bad(); else load();
 
 async function load() {

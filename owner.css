@@ -79,3 +79,4 @@
 .ow-legend i.owner { background: var(--latte, #E9DCCB); border-radius: 50%; }
 .ow-legend i.booked { background: none; border-top: 1.5px solid #8A8C80; height: 0; width: 14px; vertical-align: 3px; }
 .ow-legend i.pending { border-radius: 50%; }
+.ow-wa { display: inline-block; padding: 12px 20px; background: #535F49; color: #fff; text-decoration: none; font-weight: 600; }
