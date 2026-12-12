@@ -25,7 +25,8 @@ for (const p of pages) {
     const pg = await ctx.newPage();
     const errs = [];
     pg.on('pageerror', (e) => errs.push(String(e.message || e)));
-    pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push(m.text()); });
+    pg.on('response', (r) => { if (r.status() >= 400) errs.push(`${r.status()} ${r.url().replace(BASE, '')}`); });
     if (run === 'warm') { await pg.goto(BASE + p.url, { waitUntil: 'load' }).catch(() => {}); }
     const t0 = Date.now();
     let status = 0, ms = null;
