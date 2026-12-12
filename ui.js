@@ -82,7 +82,7 @@ export function payRowsHtml(p, { withTotal = true } = {}) {
     r.push(`<div class="tot2"><span>${tr('المطلوب دفعه كله', 'Total to pay')}</span><b>${money(p.due)}</b></div>`);
   }
   if (p.arboun) {
-    r.push(`<div class="arb"><span>− ${tr('العربون دلوقتي بإنستا باي', 'Deposit now via InstaPay')}</span><b>${money(p.arboun)}</b></div>`);
+    r.push(`<div class="arb"><span>− ${tr('عربون تأكيد الحجز بإنستا باي بعد التواصل', 'Confirmation deposit via InstaPay, after we contact you')}</span><b>${money(p.arboun)}</b></div>`);
     r.push(`<div class="tot"><span>${tr('الباقي عند الوصول', 'Paid on arrival')}</span><b>${money(p.rest)}</b></div>`);
   }
   if (p.deposit) r.push(`<p class="pay-note">${EN ? `The ${money(p.deposit)} deposit is fully refunded at check-out if there is no damage.` : `الـ${money(p.deposit)} تأمين بيرجعولك كاملين عند الخروج لو مفيش تلفيات.`}</p>`);
@@ -486,6 +486,12 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       b.classList.toggle('range', !!(st.from && st.to && st.from !== st.to));
       b.classList.toggle('in', !!(st.from && st.to && k > st.from && k < st.to));
       b.setAttribute('aria-pressed', st0 || en0 ? 'true' : 'false');
+      // يوم محجوز ينفع يبقى يوم مغادرة: كل الليالي من الوصول لحد اليوم اللي قبله فاضية
+      if (b.classList.contains('booked') && !b.classList.contains('past')) {
+        const co = !!(st.from && k > st.from && (!st.to || en0 || k === iso(addDays(parse(st.to), 1))) && free(st.from, k));
+        b.disabled = !co; b.classList.toggle('co', co);
+        const em = b.querySelector('em'); if (em) em.textContent = co ? tr('مغادرة', 'Check-out') : tr('محجوز', 'Booked');
+      }
     });
     const n = st.from && st.to ? nightsBetween(st.from, st.to) : 0;
     const pr = n ? stayPrice(c, st.from, st.to) : null;
@@ -506,6 +512,13 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     const b = e.target.closest('[data-day]');
     if (!b || b.disabled) return;
     const k = b.dataset.day; say('');
+    if (booked.has(k)) {
+      if (!(st.from && k > st.from && free(st.from, k))) return;
+      if (nightsBetween(st.from, k) < (Number(R.minNights) || 1)) say(tr(`أقل مدة للحجز ${nightsW(Number(R.minNights))}.`, `Minimum stay is ${nightsW(Number(R.minNights))}.`));
+      else if (Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights)) say(tr(`أقصى مدة للحجز ${nightsW(Number(R.maxNights))}.`, `Maximum stay is ${nightsW(Number(R.maxNights))}.`));
+      else st.to = k;
+      paint(); return;
+    }
     // دوسة على اليوم اللي بعد آخر يوم: نزوّد يوم (عشان اللي بيدوس على الأيام واحد واحد)
     if (st.from && st.to && k === iso(addDays(parse(st.to), 1)) && free(st.from, k) && !(Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights))) { st.to = k; }
     // دوسة على اليوم اللي قبل يوم الوصول: نسأل الأول قبل ما نغيّر يوم الوصول

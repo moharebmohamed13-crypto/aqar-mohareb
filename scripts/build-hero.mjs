@@ -1,7 +1,7 @@
 // صورة الهيرو بمقاسين webp على نفس الموقع (٤٢٠ و٨٠٠) بدل صورة ١٦٠٠ من موقع تاني
 import sharp from 'sharp';
 import { mkdirSync, writeFileSync } from 'node:fs';
-const SRC = process.env.HERO_SRC || 'https://images.unsplash.com/photo-1688904851329-c41d0a57f536?auto=format&fit=crop&q=90&w=1600';
+const SRC = (process.env.HERO_SRC || '').trim() || 'https://images.unsplash.com/photo-1688904851329-c41d0a57f536?auto=format&fit=crop&q=90&w=1600';
 const buf = Buffer.from(await (await fetch(SRC)).arrayBuffer());
 mkdirSync('img', { recursive: true });
 const out = {};
