@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=33';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=48';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=49';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=10';
-import { placeSheet, mark } from './place.js?v=22';
+import { placeSheet, mark } from './place.js?v=23';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');

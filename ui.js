@@ -12,7 +12,12 @@ export const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() 
 export const nightsBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
 const MONTHS = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 export const fmtDay = (s) => { const d = parse(s); return EN ? `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}` : `${num(d.getDate())} ${MONTHS[d.getMonth()]}`; };
-export const fmtRange = (a, b) => `${fmtDay(a)} ${EN ? '→' : '←'} ${fmtDay(b)}`;
+// نفس الشهر: «٢٠ ← ٢١ ديسمبر» بدل ما الشهر يتكرر
+export const fmtRange = (a, b) => {
+  const x = parse(a); const y = parse(b);
+  if (!EN && x && y && x.getMonth() === y.getMonth() && x.getFullYear() === y.getFullYear()) return `${num(x.getDate())} ← ${fmtDay(b)}`;
+  return `${fmtDay(a)} ${EN ? '→' : '←'} ${fmtDay(b)}`;
+};
 
 // ---------- سطر المصاريف وأقرب يوم فاضي (للكروت) ----------
 // «الويك إند ٣٬٠٠٠ + ٥٠٠ نظافة + ٢٬٠٠٠ تأمين مسترد»: بالأرقام الحقيقية لكل شاليه، وأي رقم ناقص مش بيتكتب
