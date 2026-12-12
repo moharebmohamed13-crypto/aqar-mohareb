@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN } from './lib.js?v=28';
-import { $, params, bar, footer, slidesHtml, wireSlider } from './ui.js?v=39';
+import { $, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards } from './ui.js?v=39';
 
 const p = params();
 document.body.classList.add('lux');
@@ -17,7 +17,7 @@ if (v && FOCUS() && v.id !== FOCUS()) location.replace('index.html');
 if (!v) {
   page.innerHTML = `<div class="wrap" style="padding-top:24px"><div class="empty">${tr('القرية دي مش موجودة.', 'Village not found.')} <a href="index.html">${tr('ارجع للرئيسية', 'Back to home')}</a></div></div>`;
 } else {
-  const { data: cs } = await sb.from('chalets').select('*, villages(id, name), chalet_features(features(name, icon, sort_order))').eq('village_id', v.id).order('created_at', { ascending: false });
+  const { data: cs } = await sb.from('chalets').select('*, villages(id, name), chalet_features(features(name, icon, sort_order))').eq('village_id', v.id).eq('is_visible', true).order('created_at', { ascending: false });
   const chalets = (cs || []).sort((a, b) => (a.status === 'available' ? 0 : 1) - (b.status === 'available' ? 0 : 1));
   if (EN) { v.name = L(v, 'name'); v.tagline = L(v, 'tagline'); v.description = L(v, 'description'); }
   document.title = `${v.name} | ${tr('عقار محارب', 'Aqar Mohareb')}`;
@@ -41,8 +41,12 @@ if (!v) {
       </div>
       ${lines.length ? `<div class="block"><h2 class="h3">${tr('نبذة', 'Overview')}</h2><div class="v-about-txt">${lines.map((l) => `<p>${esc(l)}</p>`).join('')}</div></div>` : ''}
       ${feats.length ? `<div class="block"><h2 class="h3">${tr('مميزات القرية', 'Facilities')}</h2><div class="feat-grid am-list">${feats.map((f) => `<div class="feat">${icon(f.icon)}${esc(L(f, 'name'))}</div>`).join('')}</div></div>` : ''}
+      ${chalets.length ? `<div class="block v-chalets"><h2 class="h3">${tr('الشاليهات في القرية', 'Chalets in this village')}</h2>
+        <div class="v-list">${[...rent, ...sale].map((c) => chaletCardHtml(c, { village: false })).join('')}</div>
+        <a class="btn btn-soft btn-block" href="index.html#list" style="margin-top:12px">${tr('فلتر الشاليهات بعدد الغرف', 'Filter chalets by bedrooms')}</a></div>` : ''}
       <div class="block"><a class="v-ask" href="${ask}" target="_blank" rel="noopener">${icon('whatsapp')}<span>${tr('عندك سؤال؟ كلمنا واتساب', 'Questions? Message us on WhatsApp')}</span></a></div>
     </div>
   </div>`;
   wireSlider(page);
+  wireCards(page);
 }
