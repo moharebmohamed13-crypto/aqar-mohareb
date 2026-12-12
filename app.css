@@ -1546,3 +1546,18 @@ body.lux .rq-foot { background: #F8F6F0; }
 .x-qrow::-webkit-scrollbar { display: none; }
 .x-qrow .x-q { flex: 0 0 84%; max-width: 340px; scroll-snap-align: start; }
 @media (min-width: 900px) { .x-qrow .x-q { flex-basis: 340px; } .x-quick { display: block; } }
+/* طلب الحجز: شاشة واحدة وزرار واحد في الآخر */
+.rq-form { display: flex; flex-direction: column; gap: 12px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+.rq-form input, .rq-form textarea, .rq-form .rv-agree { scroll-margin-top: 90px; scroll-margin-bottom: 140px; }
+.rq-form .f-err { display: block; margin-top: 6px; font-size: 13px; color: #A3402F; font-weight: 500; }
+.rq-form .f-err[hidden] { display: none; }
+.rq-form [aria-invalid="true"] { border-color: #A3402F !important; box-shadow: 0 0 0 1px #A3402F; }
+.rq-form .rv-agree { margin: 0; }
+.rq-form #e-ok { margin-top: -6px; }
+.rq-form #rq-go { margin-top: 4px; min-height: 52px; font-size: 16px; }
+.rq-wa-link { display: inline-flex; align-items: center; justify-content: center; gap: 6px; align-self: center; padding: 6px 10px; font-size: 13.5px; color: #535F49; text-decoration: underline; text-underline-offset: 3px; }
+.rq-wa-link svg { width: 16px; height: 16px; }
+.done-sum { width: 100%; text-align: start; margin: 4px 0; }
+.done-sum small { font-weight: 400; color: var(--muted); }
+.done-change { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.7; }
+.done-sum > div { padding-top: 9px !important; padding-bottom: 9px !important; }

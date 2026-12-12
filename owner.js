@@ -1,5 +1,5 @@
 // صفحة صاحب الشاليه: يقفل ويفتح الأيام اللي أجّرها بنفسه (من لينك سري، من غير حساب)
-import { sb, esc, num } from './lib.js?v=32';
+import { sb, esc, num } from './lib.js?v=33';
 
 const app = document.getElementById('app');
 const token = new URLSearchParams(location.search).get('k') || '';

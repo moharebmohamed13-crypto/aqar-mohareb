@@ -1,5 +1,5 @@
-import { sb, img, esc, num, icon, T, SHOW, waLink, FOCUS } from './lib.js?v=32';
-import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, villageHomeCardsHtml, sortVillages, soonSheet } from './ui.js?v=44';
+import { sb, img, esc, num, icon, T, SHOW, waLink, FOCUS } from './lib.js?v=33';
+import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, villageHomeCardsHtml, sortVillages, soonSheet } from './ui.js?v=45';
 
 const s = await bar({ float: true });
 footer(s);
