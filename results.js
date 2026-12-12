@@ -8,10 +8,12 @@ $('#edit').href = `book.html?v=${p.v || ''}&o=${p.o || ''}&step=1`;
 
 let q = sb.from('chalets').select('*, villages(id, name, slug), chalet_features(features(name, icon, sort_order))');
 if (p.v) q = q.eq('village_id', p.v);
-if (p.o) q = q.eq('offer_type', p.o);
+// النتايج دايمًا نوع واحد (إيجار أو تمليك) علشان العدد يطابق باقي الصفحات
+if (p.o !== 'sale') p.o = 'rent';
+q = q.eq('offer_type', p.o).eq('is_visible', true);
 const maxR = Math.max(...UNITS.map((u) => Number(u.rooms)));
 if (p.r !== undefined && p.r !== '' && !/^\d+$/.test(p.r)) delete p.r;
-if (p.r !== undefined && p.r !== '') q = Number(p.r) >= maxR ? q.gte('rooms', maxR) : q.eq('rooms', Number(p.r));
+if (p.r !== undefined && p.r !== '') q = Number(p.r) >= maxR ? q.or(`rooms.gte.${maxR},is_villa.eq.true`) : q.eq('rooms', Number(p.r));
 const { data, error } = await q;
 const list = $('#list');
 let items = data || [];
@@ -39,7 +41,8 @@ function draw() {
     return sort === 'price' ? priceOf(a) - priceOf(b) : priceOf(b) - priceOf(a);
   });
   const n = arr.length;
-  $('#count').textContent = error ? 'حصلت مشكلة' : n === 1 ? 'لقينا شاليه واحد مناسب ليك' : n === 2 ? 'لقينا شاليهين مناسبين ليك' : n > 2 && n < 11 ? `لقينا ${num(n)} شاليهات مناسبة ليك` : n ? `لقينا ${num(n)} شاليه مناسب ليك` : 'مفيش نتائج مطابقة';
+  const w = p.o === 'sale' ? 'للتمليك' : 'للإيجار';
+  $('#count').textContent = error ? 'حصلت مشكلة' : n === 1 ? `لقينا شاليه واحد ${w}` : n === 2 ? `لقينا شاليهين ${w}` : n > 2 && n < 11 ? `لقينا ${num(n)} شاليهات ${w}` : n ? `لقينا ${num(n)} شاليه ${w}` : 'مفيش نتائج مطابقة';
   if (error) { list.innerHTML = '<div class="empty">حصلت مشكلة في التحميل، جرّب تعمل تحديث.</div>'; return; }
   if (!arr.length) { list.innerHTML = `<div class="empty">مفيش شاليهات بالمواصفات دي دلوقتي. <a href="book.html?v=${p.v || ''}&o=${p.o || ''}&step=3">غيّر نوع الوحدة</a></div>`; return; }
   list.innerHTML = arr.map((c) => chaletCardHtml(c, { rate: RATE[c.id] })).join('');

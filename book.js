@@ -6,7 +6,7 @@ const st = { v: p.v || '', o: p.o || '', r: p.r ?? '', step: Number(p.step) || 1
 
 await getSettings();
 const { data: villages } = await sb.from('villages')
-  .select('id, name, slug, tagline, description, cover_image, gallery, village_features(features(name, icon, sort_order)), chalets(id, offer_type, rooms, price_night, price_total, cover_image, status)')
+  .select('id, name, slug, tagline, description, cover_image, gallery, village_features(features(name, icon, sort_order)), chalets(id, offer_type, rooms, is_villa, price_night, price_total, cover_image, status)')
   .eq('is_visible', true).order('sort_order').order('created_at');
 const F = FOCUS();
 const V = (villages || []).filter((x) => !F || x.id === F);
@@ -80,8 +80,8 @@ async function render() {
   if (st.step === 3) {
     t.textContent = 'نوع الوحدة إيه؟';
     const cs = (village?.chalets || []).filter((c) => c.offer_type === st.o);
-    const count = (r) => cs.filter((c) => (r === 4 ? c.rooms >= 4 : c.rooms === r)).length;
-    const ofR = (r) => cs.filter((c) => (r === 'all' ? true : r === 4 ? c.rooms >= 4 : c.rooms === r));
+    const count = (r) => cs.filter((c) => (r === 4 ? c.rooms >= 4 || c.is_villa : c.rooms === r)).length;
+    const ofR = (r) => cs.filter((c) => (r === 'all' ? true : r === 4 ? c.rooms >= 4 || c.is_villa : c.rooms === r));
     const picR = (arr) => (arr.find((c) => c.status === 'available' && c.cover_image) || arr.find((c) => c.cover_image) || {}).cover_image || village?.cover_image;
     const fromR = (arr) => { const k = st.o === 'rent' ? 'price_night' : 'price_total'; const v = arr.map((c) => Number(c[k])).filter((x) => x > 0); return v.length ? `من ${money(Math.min(...v))}${st.o === 'rent' ? ' / الليلة' : ''}` : ''; };
     const ucard = (r, name, sub) => { const arr = ofR(r); return `<button type="button" class="opt pcard" role="radio" aria-checked="${String(st.r) === String(r)}" data-r="${r}">
