@@ -38,3 +38,8 @@ html.season .x-hero .x-top { top: 34px; }
 }
 @media (max-width: 899px) { .ssn-strip { gap: 6px; padding-inline: 8px; font-size: 12px; white-space: nowrap; } .ssn-strip svg:last-child { display: none; } }
 .ssn-hang svg circle, .ssn-hang svg path:only-child { fill: rgba(201,169,106,.28); } .ssn-hang svg { color: #D9BC7E; }
+/* تلج خفيف */
+.ssn-snow { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.ssn-snow i { position: absolute; top: -8px; border-radius: 50% !important; background: rgba(255,255,255,.85); opacity: 0; animation: ssn-fall linear infinite; will-change: transform; }
+@keyframes ssn-fall { 0% { transform: translate3d(0,0,0); opacity: 0; } 10% { opacity: .9; } 90% { opacity: .7; } 100% { transform: translate3d(18px,620px,0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ssn-snow { display: none; } }

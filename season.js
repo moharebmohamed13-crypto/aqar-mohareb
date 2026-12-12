@@ -16,7 +16,7 @@ const hang = (svg, cls) => `<span class="ssn-hang ${cls}"><i></i>${svg}</span>`;
 function run() {
   let en = false; try { en = localStorage.getItem('aqar-lang') === 'en' || /[?&]lang=en\b/.test(location.search); } catch {}
   const t = (a, e) => (en ? e : a);
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=4';
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=5';
   document.head.appendChild(css);
   document.documentElement.classList.add('season');
 
@@ -37,6 +37,10 @@ function run() {
     const deco = document.createElement('div'); deco.className = 'ssn-deco'; deco.setAttribute('aria-hidden', 'true');
     deco.innerHTML = hang(BAUBLE, 'o1') + hang(STAR, 'o2') + hang(BAUBLE, 'o3') + hang(BAUBLE, 'o4') + hang(STAR, 'o5') + hang(BAUBLE, 'o6');
     xin.closest('.x-hero').appendChild(deco);
+    // تلج خفيف على الصورة الرئيسية بس (CSS، ١٤ نقطة)
+    const snow = document.createElement('div'); snow.className = 'ssn-snow'; snow.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < 14; i++) { const f = document.createElement('i'); f.style.cssText = `left:${(i * 7.3 + 3) % 100}%;animation-duration:${9 + (i % 5) * 2}s;animation-delay:-${(i * 1.7) % 12}s;width:${2 + (i % 3)}px;height:${2 + (i % 3)}px`; snow.appendChild(f); }
+    xin.closest('.x-hero').appendChild(snow);
     b.insertAdjacentHTML('afterbegin', `<span class="ssn-tr l">${TREE}</span><span class="ssn-tr r">${TREE}</span>`);
   }
 
