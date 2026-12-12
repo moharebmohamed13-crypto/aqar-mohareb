@@ -389,3 +389,15 @@ export function lightbox() {
     setTimeout(() => send(window.__cid || null), 2500);
   } catch { /* */ }
 })();
+
+// الخطوط التانية (لوجوهات الخدمات والإنجليزي) بتتحمّل بعد ما الصفحة تظهر، علشان أول ظهور يبقى أسرع
+export function loadExtraFonts() {
+  if (document.getElementById('xf')) return;
+  const l = document.createElement('link'); l.id = 'xf'; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=El+Messiri:wght@500;600&family=Poppins:wght@500;600&display=swap';
+  document.head.appendChild(l);
+}
+if (!/admin|owner|index-old/.test(location.pathname)) {
+  if (EN) loadExtraFonts();
+  else (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(loadExtraFonts, { timeout: 3000 });
+}

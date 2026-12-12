@@ -1478,3 +1478,10 @@ body.lux .x-in h1, body.lux .x-hero h1 { color: #fff !important; }
 .thumbs img.ld { opacity: 1; }
 .v-list { display: grid; gap: 14px; } @media (min-width: 700px) { .v-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .v-list .rcard, .v-list .rcard * { border-radius: 0 !important; }
+/* شكل التحميل في الرئيسية لحد ما الشاليهات تيجي */
+.x-skel { display: grid; gap: 10px; }
+.x-skel i { display: block; aspect-ratio: 4 / 3; background: #E9DCCB; }
+.x-skel b { display: block; height: 14px; width: 70%; background: #EFE7DA; }
+.x-skel b + b { width: 45%; }
+.x-skel i, .x-skel b { animation: xskel 1.4s ease-in-out infinite; }
+@keyframes xskel { 50% { opacity: .55; } }
