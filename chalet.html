@@ -26,6 +26,10 @@
 <header id="bar" class="bar"></header>
 <main id="page"><div class="wrap" style="padding-top:16px"><div class="skel" style="min-height:260px"></div></div></main>
 <footer id="contact"></footer>
+<script>
+// شبكة أمان: لو الصفحة ما اتحملتش (نت ضعيف أو تحديث للموقع في نفس اللحظة) يظهر زرار تحديث بدل صفحة فاضية
+setTimeout(function () { var p = document.getElementById('page'); if (p && p.querySelector('.skel')) p.innerHTML = '<div class="wrap" style="padding:60px 20px;text-align:center"><p style="margin:0 0 18px;font-size:16px;color:#6E7064">الصفحة ما اتحملتش كويس.</p><button type="button" onclick="var u=new URL(location.href);u.searchParams.set(\'r\',Date.now());location.replace(u)" style="padding:14px 28px;border:0;background:#535F49;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer">حمّل الصفحة تاني</button></div>'; }, 9000);
+</script>
 <script type="module" src="chalet.js?v=9961"></script>
 </body>
 </html>
