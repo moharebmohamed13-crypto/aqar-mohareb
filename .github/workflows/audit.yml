@@ -1,0 +1,22 @@
+name: Site audit
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: node scripts/audit.mjs
+      - name: Publish to live-audit branch
+        if: always()
+        run: |
+          cd out
+          git init -q -b live-audit
+          git config user.name "audit" && git config user.email "audit@users.noreply.github.com"
+          git add -A && git commit -qm "audit ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" live-audit
