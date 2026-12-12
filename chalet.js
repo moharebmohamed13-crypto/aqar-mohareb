@@ -15,7 +15,8 @@ const liveCh = () => (/^[0-9a-f-]{36}$/i.test(p.id || '')
   : Promise.resolve({ data: null }));
 // الشاليه من الملف الثابت الأول (سريع)، ولو مش فيه من قاعدة البيانات
 const pick = (list) => (!list ? null : /^[0-9a-f-]{36}$/i.test(p.id || '') ? list.find((x) => x.id === p.id)
-  : p.c ? list.find((x) => (/^\d+$/.test(p.c) ? x.code === `L_H.${String(p.c).padStart(2, '0')}` : String(x.code).toLowerCase() === String(p.c).toLowerCase())) : null);
+  : p.c ? (list.find((x) => (/^\d+$/.test(p.c) ? x.code === `L_H.${String(p.c).padStart(2, '0')}` : String(x.code).toLowerCase() === String(p.c).toLowerCase()))
+    || (/^\d+$/.test(p.c) ? list.find((x) => x.code === `La_${String(p.c).padStart(2, '0')}`) : null)) : null);
 const chP = staticData('chalets').then((list) => { const hit = pick(list); return hit ? { data: hit, fromFile: true } : liveCh(); });
 const td0 = new Date();
 const offP = chP.then(({ data }) => (data ? sb.from('price_offers').select('id, start_day, end_day, price').eq('chalet_id', data.id).eq('status', 'approved').order('id', { ascending: false }).gte('end_day', `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`) : { data: null }));

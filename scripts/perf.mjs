@@ -29,7 +29,7 @@ for (let i = 0; i < 3; i++) {
 const cal = {};
 try {
   const chs = JSON.parse((await import('node:fs')).readFileSync('data/chalets.json', 'utf8'));
-  const ch = chs.find((c) => c.code === 'L_H.01');
+  const ch = chs.find((c) => c.code === 'La_01');
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const pg = await ctx.newPage();
   await pg.goto(BASE + `chalet.html?id=${ch.id}`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(1000);
