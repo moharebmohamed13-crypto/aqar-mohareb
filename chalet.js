@@ -7,15 +7,16 @@ const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
 const fromSite = document.referrer && new URL(document.referrer).host === location.host;
+// الطلبات بتبدأ مع بعض بدل ما تستنى بعض
+const SEL = '*, villages(id, name, slug, tagline, cover_image, village_features(features(name, sort_order)), name_en), chalet_features(features(name, name_en, icon, sort_order, grp))';
+const chP = /^[0-9a-f-]{36}$/i.test(p.id || '')
+  ? sb.from('chalets').select(SEL).eq('id', p.id).maybeSingle()
+  : p.c ? sb.from('chalets').select(SEL).ilike('code', /^\d+$/.test(p.c) ? `L\\_H.${String(p.c).padStart(2, '0')}` : String(p.c).replace(/[%_]/g, (m) => `\\${m}`)).limit(1).maybeSingle()
+  : Promise.resolve({ data: null });
 const s = await bar({ back: fromSite ? 'javascript:history.back()' : 'index.html', title: tr('تفاصيل الشاليه', 'Chalet details') });
 document.body.classList.add('has-dock');
 footer(s);
-
-const SEL = '*, villages(id, name, slug, tagline, cover_image, village_features(features(name, sort_order)), name_en), chalet_features(features(name, name_en, icon, sort_order, grp))';
-const { data: c } = /^[0-9a-f-]{36}$/i.test(p.id || '')
-  ? await sb.from('chalets').select(SEL).eq('id', p.id).maybeSingle()
-  : p.c ? await sb.from('chalets').select(SEL).ilike('code', /^\d+$/.test(p.c) ? `L\\_H.${String(p.c).padStart(2, '0')}` : String(p.c).replace(/[%_]/g, (m) => `\\${m}`)).limit(1).maybeSingle()
-  : { data: null };
+const { data: c } = await chP;
 
 if (c) window.__cid = c.id;
 if (!c) {
@@ -279,7 +280,7 @@ if (!c) {
     if (e.target.closest('[data-write]')) openReview();
     if (e.target.closest('[data-allph]')) {
       const sh = sheet(`<div class="sheet-handle"></div><div class="sheet-top"><h2>${tr('كل الصور', 'All photos')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
-        <div class="sheet-pad ph-grid">${pics.map((q, i) => `<button type="button" data-ph="${i}"><img src="${esc(img(q))}" alt="" loading="lazy"></button>`).join('')}</div>`, { label: tr('كل الصور', 'All photos') });
+        <div class="sheet-pad ph-grid">${pics.map((q, i) => `<button type="button" data-ph="${i}"><img src="${esc(thumb(q))}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>`, { label: tr('كل الصور', 'All photos') });
       sh.el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-ph]'); if (b) lightbox(pics.map(img), Number(b.dataset.ph)); });
     }
     if (e.target.closest('[data-amen]')) {
