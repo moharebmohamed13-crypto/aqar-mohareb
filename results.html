@@ -1,45 +1,11 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<title>النتائج | عقار محارب</title>
-<meta name="theme-color" content="#FBF8F3">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="عقار محارب">
-<meta property="og:locale" content="ar_EG">
-<meta property="og:title" content="شاليهات للبيع والإيجار | عقار محارب">
-<meta property="og:description" content="اختار شاليهك في راس سدر للإيجار أو البيع، وشوف الأيام المتاحة واحجز بسهولة.">
-<meta property="og:image" content="https://moharebmohamed13-crypto.github.io/aqar-mohareb/og-image.jpg?v=5">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:url" content="https://moharebmohamed13-crypto.github.io/aqar-mohareb/results.html">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="logo-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Poppins:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=130">
-<script>try{var q=new URLSearchParams(location.search).get("edit");if(q)localStorage.setItem("aqar-edit",q);if(localStorage.getItem("aqar-edit")==="1"){var s=document.createElement("script");s.src="picker.js";s.defer=true;document.head.appendChild(s);}}catch(e){}</script>
-</head>
-<body>
-<header id="bar" class="bar"></header>
-<div class="res-head">
-  <div class="wrap">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-      <h1 id="count">بندور...</h1>
-      <a class="btn btn-dark btn-sm" id="edit" href="book.html">تعديل البحث</a>
-    </div>
-    <div class="tags" id="tags"></div>
-    <label class="sort">ترتيب حسب:
-      <select id="sort"><option value="price">الأقل سعرًا</option><option value="-price">الأعلى سعرًا</option><option value="new">الأحدث</option></select>
-    </label>
-  </div>
-</div>
-<main class="wrap">
-  <div class="list am-list" id="list"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
-</main>
-<footer id="contact"></footer>
-<script type="module" src="results.js?v=46"></script>
-</body>
-</html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<title>عقار مُحارب</title>
+<script>
+// الصفحة القديمة اتقفلت: بتحوّل للرئيسية بنفس الاختيار (إيجار أو تمليك، وعدد الغرف)
+(function () { var p = new URLSearchParams(location.search), q = new URLSearchParams();
+  if (p.get('o') === 'sale') q.set('o', 'sale'); var r = p.get('r'); if (r && /^\d+$/.test(r)) q.set('r', Number(r) >= 4 ? 4 : r);
+  location.replace('index.html' + (q.toString() ? '?' + q : '') + '#list'); })();
+</script>
+<meta http-equiv="refresh" content="0; url=index.html#list">
+</head><body><a href="index.html#list">الشاليهات</a></body></html>
