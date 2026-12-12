@@ -1477,3 +1477,4 @@ body.lux .x-in h1, body.lux .x-hero h1 { color: #fff !important; }
 .thumbs img { opacity: 0; transition: opacity .3s ease; }
 .thumbs img.ld { opacity: 1; }
 .v-list { display: grid; gap: 14px; } @media (min-width: 700px) { .v-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.v-list .rcard, .v-list .rcard * { border-radius: 0 !important; } .v-list .rcard .mv, .v-list .rcard [data-mv] { border-radius: 999px !important; }
