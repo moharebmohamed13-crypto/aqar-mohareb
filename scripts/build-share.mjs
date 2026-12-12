@@ -1,0 +1,78 @@
+// بيعمل صفحة مشاركة c/<id>.html لكل شاليه ظاهر على الموقع، وصورة معاينة JPG في c/img/<id>.jpg
+// بيشتغل من GitHub Actions (share-pages.yml). لو شاليه ظاهر ملوش صفحة في الآخر، الشغل بيفشل.
+// تشغيل محلي: node scripts/build-share.mjs  (محتاج sharp لصور المعاينة: npm i sharp)
+import { mkdir, writeFile, readdir, access } from 'node:fs/promises';
+
+const URL_ = 'https://opsidojhkffasrescocy.supabase.co';
+const KEY = 'sb_publishable_0INFRpOSwK8JWcxdGTo34Q_wvKQt10l';
+const SITE = 'https://moharebmohamed13-crypto.github.io/aqar-mohareb/';
+
+const AR = '٠١٢٣٤٥٦٧٨٩';
+const num = (n) => Math.round(Number(n)).toLocaleString('en-US').replace(/,/g, '٬').replace(/\d/g, (d) => AR[d]);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const roomsWord = (r) => (r === 0 ? 'استوديو' : r === 1 ? 'غرفة' : r === 2 ? 'غرفتين' : r != null ? `${num(r)} غرف` : '');
+const headline = (c) => { const u = roomsWord(c.rooms); return [u ? (c.rooms === 0 ? 'استوديو' : `شاليه ${u}`) : 'شاليه', c.floor].filter(Boolean).join(' · '); };
+const abs = (u) => (!u ? '' : /^https?:/.test(u) ? u : SITE + u.replace(/^\.?\//, ''));
+
+async function get(path) {
+  for (let i = 0; i < 5; i++) {
+    try {
+      const r = await fetch(`${URL_}/rest/v1/${path}`, { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
+      if (r.ok) return r.json();
+      console.error('HTTP', r.status, await r.text());
+    } catch (e) { console.error(e.message); }
+    await new Promise((ok) => setTimeout(ok, 4000 * (i + 1)));
+  }
+  throw new Error('Supabase مش بيرد');
+}
+
+let sharp = null;
+try { sharp = (await import('sharp')).default; } catch { console.warn('sharp مش موجود، صور المعاينة هتبقى صورة الغلاف نفسها'); }
+
+const rows = await get('chalets?select=id,code,title,offer_type,rooms,floor,view,max_guests,bathrooms,price_night,price_total,cover_image,villages!inner(name,is_visible)&is_visible=eq.true');
+const list = rows.filter((c) => c.villages?.is_visible !== false);
+await mkdir('c/img', { recursive: true });
+
+for (const c of list) {
+  const v = c.villages?.name || '';
+  const title = `${headline(c)} – ${v} | عقار محارب`;
+  const rent = c.offer_type === 'rent';
+  const price = rent ? (c.price_night ? `${num(c.price_night)} ج / الليلة` : '') : (c.price_total ? `${num(c.price_total)} ج` : '');
+  const desc = [rent ? 'للإيجار' : 'للبيع', price, c.max_guests ? `يكفي ${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}` : '', c.view ? `فيو ${c.view}` : '', `كود ${c.code}`, 'راس سدر'].filter(Boolean).join(' · ');
+  let image = abs(c.cover_image);
+  if (sharp && c.cover_image) {
+    try {
+      const buf = Buffer.from(await (await fetch(abs(c.cover_image))).arrayBuffer());
+      await writeFile(`c/img/${c.id}.jpg`, await sharp(buf).resize(1200, 630, { fit: 'cover' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer());
+      image = `${SITE}c/img/${c.id}.jpg`;
+    } catch (e) { console.warn('صورة', c.code, e.message); }
+  }
+  const target = `../chalet.html?id=${c.id}`;
+  const html = `<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>${esc(title)}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="عقار محارب">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(image)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="${SITE}c/${c.id}.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta http-equiv="refresh" content="0;url=${target}">
+<script>location.replace("${target}" + location.search.replace(/^\\?/, '&') + location.hash);</script>
+</head><body><a href="${target}">${esc(title)}</a></body></html>
+`;
+  await writeFile(`c/${c.id}.html`, html);
+  console.log('✓', c.code);
+}
+
+// فحص: كل شاليه ظاهر لازم يكون ليه صفحة
+const files = new Set(await readdir('c'));
+const missing = list.filter((c) => !files.has(`${c.id}.html`));
+if (missing.length) { console.error('شاليهات من غير صفحة مشاركة:', missing.map((c) => c.code).join(', ')); process.exit(1); }
+console.log(`تمام: ${list.length} صفحة مشاركة`);

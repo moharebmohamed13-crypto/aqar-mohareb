@@ -1,0 +1,41 @@
+name: Share pages
+
+# بيعمل صفحة مشاركة لكل شاليه ظاهر (c/<id>.html) بصورة وسعر ومواصفات.
+# بيشتغل مع أي تعديل في الموقع، وكل ساعة علشان أي شاليه جديد من لوحة التحكم ياخد صفحته لوحده،
+# وتقدر تشغله بإيدك من Actions ← Share pages ← Run workflow.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['c/**']
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: share-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install sharp
+        run: npm i --no-save --no-package-lock sharp@0.33
+      - name: Build share pages
+        run: node scripts/build-share.mjs
+      - name: Commit changes
+        run: |
+          git config user.name "share-pages-bot"
+          git config user.email "share-pages-bot@users.noreply.github.com"
+          git add c
+          if git diff --cached --quiet; then echo "مفيش تغيير"; exit 0; fi
+          git commit -m "Share pages: update $(date -u +%F\ %H:%M)"
+          git pull --rebase origin main
+          git push
