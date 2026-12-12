@@ -1,0 +1,21 @@
+name: Hero image
+on:
+  workflow_dispatch:
+    inputs:
+      src: { description: 'رابط الصورة (اختياري)', required: false }
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save sharp@0.33.5
+      - run: node scripts/build-hero.mjs
+        env: { HERO_SRC: "${{ github.event.inputs.src }}" }
+      - run: |
+          git config user.name "hero-bot" && git config user.email "hero-bot@users.noreply.github.com"
+          git add img && git commit -qm "Hero image sizes" || exit 0
+          git pull -q --rebase && git push -q
