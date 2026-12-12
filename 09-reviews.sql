@@ -48,7 +48,7 @@ begin
       || 'من: ' || left(trim(p_name), 60) || E'\n'
       || repeat('★', greatest(1, least(5, coalesce(p_rating, 5)))) || E'\n'
       || left(trim(p_body), 300) || E'\n'
-      || 'https://moharebmohamed13-crypto.github.io/aqar-mohareb/admin.html#/reviews');
+      || 'https://aqarmohareb.com/admin.html#/reviews');
   exception when others then null;
   end;
   return v_id;

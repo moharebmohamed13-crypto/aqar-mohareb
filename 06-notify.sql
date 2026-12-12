@@ -49,7 +49,7 @@ begin
          || 'الإجمالي: ' || coalesce(to_char(new.total, 'FM999,999,999'), '-') || ' ج.م' || E'\n'
        else '' end
     || coalesce('ملاحظات: ' || new.notes || E'\n', '')
-    || 'https://moharebmohamed13-crypto.github.io/aqar-mohareb/admin.html#/requests';
+    || 'https://aqarmohareb.com/admin.html#/requests';
   begin
     perform public.send_admin_wa(t);
   exception when others then null; -- الإشعار ما يوقفش الطلب أبدًا
