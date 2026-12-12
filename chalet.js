@@ -29,6 +29,7 @@ if (!c) {
   const can = c.status === 'available';
   const pics = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
   const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order);
+  const hasF = (ic) => feats.some((f) => f.icon === ic);
   let stay = rent && p.from && p.to && nightsBetween(p.from, p.to) > 0 ? { from: p.from, to: p.to, guests: Number(p.g) || 2 } : null;
   document.title = `${chaletHeadline(c)} – ${v.name || ''} | ${tr('عقار محارب', 'Aqar Mohareb')}`;
 
@@ -112,6 +113,12 @@ if (!c) {
         ${nearHtml}
         ${rent ? `<div class="block"><h2 class="h3">${tr('قبل ما تحجز', 'Before you book')}</h2>
           <div class="rules-q">
+            <div>${icon('coin')}<span>${tr('الدفع بإنستا باي (InstaPay)', 'Payment by InstaPay')}</span></div>
+            <div>${icon('cal')}<span>${tr('مفيش حد أدنى للحجز، تقدر تحجز أي عدد ليالي', 'No minimum stay, book any number of nights')}</span></div>
+            <div>${icon('home')}<span>${tr('الكهربا والمياه شاملين في السعر', 'Electricity and water included')}</span></div>
+            ${hasF('wifi') ? `<div>${icon('wifi')}<span>${tr('فيه واي فاي', 'Wi-Fi available')}</span></div>` : ''}
+            ${hasF('kitchen') ? `<div>${icon('kitchen')}<span>${tr('فيه مطبخ', 'Kitchen available')}</span></div>` : ''}
+            <div>${icon('pin')}<span>${tr('حوالي ٢٠٠ كم من القاهرة، يعني ساعتين ونص بالعربية تقريبًا عبر نفق الشهيد أحمد حمدي.', 'About 200 km from Cairo, roughly 2.5 hours by car via the Ahmed Hamdi Tunnel.')} <a href="ras-sedr.html#arrive">${tr('دليل راس سدر', 'Ras Sudr guide')}</a></span></div>
             <div>${icon('clock')}<span>${esc(T('checkin'))}</span></div>
             <div>${icon('door')}<span>${esc(T('checkout'))}</span></div>
             <div>${icon('moon')}<span>${esc(T('quietHours'))}</span></div>
