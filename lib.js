@@ -398,7 +398,9 @@ export function lightbox() {
     let vid = localStorage.getItem('aqar-vid');
     if (!vid) { vid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).slice(0, 36); localStorage.setItem('aqar-vid', vid); }
     const r = document.referrer; const own = r && new URL(r).host === location.host;
-    const src = q.get('s') || q.get('utm_source')
+    const SHORT = { fb: 'facebook', ig: 'instagram', tt: 'tiktok', wa: 'whatsapp', g: 'google' };
+    const s0 = (q.get('s') || q.get('utm_source') || '').toLowerCase();
+    const src = SHORT[s0] || s0
       || (q.has('fbclid') || /facebook\.|fb\.com|fb\.me/.test(r) ? 'facebook'
         : /instagram\./.test(r) ? 'instagram' : /google\./.test(r) ? 'google' : /tiktok\./.test(r) ? 'tiktok'
           : /whatsapp|wa\.me/.test(r) ? 'whatsapp' : own ? 'site' : r ? 'other' : 'direct');
