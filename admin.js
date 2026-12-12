@@ -1698,7 +1698,13 @@ async function ownersView() {
     else if (b.dataset.noOff) ({ error: er } = await sb.from('price_offers').update({ status: 'rejected' }).eq('id', b.dataset.noOff));
     else return;
     if (er) return fail(er);
-    await refreshPending(); ownersView();
+    // بعد أي موافقة أو رفض: الصفحة تفضل عند نفس الشاليه، مش ترجع لأولها
+    const y0 = card.getBoundingClientRect().top;
+    await refreshPending(); await ownersView();
+    const nc = document.querySelector(`[data-cid="${cid}"]`);
+    if (nc) window.scrollBy(0, nc.getBoundingClientRect().top - y0);
+    if (b.dataset.okOff || b.dataset.okReq) toast('اتوافق، وهيظهر على الموقع خلال دقايق');
+    else if (b.dataset.noOff || b.dataset.noReq) toast('اترفض');
   };
 }
 
