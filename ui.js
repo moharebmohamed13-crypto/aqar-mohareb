@@ -408,7 +408,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   const max = addDays(today, Number(R.windowDays) || 365);
   const maxG = c.max_guests || 10;
   let st = { from: from || null, to: to || null, guests: Math.min(guests, maxG) };
-  const WD = EN ? ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'] : ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];
+  const WD = EN ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['سبت', 'أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة'];
   const nightsW = (n) => (EN ? `${num(n)} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ليالي`);
   // العروض الجاية: سطر واحد فوق التقويم بيشرحها، وأقل سعر بيظهر تحت
   const td0 = new Date(); const today0 = `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`;
@@ -426,7 +426,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       <div><h2 data-title></h2><p class="ab-sub" data-sub></p></div>
       <button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}">${x()}</button>
     </div>
-    <div class="ab-wd" aria-hidden="true">${WD.map((w) => `<span>${w}</span>`).join('')}</div>
+    <div class="ab-wd" aria-hidden="true">${WD.map((w, i) => `<span${isWeekendNight(new Date(2026, 0, 3 + i)) ? ' class="wk"' : ''}>${w}</span>`).join('')}</div>
     <div class="ab-key" aria-hidden="true"><span><i class="k-ok"></i>${tr('متاح، والسعر تحت اليوم', 'Available, price below')}</span>${OFFS.length ? `<span><i class="k-of"></i>${tr('عرض', 'Offer')}</span>` : ''}<span><i class="k-bk"></i>${tr('محجوز', 'Booked')}</span></div>
     ${offBanner}
     <div class="ab-months" data-months><div class="ab-loading">${tr('جاري تحميل الأيام المتاحة…', 'Loading availability…')}</div></div>
