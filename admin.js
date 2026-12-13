@@ -1176,7 +1176,20 @@ async function requestsView() {
     return String(tpl || '').replace(/\{([^}]+)\}/g, (m, k) => (k in map ? map[k] : m));
   };
   const first = (n) => String(n || '').trim().split(/\s+/)[0] || '';
-  const askMsg = (r) => `أهلًا أستاذ ${first(r.name)}،\nتم تأكيد حجز شاليه رقم ${r.chalets?.code || ''}${r.chalets?.title ? `، ${r.chalets.title}` : ''}\nمن ${fill('{الوصول}', r)} لـ ${fill('{المغادرة}', r)} (${fill('{الليالي}', r)} ليالي)\nالإجمالي: ${money(r.total)}\n\n${fill(MSG?.confirm_msg, r)}`;
+  const nightsN = (r) => Math.round((new Date(r.check_out) - new Date(r.check_in)) / 864e5) || 0;
+  const nightsTxt = (r) => { const n = nightsN(r); return n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ليالي`; };
+  // تفصيل الفلوس: الليالي + هاوس كيبنج + تأمين مسترد = الإجمالي كله
+  const payLines = (r) => {
+    const hk = Number(r.housekeeping) || 0, dep = Number(r.deposit) || 0, rent = (Number(r.total) || 0) - hk, n = nightsN(r);
+    return [
+      [`إجمالي ${n === 1 ? 'الليلة' : nightsTxt(r)}`, money(rent)],
+      ...(hk ? [['+ هاوس كيبنج', money(hk)]] : []),
+      ...(dep ? [['+ تأمين مسترد (بيرجع عند الخروج)', money(dep)]] : []),
+      ['الإجمالي كله', money(rent + hk + dep)],
+      ...(dep ? [['منهم بيرجعلك عند الخروج', money(dep)]] : []),
+    ];
+  };
+  const askMsg = (r) => `أهلًا أستاذ ${first(r.name)}،\nتم تأكيد حجز شاليه رقم ${r.chalets?.code || ''}${r.chalets?.title ? `، ${r.chalets.title}` : ''}\nمن ${fill('{الوصول}', r)} لـ ${fill('{المغادرة}', r)} (${nightsTxt(r)})\n${payLines(r).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${fill(MSG?.confirm_msg, r)}`;
   const doneMsg = (r) => `أهلًا أستاذ ${first(r.name)}،\n${fill(MSG?.booked_msg, r)}`;
   const waBtn = (r, text, label, dark) => `<a class="btn ${dark ? 'btn-dark' : 'btn-outline'}" style="min-height:40px;padding:0 12px;font-size:14px" href="https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${icon('whatsapp')} ${label}</a>`;
   const draw = () => {
@@ -1202,10 +1215,9 @@ async function requestsView() {
           <div class="rows-mini">
             <div><span>الشاليه</span><b>${esc(r.chalets?.code || '')} · ${esc(r.chalets?.villages?.name || '')}</b></div>
             <div><span>النوع</span><b>${r.kind === 'rent' ? 'حجز إيجار' : 'طلب معاينة (بيع)'}</b></div>
-            ${r.kind === 'rent' ? `<div><span>التواريخ</span><b>${dstr(r.check_in)} ← ${dstr(r.check_out)} · ${num(n)} ليالي</b></div>
+            ${r.kind === 'rent' ? `<div><span>التواريخ</span><b>${dstr(r.check_in)} ← ${dstr(r.check_out)} · ${nightsTxt(r)}</b></div>
             <div><span>الأفراد</span><b>${num(r.guests || 0)}</b></div>
-            <div><span>الإجمالي${r.housekeeping ? ' (شامل هاوس كيبنج)' : ''}</span><b>${money(r.total)}</b></div>
-            ${r.deposit ? `<div><span>تأمين مسترد</span><b>${money(r.deposit)}</b></div>` : ''}` : ''}
+            ${payLines(r).map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}` : ''}
             ${r.notes ? `<div><span>ملاحظات</span><b style="font-weight:400">${esc(r.notes)}</b></div>` : ''}
           </div>
           ${r.status === 'pending' ? `<div style="display:flex;gap:8px"><button class="btn btn-dark" style="flex:1;background:#2F5A3A" type="button" data-acc>${r.kind === 'rent' ? 'تأكيد الحجز' : 'قبول'}</button><button class="btn btn-outline" type="button" data-rej>رفض</button></div>`
