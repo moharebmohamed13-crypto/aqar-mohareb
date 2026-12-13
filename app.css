@@ -1586,3 +1586,4 @@ body.lux .rq-foot { background: #F8F6F0; }
 .rows .pay-note { padding: 8px 14px 10px; }
 .ab-d.booked.co span { background: #fff; box-shadow: inset 0 0 0 1px #89917A; color: #30312D; text-decoration: none; } .ab-d.booked.co em.bk { color: #535F49; } .ab-d.booked.end span { background: #535F49; color: #fff; }
 .ab-wd span.wk { color: var(--olive, #535F49); font-weight: 600; }
+@media (min-width: 900px) { .x-in { bottom: 168px !important; } }
