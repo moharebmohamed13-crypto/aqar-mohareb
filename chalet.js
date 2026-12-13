@@ -304,7 +304,7 @@ if (!c) {
       const reqMsg = (rid) => {
         return EN
           ? [`Hello, booking request #${rid}`, `Chalet ${c.code}`, stay ? `${stay.from} to ${stay.to} (${pr.nights} nights)` : '', stay ? `${stay.guests} guests` : '', pr ? `Total: ${pr.total} EGP` : '', `Name: ${name}`].filter(Boolean).join('\n')
-          : [`أهلًا، طلب ${rent ? 'حجز' : 'معاينة'} رقم ${rid}`, `شاليه ${c.code}`, stay ? `من ${fmtRange(stay.from, stay.to)}، ${pr.nights === 1 ? 'ليلة واحدة' : pr.nights === 2 ? 'ليلتين' : `${num(pr.nights)} ليالي`}` : '', stay ? `عدد الأفراد: ${num(stay.guests)}` : '', pr ? `الإجمالي: ${money(pr.total)}` : '', `الاسم: ${name}`].filter(Boolean).join('\n');
+          : [`أهلًا، طلب ${rent ? 'حجز' : 'معاينة'} رقم ${rid}`, `شاليه ${c.code}`, stay ? `من ${fmtRange(stay.from, stay.to)}، ${pr.nights === 1 ? 'ليلة واحدة' : pr.nights === 2 ? 'ليلتين' : `${num(pr.nights)} ليالي`}` : '', stay ? `عدد الأفراد: ${num(stay.guests)}` : '', pr ? `الإجمالي: ${money(pr.total)}${pr.hk ? ` (منه ${money(pr.hk)} هاوس كيبنج)` : ''}` : '', pr && pr.deposit ? `+ تأمين مسترد عند الخروج: ${money(pr.deposit)}` : '', pr && pr.deposit ? `المطلوب دفعه كله: ${money(pr.due)}` : '', pr && pr.arboun ? `العربون: ${money(pr.arboun)} — الباقي عند الوصول: ${money(pr.rest)}` : '', `الاسم: ${name}`].filter(Boolean).join('\n');
       };
       saveMe(name, phone); addReq(id, phone); rqDraft = null;
       if (ACC) sb.rpc('link_request_to_me', { p_id: id, p_phone: phone }).then(() => {});
