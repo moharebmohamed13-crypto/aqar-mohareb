@@ -453,3 +453,27 @@ body.admin { --ink: #30312D; --gold: #89917A; --gold-dark: #535F49; --gold-soft:
 .switch input, .switch input::after, .nav-badge, .tab-badge, [class*="dot"], .avatar, .x-mono { border-radius: 999px !important; }
 .ord-in { width: 58px; height: 40px; border: 1px solid #DDD6C8; border-radius: 10px; background: #FBFAF7; text-align: center; font: inherit; padding: 0 4px; -moz-appearance: textfield; }
 .ord-in::-webkit-inner-spin-button, .ord-in::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+/* الشيت: جدول شبه الإكسل بألوان البراند */
+.xs-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.xs-bar select { height: 40px; border: 1px solid #E8DDCC; border-radius: 10px; padding: 0 10px; font: inherit; background: #fff; }
+.xs-count { color: #89917A; font-size: 13px; }
+.xs-wrap { overflow: auto; max-height: calc(100vh - 230px); background: #fff; border: 1px solid #E8DDCC; border-radius: 12px; -webkit-overflow-scrolling: touch; }
+.xs { border-collapse: separate; border-spacing: 0; font-size: 13px; white-space: nowrap; min-width: 100%; }
+.xs th, .xs td { padding: 8px 12px; border-bottom: 1px solid #EFE8DC; border-inline-start: 1px solid #F3EEE5; text-align: center; color: #30312D; }
+.xs thead th { position: sticky; top: 0; z-index: 2; background: #535F49; color: #F8F6F0; font-weight: 600; }
+.xs tbody tr:nth-child(even) td { background: #FBF9F4; }
+.xs tbody tr:nth-child(odd) td { background: #fff; }
+.xs tbody tr { cursor: pointer; }
+.xs tbody tr:hover td { background: #F1ECE2; }
+.xs .xs-ch { position: sticky; inset-inline-start: 0; z-index: 1; font-weight: 600; text-align: start; box-shadow: inset -1px 0 0 #E8DDCC; }
+.xs thead th:first-child, .xs tfoot td:first-child { z-index: 3; }
+.xs .xs-b { font-weight: 600; }
+.xs .xs-w { white-space: normal; min-width: 160px; text-align: start; }
+.xs tfoot td { position: sticky; bottom: 0; background: #E8DDCC; font-weight: 700; color: #30312D; }
+.xs tr.xs-cx td { color: #A7A398; text-decoration: line-through; }
+.xs tr.xs-cx td:has(.xs-p) { text-decoration: none; }
+.xs-p { font-style: normal; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+.xs-p.ok { background: #E2E5DA; color: #535F49; }
+.xs-p.wait { background: #F3E8D2; color: #7A5B2E; }
+.xs-p.off { background: #EEEBE6; color: #8B867C; }
+.xs-empty { padding: 30px !important; color: #89917A; }

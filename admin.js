@@ -212,6 +212,7 @@ const NAV = [
   ['today', '#/today', 'النهارده', 'home', 'يومي'],
   ['requests', '#/requests', 'طلبات الحجز', 'users', 'يومي'],
   ['ledger', '#/ledger', 'شيت الحجوزات', 'coin', 'يومي'],
+  ['xsheet', '#/sheet', 'الشيت', 'grid', 'يومي'],
   ['report', '#/report', 'الجرد', 'chart', 'يومي'],
   ['stats', '#/stats', 'الزيارات', 'users', 'يومي'],
   ['calendar', '#/calendar', 'التقويم', 'cal', 'يومي'],
@@ -225,7 +226,7 @@ const NAV = [
   ['settings', '#/settings', 'إعدادات الموقع', 'key', 'الإعدادات'],
   ['appearance', '#/appearance', 'شكل الموقع', 'image', 'الإعدادات'],
 ];
-const TABS = ['today', 'requests', 'ledger'];
+const TABS = ['today', 'requests', 'xsheet', 'ledger'];
 let pendingCount = 0;
 let rvPending = 0;
 let ownPending = 0;
@@ -267,7 +268,7 @@ function shell(active, inner) {
     <main class="admin-main" id="main">${inner}</main>
   </div>
   <nav class="a-tabs" aria-label="التنقل السريع">
-    ${TABS.map((k) => { const n = NAV.find((x) => x[0] === k); return `<a href="${n[1]}" class="${k === active ? 'active' : ''}">${icon(n[3])}<span>${n[2] === 'شيت الحجوزات' ? 'الشيت' : n[2] === 'طلبات الحجز' ? 'الطلبات' : n[2]}</span>${badge(k)}</a>`; }).join('')}
+    ${TABS.map((k) => { const n = NAV.find((x) => x[0] === k); return `<a href="${n[1]}" class="${k === active ? 'active' : ''}">${icon(n[3])}<span>${n[2] === 'شيت الحجوزات' ? 'الحسابات' : n[2] === 'طلبات الحجز' ? 'الطلبات' : n[2]}</span>${badge(k)}</a>`; }).join('')}
     <button type="button" class="${TABS.includes(active) ? '' : 'active'}" data-more>${icon('menu')}<span>المزيد</span></button>
   </nav>
   <div class="a-more" id="a-more" hidden>
@@ -1834,6 +1835,44 @@ async function seasonsView() {
   };
 }
 
+// ============ الشيت: كل الحجوزات المتأكدة في جدول شبه الإكسل، بيتحدث لوحده ============
+let XS_SHOW = 'active', XS_MONTH = '';
+async function xsheetView() {
+  const main = shell('xsheet', '<div class="skeleton"></div>');
+  const all = (await loadBookings()).slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id);
+  const f = (n) => Math.round(Number(n || 0)).toLocaleString('en-US');
+  const ds = (s) => { const [, m, d] = s.split('-').map(Number); return `${d}/${m}`; };
+  const months = [...new Set(all.map((b) => b.check_in.slice(0, 7)))].sort().reverse();
+  const list = all.filter((b) => (XS_SHOW === 'all' || b.status === XS_SHOW) && (!XS_MONTH || b.check_in.slice(0, 7) === XS_MONTH));
+  const left = (b) => Math.max(Number(b.rent_total) - Number(b.arboun), 0);
+  const live = list.filter((b) => b.status !== 'cancelled');
+  const sum = (k) => live.reduce((a, b) => a + (typeof k === 'function' ? k(b) : Number(b[k] || 0)), 0);
+  const H = ['الشاليه', 'المستأجر', 'الموبايل', 'من', 'إلى', 'ليالي', 'السعر', 'المبلغ الإجمالي', 'عربون', 'المتبقي', 'الحالة', 'هاوس', 'تأمين', 'ملاحظات', 'بروكر', 'الأونر'];
+  const st = (b) => (b.status === 'cancelled' ? '<i class="xs-p off">ملغي</i>' : isPaid(b) ? '<i class="xs-p ok">خالص</i>' : '<i class="xs-p wait">عربون</i>');
+  main.innerHTML = `
+    <div class="admin-top"><div><h1>الشيت</h1><p>كل حجز بتأكده بيتسجل هنا لوحده. دوس على أي صف عشان تعدّله.</p></div></div>
+    <div class="xs-bar">
+      <div class="seg" role="group" aria-label="الحالة">${[['active', 'الشغالة'], ['cancelled', 'الملغية'], ['all', 'الكل']].map(([k, t]) => `<button type="button" data-xs="${k}" aria-pressed="${k === XS_SHOW}">${t}</button>`).join('')}</div>
+      <select id="xs-m" aria-label="الشهر"><option value="">كل الشهور</option>${months.map((m) => { const [y, mm] = m.split('-').map(Number); return `<option value="${m}" ${m === XS_MONTH ? 'selected' : ''}>${MONTHS_AR[mm - 1]} ${y}</option>`; }).join('')}</select>
+      <span class="xs-count">${f(list.length)} حجز</span>
+    </div>
+    <div class="xs-wrap"><table class="xs">
+      <thead><tr>${H.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${list.length ? list.map((b) => `<tr data-go="${b.id}" class="${b.status === 'cancelled' ? 'xs-cx' : ''}">
+        <td class="xs-ch">${esc(b.chalet_label || '')}</td><td>${esc(b.tenant || '')}</td><td dir="ltr">${esc(b.phone || '')}</td>
+        <td>${ds(b.check_in)}</td><td>${ds(b.check_out)}</td><td>${b.nights}</td><td>${f(Number(b.rent_total) / (b.nights || 1))}</td>
+        <td class="xs-b">${f(b.rent_total)}</td><td>${f(b.arboun)}</td><td>${f(left(b))}</td><td>${st(b)}</td>
+        <td>${f(b.housekeeping)}</td><td>${Number(b.security) ? f(b.security) : '—'}</td><td class="xs-w">${esc(b.notes || '')}</td><td>${esc(b.broker || '')}</td><td>${esc(b.owner || '')}</td></tr>`).join('')
+        : `<tr><td colspan="${H.length}" class="xs-empty">مفيش حجوزات هنا</td></tr>`}</tbody>
+      ${live.length ? `<tfoot><tr><td class="xs-ch">الإجمالي</td><td colspan="4"></td><td>${f(sum('nights'))}</td><td></td><td>${f(sum('rent_total'))}</td><td>${f(sum('arboun'))}</td><td>${f(sum(left))}</td><td></td><td>${f(sum('housekeeping'))}</td><td>${f(sum('security'))}</td><td colspan="3"></td></tr></tfoot>` : ''}
+    </table></div>`;
+  main.onclick = (e) => {
+    const s = e.target.closest('[data-xs]'); if (s) { XS_SHOW = s.dataset.xs; return xsheetView(); }
+    const r = e.target.closest('[data-go]'); if (r) location.hash = `#/ledger/${r.dataset.go}`;
+  };
+  $('#xs-m', main).onchange = (e) => { XS_MONTH = e.target.value; xsheetView(); };
+}
+
 // ============ التوجيه ============
 
 // ============ صور المشاركة (JPG) ============
@@ -2332,6 +2371,7 @@ async function route() {
   if (h === '#/stats') return statsView();
   if (h.startsWith('#/calendar')) return calendarView();
   if (h === '#/owners') return ownersView();
+  if (h === '#/sheet') return xsheetView();
   if (h === '#/seasons') return seasonsView();
   return chaletsList();
 }
