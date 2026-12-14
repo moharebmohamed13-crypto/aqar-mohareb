@@ -286,7 +286,8 @@ export function wireSlider(root, { interval = 3500 } = {}) {
 
 // ---------- مشاركة الشاليه ----------
 export const shareIcon = () => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
-export function chaletUrl(c) { return new URL(`c/${c.id}.html`, location.href).href; }
+// لينك قصير بالكود: aqarmohareb.com/LH08 (نفس slugOf في scripts/build-share.mjs)
+export function chaletUrl(c) { const s = String(c.code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); return new URL(s ? s : `c/${c.id}.html`, location.origin + location.pathname.replace(/[^/]*$/, '')).href; }
 export async function shareChalet(c, villageName) {
   const url = chaletUrl(c);
   const title = `${c.title_en && EN ? c.title_en : c.title}${villageName ? ` – ${villageName}` : ''} | ${tr('عقار محارب', 'Aqar Mohareb')}`;

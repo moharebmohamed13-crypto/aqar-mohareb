@@ -2,9 +2,25 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>عقار محارب</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <script>
-  // لينك شاليه لسه صفحة معاينته ما اتعملتش: نوديه لصفحة الشاليه على طول
-  var m = location.pathname.match(/\/c\/([0-9a-f-]{36})\.html$/i);
-  var base = location.pathname.replace(/\/c\/[^/]*$/, '/').replace(/[^/]*$/, '');
-  location.replace(m ? base + 'chalet.html?id=' + m[1] : base + 'index.html');
+  // 1) لينك شاليه قديم لسه صفحة معاينته ما اتعملتش: نوديه لصفحة الشاليه على طول
+  // 2) لينك قصير بالكود (/LH08 أو /lh08) لسه صفحته ما اتعملتش أو مكتوب بحروف صغيرة: ندور على الكود ونوديه
+  var p = location.pathname;
+  var base = p.replace(/[^/]*\/?$/, '').replace(/\/c\/$/, '/');
+  var m = p.match(/\/c\/([0-9a-f-]{36})\.html$/i);
+  var s = p.match(/\/([A-Za-z0-9]{2,20})(?:\.html)?\/?$/);
+  var home = function () { location.replace(base + 'index.html'); };
+  if (m) location.replace(base + 'chalet.html?id=' + m[1]);
+  else if (!s) home();
+  else {
+    var want = s[1].toUpperCase();
+    var KEY = 'sb_publishable_0INFRpOSwK8JWcxdGTo34Q_wvKQt10l';
+    fetch('https://opsidojhkffasrescocy.supabase.co/rest/v1/chalets?select=id,code&is_visible=eq.true', { headers: { apikey: KEY, Authorization: 'Bearer ' + KEY } })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        var c = (rows || []).find(function (x) { return String(x.code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() === want; });
+        if (c) location.replace(base + 'chalet.html?id=' + c.id); else home();
+      })
+      .catch(home);
+  }
 </script></head>
 <body><a href="index.html">عقار محارب</a></body></html>

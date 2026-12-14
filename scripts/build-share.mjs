@@ -1,7 +1,10 @@
 // بيعمل صفحة مشاركة c/<id>.html لكل شاليه ظاهر على الموقع، وصورة معاينة JPG في c/img/<id>.jpg
 // بيشتغل من GitHub Actions (share-pages.yml). لو شاليه ظاهر ملوش صفحة في الآخر، الشغل بيفشل.
 // تشغيل محلي: node scripts/build-share.mjs  (محتاج sharp لصور المعاينة: npm i sharp)
-import { mkdir, writeFile, readdir, access } from 'node:fs/promises';
+import { mkdir, writeFile, readdir, readFile } from 'node:fs/promises';
+// اللينك القصير: aqarmohareb.com/<الكود من غير رموز> زي aqarmohareb.com/LH08 (نفس الدالة في ui.js)
+const slugOf = (code) => String(code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+const MARK = '<meta name="aqar-share" content="1">';
 
 const URL_ = 'https://opsidojhkffasrescocy.supabase.co';
 const KEY = 'sb_publishable_0INFRpOSwK8JWcxdGTo34Q_wvKQt10l';
@@ -32,6 +35,11 @@ try { sharp = (await import('sharp')).default; } catch { console.warn('sharp م�
 const rows = await get('chalets?select=id,code,title,offer_type,rooms,is_villa,floor,view,max_guests,bathrooms,price_night,price_total,cover_image,villages!inner(name,is_visible)&is_visible=eq.true');
 const list = rows.filter((c) => c.villages?.is_visible !== false);
 await mkdir('c/img', { recursive: true });
+// الأكواد اللي بتتكرر بعد شيل الرموز ملهاش لينك قصير (404.html بيوديها لأول شاليه بالكود ده)
+const seen = {};
+for (const c of list) { const s = slugOf(c.code); if (s) seen[s] = (seen[s] || 0) + 1; }
+// ما نكتبش فوق أي صفحة أصلية في الموقع (index.html, admin.html ...)
+async function ours(f) { try { return (await readFile(f, 'utf8')).includes(MARK); } catch { return true; } }
 
 for (const c of list) {
   const v = c.villages?.name || '';
@@ -47,11 +55,11 @@ for (const c of list) {
       image = `${SITE}c/img/${c.id}.jpg`;
     } catch (e) { console.warn('صورة', c.code, e.message); }
   }
-  const target = `../chalet.html?id=${c.id}`;
-  const html = `<!doctype html>
+  const page = (url, target) => `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>${esc(title)}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${MARK}
 <meta name="description" content="${esc(desc)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="عقار محارب">
@@ -61,14 +69,21 @@ for (const c of list) {
 <meta property="og:image" content="${esc(image)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:url" content="${SITE}c/${c.id}.html">
+<meta property="og:url" content="${url}">
+<link rel="canonical" href="${url}">
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0;url=${target}">
 <script>location.replace("${target}" + location.search.replace(/^\\?/, '&') + location.hash);</script>
 </head><body><a href="${target}">${esc(title)}</a></body></html>
 `;
-  await writeFile(`c/${c.id}.html`, html);
-  console.log('✓', c.code);
+  // الصفحة القديمة c/<id>.html بتفضل شغالة عشان اللينكات اللي اتبعتت قبل كده
+  const slug = slugOf(c.code);
+  const short = slug && seen[slug] === 1 && (await ours(`${slug}.html`));
+  const url = short ? `${SITE}${slug}` : `${SITE}c/${c.id}.html`;
+  await writeFile(`c/${c.id}.html`, page(url, `../chalet.html?id=${c.id}`));
+  if (short) await writeFile(`${slug}.html`, page(url, `chalet.html?id=${c.id}`));
+  else console.warn('من غير لينك قصير:', c.code);
+  console.log('✓', c.code, short ? `→ /${slug}` : '');
 }
 
 // فحص: كل شاليه ظاهر لازم يكون ليه صفحة
