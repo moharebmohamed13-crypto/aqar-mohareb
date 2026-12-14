@@ -451,3 +451,5 @@ body.admin { --ink: #30312D; --gold: #89917A; --gold-dark: #535F49; --gold-soft:
 /* الهوية: زوايا مربعة في كل اللوحة زي الموقع. المفاتيح والدواير الصغيرة بس اللي بتفضل مدورة */
 *, *::before, *::after { border-radius: 0 !important; }
 .switch input, .switch input::after, .nav-badge, .tab-badge, [class*="dot"], .avatar, .x-mono { border-radius: 999px !important; }
+.ord-in { width: 58px; height: 40px; border: 1px solid #DDD6C8; border-radius: 10px; background: #FBFAF7; text-align: center; font: inherit; padding: 0 4px; -moz-appearance: textfield; }
+.ord-in::-webkit-inner-spin-button, .ord-in::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

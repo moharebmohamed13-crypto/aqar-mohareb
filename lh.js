@@ -122,7 +122,9 @@ function drawList() {
   const pool = ALL.filter((c) => c.offer_type === st.o);
   const list = pool.filter((c) => fits(c, st.rooms));
   const key = st.o === 'rent' ? 'price_night' : 'price_total';
-  list.sort((a, b) => (Number(a[key]) || 9e9) - (Number(b[key]) || 9e9));
+  // ترتيب محارب من لوحة التحكم الأول (الرقم الأصغر فوق، والفاضي آخر حاجة)، وبعده الأرخص
+  const ord = (c) => (c.sort_order == null ? 9e9 : c.sort_order);
+  list.sort((a, b) => ord(a) - ord(b) || (Number(a[key]) || 9e9) - (Number(b[key]) || 9e9));
   const label = (ROOM_CH.find(([k]) => k === st.rooms) || [])[1];
   const sale = st.o === 'sale';
   $('#res-k').textContent = sale ? tr('للتمليك', 'For sale') : tr('للإيجار', 'For rent');

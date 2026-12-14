@@ -369,7 +369,7 @@ async function chaletsList() {
   const f = { q: '', village: '', type: '', status: '' };
   main.innerHTML = `
     <div class="admin-top">
-      <div><h1>الشاليهات</h1><p>كل شاليه بتضيفه هنا بيظهر في صفحة القرية بتاعته</p></div>
+      <div><h1>الشاليهات</h1><p>كل شاليه بتضيفه هنا بيظهر في صفحة القرية بتاعته. «الترتيب»: ١ يظهر الأول، وبعده ٢ وهكذا، والفاضي يظهر في الآخر</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" type="button" id="lighten">خفّف الصور</button><a class="btn btn-gold" href="#/chalets/new">+ إضافة شاليه</a></div>
     </div>
     <div class="stats">
@@ -385,7 +385,7 @@ async function chaletsList() {
         <select data-f="type" aria-label="نوع العرض"><option value="">بيع وإيجار</option><option value="sale">بيع</option><option value="rent">إيجار</option></select>
         <select data-f="status" aria-label="الحالة"><option value="">كل الحالات</option><option value="available">متاح</option><option value="reserved">محجوز</option><option value="sold">تم البيع</option></select>
       </div>
-      <table><thead><tr><th>الشاليه</th><th class="hide-sm">القرية</th><th>العرض</th><th class="hide-sm">السعر</th><th>الحالة</th><th>ظاهر</th><th>مختار</th><th style="text-align:left">إجراءات</th></tr></thead><tbody id="rows"></tbody></table>
+      <table><thead><tr><th>الترتيب</th><th>الشاليه</th><th class="hide-sm">القرية</th><th>العرض</th><th class="hide-sm">السعر</th><th>الحالة</th><th>ظاهر</th><th>مختار</th><th style="text-align:left">إجراءات</th></tr></thead><tbody id="rows"></tbody></table>
     </div>`;
   const rows = $('#rows', main);
   const draw = () => {
@@ -393,9 +393,12 @@ async function chaletsList() {
     const list = chalets.filter((c) =>
       (!q || c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q)) &&
       (!f.village || c.village_id === f.village) && (!f.type || c.offer_type === f.type) && (!f.status || c.status === f.status));
+    const ord = (c) => (c.sort_order == null ? 9e9 : c.sort_order);
+    list.sort((a, b) => ord(a) - ord(b) || String(b.created_at).localeCompare(String(a.created_at)));
     rows.innerHTML = list.length ? list.map((c) => {
       const st = STATUS[c.status];
       return `<tr data-id="${c.id}">
+        <td><input class="ord-in" type="number" inputmode="numeric" min="1" step="1" data-ord value="${c.sort_order ?? ''}" aria-label="ترتيب ظهور الشاليه" placeholder="—"></td>
         <td><div class="row-title">${c.cover_image ? `<img class="thumb" src="${esc(img(c.cover_image))}" alt="">` : '<span class="thumb"></span>'}<div><b>${esc(c.title)}</b><small>${esc(c.code)}</small></div></div></td>
         <td class="hide-sm">${esc(c.villages?.name || '')}</td>
         <td><span class="badge ${c.offer_type === 'rent' ? 'badge-gold' : 'badge-dark'}">${c.offer_type === 'rent' ? 'إيجار' : 'بيع'}</span></td>
@@ -409,10 +412,21 @@ async function chaletsList() {
           <a class="icon-btn" href="${ROOT}chalet.html?id=${c.id}" target="_blank" rel="noopener" aria-label="معاينة" title="معاينة">${icon('eye')}</a>
           <button class="icon-btn danger" type="button" data-del aria-label="حذف" title="حذف"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
         </div></td></tr>`;
-    }).join('') : `<tr><td colspan="8"><div class="empty" style="border:0">${chalets.length ? 'مفيش نتائج بالفلاتر دي' : 'لسه مفيش شاليهات — دوس «إضافة شاليه»'}</div></td></tr>`;
+    }).join('') : `<tr><td colspan="9"><div class="empty" style="border:0">${chalets.length ? 'مفيش نتائج بالفلاتر دي' : 'لسه مفيش شاليهات — دوس «إضافة شاليه»'}</div></td></tr>`;
   };
   $$('[data-f]', main).forEach((el) => el.addEventListener('input', () => { f[el.dataset.f] = el.value; draw(); }));
   rows.addEventListener('change', async (e) => {
+    if (e.target.matches('[data-ord]')) {
+      const oid = e.target.closest('tr').dataset.id;
+      const raw = e.target.value.trim();
+      const val = raw === '' ? null : Math.max(1, Math.round(Number(raw)));
+      if (raw !== '' && !Number.isFinite(val)) { e.target.value = ''; return; }
+      const { error: oe } = await sb.from('chalets').update({ sort_order: val }).eq('id', oid);
+      if (oe) return fail(oe);
+      chalets.find((c) => c.id === oid).sort_order = val;
+      draw();
+      return toast(val == null ? 'الشاليه هيظهر في الآخر' : `الشاليه بقى رقم ${num(val)} في الترتيب`);
+    }
     if (e.target.matches('[data-feat]')) {
       const fid = e.target.closest('tr').dataset.id;
       const on = e.target.checked;
