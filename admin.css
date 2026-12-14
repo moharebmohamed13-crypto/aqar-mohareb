@@ -477,3 +477,29 @@ body.admin { --ink: #30312D; --gold: #89917A; --gold-dark: #535F49; --gold-soft:
 .xs-p.wait { background: #F3E8D2; color: #7A5B2E; }
 .xs-p.off { background: #EEEBE6; color: #8B867C; }
 .xs-empty { padding: 30px !important; color: #89917A; }
+/* شيت الحجوزات: خانات بتتكتب مباشرة زي الإكسل */
+.xs-ed td { padding: 0; }
+.xs-ed td[data-c], .xs-ed tfoot td, .xs-ed td:last-child { padding: 8px 10px; }
+.xs-ed tbody tr { cursor: default; }
+.xs-ed th:first-child, .xs-ed td:first-child { position: sticky; inset-inline-start: 0; z-index: 1; box-shadow: inset -1px 0 0 #E8DDCC; }
+.xs-ed thead th:first-child, .xs-ed tfoot td:first-child { z-index: 3; }
+.xs-ed .xc, .admin .xs-ed .xc { display: block; width: 92px; height: 38px; padding: 0 10px; border: 0; border-radius: 0; background: transparent; font: inherit; font-size: 14px !important; color: #30312D; text-align: center; -moz-appearance: textfield; }
+.xs-ed select.xc { width: 84px; cursor: pointer; }
+.xs-ed .xc::-webkit-outer-spin-button, .xs-ed .xc::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.xs-ed .xc:focus { outline: 2px solid #89917A; outline-offset: -2px; background: #fff; }
+.xs-ed .xc.saving { opacity: .5; }
+.xs-ed .xc.saved { background: #E2E5DA; transition: background .3s; }
+.xs-ed .w-ch { width: 140px; font-weight: 600; text-align: start; }
+.xs-ed .w-nm { width: 150px; text-align: start; }
+.xs-ed .w-ph { width: 125px; }
+.xs-ed .w-dt { width: 132px; }
+.xs-ed .w-b { width: 105px; font-weight: 600; }
+.xs-ed .w-nt { width: 190px; text-align: start; }
+.xs-ed tr[data-new] td { background: #F3EEE4 !important; }
+.xs-ed tr[data-new] td:first-child .xc::placeholder { color: #89917A; }
+.xs-ed tr.busy { opacity: .5; pointer-events: none; }
+.xs-ed tr.xs-cx .xc { color: #A7A398; text-decoration: line-through; }
+.xs-ed tr.xs-cx select.xc { text-decoration: none; }
+.xs-more { color: #535F49; font-size: 12px; text-decoration: underline; }
+.xs-ed .ask-rv { margin-inline-start: 8px; font-size: 12px; }
+.xs-ed th, .xs-ed td { font-size: 14px; }

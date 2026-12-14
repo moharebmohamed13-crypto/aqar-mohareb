@@ -212,7 +212,6 @@ const NAV = [
   ['today', '#/today', 'النهارده', 'home', 'يومي'],
   ['requests', '#/requests', 'طلبات الحجز', 'users', 'يومي'],
   ['ledger', '#/ledger', 'شيت الحجوزات', 'coin', 'يومي'],
-  ['xsheet', '#/sheet', 'الشيت', 'grid', 'يومي'],
   ['report', '#/report', 'الجرد', 'chart', 'يومي'],
   ['stats', '#/stats', 'الزيارات', 'users', 'يومي'],
   ['calendar', '#/calendar', 'التقويم', 'cal', 'يومي'],
@@ -226,7 +225,7 @@ const NAV = [
   ['settings', '#/settings', 'إعدادات الموقع', 'key', 'الإعدادات'],
   ['appearance', '#/appearance', 'شكل الموقع', 'image', 'الإعدادات'],
 ];
-const TABS = ['today', 'requests', 'xsheet', 'ledger'];
+const TABS = ['today', 'requests', 'ledger'];
 let pendingCount = 0;
 let rvPending = 0;
 let ownPending = 0;
@@ -268,7 +267,7 @@ function shell(active, inner) {
     <main class="admin-main" id="main">${inner}</main>
   </div>
   <nav class="a-tabs" aria-label="التنقل السريع">
-    ${TABS.map((k) => { const n = NAV.find((x) => x[0] === k); return `<a href="${n[1]}" class="${k === active ? 'active' : ''}">${icon(n[3])}<span>${n[2] === 'شيت الحجوزات' ? 'الحسابات' : n[2] === 'طلبات الحجز' ? 'الطلبات' : n[2]}</span>${badge(k)}</a>`; }).join('')}
+    ${TABS.map((k) => { const n = NAV.find((x) => x[0] === k); return `<a href="${n[1]}" class="${k === active ? 'active' : ''}">${icon(n[3])}<span>${n[2] === 'شيت الحجوزات' ? 'الشيت' : n[2] === 'طلبات الحجز' ? 'الطلبات' : n[2]}</span>${badge(k)}</a>`; }).join('')}
     <button type="button" class="${TABS.includes(active) ? '' : 'active'}" data-more>${icon('menu')}<span>المزيد</span></button>
   </nav>
   <div class="a-more" id="a-more" hidden>
@@ -1835,44 +1834,6 @@ async function seasonsView() {
   };
 }
 
-// ============ الشيت: كل الحجوزات المتأكدة في جدول شبه الإكسل، بيتحدث لوحده ============
-let XS_SHOW = 'active', XS_MONTH = '';
-async function xsheetView() {
-  const main = shell('xsheet', '<div class="skeleton"></div>');
-  const all = (await loadBookings()).slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id);
-  const f = (n) => Math.round(Number(n || 0)).toLocaleString('en-US');
-  const ds = (s) => { const [, m, d] = s.split('-').map(Number); return `${d}/${m}`; };
-  const months = [...new Set(all.map((b) => b.check_in.slice(0, 7)))].sort().reverse();
-  const list = all.filter((b) => (XS_SHOW === 'all' || b.status === XS_SHOW) && (!XS_MONTH || b.check_in.slice(0, 7) === XS_MONTH));
-  const left = (b) => Math.max(Number(b.rent_total) - Number(b.arboun), 0);
-  const live = list.filter((b) => b.status !== 'cancelled');
-  const sum = (k) => live.reduce((a, b) => a + (typeof k === 'function' ? k(b) : Number(b[k] || 0)), 0);
-  const H = ['الشاليه', 'المستأجر', 'الموبايل', 'من', 'إلى', 'ليالي', 'السعر', 'المبلغ الإجمالي', 'عربون', 'المتبقي', 'الحالة', 'هاوس', 'تأمين', 'ملاحظات', 'بروكر', 'الأونر'];
-  const st = (b) => (b.status === 'cancelled' ? '<i class="xs-p off">ملغي</i>' : isPaid(b) ? '<i class="xs-p ok">خالص</i>' : '<i class="xs-p wait">عربون</i>');
-  main.innerHTML = `
-    <div class="admin-top"><div><h1>الشيت</h1><p>كل حجز بتأكده بيتسجل هنا لوحده. دوس على أي صف عشان تعدّله.</p></div></div>
-    <div class="xs-bar">
-      <div class="seg" role="group" aria-label="الحالة">${[['active', 'الشغالة'], ['cancelled', 'الملغية'], ['all', 'الكل']].map(([k, t]) => `<button type="button" data-xs="${k}" aria-pressed="${k === XS_SHOW}">${t}</button>`).join('')}</div>
-      <select id="xs-m" aria-label="الشهر"><option value="">كل الشهور</option>${months.map((m) => { const [y, mm] = m.split('-').map(Number); return `<option value="${m}" ${m === XS_MONTH ? 'selected' : ''}>${MONTHS_AR[mm - 1]} ${y}</option>`; }).join('')}</select>
-      <span class="xs-count">${f(list.length)} حجز</span>
-    </div>
-    <div class="xs-wrap"><table class="xs">
-      <thead><tr>${H.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
-      <tbody>${list.length ? list.map((b) => `<tr data-go="${b.id}" class="${b.status === 'cancelled' ? 'xs-cx' : ''}">
-        <td class="xs-ch">${esc(b.chalet_label || '')}</td><td>${esc(b.tenant || '')}</td><td dir="ltr">${esc(b.phone || '')}</td>
-        <td>${ds(b.check_in)}</td><td>${ds(b.check_out)}</td><td>${b.nights}</td><td>${f(Number(b.rent_total) / (b.nights || 1))}</td>
-        <td class="xs-b">${f(b.rent_total)}</td><td>${f(b.arboun)}</td><td>${f(left(b))}</td><td>${st(b)}</td>
-        <td>${f(b.housekeeping)}</td><td>${Number(b.security) ? f(b.security) : '—'}</td><td class="xs-w">${esc(b.notes || '')}</td><td>${esc(b.broker || '')}</td><td>${esc(b.owner || '')}</td></tr>`).join('')
-        : `<tr><td colspan="${H.length}" class="xs-empty">مفيش حجوزات هنا</td></tr>`}</tbody>
-      ${live.length ? `<tfoot><tr><td class="xs-ch">الإجمالي</td><td colspan="4"></td><td>${f(sum('nights'))}</td><td></td><td>${f(sum('rent_total'))}</td><td>${f(sum('arboun'))}</td><td>${f(sum(left))}</td><td></td><td>${f(sum('housekeeping'))}</td><td>${f(sum('security'))}</td><td colspan="3"></td></tr></tfoot>` : ''}
-    </table></div>`;
-  main.onclick = (e) => {
-    const s = e.target.closest('[data-xs]'); if (s) { XS_SHOW = s.dataset.xs; return xsheetView(); }
-    const r = e.target.closest('[data-go]'); if (r) location.hash = `#/ledger/${r.dataset.go}`;
-  };
-  $('#xs-m', main).onchange = (e) => { XS_MONTH = e.target.value; xsheetView(); };
-}
-
 // ============ التوجيه ============
 
 // ============ صور المشاركة (JPG) ============
@@ -2041,25 +2002,97 @@ async function ledgerView() {
         <div class="kpi"><span>باقي عند العملا</span><b>${LM(tot(remainingOf))}</b><small>غير الهاوس والتأمين</small></div>
         <div class="kpi"><span>تأمينات معاك</span><b>${LM(tot((b) => (secBack(b) ? 0 : Number(b.security))))}</b><small>لعملا لسه ما خرجوش</small></div>
       </div>
-      ${list.length ? `<div class="table-wrap ledger-table"><table class="ledger"><thead><tr>
-        <th>الشاليه</th><th>المستأجر</th><th>الموبايل</th><th>من</th><th>إلى</th><th>ليالي</th><th>الإجمالي</th><th>عربون</th><th>المتبقي</th><th>هاوس</th><th>تأمين</th><th>الحالة</th><th>بروكر</th><th>الأونر</th><th>عمولتك</th>
-      </tr></thead><tbody>${list.map((b) => `<tr data-id="${b.id}" class="${b.status === 'cancelled' ? 'cancel' : ''}">
-        <td>${esc(b.chalet_label || '')}</td><td><b>${esc(b.tenant)}</b></td><td dir="ltr" style="text-align:right">${esc(b.phone || '')}</td>
-        <td>${dstr(b.check_in)}</td><td>${dstr(b.check_out)}</td><td class="num">${num(b.nights)}</td>
-        <td class="num">${nf0(b.rent_total)}</td><td class="num">${nf0(b.arboun)}</td><td class="num">${nf0(remainingOf(b))}</td>
-        <td class="num">${nf0(b.housekeeping)}</td><td class="num">${Number(b.security) ? `${nf0(b.security)}${secBack(b) ? ' (رجع)' : ''}` : '—'}</td>
-        <td>${b.status === 'cancelled' ? '<span class="pill off">ملغي</span>' : isPaid(b) ? '<span class="pill ok">خالص</span>' : '<span class="pill warn">عربون</span>'}</td>
-        <td>${esc(b.broker || '')}</td><td>${esc(b.owner || '')}</td><td class="num"><b>${nf0(netOf(b))}</b>${askRv(b)}</td>
-      </tr>`).join('')}</tbody></table></div>
-      <div class="l-cards">${list.map((b) => `<article class="l-card${b.status === 'cancelled' ? ' cancel' : ''}" data-id="${b.id}">
-        <div class="lh"><b>${esc(b.tenant)}</b>${b.status === 'cancelled' ? '<span class="pill off">ملغي</span>' : isPaid(b) ? '<span class="pill ok">خالص</span>' : '<span class="pill warn">عربون</span>'}</div>
-        <div class="ls">${esc(b.chalet_label || '')} · ${dstr(b.check_in)} ← ${dstr(b.check_out)} · ${num(b.nights)} ليالي</div>
-        <div class="lm"><div><span>الإجمالي</span><b>${LM(b.rent_total)}</b></div><div><span>المتبقي</span><b>${LM(remainingOf(b))}</b></div><div><span>عمولتك</span><b>${LM(netOf(b))}</b></div></div>
-        ${askRv(b)}
-      </article>`).join('')}</div>` : '<div class="empty">مفيش حجوزات هنا.</div>'}`;
+      ${gridHtml(list)}`;
   };
+  // ---------- الشيت: كل خانة بتتكتب فيها مباشرة وبتتحفظ لوحدها ----------
+  const CH = []; let defPct = 10;
+  const chLabel = (c) => [c.code, c.villages?.name].filter(Boolean).join(' · ');
+  const f0 = (n) => Math.round(Number(n || 0)).toLocaleString('en-US');
+  const state = (b) => (b.status === 'cancelled' ? 'ملغي' : isPaid(b) ? 'خالص' : 'عربون');
+  const cell = (k, v, t = 'text', w = '') => `<td><input class="xc${w ? ` ${w}` : ''}" data-k="${k}" type="${t}" ${t === 'number' ? 'inputmode="numeric" min="0"' : ''}${k === 'chalet_label' ? ' list="l-chs"' : ''}${k === 'phone' ? ' inputmode="tel" dir="ltr"' : ''} value="${esc(v ?? '')}"></td>`;
+  const rowHtml = (b) => {
+    const n = b ? Number(b.nights) || 0 : 0;
+    return `<tr ${b ? `data-row="${b.id}"` : 'data-new'} class="${b && b.status === 'cancelled' ? 'xs-cx' : ''}">
+      ${cell('chalet_label', b?.chalet_label, 'text', 'w-ch').replace('<input', b ? '<input' : '<input placeholder="+ حجز جديد"')}${cell('tenant', b?.tenant, 'text', 'w-nm')}${cell('phone', b?.phone, 'text', 'w-ph')}
+      ${cell('check_in', b?.check_in, 'date', 'w-dt')}${cell('check_out', b?.check_out, 'date', 'w-dt')}<td data-c="n">${b ? n : ''}</td>
+      ${cell('_price', b && n ? Math.round(Number(b.rent_total) / n) : '', 'number')}${cell('rent_total', b ? Number(b.rent_total) : '', 'number', 'w-b')}${cell('arboun', b ? Number(b.arboun) : '', 'number')}
+      <td data-c="left">${b ? f0(Math.max(Number(b.rent_total) - Number(b.arboun), 0)) : ''}</td>
+      <td><select class="xc" data-k="_state">${(b ? ['عربون', 'خالص', 'ملغي'] : ['عربون', 'خالص']).map((x) => `<option${b && state(b) === x ? ' selected' : ''}>${x}</option>`).join('')}</select></td>
+      ${cell('housekeeping', b ? Number(b.housekeeping) : '', 'number')}${cell('security', b ? Number(b.security) : '', 'number')}${cell('notes', b?.notes, 'text', 'w-nt')}
+      ${cell('broker', b?.broker)}${cell('owner', b?.owner)}${cell('my_commission', b ? Number(b.my_commission) : '', 'number')}
+      <td>${b ? `<a class="xs-more" href="#/ledger/${b.id}" title="كل التفاصيل">تفاصيل</a>${askRv(b)}` : '<small class="muted">صف جديد</small>'}</td></tr>`;
+  };
+  const gridHtml = (list) => {
+    const live = list.filter((b) => b.status !== 'cancelled');
+    const sum = (f) => live.reduce((a, b) => a + f(b), 0);
+    return `<datalist id="l-chs">${CH.map((c) => `<option value="${esc(chLabel(c))}">`).join('')}</datalist>
+      <div class="xs-wrap"><table class="xs xs-ed"><thead><tr>${['الشاليه', 'المستأجر', 'الموبايل', 'من', 'إلى', 'ليالي', 'السعر', 'المبلغ الإجمالي', 'عربون', 'المتبقي', 'الحالة', 'هاوس', 'تأمين', 'ملاحظات', 'بروكر', 'الأونر', 'عمولتك', ''].map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${list.slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id).map(rowHtml).join('')}${rowHtml(null)}</tbody>
+      <tfoot><tr><td>الإجمالي</td><td colspan="4"></td><td>${f0(sum((b) => Number(b.nights)))}</td><td></td><td>${f0(sum((b) => Number(b.rent_total)))}</td><td>${f0(sum((b) => Number(b.arboun)))}</td><td>${f0(sum((b) => Math.max(Number(b.rent_total) - Number(b.arboun), 0)))}</td><td></td><td>${f0(sum((b) => Number(b.housekeeping)))}</td><td>${f0(sum((b) => Number(b.security)))}</td><td colspan="3"></td><td>${f0(sum((b) => Number(b.my_commission)))}</td><td></td></tr></tfoot></table></div>
+      <p class="hint" style="margin-top:10px">اكتب في أي خانة وهي بتتحفظ لوحدها. الحجز الجديد اكتبه في آخر صف، وبيتسجل أول ما تكتب الشاليه والاسم ويوم الوصول والمغادرة.</p>`;
+  };
+  const pctOf = (cid) => { const c = CH.find((x) => x.id === cid); return c && c.commission_pct != null ? Number(c.commission_pct) : defPct; };
+  const nightsOf = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+  const readRow = (tr) => Object.fromEntries($$('[data-k]', tr).map((i) => [i.dataset.k, i.value]));
+  const paint = (tr, b) => {
+    const n = Number(b.nights) || nightsOf(b.check_in, b.check_out);
+    tr.querySelector('[data-c="n"]').textContent = n;
+    tr.querySelector('[data-c="left"]').textContent = f0(Math.max(Number(b.rent_total) - Number(b.arboun), 0));
+    const p = tr.querySelector('[data-k="_price"]'); if (document.activeElement !== p) p.value = n ? Math.round(Number(b.rent_total) / n) : '';
+    const r = tr.querySelector('[data-k="rent_total"]'); if (document.activeElement !== r) r.value = Number(b.rent_total);
+    const m = tr.querySelector('[data-k="my_commission"]'); if (document.activeElement !== m) m.value = Number(b.my_commission);
+    tr.classList.toggle('xs-cx', b.status === 'cancelled');
+  };
+  main.addEventListener('change', async (e) => {
+    const inp = e.target.closest('.xc'); if (!inp) return;
+    const tr = inp.closest('tr'); const k = inp.dataset.k; const v = inp.value;
+    // صف جديد: يتسجل أول ما البيانات الأساسية تكمل
+    if (tr.hasAttribute('data-new')) {
+      const d = readRow(tr);
+      const c = CH.find((x) => chLabel(x) === d.chalet_label.trim());
+      if (k === 'chalet_label' && c) { // نملا السعر والهاوس والتأمين من بيانات الشاليه
+        const fill = (kk, val) => { const x = tr.querySelector(`[data-k="${kk}"]`); if (x && x.value === '' && val) x.value = Number(val); };
+        fill('_price', c.price_night); fill('housekeeping', c.housekeeping_fee); fill('security', c.security_deposit);
+      }
+      const r = readRow(tr);
+      if (!r.chalet_label.trim() || !r.tenant.trim() || !r.check_in || !r.check_out) return;
+      if (r.check_out <= r.check_in) return toast('يوم المغادرة لازم يكون بعد يوم الوصول', true);
+      const n = nightsOf(r.check_in, r.check_out);
+      const rent = Number(r.rent_total) || (Number(r._price) || 0) * n;
+      const row = { chalet_id: c ? c.id : null, chalet_label: r.chalet_label.trim(), tenant: r.tenant.trim(), phone: sOrNull(r.phone), check_in: r.check_in, check_out: r.check_out,
+        weekday_nights: n, weekday_price: n ? Math.round(rent / n) : 0, weekend_nights: 0, weekend_price: 0, rent_total: rent, arboun: Number(r.arboun) || 0, paid_full: r._state === 'خالص',
+        housekeeping: Number(r.housekeeping) || 0, security: Number(r.security) || 0, notes: sOrNull(r.notes), broker: sOrNull(r.broker), owner: sOrNull(r.owner),
+        my_commission: r.my_commission !== '' ? Number(r.my_commission) : Math.round((rent * (c ? pctOf(c.id) : defPct)) / 100), booked_at: todayISO() };
+      tr.classList.add('busy');
+      const { error } = await sb.from('bookings').insert(row);
+      tr.classList.remove('busy');
+      if (error) return fail(error);
+      toast('اتسجل الحجز'); rows = await loadBookings(); draw(); return;
+    }
+    const id = Number(tr.dataset.row); const b = rows.find((x) => x.id === id); if (!b) return;
+    const n = Number(b.nights) || nightsOf(b.check_in, b.check_out);
+    const ratio = Number(b.rent_total) > 0 ? Number(b.my_commission) / Number(b.rent_total) : pctOf(b.chalet_id) / 100;
+    let patch = {};
+    if (k === 'chalet_label') { const c = CH.find((x) => chLabel(x) === v.trim()); patch = { chalet_label: sOrNull(v), chalet_id: c ? c.id : (v.trim() === (b.chalet_label || '') ? b.chalet_id : null) }; }
+    else if (k === 'check_in' || k === 'check_out') {
+      const ci = k === 'check_in' ? v : b.check_in; const co = k === 'check_out' ? v : b.check_out;
+      if (!ci || !co || co <= ci) { inp.value = b[k]; return toast('يوم المغادرة لازم يكون بعد يوم الوصول', true); }
+      const nn = nightsOf(ci, co); const per = n ? Number(b.rent_total) / n : 0; const rent = Math.round(per * nn);
+      patch = { [k]: v, weekday_nights: nn, weekend_nights: 0, weekday_price: Math.round(per), rent_total: rent, my_commission: Math.round(rent * ratio) };
+    } else if (k === '_price') { const rent = (Number(v) || 0) * n; patch = { rent_total: rent, weekday_price: Number(v) || 0, weekday_nights: n, weekend_nights: 0, my_commission: Math.round(rent * ratio) }; }
+    else if (k === 'rent_total') { const rent = Number(v) || 0; patch = { rent_total: rent, my_commission: Math.round(rent * ratio) }; }
+    else if (k === '_state') patch = v === 'ملغي' ? { status: 'cancelled' } : { status: 'active', paid_full: v === 'خالص' };
+    else if (['arboun', 'housekeeping', 'security', 'my_commission'].includes(k)) patch = { [k]: Number(v) || 0 };
+    else if (k === 'tenant') { if (!v.trim()) { inp.value = b.tenant; return toast('اسم المستأجر مينفعش يبقى فاضي', true); } patch = { tenant: v.trim() }; }
+    else patch = { [k]: sOrNull(v) };
+    inp.classList.add('saving');
+    const { data: nb, error } = await sb.from('bookings').update(patch).eq('id', id).select().single();
+    inp.classList.remove('saving');
+    if (error) { inp.value = b[k] ?? ''; return fail(error); }
+    Object.assign(b, nb); paint(tr, b); inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 900);
+  });
   main.innerHTML = `
-    <div class="admin-top"><div><h1>شيت الحجوزات</h1><p>أي حجز تأكّده بيتسجل هنا لوحده. وتقدر تسجل حجوزات الواتساب والتليفون بإيدك.</p></div>
+    <div class="admin-top"><div><h1>شيت الحجوزات</h1><p>أي حجز تأكّده بيتسجل هنا لوحده. واكتب أي حجز تاني في آخر صف.</p></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="muted" style="font-size:13px;display:flex;align-items:center;gap:6px">عمولتك العامة <input id="l-pct" type="number" min="0" max="100" step="0.5" style="width:70px;height:40px;border:1px solid #E6DED2;border-radius:12px;padding:0 10px;font:inherit"> ٪</label><button class="btn btn-outline btn-sm" type="button" id="l-xls">${icon('grid')} تنزيل إكسل</button><a class="btn btn-dark btn-sm" href="#/ledger/new">${icon('coin')} سجّل حجز</a></div></div>
     <div class="tools-row">
       <input type="search" id="l-q" class="grow" placeholder="دور باسم العميل أو الرقم أو الشاليه" aria-label="بحث">
@@ -2074,12 +2107,11 @@ async function ledgerView() {
   main.addEventListener('click', (e) => {
     const s = e.target.closest('[data-show]');
     if (s) { show = s.dataset.show; $$('[data-show]').forEach((x) => x.setAttribute('aria-pressed', x === s)); draw(); return; }
-    if (e.target.closest('[data-askrv]')) return;
-    const r = e.target.closest('[data-id]');
-    if (r) location.hash = `#/ledger/${r.dataset.id}`;
   });
   $('#l-xls').onclick = () => exportXlsx(filtered());
-  const { data: st } = await sb.from('site_settings').select('theme').eq('id', 1).single();
+  const [{ data: st }, { data: cs }] = await Promise.all([sb.from('site_settings').select('theme').eq('id', 1).single(),
+    sb.from('chalets').select('id, code, offer_type, price_night, housekeeping_fee, security_deposit, villages(name)').eq('offer_type', 'rent').order('code').then(async (r) => { if (r.data) await withPriv(r.data); return r; })]);
+  CH.push(...(cs || [])); defPct = Number(st?.theme?.ledger?.commissionPct ?? 10);
   $('#l-pct').value = st?.theme?.ledger?.commissionPct ?? 10;
   $('#l-pct').onchange = async (e) => {
     const { data: cur } = await sb.from('site_settings').select('theme').eq('id', 1).single();
@@ -2371,7 +2403,7 @@ async function route() {
   if (h === '#/stats') return statsView();
   if (h.startsWith('#/calendar')) return calendarView();
   if (h === '#/owners') return ownersView();
-  if (h === '#/sheet') return xsheetView();
+  if (h === '#/sheet') { location.hash = '#/ledger'; return; }
   if (h === '#/seasons') return seasonsView();
   return chaletsList();
 }
