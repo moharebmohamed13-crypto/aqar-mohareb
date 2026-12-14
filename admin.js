@@ -216,6 +216,7 @@ const NAV = [
   ['stats', '#/stats', 'الزيارات', 'users', 'يومي'],
   ['calendar', '#/calendar', 'التقويم', 'cal', 'يومي'],
   ['owners', '#/owners', 'الملاك', 'key', 'يومي'],
+  ['seasons', '#/seasons', 'أسعار المواسم', 'coin', 'يومي'],
   ['chalets', '#/chalets', 'الشاليهات', 'roof', 'الموقع'],
   ['villages', '#/villages', 'القرى', 'lagoon', 'الموقع'],
   ['reviews', '#/reviews', 'آراء العملاء', 'star', 'الموقع'],
@@ -237,7 +238,7 @@ async function refreshPending() {
   $$('[data-badge="rv"]').forEach((b) => { b.textContent = rvPending; b.hidden = !rvPending; });
   const [{ count: o1 }, { count: o2 }] = await Promise.all([
     sb.from('owner_price_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-    sb.from('price_offers').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+    sb.from('price_offers').select('id', { count: 'exact', head: true }).eq('kind', 'offer').eq('status', 'pending'),
   ]);
   ownPending = (o1 || 0) + (o2 || 0);
   $$('[data-badge="own"]').forEach((b) => { b.textContent = ownPending; b.hidden = !ownPending; });
@@ -1661,7 +1662,7 @@ async function ownersView() {
     sb.from('chalets').select('id, code, title, price_night, weekend_price, price_week').eq('offer_type', 'rent').order('code').then(async (r) => { if (r.data) await withPriv(r.data); return r; }),
     sb.from('owner_links').select('chalet_id, token, owner_name, owner_title, owner_phone'),
     sb.from('owner_price_requests').select('*').eq('status', 'pending'),
-    sb.from('price_offers').select('*').neq('status', 'rejected').gte('end_day', new Date().toISOString().slice(0, 10)).order('start_day'),
+    sb.from('price_offers').select('*').eq('kind', 'offer').neq('status', 'rejected').gte('end_day', new Date().toISOString().slice(0, 10)).order('start_day'),
     loadBookings(),
   ]);
   if (error) return fail(error);
@@ -1739,6 +1740,67 @@ async function ownersView() {
     if (nc) window.scrollBy(0, nc.getBoundingClientRect().top - y0);
     if (b.dataset.okOff || b.dataset.okReq) toast('اتوافق، وهيظهر على الموقع خلال دقايق');
     else if (b.dataset.noOff || b.dataset.noReq) toast('اترفض');
+  };
+}
+
+// ============ أسعار المواسم: أيام بسعر مختلف (زي رأس السنة) لكل الشاليهات من شاشة واحدة ============
+let SEA_EDIT = null;
+async function seasonsView() {
+  const main = shell('seasons', '<div class="skeleton"></div>');
+  const today = new Date().toISOString().slice(0, 10);
+  const [{ data: chalets, error }, { data: rows, error: e2 }] = await Promise.all([
+    sb.from('chalets').select('id, code, title, price_night, weekend_price').eq('offer_type', 'rent').order('code'),
+    sb.from('price_offers').select('id, chalet_id, start_day, end_day, price, label, label_en').eq('kind', 'season').gte('end_day', today).order('start_day'),
+  ]);
+  if (error || e2) return fail(error || e2);
+  const key = (r) => `${r.label || ''}|${r.start_day}|${r.end_day}`;
+  const groups = new Map();
+  (rows || []).forEach((r) => { const k = key(r); if (!groups.has(k)) groups.set(k, { k, label: r.label, label_en: r.label_en, from: r.start_day, to: r.end_day, rows: [] }); groups.get(k).rows.push(r); });
+  const G = SEA_EDIT ? groups.get(SEA_EDIT) : null;
+  const priceOf = (cid) => { const r = G && G.rows.find((x) => x.chalet_id === cid); return r ? r.price : ''; };
+  const dd = (s) => new Date(s).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+  const top = (c) => Math.max(Number(c.price_night) || 0, Number(c.weekend_price) || 0);
+  main.innerHTML = `
+    <div class="admin-top"><div><h1>أسعار المواسم</h1><p>حدد أيام الموسم (زي رأس السنة) وسعر الليلة لكل شاليه. العميل هيشوف السعر ده في التقويم وفي حساب الحجز، ومكتوب جنبه اسم الموسم. الشاليه اللي سعره فاضي يفضل بسعره العادي.</p></div></div>
+    ${groups.size ? `<div class="box"><h2 class="sec-h">المواسم الجاية</h2>${[...groups.values()].map((g) => `<div class="own-off"><span><b>${esc(g.label || '')}</b> · ${dd(g.from)} – ${dd(g.to)} · ${num(g.rows.length)} شاليه</span><span class="own-act"><button class="btn btn-outline btn-sm" type="button" data-edit="${esc(g.k)}">تعديل</button><button class="btn ghost" type="button" data-del="${esc(g.k)}">حذف</button></span></div>`).join('')}</div>` : ''}
+    <form class="box" id="sea-f">
+      <h2 class="sec-h">${G ? 'تعديل الموسم' : 'موسم جديد'}</h2>
+      <label class="field">اسم الموسم (هيظهر للعميل)<input name="label" required maxlength="40" placeholder="سعر رأس السنة" value="${esc(G?.label || '')}"></label>
+      <label class="field">الاسم بالإنجليزي (للنسخة الإنجليزي)<input name="label_en" maxlength="40" placeholder="New Year rate" dir="ltr" value="${esc(G?.label_en || '')}"></label>
+      <div style="display:flex;gap:12px;flex-wrap:wrap"><label class="field" style="flex:1;min-width:150px">أول ليلة<input type="date" name="from" required value="${G?.from || ''}"></label><label class="field" style="flex:1;min-width:150px">آخر ليلة<input type="date" name="to" required value="${G?.to || ''}"></label></div>
+      <p class="hint">آخر ليلة يعني آخر ليلة العميل بيبات فيها بالسعر ده، مش يوم المغادرة.</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0">زيادة على أعلى سعر عادي <input class="own-price" type="number" id="sea-pct" min="0" max="500" step="5" placeholder="40" style="width:80px">٪ <button type="button" class="btn btn-outline btn-sm" id="sea-apply">طبّق على كل الشاليهات</button></div>
+      <div class="table-wrap"><table><thead><tr><th>الشاليه</th><th>السعر العادي</th><th>سعر الموسم / الليلة</th></tr></thead><tbody>
+        ${(chalets || []).map((c) => `<tr><td><b>${esc(c.code)}</b> <span class="muted">${esc(c.title || '')}</span></td><td>${money(c.price_night)}${c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? ` · ويك إند ${money(c.weekend_price)}` : ''}</td><td><input class="own-price" type="number" min="0" step="50" data-sp="${c.id}" data-top="${top(c)}" value="${priceOf(c.id)}"></td></tr>`).join('')}
+      </tbody></table></div>
+      <div class="own-act" style="margin-top:16px"><button class="btn btn-dark" type="submit">${G ? 'احفظ التعديل' : 'احفظ الموسم'}</button>${G ? '<button class="btn ghost" type="button" id="sea-cancel">إلغاء</button>' : ''}</div>
+    </form>`;
+  const f = $('#sea-f', main);
+  $('#sea-apply', main).onclick = () => {
+    const p = Number($('#sea-pct', main).value); if (!(p >= 0)) return toast('اكتب نسبة الزيادة الأول', true);
+    $$('[data-sp]', f).forEach((i) => { const t = Number(i.dataset.top); if (t) i.value = Math.round((t * (1 + p / 100)) / 50) * 50; });
+  };
+  if ($('#sea-cancel', main)) $('#sea-cancel', main).onclick = () => { SEA_EDIT = null; seasonsView(); };
+  main.onclick = async (e) => {
+    const b = e.target.closest('[data-edit],[data-del]'); if (!b) return;
+    if (b.dataset.edit) { SEA_EDIT = b.dataset.edit; await seasonsView(); $('#sea-f').scrollIntoView({ behavior: 'smooth' }); return; }
+    const g = groups.get(b.dataset.del); if (!g || !confirm(`هيتمسح «${g.label}» من كل الشاليهات، وترجع لسعرها العادي. متأكد؟`)) return;
+    const { error: er } = await sb.from('price_offers').delete().in('id', g.rows.map((r) => r.id));
+    if (er) return fail(er); if (SEA_EDIT === g.k) SEA_EDIT = null; toast('اتمسح'); seasonsView();
+  };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(f); const label = String(fd.get('label')).trim(); const label_en = String(fd.get('label_en')).trim() || null;
+    const from = fd.get('from'); const to = fd.get('to');
+    if (!label || !from || !to) return toast('اكتب اسم الموسم والتواريخ', true);
+    if (to < from) return toast('آخر ليلة لازم تكون بعد أول ليلة', true);
+    const list = $$('[data-sp]', f).filter((i) => Number(i.value) > 0).map((i) => ({ chalet_id: i.dataset.sp, start_day: from, end_day: to, owner_price: Number(i.value), price: Number(i.value), status: 'approved', by_owner: false, kind: 'season', label, label_en }));
+    if (!list.length) return toast('اكتب سعر الموسم لشاليه واحد على الأقل', true);
+    const btn = f.querySelector('[type="submit"]'); btn.disabled = true;
+    const { error: er } = await sb.from('price_offers').insert(list);
+    if (!er && G) { const { error: e3 } = await sb.from('price_offers').delete().in('id', G.rows.map((r) => r.id)); if (e3) { btn.disabled = false; return fail(e3); } }
+    if (er) { btn.disabled = false; return fail(er); }
+    SEA_EDIT = null; toast('اتحفظ، والسعر ظاهر على الويب سايت دلوقتي'); seasonsView();
   };
 }
 
@@ -2240,6 +2302,7 @@ async function route() {
   if (h === '#/stats') return statsView();
   if (h.startsWith('#/calendar')) return calendarView();
   if (h === '#/owners') return ownersView();
+  if (h === '#/seasons') return seasonsView();
   return chaletsList();
 }
 

@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=34';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, chaletHeadline } from './ui.js?v=52';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, chaletHeadline } from './ui.js?v=53';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=11';
 import { placeSheet, mark } from './place.js?v=26';
 
@@ -33,7 +33,7 @@ const loadVillage = (f) => Promise.all([
   staticData('chalets').then((d) => (d ? { data: d.filter((c) => c.village_id === f), fromFile: true } : liveChalets(f))),
 ]);
 // العروض من قاعدة البيانات على طول، بس الصفحة ما بتستناهاش
-const loadOffers = (f) => sb.from('price_offers').select('chalet_id, start_day, end_day, price, chalets!inner(village_id)').eq('status', 'approved').gte('end_day', today0).eq('chalets.village_id', f).order('start_day');
+const loadOffers = (f) => sb.from('price_offers').select('chalet_id, start_day, end_day, price, chalets!inner(village_id)').eq('status', 'approved').eq('kind', 'offer').gte('end_day', today0).eq('chalets.village_id', f).order('start_day');
 let pending = loadVillage(DEF_F);
 const availP = staticData('avail');
 const s = await getSettings();

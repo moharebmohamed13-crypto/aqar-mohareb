@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=34';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=52';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=53';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=11';
 import { placeSheet, mark } from './place.js?v=26';
@@ -19,7 +19,7 @@ const pick = (list) => (!list ? null : /^[0-9a-f-]{36}$/i.test(p.id || '') ? lis
     || (/^\d+$/.test(p.c) ? list.find((x) => x.code === `La_${String(p.c).padStart(2, '0')}`) : null)) : null);
 const chP = staticData('chalets').then((list) => { const hit = pick(list); return hit ? { data: hit, fromFile: true } : liveCh(); });
 const td0 = new Date();
-const offP = chP.then(({ data }) => (data ? sb.from('price_offers').select('id, start_day, end_day, price').eq('chalet_id', data.id).eq('status', 'approved').order('id', { ascending: false }).gte('end_day', `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`) : { data: null }));
+const offP = chP.then(({ data }) => (data ? sb.from('price_offers').select('id, start_day, end_day, price, kind, label, label_en').eq('chalet_id', data.id).eq('status', 'approved').order('id', { ascending: false }).gte('end_day', `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`) : { data: null }));
 const s = await bar({ back: fromSite ? 'javascript:history.back()' : 'index.html', title: tr('تفاصيل الشاليه', 'Chalet details') });
 document.body.classList.add('has-dock');
 footer(s);
@@ -164,7 +164,7 @@ if (!c) {
       </div>
       <div class="c-side">
         <div class="dock"><div class="wrap">
-          <div class="p">${rent ? `<b>${n ? money(pr.total) : (() => { const om = Math.min(...(c._offers || []).map((o) => Number(o.price)).filter((x) => x > 0)); return om < Number(c.price_night) ? `${tr('من ', 'From ')}${money(om)}` : money(c.price_night); })()}</b><small>${n ? `${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.deposit ? ` + ${tr('تأمين', 'deposit')} ${money(pr.deposit)}` : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
+          <div class="p">${rent ? `<b>${n ? money(pr.total) : (() => { const om = Math.min(...(c._offers || []).filter((o) => o.kind !== 'season').map((o) => Number(o.price)).filter((x) => x > 0)); return om < Number(c.price_night) ? `${tr('من ', 'From ')}${money(om)}` : money(c.price_night); })()}</b><small>${n ? `${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.deposit ? ` + ${tr('تأمين', 'deposit')} ${money(pr.deposit)}` : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
           ${can ? `<button class="btn btn-dark am-cta" type="button" data-req>${esc(rent ? T('btnRequest') : T('btnViewing'))}</button>` : `<span class="badge b-off" style="padding:8px 12px">${c.status === 'sold' ? tr('تم البيع', 'Sold') : tr('غير متاح حاليًا', 'Not available')}</span>`}
           <a class="btn btn-soft" href="${waLink(s, waMessage(s, c, v) + (stay ? tr(`\n${fmtRange(stay.from, stay.to)} · ${num(stay.guests)} أفراد`, `\n${fmtRange(stay.from, stay.to)} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
         </div></div>
@@ -304,7 +304,7 @@ if (!c) {
       const reqMsg = (rid) => {
         return EN
           ? [`Hello, booking request #${rid}`, `Chalet ${c.code}`, stay ? `${stay.from} to ${stay.to} (${pr.nights} nights)` : '', stay ? `${stay.guests} guests` : '', pr ? `Total: ${pr.total} EGP` : '', `Name: ${name}`].filter(Boolean).join('\n')
-          : [`أهلًا، طلب ${rent ? 'حجز' : 'معاينة'} رقم ${rid}`, `شاليه ${c.code}`, stay ? `من ${fmtRange(stay.from, stay.to)}، ${pr.nights === 1 ? 'ليلة واحدة' : pr.nights === 2 ? 'ليلتين' : `${num(pr.nights)} ليالي`}` : '', stay ? `عدد الأفراد: ${num(stay.guests)}` : '', ...(pr ? [ ...(pr.normN ? [`سعر الليلة: ${money(pr.base)} × ${num(pr.normN)}`] : []), ...(pr.wkN ? [`ليلة الويك إند: ${money(pr.wk)} × ${num(pr.wkN)}`] : []), ...(pr.offN ? [`ليالي العرض (${num(pr.offN)}): ${money(pr.offRent)}`] : []), `إجمالي ${pr.nights === 1 ? 'الليلة' : `${num(pr.nights)} ليالي`}: ${money(pr.rent)}`, ...(pr.hk ? [`+ هاوس كيبنج: ${money(pr.hk)}`] : []), ...(pr.deposit ? [`+ تأمين مسترد عند الخروج: ${money(pr.deposit)}`] : []), `الإجمالي بكل حاجة: ${money(pr.due)}`, ...(pr.arboun ? [`العربون: ${money(pr.arboun)} — الباقي عند الوصول: ${money(pr.rest)}`] : []) ] : []), `الاسم: ${name}`].filter(Boolean).join('\n');
+          : [`أهلًا، طلب ${rent ? 'حجز' : 'معاينة'} رقم ${rid}`, `شاليه ${c.code}`, stay ? `من ${fmtRange(stay.from, stay.to)}، ${pr.nights === 1 ? 'ليلة واحدة' : pr.nights === 2 ? 'ليلتين' : `${num(pr.nights)} ليالي`}` : '', stay ? `عدد الأفراد: ${num(stay.guests)}` : '', ...(pr ? [ ...(pr.normN ? [`سعر الليلة: ${money(pr.base)} × ${num(pr.normN)}`] : []), ...(pr.wkN ? [`ليلة الويك إند: ${money(pr.wk)} × ${num(pr.wkN)}`] : []), ...(pr.offN ? [`ليالي العرض (${num(pr.offN)}): ${money(pr.offRent)}`] : []), ...(pr.seas || []).map((g) => `${g.name} (${num(g.n)}): ${money(g.sum)}`), `إجمالي ${pr.nights === 1 ? 'الليلة' : `${num(pr.nights)} ليالي`}: ${money(pr.rent)}`, ...(pr.hk ? [`+ هاوس كيبنج: ${money(pr.hk)}`] : []), ...(pr.deposit ? [`+ تأمين مسترد عند الخروج: ${money(pr.deposit)}`] : []), `الإجمالي بكل حاجة: ${money(pr.due)}`, ...(pr.arboun ? [`العربون: ${money(pr.arboun)} — الباقي عند الوصول: ${money(pr.rest)}`] : []) ] : []), `الاسم: ${name}`].filter(Boolean).join('\n');
       };
       saveMe(name, phone); addReq(id, phone); rqDraft = null;
       if (ACC) sb.rpc('link_request_to_me', { p_id: id, p_phone: phone }).then(() => {});

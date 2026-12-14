@@ -53,28 +53,34 @@ export const unitName = (r) => (UNITS.find((u) => u.rooms === Number(r)) || {}).
 
 // ---------- حساب سعر الإقامة (الخميس والجمعة بسعر الويك إند + هاوس كيبنج) ----------
 export const isWeekendNight = (d) => (RULES().weekend || []).includes(d.getDay());
+// سعر الموسم (زي رأس السنة) ليه الأولوية، وبعده العرض
+export const isSeason = (o) => o && o.kind === 'season';
+export const seasonName = (o) => (EN ? o.label_en || o.label || 'Holiday rate' : o.label || 'سعر الموسم');
+export const dayRate = (c, k) => { const L = Array.isArray(c._offers) ? c._offers : []; const hit = (x) => k >= x.start_day && k <= x.end_day; return L.find((x) => isSeason(x) && hit(x)) || L.find((x) => !isSeason(x) && hit(x)) || null; };
 export function stayPrice(c, from, to) {
   const base = Number(c.price_night) || 0;
   const wk = c.weekend_price != null && c.weekend_price !== '' ? Number(c.weekend_price) : base;
   const offs = Array.isArray(c._offers) ? c._offers : [];
   const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  let nights = 0; let wkN = 0; let rent = 0; let offN = 0; let offRent = 0; let top = 0;
+  let nights = 0; let wkN = 0; let rent = 0; let offN = 0; let offRent = 0; let top = 0; const sea = new Map();
   if (from && to) {
     for (let d = parse(from); d < parse(to); d = addDays(d, 1)) {
       nights++;
-      const k = ymd(d); const o = offs.find((x) => k >= x.start_day && k <= x.end_day);
+      const k = ymd(d); const o = dayRate(c, k);
       const np = o ? Number(o.price) : isWeekendNight(d) ? wk : base;
       top = Math.max(top, np);
-      if (o) { offN++; offRent += np; } else if (isWeekendNight(d)) { wkN++; rent += wk; } else rent += base;
+      if (isSeason(o)) { const nm = seasonName(o); const g = sea.get(nm) || { name: nm, n: 0, sum: 0 }; g.n++; g.sum += np; sea.set(nm, g); }
+      else if (o) { offN++; offRent += np; } else if (isWeekendNight(d)) { wkN++; rent += wk; } else rent += base;
     }
   }
-  rent += offRent;
+  const seas = [...sea.values()]; const seaN = seas.reduce((a, g) => a + g.n, 0);
+  rent += offRent + seas.reduce((a, g) => a + g.sum, 0);
   const hk = nights ? Number(c.housekeeping_fee) || 0 : 0;
   const deposit = Number(c.security_deposit) || 0;
   // العربون ليلة واحدة (أغلى ليلة في الإقامة)، والباقي عند الوصول
   const arboun = nights ? top : 0;
   const total = rent + hk;
-  return { nights, wkN, normN: nights - wkN - offN, offN, offRent, base, wk, rent, hk, total, deposit, offs, arboun, due: total + deposit, rest: total + deposit - arboun };
+  return { nights, wkN, normN: nights - wkN - offN - seaN, offN, seas, seaN, offRent, base, wk, rent, hk, total, deposit, offs, arboun, due: total + deposit, rest: total + deposit - arboun };
 }
 
 // جدول الدفع: الإجمالي + التأمين المسترد = المطلوب كله، ناقص العربون = الباقي عند الوصول
@@ -101,13 +107,15 @@ export function priceRowsHtml(c, p) {
     if (p.normN) r.push(`<div><span>${money(p.base)} × ${num(p.normN)} ${EN ? (p.normN === 1 ? 'night' : 'nights') : p.normN === 1 ? 'ليلة' : 'ليالي'}${p.wkN ? tr(' (أيام عادية)', ' (weekdays)') : ''}</span><b>${money(p.base * p.normN)}</b></div>`);
     if (p.wkN) r.push(`<div><span>${money(p.wk)} × ${num(p.wkN)} ${EN ? (p.wkN === 1 ? 'night' : 'nights') : p.wkN === 1 ? 'ليلة' : 'ليالي'} (${weekendLabel('/')})</span><b>${money(p.wk * p.wkN)}</b></div>`);
     if (p.offN) r.push(`<div class="offer"><span>${tr('ليالي العرض', 'Offer nights')} × ${num(p.offN)}</span><b>${money(p.offRent)}</b></div>`);
+    (p.seas || []).forEach((g) => r.push(`<div class="season"><span>${esc(g.name)} × ${num(g.n)} ${EN ? (g.n === 1 ? 'night' : 'nights') : g.n === 1 ? 'ليلة' : 'ليالي'}</span><b>${money(g.sum)}</b></div>`));
     if (p.hk) r.push(`<div><span>+ ${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(p.hk)}</b></div>`);
     r.push(payRowsHtml(p));
     return r.join('');
   } else {
     r.push(`<div><span>${tr('سعر الليلة (أيام الأسبوع)', 'Weeknight rate')}</span><b>${money(p.base)}</b></div>`);
     if (p.wk !== p.base) r.push(`<div><span>${tr(`ليلة ${weekendLabel()}`, `${weekendLabel()} night`)}</span><b>${money(p.wk)}</b></div>`);
-    (p.offs || []).forEach((o) => r.push(`<div class="offer"><span>${tr('عرض', 'Offer')}: ${fmtRange(o.start_day, o.end_day)}</span><b>${money(o.price)} ${tr('/ الليلة', '/ night')}</b></div>`));
+    (p.offs || []).filter(isSeason).forEach((o) => r.push(`<div class="season"><span>${esc(seasonName(o))}: ${fmtRange(o.start_day, o.end_day)}</span><b>${money(o.price)} ${tr('/ الليلة', '/ night')}</b></div>`));
+    (p.offs || []).filter((o) => !isSeason(o)).forEach((o) => r.push(`<div class="offer"><span>${tr('عرض', 'Offer')}: ${fmtRange(o.start_day, o.end_day)}</span><b>${money(o.price)} ${tr('/ الليلة', '/ night')}</b></div>`));
     if (c.housekeeping_fee) r.push(`<div><span>${tr('هاوس كيبنج (مرة واحدة للحجز)', 'Housekeeping (once per booking)')}</span><b>${money(c.housekeeping_fee)}</b></div>`);
   }
   if (p.deposit) r.push(`<div class="dep"><span>${tr('تأمين مسترد', 'Refundable deposit')}<small>${T('depositNote')}</small></span><b>${money(p.deposit)}</b></div>`);
@@ -413,7 +421,9 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   const nightsW = (n) => (EN ? `${num(n)} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ليالي`);
   // العروض الجاية: سطر واحد فوق التقويم بيشرحها، وأقل سعر بيظهر تحت
   const td0 = new Date(); const today0 = `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`;
-  const OFFS = (Array.isArray(c._offers) ? c._offers : []).filter((o) => o.end_day >= today0 && Number(o.price) > 0);
+  const OFFS = (Array.isArray(c._offers) ? c._offers : []).filter((o) => !isSeason(o) && o.end_day >= today0 && Number(o.price) > 0);
+  const SEAS = (Array.isArray(c._offers) ? c._offers : []).filter((o) => isSeason(o) && o.end_day >= today0 && Number(o.price) > 0).sort((a, b) => a.start_day.localeCompare(b.start_day));
+  const seaBanner = SEAS.map((o) => `<div class="ab-season">${esc(seasonName(o))} ${fmtRange(o.start_day, o.end_day)}: ${money(o.price)} ${tr('/ الليلة', '/ night')}</div>`).join('');
   const offMin = OFFS.length ? Math.min(...OFFS.map((o) => Number(o.price))) : null;
   const fromMin = offMin != null && offMin < Number(c.price_night) ? offMin : null;
   const offBanner = OFFS.length ? (() => {
@@ -428,8 +438,8 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       <button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}">${x()}</button>
     </div>
     <div class="ab-wd" aria-hidden="true">${WD.map((w, i) => `<span${isWeekendNight(new Date(2026, 0, 3 + i)) ? ' class="wk"' : ''}>${w}</span>`).join('')}</div>
-    <div class="ab-key" aria-hidden="true"><span><i class="k-ok"></i>${tr('متاح، والسعر تحت اليوم', 'Available, price below')}</span>${OFFS.length ? `<span><i class="k-of"></i>${tr('عرض', 'Offer')}</span>` : ''}<span><i class="k-bk"></i>${tr('محجوز', 'Booked')}</span></div>
-    ${offBanner}
+    <div class="ab-key" aria-hidden="true"><span><i class="k-ok"></i>${tr('متاح، والسعر تحت اليوم', 'Available, price below')}</span>${OFFS.length ? `<span><i class="k-of"></i>${tr('عرض', 'Offer')}</span>` : ''}${SEAS.length ? `<span><i class="k-ss"></i>${SEAS.length === 1 ? esc(seasonName(SEAS[0])) : tr('سعر موسم', 'Holiday rate')}</span>` : ''}<span><i class="k-bk"></i>${tr('محجوز', 'Booked')}</span></div>
+    ${seaBanner}${offBanner}
     <div class="ab-months" data-months><div class="ab-loading">${tr('جاري تحميل الأيام المتاحة…', 'Loading availability…')}</div></div>
     <div class="ab-msg" data-msg aria-live="polite" hidden></div>
     <div class="ab-foot">
@@ -461,8 +471,8 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   const PRICED = c.offer_type !== 'sale' && Number(c.price_night) > 0;
   const nightPrice = (date, k) => {
     if (!PRICED) return null;
-    const o = (Array.isArray(c._offers) ? c._offers : []).find((x) => k >= x.start_day && k <= x.end_day);
-    if (o) return { v: Number(o.price), off: true };
+    const o = dayRate(c, k);
+    if (o) return { v: Number(o.price), off: !isSeason(o), ssn: isSeason(o) };
     const base = Number(c.price_night);
     const wk = c.weekend_price != null && c.weekend_price !== '' ? Number(c.weekend_price) : base;
     return { v: isWeekendNight(date) ? wk : base, off: false };
@@ -478,7 +488,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       const date = new Date(m.getFullYear(), m.getMonth(), d); const k = iso(date);
       const past = date < today || date > max; const isB = booked.has(k);
       const pr = !past && !isB ? nightPrice(date, k) : null;
-      h += `<button type="button" class="ab-d${past ? ' past' : ''}${isB ? ' booked' : ''}${PRICED ? ' has-p' : ''}${pr && pr.off ? ' off' : ''}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr('، محجوز', ', booked') : ''}${pr ? `، ${pr.v} ${tr('جنيه', 'EGP')}` : ''}"><span>${num(d)}</span>${isB && !past ? `<em class="bk">${tr('محجوز', 'Booked')}</em>` : PRICED ? `<em>${pr ? num(pr.v) : ''}</em>` : ''}</button>`;
+      h += `<button type="button" class="ab-d${past ? ' past' : ''}${isB ? ' booked' : ''}${PRICED ? ' has-p' : ''}${pr && pr.off ? ' off' : ''}${pr && pr.ssn ? ' ssn' : ''}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr('، محجوز', ', booked') : ''}${pr ? `، ${pr.v} ${tr('جنيه', 'EGP')}` : ''}"><span>${num(d)}</span>${isB && !past ? `<em class="bk">${tr('محجوز', 'Booked')}</em>` : PRICED ? `<em>${pr ? num(pr.v) : ''}</em>` : ''}</button>`;
     }
     return `<section class="ab-m" data-m="${iso(m).slice(0, 7)}"><h3>${MONTHS[m.getMonth()]} ${EN ? m.getFullYear() : String(m.getFullYear()).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x])}</h3><div class="ab-g">${h}</div></section>`;
   }).join('');
