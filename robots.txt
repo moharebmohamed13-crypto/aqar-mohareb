@@ -1,4 +1,4 @@
 User-agent: *
-Disallow: /aqar-mohareb/admin.html
-Disallow: /aqar-mohareb/owner.html
+Disallow: /admin.html
+Disallow: /owner.html
 Sitemap: https://aqarmohareb.com/sitemap.xml

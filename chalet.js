@@ -164,9 +164,9 @@ if (!c) {
       </div>
       <div class="c-side">
         <div class="dock"><div class="wrap">
-          <div class="p">${rent ? `<b>${n ? money(pr.total) : money(c.price_night)}</b><small>${n ? `${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.deposit ? ` + ${tr('تأمين', 'deposit')} ${money(pr.deposit)}` : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
+          <div class="p">${rent ? `<b>${n ? money(pr.total) : (() => { const om = Math.min(...(c._offers || []).map((o) => Number(o.price)).filter((x) => x > 0)); return om < Number(c.price_night) ? `${tr('من ', 'From ')}${money(om)}` : money(c.price_night); })()}</b><small>${n ? `${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.deposit ? ` + ${tr('تأمين', 'deposit')} ${money(pr.deposit)}` : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
           ${can ? `<button class="btn btn-dark am-cta" type="button" data-req>${esc(rent ? T('btnRequest') : T('btnViewing'))}</button>` : `<span class="badge b-off" style="padding:8px 12px">${c.status === 'sold' ? tr('تم البيع', 'Sold') : tr('غير متاح حاليًا', 'Not available')}</span>`}
-          <a class="btn btn-soft" href="${waLink(s, waMessage(s, c, v) + (stay ? tr(`\nمن ${stay.from} لـ ${stay.to} · ${stay.guests} أفراد`, `\nFrom ${stay.from} to ${stay.to} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
+          <a class="btn btn-soft" href="${waLink(s, waMessage(s, c, v) + (stay ? tr(`\n${fmtRange(stay.from, stay.to)} · ${num(stay.guests)} أفراد`, `\n${fmtRange(stay.from, stay.to)} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
         </div></div>
       </div>
     </div>`;
@@ -238,7 +238,7 @@ if (!c) {
         ${rules ? `${rules}<label class="rv-agree" id="agree-box"><input type="checkbox" id="rv-ok"><span>${tr('قريت تعليمات الإقامة وموافق عليها', 'I have read and accept the house rules')}</span></label><span class="f-err" id="e-ok" hidden></span>` : ''}
         <p class="err" id="rq-err" hidden></p>
         <button class="btn btn-dark btn-block" type="submit" id="rq-go">${tr('ابعت الطلب', 'Send request')}</button>
-        <a class="rq-wa-link" id="rq-wa" href="${waLink(s, waMessage(s, c, v) + (stay ? tr(`\nمن ${stay.from} لـ ${stay.to} · ${stay.guests} أفراد`, `\nFrom ${stay.from} to ${stay.to} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener">${icon('whatsapp')} ${tr('أو كلّم على واتساب', 'Or message us on WhatsApp')}</a>
+        <a class="rq-wa-link" id="rq-wa" href="${waLink(s, waMessage(s, c, v) + (stay ? tr(`\n${fmtRange(stay.from, stay.to)} · ${num(stay.guests)} أفراد`, `\n${fmtRange(stay.from, stay.to)} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener">${icon('whatsapp')} ${tr('أو كلّم على واتساب', 'Or message us on WhatsApp')}</a>
       </form>`, { label: title });
     const f = $('#rq', sh.el);
     { const m = me(); if (m.name && !f.name.value) f.name.value = m.name; if (m.phone && !f.phone.value) f.phone.value = m.phone; }
