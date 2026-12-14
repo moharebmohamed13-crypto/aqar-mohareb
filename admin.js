@@ -1185,13 +1185,15 @@ async function requestsView() {
   const main = shell('requests', '<div class="skeleton"></div>');
   let filter = 'pending';
   const load = async () => {
-    const { data, error } = await sb.from('booking_requests').select('*, chalets(id, code, title, price_night, villages(name, map_url))').order('created_at', { ascending: false }).limit(300);
+    const { data, error } = await sb.from('booking_requests').select('*, chalets(id, code, title, price_night, villages(name, map_url)), bookings(id)').order('created_at', { ascending: false }).limit(300);
     if (error) { fail(error); return []; }
     return data;
   };
   let rows = await load();
   // رسايل الواتساب الجاهزة (من «إعدادات البوت»)
   const { data: MSG } = await sb.from('bot_config').select('confirm_msg, booked_msg').eq('id', 1).maybeSingle();
+  // الطلب ده كان متأكد قبل كده (ليه حجز في الشيت)؟
+  const wasOk = (r) => (Array.isArray(r.bookings) ? r.bookings.length > 0 : !!r.bookings);
   const fill = (tpl, r) => {
     const n = r.check_in ? nights(r.check_in, r.check_out) : 0;
     const map = { 'الاسم': r.name || '', 'الشاليه': `${r.chalets?.code || ''}${r.chalets?.title ? ` (${r.chalets.title})` : ''}`, 'الوصول': r.check_in ? dstr(r.check_in) : '', 'المغادرة': r.check_out ? dstr(r.check_out) : '',
@@ -1223,7 +1225,7 @@ async function requestsView() {
       <div class="tabs" role="tablist" style="margin-bottom:16px;max-width:560px">
         ${[['pending', 'جديدة'], ['accepted', 'مقبولة'], ['rejected', 'مرفوضة'], ['all', 'الكل']].map(([k, t]) => `<button role="tab" type="button" data-f="${k}" aria-selected="${filter === k}">${t} (${num(c(k))})</button>`).join('')}
       </div>
-      ${filter === 'rejected' && list.length ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><small class="muted">الطلب اللي ترجّعه بيرجع «جديد»، وتقدر تأكده تاني لو أيامه لسه فاضية.</small><button class="btn btn-outline btn-sm" style="color:#8A3B2E;border-color:#D9B8B0" type="button" data-purge-all>حذف كل المرفوضة نهائي</button></div>` : ''}
+      ${filter === 'rejected' && list.length ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><small class="muted">الحجز اللي كان متأكد بيرجع متأكد على طول ويرجع في الشيت، والطلب اللي ما اتأكدش بيرجع «جديد».</small><button class="btn btn-outline btn-sm" style="color:#8A3B2E;border-color:#D9B8B0" type="button" data-purge-all>حذف كل المرفوضة نهائي</button></div>` : ''}
       <div class="req-grid">${list.length ? list.map((r) => {
         const [lbl, cls] = RS[r.status];
         const n = r.check_in ? nights(r.check_in, r.check_out) : 0;
@@ -1246,7 +1248,7 @@ async function requestsView() {
           </div>
           ${r.status === 'pending' ? `<div style="display:flex;gap:8px"><button class="btn btn-dark" style="flex:1;background:#2F5A3A" type="button" data-acc>${r.kind === 'rent' ? 'تأكيد الحجز' : 'قبول'}</button><button class="btn btn-outline" type="button" data-rej>رفض</button></div>`
             : r.status === 'accepted' ? `<button class="btn btn-outline" type="button" data-rej>إلغاء الحجز</button>`
-            : `<div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" type="button" data-back>رجّعه للطلبات الجديدة</button><button class="btn btn-outline" style="color:#8A3B2E;border-color:#D9B8B0" type="button" data-purge>حذف نهائي</button></div>`}
+            : `<div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" type="button" data-back>${wasOk(r) ? 'رجّع الحجز' : 'رجّعه للطلبات الجديدة'}</button><button class="btn btn-outline" style="color:#8A3B2E;border-color:#D9B8B0" type="button" data-purge>حذف نهائي</button></div>`}
         </article>`;
       }).join('') : '<div class="empty">مفيش طلبات هنا</div>'}</div>`;
   };
@@ -1277,9 +1279,17 @@ async function requestsView() {
       toast('اتحدث الطلب');
     } else if (e.target.closest('[data-back]')) {
       card.classList.add('busy');
-      const { error } = await sb.from('booking_requests').update({ status: 'pending' }).eq('id', id);
-      if (error) { card.classList.remove('busy'); return fail(error); }
-      toast('الطلب رجع للطلبات الجديدة');
+      const r0 = rows.find((x) => x.id === id);
+      if (r0 && wasOk(r0)) {
+        // كان متأكد: يرجع متأكد، وأيامه تتقفل تاني، وحجزه يرجع شغال في الشيت
+        const { error } = await sb.rpc('accept_request', { p_id: id });
+        if (error) { card.classList.remove('busy'); return fail(error, error.message.includes('dates_conflict') ? 'مينفعش يرجع: أيامه اتحجزت لحد تاني' : 'حصلت مشكلة'); }
+        toast('الحجز رجع متأكد، ورجع في الشيت والتقويم');
+      } else {
+        const { error } = await sb.from('booking_requests').update({ status: 'pending' }).eq('id', id);
+        if (error) { card.classList.remove('busy'); return fail(error); }
+        toast('الطلب رجع للطلبات الجديدة');
+      }
     } else if (e.target.closest('[data-purge]')) {
       if (!(await confirmBox('حذف الطلب نهائي؟', 'هيتمسح ومش هتقدر ترجّعه. لو له حجز في الشيت، الحجز هيفضل زي ما هو.', 'حذف نهائي'))) return;
       card.classList.add('busy');
