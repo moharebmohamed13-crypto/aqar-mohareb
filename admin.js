@@ -10,6 +10,14 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const nOrNull = (v) => (v === '' || v == null ? null : Number(v));
 const sOrNull = (v) => (v == null || String(v).trim() === '' ? null : String(v).trim());
 
+// الافتراضي لشاليه جديد: كل الأماكن ٥ دقايق مشي، ما عدا البعيد بالعربية
+const nearDefault = (g) => {
+  const nm = String(g.name || '');
+  if (/الشعيري/.test(nm)) return { id: g.id, min: 25, by: 'car' };
+  if (/المسيري/.test(nm) && /صويرة/.test(nm)) return { id: g.id, min: 20, by: 'car' };
+  if (/المسيري/.test(nm)) return { id: g.id, min: 25, by: 'car' };
+  return { id: g.id, min: 5, by: 'walk' };
+};
 function toast(msg, err = false) {
   const t = document.createElement('div');
   t.className = 'toast' + (err ? ' err' : '');
@@ -467,7 +475,7 @@ async function chaletForm(id) {
       <div class="col-main">
         <section class="box"><h2>البيانات الأساسية</h2>
           <div class="g2">
-            <label class="field">القرية *<select name="village_id" required><option value="">اختار القرية</option>${villages.map((x) => `<option value="${x.id}" ${x.id === c.village_id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+            <label class="field">القرية *<select name="village_id" required><option value="">اختار القرية</option>${villages.map((x) => `<option value="${x.id}" ${x.id === c.village_id || (!c.id && !c.village_id && /هاسياندا|Hacienda/i.test(x.name)) ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
             <label class="field">كود الشاليه *<input name="code" required placeholder="مثال: A-12" value="${v('code')}" dir="ltr" style="text-align:right"></label>
           </div>
           <label class="field">عنوان الشاليه في الموقع *<input name="title" required placeholder="مثال: شاليه غرفتين · أرضي بجاردن" value="${v('title')}"></label>
@@ -515,7 +523,7 @@ async function chaletForm(id) {
           <label class="switch" style="margin-top:8px"><span>فيلا (تظهر في قسم الفلل مهما كان عدد الغرف)</span><input type="checkbox" name="is_villa" ${c.is_villa ? 'checked' : ''}></label>
         </section>
         <section class="box"><h2>حواليه في القرية</h2><p class="hint">علّم على الأماكن القريبة من الشاليه واكتب كام دقيقة مشي. بتظهر في صفحة الشاليه تحت «حواليك في القرية» (أقصى ٤).</p>
-          <div class="near-pick">${(gplaces || []).map((g) => { const n = (Array.isArray(c.nearby) ? c.nearby : []).find((x) => x.id === g.id); return `<label class="np"><input type="checkbox" name="near" value="${g.id}" ${n ? 'checked' : ''}><span>${esc(g.name)}</span><input type="number" min="0" max="90" name="near_min_${g.id}" value="${n && n.min != null ? n.min : ''}" placeholder="دقايق"><select name="near_by_${g.id}" aria-label="مشي ولا عربية"><option value="walk" ${!n || n.by !== 'car' ? 'selected' : ''}>مشي</option><option value="car" ${n && n.by === 'car' ? 'selected' : ''}>عربية</option></select></label>`; }).join('') || '<p class="hint">ضيف أماكن من «دليل القرية» الأول.</p>'}</div>
+          <div class="near-pick">${(gplaces || []).map((g) => { const n = c.id ? (Array.isArray(c.nearby) ? c.nearby : []).find((x) => x.id === g.id) : nearDefault(g); return `<label class="np"><input type="checkbox" name="near" value="${g.id}" ${n ? 'checked' : ''}><span>${esc(g.name)}</span><input type="number" min="0" max="90" name="near_min_${g.id}" value="${n && n.min != null ? n.min : ''}" placeholder="دقايق"><select name="near_by_${g.id}" aria-label="مشي ولا عربية"><option value="walk" ${!n || n.by !== 'car' ? 'selected' : ''}>مشي</option><option value="car" ${n && n.by === 'car' ? 'selected' : ''}>عربية</option></select></label>`; }).join('') || '<p class="hint">ضيف أماكن من «دليل القرية» الأول.</p>'}</div>
         </section>
         <section class="box"><label class="field" style="font-size:18px;font-weight:700">وصف الشاليه<textarea name="description" rows="5" placeholder="التشطيب، الفرش، القرب من البحر أو اللاجون...">${v('description')}</textarea></label></section>
         <section class="box"><h2>بالإنجليزي (للعملاء الأجانب)</h2><p class="hint">لو سبتها فاضية بيظهر الكلام العربي.</p>
