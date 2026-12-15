@@ -29,9 +29,14 @@ jobs:
         env:
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: node scripts/build-data.mjs
+      - name: Hero (image + text from settings)
+        env:
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          node scripts/build-hero.mjs || { rc=$?; [ $rc -eq 3 ] || exit $rc; npm i --no-save sharp@0.33.5 && node scripts/build-hero.mjs; }
       - name: Commit if changed
         run: |
-          git add data sitemap.xml
+          git add data sitemap.xml index.html img
           if git diff --cached --quiet; then echo "مفيش تغيير"; exit 0; fi
           git config user.name "site-data-bot"
           git config user.email "site-data-bot@users.noreply.github.com"

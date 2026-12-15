@@ -2,7 +2,8 @@ name: Hero image
 on:
   workflow_dispatch:
     inputs:
-      src: { description: 'رابط الصورة (اختياري)', required: false }
+      src: { description: 'رابط الصورة (اختياري، غير كده بياخد صورة لوحة التحكم)', required: false }
+      force: { description: 'إعادة تصغير حتى لو الصورة ما اتغيرتش (اكتب 1)', required: false }
 permissions:
   contents: write
 jobs:
@@ -14,8 +15,8 @@ jobs:
         with: { node-version: 20 }
       - run: npm i --no-save sharp@0.33.5
       - run: node scripts/build-hero.mjs
-        env: { HERO_SRC: "${{ github.event.inputs.src }}" }
+        env: { HERO_SRC: "${{ github.event.inputs.src }}", HERO_FORCE: "${{ github.event.inputs.force }}", SUPABASE_KEY: "${{ secrets.SUPABASE_KEY }}" }
       - run: |
           git config user.name "hero-bot" && git config user.email "hero-bot@users.noreply.github.com"
-          git add img && git commit -qm "Hero image sizes" || exit 0
+          git add img index.html && git commit -qm "Hero: image + text from settings" || exit 0
           git pull -q --rebase && git push -q
