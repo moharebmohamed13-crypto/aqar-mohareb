@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=34';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, chaletHeadline } from './ui.js?v=53';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline } from './ui.js?v=54';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=11';
-import { placeSheet, mark } from './place.js?v=26';
+import { placeSheet, mark } from './place.js?v=27';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -78,7 +78,7 @@ function card(c) {
   if (c.offer_type === 'sale') price = `<b>${money(c.price_total)}</b><span>${c.installment_period ? `${tr('تقسيط', 'Installments')} ${esc(c.installment_period)}` : tr('السعر الإجمالي', 'Total price')}</span>`;
   else price = `<span>${tr('تبدأ من', 'From')}</span><b>${money(c.price_night)}</b><span>${tr('لليلة', '/ night')}</span>`;
   if (c.offer_type === 'rent' && c._offer) price = `<span class="x-offd">${fmtRange(c._offer.start_day, c._offer.end_day)}</span><b>${money(c._offer.price)}</b><span>${tr('لليلة', '/ night')}</span>${Number(c.price_night) > Number(c._offer.price) ? `<s>${money(c.price_night)}</s>` : ''}`;
-  return `<article class="rcard x-card">
+  return `<article class="rcard x-card"${isAsk(c) ? ' data-ask' : ''}>
     <div class="media">
       <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${(ps.length ? ps : ['']).map((u, i) => `<img src="${esc(thumb(u))}" alt="${esc(nameOf(c))} – ${tr('صورة', 'photo')} ${i + 1}" loading="lazy" draggable="false">`).join('')}</a>
       ${c.offer_type === 'rent' && c._offer ? `<span class="x-offtag">${tr('عرض خاص', 'Special offer')}</span>` : ''}
@@ -96,7 +96,7 @@ function card(c) {
       ${c.offer_type === 'rent' && nextFree(c) ? `<p class="x-free">${esc(freeLabel(nextFree(c)))}</p>` : ''}
       <div class="x-price">${price}</div>
       ${feesLine(c) ? `<p class="x-fees">${esc(feesLine(c))}</p>` : ''}
-      <span class="x-cta">${c.offer_type === 'sale' ? tr('اطلب معاينة', 'Request a viewing') : tr('احجز هذا الشاليه', 'Book this chalet')}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>
+      <span class="x-cta">${c.offer_type === 'sale' ? tr('اطلب معاينة', 'Request a viewing') : isAsk(c) ? tr('اسأل عن الإتاحة', 'Ask about availability') : tr('احجز هذا الشاليه', 'Book this chalet')}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>
     </a>
   </article>`;
 }
@@ -145,7 +145,7 @@ function drawQuick() {
     .slice(0, 8);
   if (!pick.length) { box.hidden = true; return; }
   const chosen = pick.some((c) => c.featured);
-  box.innerHTML = `<p class="x-qk">${chosen ? tr('مختارة لك', 'Picked for you') : tr('متاح قريب', 'Available soon')}${pick.length > 1 ? `<span>${tr('اسحب للمزيد', 'Swipe for more')}</span>` : ''}</p>
+  box.innerHTML = `<p class="x-qk">${chosen ? tr('مختارة لك', 'Picked for you') : pick.some(isAsk) ? tr('شاليهات للإيجار', 'Chalets for rent') : tr('متاح قريب', 'Available soon')}${pick.length > 1 ? `<span>${tr('اسحب للمزيد', 'Swipe for more')}</span>` : ''}</p>
     <div class="x-qrow">${pick.map((c, i) => {
     const f = nextFree(c);
     return `<a class="x-q" href="chalet.html?id=${c.id}">

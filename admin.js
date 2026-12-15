@@ -408,7 +408,7 @@ async function chaletsList() {
         <td><label class="switch"><span class="sr-only">ظاهر في الموقع</span><input type="checkbox" data-vis ${c.is_visible ? 'checked' : ''}><small class="sw-l">ظاهر</small></label></td>
         <td><label class="switch"><span class="sr-only">اعرضه في أول الرئيسية</span><input type="checkbox" data-feat ${c.featured ? 'checked' : ''}><small class="sw-l">مختار</small></label></td>
         <td><div class="acts">
-          ${c.offer_type === 'rent' ? `<button class="own-pill ${OL.has(c.id) ? 'on' : ''}" type="button" data-olink>لينك المالك</button>` : ''}
+          ${c.offer_type === 'rent' ? `<button class="own-pill ${OL.has(c.id) ? 'on' : ''}" type="button" data-olink>لينك المالك</button><button class="own-pill ${c.booking_mode === 'ask' ? 'on' : ''}" type="button" data-bmode title="طريقة الحجز: دوس للتغيير">${c.booking_mode === 'ask' ? 'اسأل عن الإتاحة' : 'تقويم وحجز'}</button>` : ''}
           <a class="icon-btn" href="#/chalets/${c.id}" aria-label="تعديل" title="تعديل"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></a>
           <a class="icon-btn" href="${ROOT}chalet.html?id=${c.id}" target="_blank" rel="noopener" aria-label="معاينة" title="معاينة">${icon('eye')}</a>
           <button class="icon-btn danger" type="button" data-del aria-label="حذف" title="حذف"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
@@ -447,6 +447,14 @@ async function chaletsList() {
   main.querySelector('#lighten').onclick = (e) => lightenAll(e.currentTarget);
   rows.addEventListener('click', async (e) => {
     if (e.target.closest('[data-olink]')) { const c = chalets.find((x) => x.id === e.target.closest('tr').dataset.id); await ownerLinkBox(c, OL); return draw(); }
+    if (e.target.closest('[data-bmode]')) {
+      const c = chalets.find((x) => x.id === e.target.closest('tr').dataset.id); const ask = c.booking_mode !== 'ask';
+      if (!(await confirmBox('تغيير طريقة الحجز؟', ask ? `«${c.title} – ${c.code}» هيبقى من غير تقويم، والعميل يسألك على واتساب.` : `«${c.title} – ${c.code}» هيرجع بالتقويم. اتأكد إن الأيام المحجوزة مقفولة الأول.`, 'غيّر'))) return;
+      const { error: be } = await sb.from('chalets').update({ booking_mode: ask ? 'ask' : 'calendar' }).eq('id', c.id);
+      if (be) return fail(be);
+      c.booking_mode = ask ? 'ask' : 'calendar'; draw();
+      return toast(ask ? 'الشاليه بقى «اسأل عن الإتاحة»' : 'الشاليه رجع «تقويم وحجز»');
+    }
     if (!e.target.closest('[data-del]')) return;
     const id = e.target.closest('tr').dataset.id;
     const c = chalets.find((x) => x.id === id);
@@ -536,6 +544,13 @@ async function chaletForm(id) {
           </div>
           <label class="switch" style="margin-top:8px"><span>الحيوانات الأليفة مسموحة</span><input type="checkbox" name="pets_allowed" ${c.pets_allowed ? 'checked' : ''}></label>
           <label class="switch" style="margin-top:8px"><span>فيلا (تظهر في قسم الفلل مهما كان عدد الغرف)</span><input type="checkbox" name="is_villa" ${c.is_villa ? 'checked' : ''}></label>
+          <div class="field" data-for="rent" style="margin-top:14px"><span>طريقة الحجز</span>
+            <div class="radio-cards">
+              <label><input type="radio" name="booking_mode" value="calendar" ${c.booking_mode === 'ask' ? '' : 'checked'}> تقويم وحجز</label>
+              <label><input type="radio" name="booking_mode" value="ask" ${c.booking_mode === 'ask' ? 'checked' : ''}> اسأل عن الإتاحة</label>
+            </div>
+            <p class="hint" style="margin:0">«اسأل عن الإتاحة»: من غير تقويم ولا أيام فاضية، والعميل بيختار تواريخه ويسألك على واتساب.</p>
+          </div>
         </section>
         <section class="box"><h2>حواليه في القرية</h2><p class="hint">علّم على الأماكن القريبة من الشاليه واكتب كام دقيقة مشي. بتظهر في صفحة الشاليه تحت «حواليك في القرية» (أقصى ٤).</p>
           <div class="near-pick">${(gplaces || []).map((g) => { const n = c.id ? (Array.isArray(c.nearby) ? c.nearby : []).find((x) => x.id === g.id) : nearDefault(g); return `<label class="np"><input type="checkbox" name="near" value="${g.id}" ${n ? 'checked' : ''}><span>${esc(g.name)}</span><input type="number" min="0" max="90" name="near_min_${g.id}" value="${n && n.min != null ? n.min : ''}" placeholder="دقايق"><select name="near_by_${g.id}" aria-label="مشي ولا عربية"><option value="walk" ${!n || n.by !== 'car' ? 'selected' : ''}>مشي</option><option value="car" ${n && n.by === 'car' ? 'selected' : ''}>عربية</option></select></label>`; }).join('') || '<p class="hint">ضيف أماكن من «دليل القرية» الأول.</p>'}</div>
@@ -595,7 +610,7 @@ async function chaletForm(id) {
       installment_period: rent ? null : sOrNull(fd.get('installment_period')),
       description: sOrNull(fd.get('description')),
       title_en: sOrNull(fd.get('title_en')), description_en: sOrNull(fd.get('description_en')),
-      beds: sOrNull(fd.get('beds')), beds_en: sOrNull(fd.get('beds_en')), pets_allowed: !!form.pets_allowed?.checked, is_villa: !!form.is_villa?.checked,
+      beds: sOrNull(fd.get('beds')), beds_en: sOrNull(fd.get('beds_en')), pets_allowed: !!form.pets_allowed?.checked, is_villa: !!form.is_villa?.checked, booking_mode: fd.get('booking_mode') === 'ask' ? 'ask' : 'calendar',
       nearby: fd.getAll('near').slice(0, 4).map((gid) => ({ id: gid, min: nOrNull(fd.get(`near_min_${gid}`)), by: fd.get(`near_by_${gid}`) === 'car' ? 'car' : 'walk' })),
       status: fd.get('status'),
       is_visible: form.is_visible.checked,

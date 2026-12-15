@@ -29,11 +29,13 @@ export function feesLine(c) {
   if (Number(c.security_deposit) > 0) p.push(`${num(c.security_deposit)} ${tr('تأمين مسترد', 'refundable deposit')}`);
   return p.join(' + ');
 }
+// شاليه «اسأل عن الإتاحة»: الويب سايت ما يدّعيش إنه عارف أيامه الفاضية
+export const isAsk = (c) => !!c && c.offer_type === 'rent' && c.booking_mode === 'ask';
 let _avail = null;
 export const setAvail = (a) => { _avail = a || null; };
 // أقرب ليلة فاضية من النهارده (من ملف الأيام المقفولة). null لو مفيش بيانات
 export function nextFree(c) {
-  if (!_avail || !c || c.offer_type === 'sale') return null;
+  if (!_avail || !c || c.offer_type === 'sale' || isAsk(c)) return null;
   const b = new Set(_avail[c.id] || []);
   const t = new Date(); t.setHours(0, 0, 0, 0);
   for (let i = 0; i < 120; i++) { const k = iso(addDays(t, i)); if (!b.has(k)) return k; }

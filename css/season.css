@@ -1,8 +1,8 @@
-/* طبقة موسمية مؤقتة — كل حاجة هنا تحت html.season، ومش بتغيّر ألوان الموقع الأساسية */
+/* طبقة موسمية مؤقتة — كل حاجة هنا تحت html.ssn-on، ومش بتغيّر ألوان الموقع الأساسية */
 .ssn-strip { display: block; position: relative; z-index: 4; padding: 7px 14px; background: var(--charcoal, #30312D); color: var(--ivory, #F8F6F0); font: 500 12.5px/1.5 'IBM Plex Sans Arabic', sans-serif; text-align: center; text-decoration: none; border-bottom: 1px solid var(--gold, #C9A96A); transition: color .2s; }
 .ssn-strip:hover { color: var(--gold, #C9A96A); }
 .x-hero > .ssn-strip { position: absolute; top: 0; inset-inline: 0; }
-html.season .x-hero .x-top { top: 34px; }
+html.ssn-on .x-hero .x-top { top: 34px; }
 .ssn-cta { position: absolute; top: calc(100% + 16px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 9px 20px; border: 1px solid var(--gold, #C9A96A); color: #fff; font: 500 14px/1.4 'IBM Plex Sans Arabic', sans-serif; text-decoration: none; background: rgba(48,49,45,.25); transition: background-color .2s, color .2s; }
 .ssn-cta:hover { background: var(--gold, #C9A96A); color: var(--charcoal, #30312D); }
 .ssn-badge { position: absolute; z-index: 2; bottom: 12px; inset-inline-start: 12px; padding: 5px 10px; background: var(--ivory, #F8F6F0); color: var(--charcoal, #30312D); border-inline-start: 2px solid var(--gold, #C9A96A); font: 500 12px/1.4 'IBM Plex Sans Arabic', sans-serif; }

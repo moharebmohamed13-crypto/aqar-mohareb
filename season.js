@@ -16,9 +16,9 @@ const hang = (svg, cls) => `<span class="ssn-hang ${cls}"><i></i>${svg}</span>`;
 function run() {
   let en = false; try { en = localStorage.getItem('aqar-lang') === 'en' || /[?&]lang=en\b/.test(location.search); } catch {}
   const t = (a, e) => (en ? e : a);
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=5';
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=6';
   document.head.appendChild(css);
-  document.documentElement.classList.add('season');
+  document.documentElement.classList.add('ssn-on');
 
   // الشريط
   const s = document.createElement('a');
@@ -55,7 +55,7 @@ function run() {
     const mark = () => document.querySelectorAll('.x-card:not([data-ssn])').forEach((c) => {
       c.dataset.ssn = '1';
       const a = c.querySelector('a[href*="chalet.html?id="]'), m = c.querySelector('.media');
-      if (!a || !m || /اطلب معاينة|Request a viewing/.test(c.textContent)) return;
+      if (!a || !m || 'ask' in c.dataset || /اطلب معاينة|Request a viewing/.test(c.textContent)) return;
       const id = new URL(a.href, location.href).searchParams.get('id');
       if (id && free(id)) { const g = document.createElement('span'); g.className = 'ssn-badge'; g.innerHTML = `${BAUBLE}<span>${label}</span>`; m.appendChild(g); }
     });

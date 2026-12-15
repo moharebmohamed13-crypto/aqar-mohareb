@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN, staticData } from './lib.js?v=34';
-import { $, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards, setAvail } from './ui.js?v=53';
+import { $, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards, setAvail } from './ui.js?v=54';
 const availP = staticData('avail');
 
 const p = params();

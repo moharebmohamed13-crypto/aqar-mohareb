@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=34';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel } from './ui.js?v=53';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=54';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=11';
-import { placeSheet, mark } from './place.js?v=26';
+import { placeSheet, mark } from './place.js?v=27';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
@@ -42,6 +42,7 @@ if (!c) {
   if (EN && v.name_en) v.name = v.name_en;
   const rent = c.offer_type === 'rent';
   const can = c.status === 'available';
+  const ASK = isAsk(c); // من غير تقويم: العميل بيختار التواريخ ويسأل على واتساب
   const pics = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
   const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order);
   const hasF = (ic) => feats.some((f) => f.icon === ic);
@@ -49,7 +50,7 @@ if (!c) {
   // التواريخ اللي اختارها العميل: فاضية ولا لأ (null = لسه بنتأكد)
   let stayOk = null;
   const checkStay = async () => {
-    if (!stay) { stayOk = null; return; }
+    if (!stay || ASK) { stayOk = null; return; }
     const k = `${stay.from}|${stay.to}`;
     const { data } = await sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', stay.from).lt('day', stay.to);
     if (!stay || `${stay.from}|${stay.to}` !== k) return;
@@ -115,7 +116,7 @@ if (!c) {
         ${pics.length > 1 ? `<div class="thumbs" style="padding-inline:0">${pics.map((q, i) => `<button type="button" data-i="${i}" aria-label="صورة ${i + 1}" aria-current="${i === 0}"><img src="${esc(thumb(q))}" alt="" loading="lazy" onload="this.classList.add('ld')"></button>`).join('')}</div>` : ''}
         ${pics.length > 4 ? `<button type="button" class="all-ph" data-allph>${icon('grid')}${tr(`عرض كل الصور (${num(pics.length)})`, `Show all ${pics.length} photos`)}</button>` : ''}
         <div class="c-head am-up">
-          <div style="display:flex;gap:6px;align-items:center">${rent && can ? (stay ? (stayOk === false ? `<span class="badge b-warn">${tr('محجوز في التواريخ دي', 'Booked on these dates')}</span>` : stayOk ? `<span class="badge b-ok">${tr('متاح', 'Available')} ${esc(fmtRange(stay.from, stay.to))}</span>` : '') : nextFree(c) ? `<span class="badge b-ok">${esc(freeLabel(nextFree(c)))}</span>` : '') : statusBadge(c.status)}<span class="tag code" style="padding:2px 9px">${esc(c.code)}</span>
+          <div style="display:flex;gap:6px;align-items:center">${ASK && can ? '' : rent && can ? (stay ? (stayOk === false ? `<span class="badge b-warn">${tr('محجوز في التواريخ دي', 'Booked on these dates')}</span>` : stayOk ? `<span class="badge b-ok">${tr('متاح', 'Available')} ${esc(fmtRange(stay.from, stay.to))}</span>` : '') : nextFree(c) ? `<span class="badge b-ok">${esc(freeLabel(nextFree(c)))}</span>` : '') : statusBadge(c.status)}<span class="tag code" style="padding:2px 9px">${esc(c.code)}</span>
             ${document.body.classList.contains('lux') ? `<button class="share-btn fav-btn" type="button" data-favc aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save')}">${heartSvg}<span>${tr('احفظ', 'Save')}</span></button>` : ''}
             ${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="${tr('مشاركة الشاليه', 'Share')}">${shareIcon()}<span>${tr('مشاركة', 'Share')}</span></button>` : ''}</div>
           <h1>${esc(chaletHeadline(c))}</h1>
@@ -142,7 +143,7 @@ if (!c) {
         ${rent ? `<div class="block"><h2 class="h3">${tr('قبل ما تحجز', 'Before you book')}</h2>
           <div class="rules-q">
             <div>${icon('coin')}<span>${tr('الدفع بإنستا باي (InstaPay)', 'Payment by InstaPay')}</span></div>
-            <div>${icon('cal')}<span>${tr('مفيش حد أدنى للحجز، تقدر تحجز أي عدد ليالي', 'No minimum stay, book any number of nights')}</span></div>
+            <div>${icon(ASK ? 'check' : 'cal')}<span>${tr('مفيش حد أدنى للحجز، تقدر تحجز أي عدد ليالي', 'No minimum stay, book any number of nights')}</span></div>
             <div>${icon('home')}<span>${tr('الكهربا والمياه شاملين في السعر', 'Electricity and water included')}</span></div>
             ${hasF('wifi') ? `<div>${icon('wifi')}<span>${tr('فيه واي فاي', 'Wi-Fi available')}</span></div>` : ''}
             ${hasF('kitchen') ? `<div>${icon('kitchen')}<span>${tr('فيه مطبخ', 'Kitchen available')}</span></div>` : ''}
@@ -165,8 +166,8 @@ if (!c) {
       <div class="c-side">
         <div class="dock"><div class="wrap">
           <div class="p">${rent ? `<b>${n ? money(pr.total) : (() => { const om = Math.min(...(c._offers || []).filter((o) => o.kind !== 'season').map((o) => Number(o.price)).filter((x) => x > 0)); return om < Number(c.price_night) ? `${tr('من ', 'From ')}${money(om)}` : money(c.price_night); })()}</b><small>${n ? `${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.deposit ? ` + ${tr('تأمين', 'deposit')} ${money(pr.deposit)}` : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
-          ${can ? `<button class="btn btn-dark am-cta" type="button" data-req>${esc(rent ? T('btnRequest') : T('btnViewing'))}</button>` : `<span class="badge b-off" style="padding:8px 12px">${c.status === 'sold' ? tr('تم البيع', 'Sold') : tr('غير متاح حاليًا', 'Not available')}</span>`}
-          <a class="btn btn-soft" href="${waLink(s, waMessage(s, c, v) + (stay ? tr(`\n${fmtRange(stay.from, stay.to)} · ${num(stay.guests)} أفراد`, `\n${fmtRange(stay.from, stay.to)} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
+          ${can ? `<button class="btn btn-dark am-cta" type="button" data-req>${esc(ASK ? tr('اسأل عن الإتاحة', 'Ask about availability') : rent ? T('btnRequest') : T('btnViewing'))}</button>` : `<span class="badge b-off" style="padding:8px 12px">${c.status === 'sold' ? tr('تم البيع', 'Sold') : tr('غير متاح حاليًا', 'Not available')}</span>`}
+          <a class="btn btn-soft" href="${waLink(s, ASK ? askMsg(stay) : waMessage(s, c, v) + (stay ? tr(`\n${fmtRange(stay.from, stay.to)} · ${num(stay.guests)} أفراد`, `\n${fmtRange(stay.from, stay.to)} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
         </div></div>
       </div>
     </div>`;
@@ -183,6 +184,60 @@ if (!c) {
     },
   });
 
+
+  // ---------- «اسأل عن الإتاحة»: من / إلى وعدد الأفراد، وبعدها واتساب. من غير أي إشارة لأيام فاضية أو مقفولة ----------
+  const dmy = (k) => k.split('-').reverse().join('/');
+  function askMsg(r) {
+    return waMessage(s, c, v) + (r ? tr(` — من ${dmy(r.from)} إلى ${dmy(r.to)}، عدد الأفراد: ${r.guests}`, ` — from ${dmy(r.from)} to ${dmy(r.to)}, ${r.guests} ${r.guests === 1 ? 'guest' : 'guests'}`) : '');
+  }
+  function openAsk() {
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const today = iso(t0); const last = iso(addDays(t0, 730)); const maxG = c.max_guests || 10;
+    const q = { from: stay && stay.from >= today ? stay.from : '', to: stay && stay.from >= today ? stay.to : '', guests: Math.min(stay?.guests || 2, maxG) };
+    const ok = () => !!(q.from && q.to && q.from >= today && q.to > q.from && q.to <= last);
+    const fld = (k, l) => `<label class="ask-d"><span>${l}</span><b data-v="${k}"></b><input type="date" data-k="${k}" max="${last}" aria-label="${l}"></label>`;
+    const sh = sheet(`<div class="sheet-handle"></div>
+      <div class="sheet-top"><h2>${tr('اسأل عن الإتاحة', 'Ask about availability')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
+      <div class="sheet-pad ask-form">
+        <p class="ask-p">${tr('اختار تواريخك وابعتها على واتساب، وهنأكدلك الشاليه فاضي ولا لأ.', 'Choose your dates and send them on WhatsApp. We will confirm availability.')}</p>
+        <div class="ask-g">${fld('from', tr('من', 'From'))}${fld('to', tr('إلى', 'To'))}</div>
+        <div class="ab-guests"><span>${tr('عدد الأفراد', 'Guests')} <small>${tr('حتى', 'up to')} ${num(maxG)}</small></span>
+          <div class="ab-step"><button type="button" data-minus aria-label="${tr('تقليل', 'Remove')}">−</button><b data-g></b><button type="button" data-plus aria-label="${tr('زيادة', 'Add')}">+</button></div></div>
+        <div class="rows" data-sum hidden></div>
+        <p class="err" data-err role="alert" hidden></p>
+        <a class="btn btn-dark btn-block" data-ask-go target="_blank" rel="noopener">${icon('whatsapp')} ${tr('اسأل عن الإتاحة', 'Ask about availability')}</a>
+      </div>`, { label: tr('اسأل عن الإتاحة', 'Ask about availability') });
+    const el = (k) => $(k, sh.el);
+    const inp = { from: el('[data-k="from"]'), to: el('[data-k="to"]') };
+    inp.from.value = q.from; inp.to.value = q.to; inp.from.min = today;
+    const say = (m) => { const e = el('[data-err]'); e.textContent = m; e.hidden = !m; };
+    const paint = () => {
+      inp.to.min = iso(addDays(q.from >= today && q.from <= last ? parse(q.from) : t0, 1));
+      ['from', 'to'].forEach((k) => { const b = el(`[data-v="${k}"]`); b.textContent = q[k] ? fmtDay(q[k]) : tr('اختار اليوم', 'Choose a day'); b.classList.toggle('on', !!q[k]); });
+      el('[data-g]').textContent = num(q.guests);
+      el('[data-minus]').disabled = q.guests <= 1; el('[data-plus]').disabled = q.guests >= maxG;
+      const good = ok(); const sum = el('[data-sum]'); sum.hidden = !good;
+      const go = el('[data-ask-go]');
+      if (good) { sum.innerHTML = payRowsHtml(stayPrice(c, q.from, q.to)); go.href = waLink(s, askMsg(q)); } else go.removeAttribute('href');
+      go.setAttribute('role', 'button'); go.tabIndex = 0;
+    };
+    const why = () => (q.from && q.from < today ? tr('تاريخ البداية لازم يكون من النهارده.', 'The start date must be today or later.')
+      : q.from && q.to && q.to <= q.from ? tr('تاريخ النهاية لازم يكون بعد البداية.', 'The end date must be after the start date.')
+        : q.from > last || q.to > last ? tr('اختار تاريخ أقرب.', 'Please choose a closer date.') : '');
+    Object.entries(inp).forEach(([k, i]) => {
+      i.addEventListener('click', () => { try { i.showPicker(); } catch { /* المتصفح بيفتحه لوحده */ } });
+      i.addEventListener('change', () => { q[k] = i.value; if (k === 'from' && q.to && q.to <= q.from) { q.to = ''; inp.to.value = ''; } say(why()); paint(); });
+    });
+    el('[data-minus]').onclick = () => { if (q.guests > 1) q.guests--; paint(); };
+    el('[data-plus]').onclick = () => { if (q.guests < maxG) q.guests++; paint(); };
+    el('[data-ask-go]').addEventListener('click', (e) => {
+      if (!ok()) { e.preventDefault(); say(why() || tr('اختار تاريخ البداية والنهاية الأول.', 'Choose the start and end dates first.')); return; }
+      stay = { ...q };
+      history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${q.from}&to=${q.to}&g=${q.guests}`);
+      render();
+    });
+    paint();
+  }
 
   function openReview() {
     let rating = 5;
@@ -215,6 +270,7 @@ if (!c) {
   let rqDraft = null; // اللي الزبون كتبه في فورم الطلب، عشان ما يضيعش لما يرجع يعدل التواريخ
   const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(EN ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
   function openRequest() {
+    if (ASK) return openAsk();
     if (rent && !stay) return openCal(openRequest);
     const n = stay ? nightsBetween(stay.from, stay.to) : 0;
     const pr = stay ? stayPrice(c, stay.from, stay.to) : null;
@@ -291,7 +347,7 @@ if (!c) {
           Promise.all([staticData('chalets'), staticData('avail')]).then(([list, av]) => {
             if (!list || !av) return;
             const days = []; for (let d = parse(stay.from); d < parse(stay.to); d = addDays(d, 1)) days.push(iso(d));
-            const alt = list.filter((x) => x.id !== c.id && x.offer_type === 'rent' && x.status === 'available' && (!x.max_guests || x.max_guests >= (stay.guests || 1)) && !days.some((k) => (av[x.id] || []).includes(k))).sort((a2, b2) => Number(a2.price_night) - Number(b2.price_night)).slice(0, 2);
+            const alt = list.filter((x) => x.id !== c.id && x.offer_type === 'rent' && x.status === 'available' && !isAsk(x) && (!x.max_guests || x.max_guests >= (stay.guests || 1)) && !days.some((k) => (av[x.id] || []).includes(k))).sort((a2, b2) => Number(a2.price_night) - Number(b2.price_night)).slice(0, 2);
             $('#rq-alt', sh.el)?.remove();
             if (!alt.length) return;
             err.insertAdjacentHTML('afterend', `<div class="alt-box" id="rq-alt"><b>${tr('فاضيين في نفس التواريخ', 'Free on the same dates')}</b>${alt.map((x) => `<a href="chalet.html?id=${x.id}&from=${stay.from}&to=${stay.to}&g=${stay.guests}"><img src="${esc(thumb(x.cover_image))}" alt=""><span><b>${esc(chaletHeadline(x))}</b><small>${esc(x.code)} · ${money(x.price_night)} ${tr('/ الليلة', '/ night')}</small></span></a>`).join('')}</div>`);

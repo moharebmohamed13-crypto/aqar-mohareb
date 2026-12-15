@@ -1593,3 +1593,17 @@ body.lux .rq-foot { background: #F8F6F0; }
 .ab-key .k-ss { background: #E2E5DA; }
 .ab-season { padding: 9px 16px; background: #E8DDCC; color: #30312D; font-size: 13.5px; text-align: center; flex-shrink: 0; }
 .season span { color: var(--olive, #535F49); }
+
+/* ---------- اسأل عن الإتاحة (شاليه من غير تقويم) ---------- */
+.ask-form { display: flex; flex-direction: column; gap: 14px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+.ask-p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.ask-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ask-d { position: relative; display: flex; flex-direction: column; gap: 4px; min-height: 64px; padding: 10px 12px; border: 1px solid var(--sand, #E8DDCC); background: #fff; cursor: pointer; }
+.ask-d:focus-within { border-color: var(--olive, #535F49); }
+.ask-d span { font-size: 13px; color: var(--muted); }
+.ask-d b { font-size: 15px; font-weight: 500; color: #6E7064; }
+.ask-d b.on { font-weight: 600; color: var(--charcoal, #30312D); }
+.ask-d input { position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; margin: 0; opacity: 0; font-size: 16px; cursor: pointer; }
+.ask-form .ab-guests { padding-bottom: 0; }
+.ask-form .ab-step button { width: 40px; height: 40px; }
+.ask-form [data-sum][hidden] { display: none; }
