@@ -1,47 +1,72 @@
 // طبقة موسمية مؤقتة (الكريسماس ورأس السنة). للإيقاف: SEASONAL = false أو احذف سطر season.js من الصفحات.
 const SEASONAL = true;
-const START = '2026-12-20', END = '2027-01-07';      // تظهر من ٢٠ ديسمبر وتختفي بعد ٧ يناير (بتاريخ جهاز الزائر)
+const START = '2026-12-15', END = '2027-01-07';      // تظهر من ١٥ ديسمبر وتختفي لوحدها بعد ٧ يناير (بتاريخ جهاز الزائر)
 const WIN = ['2026-12-24', '2027-01-07'];            // بادج الكارت: فيه ليلة فاضية في الفترة دي
+const NY = new Date('2027-01-01T00:00:00+02:00');    // بداية السنة بتوقيت القاهرة (للعد التنازلي)
 
 const pad = (n) => String(n).padStart(2, '0');
 const d = new Date(), today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const force = /[?&]season=1\b/.test(location.search);
 
-// رسومات خطية خفيفة بنفس ستايل لوجو الموقع (SVG، من غير صور)
-const TREE = '<svg viewBox="0 0 32 44" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M16 2.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/><path d="M16 11l-6 8h3.5L8 27h4L6 36h20l-6-9h4l-5.5-8H22z"/><path d="M16 36v5"/><circle cx="13" cy="24" r=".9" fill="currentColor"/><circle cx="19.5" cy="30" r=".9" fill="currentColor"/><circle cx="12" cy="32" r=".9" fill="currentColor"/><circle cx="17.5" cy="19" r=".9" fill="currentColor"/></svg>';
-const BAUBLE = '<svg viewBox="0 0 20 30" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><rect x="8" y="6" width="4" height="3"/><circle cx="10" cy="18" r="8.5"/><path d="M2.5 15.5c5 2 10 2 15 0M2.5 20.5c5 2 10 2 15 0" stroke-width=".9"/></svg>';
-const STAR = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M10 1.5l2.3 5.3 5.7.5-4.3 3.8 1.3 5.6L10 13.8l-5 2.9 1.3-5.6L2 7.3l5.7-.5z"/></svg>';
-const hang = (svg, cls) => `<span class="ssn-hang ${cls}"><i></i>${svg}</span>`;
+const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C12.7 7.4 16.6 11.3 24 12 16.6 12.7 12.7 16.6 12 24 11.3 16.6 7.4 12.7 0 12 7.4 11.3 11.3 7.4 12 0z"/></svg>';
+const GARLAND = '<span class="ssn-gar" aria-hidden="true"><i></i></span>';
+const ball = (k, cls) => `<span class="ssn-ball ${cls}"><i></i><img src="img/season/ball-${k}.webp" alt=""></span>`;
+const snowHtml = (n) => `<div class="ssn-snow" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(i * 7.3 + 3) % 100}%;animation-duration:${10 + (i % 5) * 2}s;animation-delay:-${(i * 1.7) % 12}s;width:${2 + (i % 3)}px;height:${2 + (i % 3)}px"></i>`).join('')}</div>`;
 
 function run() {
-  let en = false; try { en = localStorage.getItem('aqar-lang') === 'en' || /[?&]lang=en\b/.test(location.search); } catch {}
+  // صفحة الدليل عربي بس، فالتهنئة فيها عربي دايمًا
+  const guide = !!document.querySelector('header.top');
+  let en = false; try { en = !guide && (/[?&]lang=en\b/.test(location.search) || (!/[?&]lang=ar\b/.test(location.search) && (document.documentElement.lang === 'en' || localStorage.getItem('aqar-lang') === 'en'))); } catch {}
   const t = (a, e) => (en ? e : a);
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=6';
+  const num = (n) => (en ? String(n) : String(n).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x]));
+  const after = Date.now() >= NY.getTime();
+
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=7';
   document.head.appendChild(css);
   document.documentElement.classList.add('ssn-on');
 
   // الشريط
   const s = document.createElement('a');
   s.className = 'ssn-strip'; s.href = 'index.html#res';
-  s.innerHTML = `${TREE}<span>${t('حجوزات الكريسماس ورأس السنة — الأيام المتاحة بتخلص', 'Christmas & New Year stays — free dates are going fast')}</span>${TREE}`;
+  s.innerHTML = `${STAR}<span>${after ? t('عام جديد سعيد، وكل سنة وأنتم طيبين', 'Happy New Year from Aqar Mohareb') : t('كل سنة وأنتم طيبين · احجز إجازة رأس السنة', 'Season’s greetings · Book your New Year stay')}</span>${STAR}`;
   const hero = document.querySelector('.x-hero');
   if (hero) hero.prepend(s); else document.body.prepend(s);
 
-  // زرار الهيرو (الرئيسية بس) — مثبّت تحت السطر الصغير من غير ما يزق العنوان
-  const xin = document.querySelector('.x-in');
-  if (xin) {
-    const b = document.createElement('a'); b.className = 'ssn-cta'; b.href = '#res';
-    b.textContent = t('احجز ليلة رأس السنة', 'Book New Year’s Eve');
-    xin.appendChild(b);
-    // كور وزينة متعلقة من فوق الصورة + شجرتين جنب الزرار
+  // الواجهة: فرع زينة فوق، كور متعلقة، وفرعين على ركن خانة البحث
+  if (hero) {
     const deco = document.createElement('div'); deco.className = 'ssn-deco'; deco.setAttribute('aria-hidden', 'true');
-    deco.innerHTML = hang(BAUBLE, 'o1') + hang(STAR, 'o2') + hang(BAUBLE, 'o3') + hang(BAUBLE, 'o4') + hang(STAR, 'o5') + hang(BAUBLE, 'o6');
-    xin.closest('.x-hero').appendChild(deco);
-    // تلج خفيف على الصورة الرئيسية بس (CSS، ١٤ نقطة)
-    const snow = document.createElement('div'); snow.className = 'ssn-snow'; snow.setAttribute('aria-hidden', 'true');
-    for (let i = 0; i < 14; i++) { const f = document.createElement('i'); f.style.cssText = `left:${(i * 7.3 + 3) % 100}%;animation-duration:${9 + (i % 5) * 2}s;animation-delay:-${(i * 1.7) % 12}s;width:${2 + (i % 3)}px;height:${2 + (i % 3)}px`; snow.appendChild(f); }
-    xin.closest('.x-hero').appendChild(snow);
-    b.insertAdjacentHTML('afterbegin', `<span class="ssn-tr l">${TREE}</span><span class="ssn-tr r">${TREE}</span>`);
+    deco.innerHTML = GARLAND + ball('gold', 'o1') + ball('ivory', 'o2') + ball('ivory', 'o3') + ball('gold', 'o4') + ball('pine', 'o5') + ball('pine', 'o6');
+    hero.appendChild(deco);
+    hero.insertAdjacentHTML('beforeend', snowHtml(14));
+    const xs = hero.querySelector('.x-search');
+    if (xs) xs.insertAdjacentHTML('beforeend', '<span class="ssn-spray r" aria-hidden="true"></span><span class="ssn-spray l" aria-hidden="true"></span>');
+  }
+
+  // التهنئة: في الرئيسية بعد «مختارة لك»، وفي باقي الصفحات قبل آخر الصفحة
+  const g = document.createElement('section');
+  g.className = `ssn-greet${hero ? '' : ' end'}`; g.setAttribute('aria-label', t('تهنئة بالعام الجديد', 'New Year greeting'));
+  g.innerHTML = `${GARLAND}${snowHtml(10)}<div class="ssn-in">
+    <p class="ssn-k">${t('من عقار مُحارب', 'From Aqar Mohareb')}</p>
+    <h2>${t('كل سنة وأنتم طيبين', 'Happy New Year')}</h2>
+    <div class="ssn-orn" aria-hidden="true"><i></i>${STAR}<i></i></div>
+    <p class="ssn-msg">${t('عام جديد سعيد عليكم وعلى أهلكم. نتمنى لكم سنة ٢٠٢٧ كلها خير وراحة بال ولمّة حلوة.', 'Wishing you and your family a 2027 full of joy, peace of mind and good company.')}</p>
+    ${hero && !after ? `<div class="ssn-count" role="timer" aria-label="${t('باقي على السنة الجديدة', 'Time left until the New Year')}"><div><b data-cd="d"></b><small>${t('يوم', 'Days')}</small></div><div><b data-cd="h"></b><small>${t('ساعة', 'Hours')}</small></div><div><b data-cd="m"></b><small>${t('دقيقة', 'Minutes')}</small></div></div>` : ''}
+    <a class="ssn-cta" href="index.html#res">${after ? t('اختار شاليه إجازتك', 'Find your chalet') : t('احجز إجازة رأس السنة', 'Book your New Year stay')}</a>
+  </div>`;
+  const quick = document.getElementById('quick'), foot = document.querySelector('footer');
+  if (hero && quick) quick.after(g); else if (foot) foot.before(g);
+  if (hero && !after) {
+    const tick = () => {
+      const m = Math.max(0, Math.ceil((NY - Date.now()) / 60000));
+      const v = { d: Math.floor(m / 1440), h: Math.floor((m % 1440) / 60), m: m % 60 };
+      g.querySelectorAll('[data-cd]').forEach((b) => { b.textContent = num(v[b.dataset.cd]); });
+    };
+    tick(); setInterval(tick, 15000);
+  }
+  // الحركة تشتغل بس وهي ظاهرة على الشاشة (توفير للبطارية)
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('ssn-off', !e.isIntersecting)));
+    [hero, g].filter(Boolean).forEach((e) => io.observe(e));
   }
 
   // بادج الكروت: شاليه فيه ليلة فاضية بين ٢٤ ديسمبر و٧ يناير
@@ -57,7 +82,7 @@ function run() {
       const a = c.querySelector('a[href*="chalet.html?id="]'), m = c.querySelector('.media');
       if (!a || !m || 'ask' in c.dataset || /اطلب معاينة|Request a viewing/.test(c.textContent)) return;
       const id = new URL(a.href, location.href).searchParams.get('id');
-      if (id && free(id)) { const g = document.createElement('span'); g.className = 'ssn-badge'; g.innerHTML = `${BAUBLE}<span>${label}</span>`; m.appendChild(g); }
+      if (id && free(id)) { const b = document.createElement('span'); b.className = 'ssn-badge'; b.innerHTML = `${STAR}<span>${label}</span>`; m.appendChild(b); }
     });
     mark(); new MutationObserver(mark).observe(document.body, { childList: true, subtree: true });
   }).catch(() => {});

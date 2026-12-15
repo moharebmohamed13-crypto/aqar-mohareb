@@ -1,45 +1,97 @@
-/* طبقة موسمية مؤقتة — كل حاجة هنا تحت html.ssn-on، ومش بتغيّر ألوان الموقع الأساسية */
-.ssn-strip { display: block; position: relative; z-index: 4; padding: 7px 14px; background: var(--charcoal, #30312D); color: var(--ivory, #F8F6F0); font: 500 12.5px/1.5 'IBM Plex Sans Arabic', sans-serif; text-align: center; text-decoration: none; border-bottom: 1px solid var(--gold, #C9A96A); transition: color .2s; }
-.ssn-strip:hover { color: var(--gold, #C9A96A); }
-.x-hero > .ssn-strip { position: absolute; top: 0; inset-inline: 0; }
-html.ssn-on .x-hero .x-top { top: 34px; }
-.ssn-cta { position: absolute; top: calc(100% + 16px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 9px 20px; border: 1px solid var(--gold, #C9A96A); color: #fff; font: 500 14px/1.4 'IBM Plex Sans Arabic', sans-serif; text-decoration: none; background: rgba(48,49,45,.25); transition: background-color .2s, color .2s; }
-.ssn-cta:hover { background: var(--gold, #C9A96A); color: var(--charcoal, #30312D); }
-.ssn-badge { position: absolute; z-index: 2; bottom: 12px; inset-inline-start: 12px; padding: 5px 10px; background: var(--ivory, #F8F6F0); color: var(--charcoal, #30312D); border-inline-start: 2px solid var(--gold, #C9A96A); font: 500 12px/1.4 'IBM Plex Sans Arabic', sans-serif; }
-@media (min-width: 900px) { .ssn-cta { position: static; transform: none; margin: 4px 0 64px; } }
-/* الرسومات */
-.ssn-strip { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.ssn-strip svg { width: 13px; height: 18px; color: var(--gold, #C9A96A); flex-shrink: 0; }
-.ssn-deco { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.ssn-hang { position: absolute; top: 34px; display: flex; flex-direction: column; align-items: center; color: var(--gold, #C9A96A); }
-.ssn-hang i { width: 1px; background: rgba(201,169,106,.85); }
-.ssn-hang svg { filter: drop-shadow(0 1px 3px rgba(0,0,0,.35)); }
-.ssn-hang svg { width: 20px; height: 30px; margin-top: -1px; stroke-width: 1.5; }
-.ssn-hang.o2 svg, .ssn-hang.o5 svg { width: 16px; height: 16px; }
-.ssn-hang.o1 { inset-inline-start: 6px; } .ssn-hang.o1 i { height: 168px; }
-.ssn-hang.o2 { inset-inline-start: 16px; } .ssn-hang.o2 i { height: 214px; }
-.ssn-hang.o3 { inset-inline-start: 8px; } .ssn-hang.o3 i { height: 250px; }
-.ssn-hang.o4 { inset-inline-end: 6px; } .ssn-hang.o4 i { height: 186px; }
-.ssn-hang.o5 { inset-inline-end: 16px; } .ssn-hang.o5 i { height: 230px; }
-.ssn-hang.o6 { inset-inline-end: 8px; } .ssn-hang.o6 i { height: 140px; }
+/* طبقة موسمية مؤقتة — كل حاجة هنا تحت html.ssn-on، وبتختفي كلها لوحدها بعد الموسم */
+html.ssn-on { --sp: #2A3628; --sp2: #1F291E; --sg: #C9A96A; --sg2: #E3C88F; }
 
-.ssn-cta { overflow: visible; }
-.ssn-tr { position: absolute; top: 50%; width: 26px; height: 36px; margin-top: -20px; color: var(--gold, #C9A96A); }
-.ssn-tr svg { width: 100%; height: 100%; }
-.ssn-tr.l { left: -40px; } .ssn-tr.r { right: -40px; }
-.ssn-badge { display: inline-flex; align-items: center; gap: 6px; }
-.ssn-badge svg { width: 10px; height: 15px; color: var(--gold-dark, #8A6D35); }
-@media (min-width: 900px) {
-  .ssn-cta { position: relative; left: auto; }
-  .ssn-hang svg { width: 28px; height: 42px; } .ssn-hang.o2 svg, .ssn-hang.o5 svg { width: 22px; height: 22px; }
-  .ssn-hang.o1 { inset-inline-start: 12%; } .ssn-hang.o2 { inset-inline-start: 18%; } .ssn-hang.o3 { inset-inline-start: 24%; }
-  .ssn-hang.o4 { inset-inline-end: 12%; } .ssn-hang.o5 { inset-inline-end: 18%; } .ssn-hang.o6 { inset-inline-end: 24%; }
-  .ssn-tr { width: 34px; height: 46px; margin-top: -25px; } .ssn-tr.l { left: -56px; } .ssn-tr.r { right: -56px; }
-}
-@media (max-width: 899px) { .ssn-strip { gap: 6px; padding-inline: 8px; font-size: 12px; white-space: nowrap; } .ssn-strip svg:last-child { display: none; } }
-.ssn-hang svg circle, .ssn-hang svg path:only-child { fill: rgba(201,169,106,.28); } .ssn-hang svg { color: #D9BC7E; }
-/* تلج خفيف */
+/* الشريط */
+.ssn-strip { position: relative; z-index: 4; display: flex; align-items: center; justify-content: center; gap: 10px; height: 34px; padding: 0 12px; background: var(--sp2); color: #F8F6F0; font: 500 13px/1 'IBM Plex Sans Arabic', sans-serif; text-decoration: none; white-space: nowrap; border-bottom: 1px solid var(--sg); }
+.ssn-strip:hover { color: var(--sg2); }
+.ssn-strip svg { width: 9px; height: 9px; color: var(--sg); flex-shrink: 0; }
+.x-hero > .ssn-strip { position: absolute; top: 0; inset-inline: 0; }
+
+/* فرع الزينة (صورة بتتكرر) وفوقه نور اللمبات */
+.ssn-gar, .ssn-gar i { position: absolute; inset-inline: 0; top: 0; height: 84px; background: url(../img/season/garland.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
+.ssn-gar i { background-image: url(../img/season/garland-glow.webp); animation: ssn-glow 4s ease-in-out infinite; }
+@keyframes ssn-glow { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+/* الواجهة */
+.ssn-deco { position: absolute; inset: 34px 0 0; z-index: 1; pointer-events: none; }
+html.ssn-on .x-hero .x-top { top: 96px; }
+.ssn-ball { position: absolute; top: 20px; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; animation: ssn-sway 7s ease-in-out infinite alternate; }
+.ssn-ball i { width: 1px; background: linear-gradient(rgba(227,200,143,.35), #E3C88F); }
+.ssn-ball img { width: 26px; height: auto; margin-top: -3px; filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
+@keyframes ssn-sway { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+.ssn-ball.o1 { left: 55px; } .ssn-ball.o1 i { height: 208px; }
+.ssn-ball.o2 { left: 0; animation-delay: -3s; } .ssn-ball.o2 i { height: 166px; } .ssn-ball.o2 img { width: 20px; }
+.ssn-ball.o3 { right: 0; animation-delay: -2s; } .ssn-ball.o3 i { height: 194px; } .ssn-ball.o3 img { width: 20px; }
+.ssn-ball.o4 { right: 57px; animation-delay: -5s; } .ssn-ball.o4 i { height: 222px; } .ssn-ball.o4 img { width: 22px; }
+.ssn-ball.o5, .ssn-ball.o6 { display: none; }
+.ssn-spray { position: absolute; top: -30px; width: 92px; aspect-ratio: 520 / 420; background: url(../img/season/spray.webp) 100% 0 / 100% 100% no-repeat; pointer-events: none; }
+.ssn-spray.r { right: -18px; } .ssn-spray.l { left: -18px; transform: scaleX(-1); }
+
+/* تلج خفيف على الأجزاء الغامقة بس */
 .ssn-snow { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.ssn-snow i { position: absolute; top: -8px; border-radius: 50% !important; background: rgba(255,255,255,.85); opacity: 0; animation: ssn-fall linear infinite; will-change: transform; }
+.ssn-snow i { position: absolute; top: -8px; border-radius: 50% !important; background: rgba(255,255,255,.85); opacity: 0; animation: ssn-fall linear infinite; }
 @keyframes ssn-fall { 0% { transform: translate3d(0,0,0); opacity: 0; } 10% { opacity: .9; } 90% { opacity: .7; } 100% { transform: translate3d(18px,620px,0); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .ssn-snow { display: none; } }
+.ssn-off .ssn-snow i, .ssn-off .ssn-gar i, .ssn-off .ssn-ball { animation-play-state: paused; }
+
+/* التهنئة */
+.ssn-greet { position: relative; overflow: hidden; margin-top: 28px; background: radial-gradient(80% 60% at 50% 30%, #3D4C39 0%, rgba(61,76,57,0) 100%), linear-gradient(var(--sp), var(--sp2)); color: #F8F6F0; text-align: center; border-block: 1px solid var(--sg); }
+.ssn-greet .ssn-in { position: relative; z-index: 2; max-width: 620px; margin: 0 auto; padding: 108px 24px 44px; }
+.ssn-greet .ssn-k { margin: 0 0 6px; font: 500 14px/1.6 'IBM Plex Sans Arabic', sans-serif; color: var(--sg2); }
+html.ssn-on .ssn-greet h2 { margin: 0; font: 400 42px/1.35 Amiri, serif; color: #F8F6F0; }
+.ssn-orn { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 10px 0 14px; color: var(--sg); }
+.ssn-orn i { width: 56px; height: 1px; background: linear-gradient(90deg, transparent, var(--sg)); } .ssn-orn i:last-child { transform: scaleX(-1); }
+.ssn-orn svg { width: 14px; height: 14px; }
+.ssn-greet .ssn-msg { margin: 0 auto; max-width: 440px; font: 400 16px/1.9 'IBM Plex Sans Arabic', sans-serif; color: rgba(248,246,240,.9); }
+.ssn-count { display: flex; justify-content: center; margin: 22px auto 0; max-width: 320px; }
+.ssn-count div { flex: 1; } .ssn-count div + div { border-inline-start: 1px solid rgba(201,169,106,.4); }
+.ssn-count b { display: block; font: 400 34px/1.2 Amiri, serif; color: var(--sg2); }
+.ssn-count small { font: 400 14px/1.5 'IBM Plex Sans Arabic', sans-serif; color: rgba(248,246,240,.8); }
+.ssn-greet .ssn-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; margin-top: 26px; padding: 0 30px; background: linear-gradient(100deg, #C9A96A, #E6CD98 50%, #C9A96A); color: #2A2B26; font: 600 16px/1 'IBM Plex Sans Arabic', sans-serif; text-decoration: none; border-radius: 2px; transition: filter .2s; }
+.ssn-greet .ssn-cta:hover { filter: brightness(1.06); }
+.ssn-greet.end { margin-top: 40px; border-bottom: 0; }
+
+/* الكروت: فرع على ركن الصورة، وخط دهبي، وبادج */
+html.ssn-on .rcard .media::after { content: ''; position: absolute; z-index: 1; top: -8px; inset-inline-start: -10px; width: 128px; aspect-ratio: 520 / 420; background: url(../img/season/spray.webp) 0 0 / 100% 100% no-repeat; pointer-events: none; }
+html[dir="ltr"].ssn-on .rcard .media::after { transform: scaleX(-1); }
+html.ssn-on .x-card .x-txt { border-top: 2px solid var(--sg); }
+.ssn-badge { position: absolute; z-index: 2; bottom: 12px; inset-inline-start: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; background: var(--sp); color: #F8F6F0; border: 1px solid var(--sg); font: 500 13px/1.4 'IBM Plex Sans Arabic', sans-serif; }
+.ssn-badge svg { width: 9px; height: 9px; color: var(--sg2); }
+
+/* عناوين الأقسام: خط دهبي ونجمة */
+html.ssn-on .x-head hr { position: relative; overflow: visible; width: 84px; border-top-color: var(--sg); }
+html.ssn-on .x-head hr::after { content: ''; position: absolute; top: -8px; inset-inline-start: 35px; width: 14px; height: 14px; background: var(--star) 50% / 14px no-repeat; box-shadow: 0 0 0 4px var(--ivory, #F8F6F0); background-color: var(--ivory, #F8F6F0); }
+html.ssn-on .x-band .x-head hr::after { background-color: var(--sand, #E8DDCC); box-shadow: 0 0 0 4px var(--sand, #E8DDCC); }
+html.ssn-on { --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23B8955A' d='M12 0C12.7 7.4 16.6 11.3 24 12 16.6 12.7 12.7 16.6 12 24 11.3 16.6 7.4 12.7 0 12 7.4 11.3 11.3 7.4 12 0z'/%3E%3C/svg%3E"); }
+
+/* صفحة الشاليه والقرية والدليل: فرع الزينة فوق الصورة */
+html.ssn-on main#page { position: relative; }
+html.ssn-on main#page::before, html.ssn-on header.top + .hero::before { content: ''; position: absolute; z-index: 4; top: 0; inset-inline: 0; height: 70px; background: url(../img/season/garland-glow.webp) 50% 0 / auto 100% repeat-x, url(../img/season/garland.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
+
+/* آخر الصفحة */
+html.ssn-on body.lux .foot { position: relative; background: linear-gradient(var(--sp), var(--sp2)); border-top: 0; }
+html.ssn-on body.lux .ssn-greet + .foot { margin-top: 0; border-top: 1px solid rgba(201,169,106,.4); background: var(--sp2); }
+html.ssn-on body.lux main + .foot { padding-top: 112px !important; border-top: 1px solid var(--sg); }
+html.ssn-on body.lux main + .foot::before { content: ''; position: absolute; top: 0; inset-inline: 0; height: 84px; background: url(../img/season/garland-glow.webp) 50% 0 / auto 100% repeat-x, url(../img/season/garland.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
+html.ssn-on body.lux .foot-h span { background: var(--sg); }
+
+/* النوافذ (القوايم، التقويم، طلب الحجز): فرع رفيع فوق */
+html.ssn-on body.lux .sheet { border-top: 2px solid var(--sg); }
+html.ssn-on body.lux .sheet::before { content: ''; display: block; flex-shrink: 0; height: 44px; background: url(../img/season/garland.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
+html.ssn-on body.lux .sheet .sheet-handle { display: none; }
+
+@media (max-width: 899px) { html.ssn-on .x-hero { height: calc(66vh + 62px) !important; min-height: 602px !important; max-height: 662px !important; } }
+@media (max-width: 359px) { .ssn-strip { font-size: 12px; gap: 6px; } .ssn-ball.o2, .ssn-ball.o4 { display: none; } }
+@media (min-width: 900px) {
+  .ssn-gar, .ssn-gar i { height: 150px; }
+  html.ssn-on .x-hero { height: 88vh !important; max-height: 800px !important; }
+  html.ssn-on .x-hero .x-top { top: 118px; }
+  .ssn-ball img { width: 46px !important; } .ssn-ball.o2 img, .ssn-ball.o4 img { width: 36px !important; } .ssn-ball.o5, .ssn-ball.o6 { display: flex; }
+  .ssn-ball.o1 { left: 13%; } .ssn-ball.o1 i { height: 250px; } .ssn-ball.o2 { left: 19%; } .ssn-ball.o2 i { height: 330px; } .ssn-ball.o5 { left: 25%; } .ssn-ball.o5 i { height: 220px; }
+  .ssn-ball.o3 { right: 13%; } .ssn-ball.o3 i { height: 300px; } .ssn-ball.o4 { right: 19%; } .ssn-ball.o4 i { height: 220px; } .ssn-ball.o6 { right: 25%; } .ssn-ball.o6 i { height: 280px; }
+  .ssn-spray { width: 190px; top: -56px; } .ssn-spray.r { right: -34px; } .ssn-spray.l { left: -34px; }
+  .ssn-greet .ssn-in { padding: 176px 24px 64px; } html.ssn-on .ssn-greet h2 { font-size: 60px; }
+  html.ssn-on .rcard .media::after { width: 190px; }
+  html.ssn-on main#page::before, html.ssn-on header.top + .hero::before { height: 110px; }
+  html.ssn-on body.lux main + .foot { padding-top: 160px !important; } html.ssn-on body.lux main + .foot::before { height: 130px; }
+}
+@media (prefers-reduced-motion: reduce) { .ssn-snow { display: none; } .ssn-gar i, .ssn-ball { animation: none; } }
