@@ -1,0 +1,106 @@
+{
+  "at": "2026-12-15T02:09:33.053Z",
+  "base": "https://aqarmohareb.com/",
+  "pages": [
+    {
+      "page": "home",
+      "run": "cold",
+      "status": 200,
+      "ms_to_content": 1122,
+      "cards": 24,
+      "title": "لا هاسياندا | عقار مُحارب",
+      "overflowX": false,
+      "errors": []
+    },
+    {
+      "page": "home",
+      "run": "warm",
+      "status": 200,
+      "ms_to_content": 92,
+      "cards": 24,
+      "title": "لا هاسياندا | عقار مُحارب",
+      "overflowX": false,
+      "errors": []
+    },
+    {
+      "page": "chalet",
+      "run": "cold",
+      "status": 200,
+      "ms_to_content": 1435,
+      "cards": 0,
+      "title": "شاليه غرفتين · أول – لا هاسياندا | عقار مُحارب",
+      "overflowX": false,
+      "errors": []
+    },
+    {
+      "page": "chalet",
+      "run": "warm",
+      "status": 200,
+      "ms_to_content": 937,
+      "cards": 0,
+      "title": "شاليه غرفتين · أول – لا هاسياندا | عقار مُحارب",
+      "overflowX": false,
+      "errors": []
+    },
+    {
+      "page": "village",
+      "run": "cold",
+      "status": 200,
+      "ms_to_content": 512,
+      "cards": 24,
+      "title": "لا هاسياندا | عقار مُحارب",
+      "overflowX": false,
+      "errors": []
+    },
+    {
+      "page": "village",
+      "run": "warm",
+      "status": 200,
+      "ms_to_content": 116,
+      "cards": 24,
+      "title": "لا هاسياندا | عقار مُحارب",
+      "overflowX": false,
+      "errors": []
+    },
+    {
+      "page": "share",
+      "run": "cold",
+      "status": 200,
+      "ms_to_content": 256,
+      "cards": 0,
+      "title": "شاليه غرفتين · أول – لا هاسياندا | عقار مُحارب",
+      "overflowX": false,
+      "errors": []
+    },
+    {
+      "page": "share",
+      "run": "warm",
+      "status": 200,
+      "ms_to_content": 86,
+      "cards": 0,
+      "title": "شاليه غرفتين · أول – لا هاسياندا | عقار مُحارب",
+      "overflowX": false,
+      "errors": []
+    },
+    {
+      "page": "guide",
+      "run": "cold",
+      "status": 200,
+      "ms_to_content": 168,
+      "cards": 0,
+      "title": "دليل راس سدر: إزاي توصل، الكايت سيرف، وتاكل فين | عقار مُحارب",
+      "overflowX": false,
+      "errors": []
+    },
+    {
+      "page": "guide",
+      "run": "warm",
+      "status": 200,
+      "ms_to_content": 41,
+      "cards": 0,
+      "title": "دليل راس سدر: إزاي توصل، الكايت سيرف، وتاكل فين | عقار مُحارب",
+      "overflowX": false,
+      "errors": []
+    }
+  ]
+}
