@@ -7,7 +7,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
-const API = 'https://opsidojhkffasrescocy.supabase.co/rest/v1/site_settings?select=hero_image,hero_images,hero_title,hero_eyebrow,hero_subtitle,updated_at&id=eq.1';
+const API = 'https://opsidojhkffasrescocy.supabase.co/rest/v1/site_settings?select=hero_image,hero_images,hero_title,hero_eyebrow,hero_subtitle,hero_title_en,hero_eyebrow_en,updated_at&id=eq.1';
 const KEY = process.env.SUPABASE_KEY || 'sb_publishable_0INFRpOSwK8JWcxdGTo34Q_wvKQt10l';
 const DEFAULT = 'hero.jpg';
 
