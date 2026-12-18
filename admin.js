@@ -1250,6 +1250,7 @@ async function requestsView() {
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <a class="btn btn-outline" style="min-height:40px;padding:0 12px;font-size:14px" href="tel:${esc(r.phone)}" dir="ltr">${icon('phone')} ${esc(r.phone)}</a>
             <a class="btn btn-outline" style="min-height:40px;padding:0 12px;font-size:14px" href="https://wa.me/${waNum(r.phone)}" target="_blank" rel="noopener">${icon('whatsapp')} واتساب</a>
+            ${r.email ? `<a class="btn btn-outline" style="min-height:40px;padding:0 12px;font-size:14px" href="mailto:${esc(r.email)}" dir="ltr">${esc(r.email)}</a>` : ''}
           </div>
           ${r.kind === 'rent' && r.status === 'pending' ? `<div class="req-wa">${waBtn(r, askMsg(r), 'ابعتله المطلوب للتأكيد', true)}<small>الأيام متاحة + صور البطايق + الديبوزيت (تقدر تعدل الكلام من «رسالة تأكيد الحجز»)</small></div>` : ''}
           ${r.kind === 'rent' && r.status === 'accepted' ? `<div class="req-wa">${waBtn(r, doneMsg(r), 'ابعتله «تم الحجز»', true)}<small>التواريخ ومواعيد الاستلام واللوكيشن (تقدر تعدل الكلام من «رسالة تم الحجز»)</small></div>` : ''}

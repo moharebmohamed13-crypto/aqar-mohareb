@@ -1551,6 +1551,7 @@ body.lux .rq-foot { background: #F8F6F0; }
 .rq-form input, .rq-form textarea, .rq-form .rv-agree { scroll-margin-top: 90px; scroll-margin-bottom: 140px; }
 .rq-form .f-err { display: block; margin-top: 6px; font-size: 13px; color: #A3402F; font-weight: 500; }
 .rq-form .f-err[hidden] { display: none; }
+.rq-form .f-hint { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); font-weight: 400; line-height: 1.6; }
 .rq-form [aria-invalid="true"] { border-color: #A3402F !important; box-shadow: 0 0 0 1px #A3402F; }
 .rq-form .rv-agree { margin: 0; }
 .rq-form #e-ok { margin-top: -6px; }

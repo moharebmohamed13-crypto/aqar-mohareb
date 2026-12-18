@@ -16,7 +16,7 @@ export function toggleFav(id) {
 }
 
 export const me = () => get('aqar-me', {});
-export const saveMe = (name, phone) => { set('aqar-me', { name, phone }); pushAcc({ name, phone }); };
+export const saveMe = (name, phone, email) => { const em = email || me().email || ''; set('aqar-me', { name, phone, ...(em ? { email: em } : {}) }); pushAcc({ name, phone }); };
 
 export const reqs = () => get('aqar-reqs', []);
 export function addReq(id, phone) {
@@ -55,10 +55,12 @@ async function loadAcc(user) {
   const merged = [...new Set([...(g.favs || []), ...favs()])].slice(0, 50);
   set('aqar-fav', merged);
   if (merged.length !== (g.favs || []).length) await sb.from('guests').update({ favs: merged }).eq('user_id', user.id);
-  if (g.name || g.phone) set('aqar-me', { name: g.name || me().name || '', phone: g.phone || me().phone || '' });
+  if (g.name || g.phone) set('aqar-me', { ...me(), name: g.name || me().name || '', phone: g.phone || me().phone || '' });
   ACC = { id: user.id, email: user.email, name: g.name || '', phone: g.phone || '' };
   // نربط الطلبات اللي اتبعتت من الموبايل ده بالحساب
   for (const r of reqs().slice(0, 10)) sb.rpc('link_request_to_me', { p_id: r.id, p_phone: r.phone || ACC.phone || '' }).then(() => {});
+  // والطلبات اللي اتكتب فيها نفس الإيميل (حتى لو من موبايل تاني)
+  sb.rpc('link_requests_by_email').then(() => {});
   fire();
 }
 sb.auth.getSession().then(({ data }) => loadAcc(data.session?.user || null));

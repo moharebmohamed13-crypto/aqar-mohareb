@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=34';
 import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=54';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC } from './guest.js?v=11';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=12';
 import { placeSheet, mark } from './place.js?v=27';
 const p = params();
 document.body.classList.add('lux');
@@ -288,6 +288,7 @@ if (!c) {
         ${pr && pr.wkN ? `<div class="price-note-box" style="margin:0">${esc(T('seasonNote'))}</div>` : ''}
         <label class="field">${tr('الاسم', 'Full name')}<input name="name" autocomplete="name" required minlength="2" maxlength="80" placeholder="${tr('اسمك بالكامل', '')}" aria-describedby="e-name"><span class="f-err" id="e-name" hidden></span></label>
         <label class="field">${tr('رقم الموبايل', 'Phone number')}<input name="phone" type="tel" autocomplete="tel" inputmode="tel" required dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx" aria-describedby="e-phone"><span class="f-err" id="e-phone" hidden></span></label>
+        ${ACC ? '' : `<label class="field">${tr('الإيميل (اختياري)', 'Email (optional)')}<input name="email" type="email" autocomplete="email" inputmode="email" maxlength="120" dir="ltr" style="text-align:right" placeholder="name@example.com" aria-describedby="e-email e-email-h"><small class="f-hint" id="e-email-h">${tr('هنبعتلك عليه لينك تتابع منه حجزك من أي موبايل.', 'We will email you a link to follow your booking from any device.')}</small><span class="f-err" id="e-email" hidden></span></label>`}
         <label class="field">${tr('ملاحظات (اختياري)', 'Notes (optional)')}<textarea name="notes" rows="2" maxlength="500" placeholder="${rent ? tr('أي طلب خاص؟', 'Any special request?') : tr('أنسب معاد للمعاينة؟', 'Best time for the viewing?')}"></textarea></label>
         ${rent ? `<p class="note-box" style="margin:0;display:block;line-height:1.7">${esc(T('requestNote'))}</p>` : ''}
         ${rent && showCancel ? `<div class="cancel-box">${icon('shield')}<div><b>${tr('سياسة الإلغاء', 'Cancellation policy')}</b><p>${esc(T('cancelPolicy'))}</p></div></div>` : ''}
@@ -298,9 +299,11 @@ if (!c) {
       </form>`, { label: title });
     const f = $('#rq', sh.el);
     { const m = me(); if (m.name && !f.name.value) f.name.value = m.name; if (m.phone && !f.phone.value) f.phone.value = m.phone; }
-    if (rqDraft) { ['name', 'phone', 'notes'].forEach((k) => { if (rqDraft[k]) f[k].value = rqDraft[k]; }); }
-    const keep = () => { rqDraft = { name: f.name.value, phone: f.phone.value, notes: f.notes.value }; };
-    ['name', 'phone', 'notes'].forEach((k) => f[k].addEventListener('input', keep));
+    const fk = ['name', 'phone', 'notes', ...(f.email ? ['email'] : [])];
+    if (f.email && !f.email.value && me().email) f.email.value = me().email;
+    if (rqDraft) { fk.forEach((k) => { if (rqDraft[k]) f[k].value = rqDraft[k]; }); }
+    const keep = () => { rqDraft = Object.fromEntries(fk.map((k) => [k, f[k].value])); };
+    fk.forEach((k) => f[k].addEventListener('input', keep));
     const rc = $('[data-recal]', sh.el);
     if (rc) rc.addEventListener('click', () => { keep(); openCal(() => { sh.close(); openRequest(); }); });
     const err = $('#rq-err', sh.el);
@@ -319,6 +322,7 @@ if (!c) {
     const clearErr = (el, box) => { if (box) box.hidden = true; if (el) el.removeAttribute('aria-invalid'); };
     f.name.addEventListener('input', () => clearErr(f.name, $('#e-name', sh.el)));
     f.phone.addEventListener('input', () => clearErr(f.phone, $('#e-phone', sh.el)));
+    f.email?.addEventListener('input', () => clearErr(f.email, $('#e-email', sh.el)));
     $('#rv-ok', sh.el)?.addEventListener('change', (ev) => clearErr(ev.target, $('#e-ok', sh.el)));
     // الأرقام العربي بتتحول لإنجليزي قبل ما نتأكد من الرقم
     const toLatin = (t) => String(t).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
@@ -331,12 +335,14 @@ if (!c) {
       const phone = toLatin(f.phone.value).replace(/[^\d+]/g, '');
       if (name.length < 2) return fieldErr(f.name, $('#e-name', sh.el), tr('اكتب اسمك بالكامل', 'Please enter your full name'));
       if (!phoneOk(phone)) return fieldErr(f.phone, $('#e-phone', sh.el), tr('اكتب رقم موبايل صح', 'Please enter a valid mobile number'));
+      const email = ACC ? (ACC.email || '') : (f.email ? f.email.value.trim().toLowerCase() : '');
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return fieldErr(f.email, $('#e-email', sh.el), tr('الإيميل مش مكتوب صح، صححه أو سيبه فاضي', 'Please check the email, or leave it empty'));
       const ok = $('#rv-ok', sh.el);
       if (ok && !ok.checked) return fieldErr(ok, $('#e-ok', sh.el), tr('علّم على «موافق على تعليمات الإقامة» عشان تكمل', 'Please accept the house rules to continue'));
       go.disabled = true; go.textContent = tr('بيتبعت...', 'Sending');
       const { data: id, error } = await sb.rpc('request_booking', {
         p_chalet: c.id, p_kind: rent ? 'rent' : 'viewing', p_name: name, p_phone: phone,
-        p_in: stay?.from || null, p_out: stay?.to || null, p_guests: stay?.guests || null, p_notes: f.notes.value,
+        p_in: stay?.from || null, p_out: stay?.to || null, p_guests: stay?.guests || null, p_notes: f.notes.value, p_email: email || null,
       });
       if (error) {
         go.disabled = false; go.textContent = sendLabel;
@@ -362,15 +368,16 @@ if (!c) {
           ? [`Hello, booking request #${rid}`, `Chalet ${c.code}`, stay ? `${stay.from} to ${stay.to} (${pr.nights} nights)` : '', stay ? `${stay.guests} guests` : '', pr ? `Total: ${pr.total} EGP` : '', `Name: ${name}`].filter(Boolean).join('\n')
           : [`أهلًا، طلب ${rent ? 'حجز' : 'معاينة'} رقم ${rid}`, `شاليه ${c.code}`, stay ? `من ${fmtRange(stay.from, stay.to)}، ${pr.nights === 1 ? 'ليلة واحدة' : pr.nights === 2 ? 'ليلتين' : `${num(pr.nights)} ليالي`}` : '', stay ? `عدد الأفراد: ${num(stay.guests)}` : '', ...(pr ? [ ...(pr.normN ? [`سعر الليلة: ${money(pr.base)} × ${num(pr.normN)}`] : []), ...(pr.wkN ? [`ليلة الويك إند: ${money(pr.wk)} × ${num(pr.wkN)}`] : []), ...(pr.offN ? [`ليالي العرض (${num(pr.offN)}): ${money(pr.offRent)}`] : []), ...(pr.seas || []).map((g) => `${g.name} (${num(g.n)}): ${money(g.sum)}`), `إجمالي ${pr.nights === 1 ? 'الليلة' : `${num(pr.nights)} ليالي`}: ${money(pr.rent)}`, ...(pr.hk ? [`+ هاوس كيبنج: ${money(pr.hk)}`] : []), ...(pr.deposit ? [`+ تأمين مسترد عند الخروج: ${money(pr.deposit)}`] : []), `الإجمالي بكل حاجة: ${money(pr.due)}`, ...(pr.arboun ? [`العربون: ${money(pr.arboun)} — الباقي عند الوصول: ${money(pr.rest)}`] : []) ] : []), `الاسم: ${name}`].filter(Boolean).join('\n');
       };
-      saveMe(name, phone); addReq(id, phone); rqDraft = null;
+      saveMe(name, phone, email); addReq(id, phone); rqDraft = null;
       if (ACC) sb.rpc('link_request_to_me', { p_id: id, p_phone: phone }).then(() => {});
+      const mailSent = !ACC && email ? await signInEmail(email).then((r) => !r.error).catch(() => false) : false;
       if (window.visualViewport) window.visualViewport.removeEventListener('resize', keepVisible);
       const row = (k, val, ltr) => `<div><span>${k}</span><b${ltr ? ' dir="ltr"' : ''}>${val}</b></div>`;
       const dep = rent && stay ? arboun() : null;
       sh.el.innerHTML = `<div class="done">
         <span class="ok am-pop">${icon('check')}</span>
         <h2>${tr('تم استلام طلبك', 'Request received')}</h2>
-        <p>${tr('رقم الطلب', 'Request')} <b style="color:var(--ink)">#${esc(id)}</b><br>${EN ? `We will contact you on your number ${esc(phone)}.` : `هنتواصل معاك على رقمك <bdi dir="ltr">${esc(phone)}</bdi>.`}</p>
+        <p>${tr('رقم الطلب', 'Request')} <b style="color:var(--ink)">#${esc(id)}</b><br>${EN ? `We will contact you on your number ${esc(phone)}.` : `هنتواصل معاك على رقمك <bdi dir="ltr">${esc(phone)}</bdi>.`}${mailSent ? `<br>${EN ? `We sent a link to ${esc(email)} to follow your booking.` : `بعتنالك لينك على <bdi dir="ltr">${esc(email)}</bdi> تتابع منه حجزك.`}` : ''}</p>
         <div class="rows done-sum">
           ${row(tr('الشاليه', 'Chalet'), `${esc(c.code)}${v.name ? ` · ${esc(v.name)}` : ''}`)}
           ${stay ? row(tr('التواريخ', 'Dates'), `${esc(fmtRange(stay.from, stay.to))} <small>${num(n)} ${tr(n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : 'ليالي', n === 1 ? 'night' : 'nights')}</small>`) + row(tr('الأفراد', 'Guests'), num(stay.guests)) : ''}
