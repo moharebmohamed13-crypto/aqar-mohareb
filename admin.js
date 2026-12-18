@@ -358,6 +358,48 @@ async function ownerLinkBox(c, OL) {
   });
 }
 
+// بوست جاهز للجروبات (عربي + إنجليزي) من بيانات الشاليه، من غير أسعار ولا كود
+async function postBox(c) {
+  const [{ data: st }, { data: cf }] = await Promise.all([
+    sb.from('site_settings').select('phone, whatsapp').eq('id', 1).single(),
+    sb.from('chalet_features').select('features(name, icon)').eq('chalet_id', c.id),
+  ]);
+  const ac = (cf || []).some((x) => x.features && (x.features.icon === 'ac' || /تكييف/.test(x.features.name || '')));
+  const sale = c.offer_type === 'sale'; const r = c.rooms; const n = (x) => x != null && x !== '' && Number(x) > 0;
+  const kindAr = c.is_villa ? 'فيلا' : r === 0 ? 'استوديو' : 'شاليه';
+  const kindEn = c.is_villa ? 'Villa' : r === 0 ? 'Studio' : 'Chalet';
+  const roomsAr = !n(r) ? '' : r == 1 ? 'غرفة نوم' : r == 2 ? 'غرفتين نوم' : `${r} غرف نوم`;
+  const bathAr = !n(c.bathrooms) ? '' : c.bathrooms == 1 ? 'حمام' : c.bathrooms == 2 ? 'حمامين' : `${c.bathrooms} حمامات`;
+  const L = (arr) => arr.filter(Boolean).map((x) => `•${x}`).join('\n');
+  const descAr = String(c.description || '').trim(); const descEn = String(c.description_en || '').trim();
+  const phone = st?.phone || ''; const wa = st?.whatsapp || '';
+  const ar = [`⛱️ ${kindAr} ${sale ? 'للبيع' : 'للإيجار'} في لا هاسياندا`, descAr,
+    L([roomsAr, bathAr, n(c.area_m2) && `المساحة ${c.area_m2} م²`, n(c.max_guests) && `يكفي ${c.max_guests} أفراد`, ac && 'مكيف']),
+    ['للحجز والاستفسار:', phone && `📞 موبايل: ${phone}`, wa && `💬 واتساب: ${wa}`, '•محارب محمد'].filter(Boolean).join('\n'),
+    '🌐 أو احجز من الويب سايت aqarmohareb.com'].filter(Boolean).join('\n\n');
+  const en = [`⛱️ ${kindEn} for ${sale ? 'sale' : 'rent'} in La Hacienda`, descEn,
+    L([n(r) && `${r} bedroom${r == 1 ? '' : 's'}`, n(c.bathrooms) && `${c.bathrooms} bathroom${c.bathrooms == 1 ? '' : 's'}`, n(c.area_m2) && `Area ${c.area_m2} m²`, n(c.max_guests) && `Up to ${c.max_guests} guests`, ac && 'Air conditioned']),
+    ['For Booking:', phone && `📞 Mobile: ${phone}`, wa && `💬 WhatsApp: ${wa}`, '•Moharb Mohamed'].filter(Boolean).join('\n'),
+    '🌐 Or you can book from the website: aqarmohareb.com'].filter(Boolean).join('\n\n');
+  const d = document.createElement('dialog'); d.className = 'olink-dlg post-dlg';
+  d.innerHTML = `<b>بوست جاهز</b><p>${esc(c.code)} · ${esc(c.title)}</p>
+    ${!descEn ? '<p class="post-note">مفيش وصف بالإنجليزي للشاليه ده، فالبوست الإنجليزي طالع من غير وصف.</p>' : ''}
+    <div class="post-blk"><span>عربي</span><textarea readonly rows="10" dir="rtl">${esc(ar)}</textarea><button class="btn" type="button" data-cp>نسخ</button></div>
+    <div class="post-blk"><span>English</span><textarea readonly rows="10" dir="ltr">${esc(en)}</textarea><button class="btn" type="button" data-cp>نسخ</button></div>
+    <div class="olink-act sm"><button class="linklike" type="button" data-x>إغلاق</button></div>`;
+  document.body.append(d); d.showModal();
+  await new Promise((res) => {
+    d.addEventListener('close', () => { d.remove(); res(); });
+    d.addEventListener('click', async (e) => {
+      if (e.target === d || e.target.closest('[data-x]')) return d.close();
+      const b = e.target.closest('[data-cp]'); if (!b) return;
+      const t = b.parentElement.querySelector('textarea'); t.select();
+      try { await navigator.clipboard.writeText(t.value); } catch { document.execCommand('copy'); }
+      b.textContent = 'اتنسخ'; setTimeout(() => { b.textContent = 'نسخ'; }, 1500);
+    });
+  });
+}
+
 async function chaletsList() {
   const main = shell('chalets', '<div class="skeleton"></div>');
   const [{ data: chalets, error }, { data: villages }, { data: olinks }] = await Promise.all([
@@ -408,6 +450,7 @@ async function chaletsList() {
         <td><label class="switch"><span class="sr-only">ظاهر في الموقع</span><input type="checkbox" data-vis ${c.is_visible ? 'checked' : ''}><small class="sw-l">ظاهر</small></label></td>
         <td><label class="switch"><span class="sr-only">اعرضه في أول الرئيسية</span><input type="checkbox" data-feat ${c.featured ? 'checked' : ''}><small class="sw-l">مختار</small></label></td>
         <td><div class="acts">
+          <button class="own-pill" type="button" data-post>بوست جاهز</button>
           ${c.offer_type === 'rent' ? `<button class="own-pill ${OL.has(c.id) ? 'on' : ''}" type="button" data-olink>لينك المالك</button><button class="own-pill ${c.booking_mode === 'ask' ? 'on' : ''}" type="button" data-bmode title="طريقة الحجز: دوس للتغيير">${c.booking_mode === 'ask' ? 'اسأل عن الإتاحة' : 'تقويم وحجز'}</button>` : ''}
           <a class="icon-btn" href="#/chalets/${c.id}" aria-label="تعديل" title="تعديل"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></a>
           <a class="icon-btn" href="${ROOT}chalet.html?id=${c.id}" target="_blank" rel="noopener" aria-label="معاينة" title="معاينة">${icon('eye')}</a>
@@ -446,6 +489,7 @@ async function chaletsList() {
   });
   main.querySelector('#lighten').onclick = (e) => lightenAll(e.currentTarget);
   rows.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-post]')) return postBox(chalets.find((x) => x.id === e.target.closest('tr').dataset.id));
     if (e.target.closest('[data-olink]')) { const c = chalets.find((x) => x.id === e.target.closest('tr').dataset.id); await ownerLinkBox(c, OL); return draw(); }
     if (e.target.closest('[data-bmode]')) {
       const c = chalets.find((x) => x.id === e.target.closest('tr').dataset.id); const ask = c.booking_mode !== 'ask';

@@ -503,3 +503,9 @@ body.admin { --ink: #30312D; --gold: #89917A; --gold-dark: #535F49; --gold-soft:
 .xs-more { color: #535F49; font-size: 12px; text-decoration: underline; }
 .xs-ed .ask-rv { margin-inline-start: 8px; font-size: 12px; }
 .xs-ed th, .xs-ed td { font-size: 14px; }
+
+.post-dlg { width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; }
+.post-blk { display: grid; gap: 8px; margin-bottom: 14px; }
+.post-blk span { font-weight: 700; font-size: 14px; color: #535F49; }
+.post-blk textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; line-height: 1.7; padding: 10px; border: 1px solid #E8DDCC; border-radius: 10px; background: #F8F6F0; resize: vertical; }
+.olink-dlg .post-note { color: #8a6d3b; }
