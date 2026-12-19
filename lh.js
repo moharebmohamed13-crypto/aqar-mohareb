@@ -385,6 +385,8 @@ drawVillage();
 drawReviews();
 
 // ---------- ضيوف مُحارب: الدخول والحساب ----------
+// كود الدخول بالإيميل: يتفعّل لما نربط Supabase بخدمة الإيميلات (Resend)
+const EMAIL_CODE = false;
 function accSheet() {
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${ACC ? tr('حسابي', 'My account') : tr('ضيوف مُحارب', 'Mohareb Guests')}</h2><div class="sub">${ACC ? esc(ACC.email || '') : tr('حساب مجاني، من غير باسورد', 'Free account, no password')}</div></div>${closeBtn}</div>
@@ -400,8 +402,8 @@ function accSheet() {
         <div data-gbox hidden><button class="xb line g-btn" type="button" data-google>${G}${tr('الدخول بحساب جوجل', 'Continue with Google')}</button><div class="acc-or"><span>${tr('أو بالإيميل', 'or with email')}</span></div></div>
         <form class="acc-form" data-accform>
           <label class="field">${tr('الإيميل', 'Email')}<input name="email" type="email" inputmode="email" autocomplete="email" required dir="ltr" placeholder="name@email.com"></label>
-          <button class="xb" type="submit">${tr('ابعتلي كود الدخول', 'Email me a code')}</button>
-          <p class="acc-note">${tr('هيوصلك كود على إيميلك، تكتبه هنا وتبقى مسجّل.', 'We will email you a code. Type it here and you are in.')}</p>
+          <button class="xb" type="submit">${EMAIL_CODE ? tr('ابعتلي كود الدخول', 'Email me a code') : tr('ابعتلي لينك الدخول', 'Email me a sign-in link')}</button>
+          <p class="acc-note">${EMAIL_CODE ? tr('هيوصلك كود على إيميلك، تكتبه هنا وتبقى مسجّل.', 'We will email you a code. Type it here and you are in.') : tr('هيوصلك إيميل فيه لينك. دوس عليه وهترجع هنا وإنت مسجّل.', 'We will email you a link. Tap it and you will come back here signed in.')}</p>
         </form>`;
       googleOn().then((on) => { const g = box.querySelector('[data-gbox]'); if (g) g.hidden = !on; });
       box.querySelector('[data-google]').addEventListener('click', async (e) => {
@@ -437,8 +439,9 @@ function accSheet() {
         const email = e.target.email.value.trim(); const btn = e.target.querySelector('button');
         btn.disabled = true; btn.textContent = tr('بيتبعت…', 'Sending…');
         const { error } = await signInEmail(email);
-        if (error) { btn.disabled = false; btn.textContent = tr('ابعتلي كود الدخول', 'Email me a code'); note(tr('في مشكلة، اتأكد من الإيميل وجرب تاني', 'Something went wrong. Check the email and try again')); return; }
-        codeStep(email);
+        if (error) { btn.disabled = false; btn.textContent = EMAIL_CODE ? tr('ابعتلي كود الدخول', 'Email me a code') : tr('ابعتلي لينك الدخول', 'Email me a sign-in link'); note(tr('في مشكلة، اتأكد من الإيميل وجرب تاني', 'Something went wrong. Check the email and try again')); return; }
+        if (EMAIL_CODE) return codeStep(email);
+        box.innerHTML = `<div class="acc-sent"><b>${tr('افتح إيميلك', 'Check your email')}</b><p>${tr(`بعتنالك لينك على <span dir="ltr">${esc(email)}</span>. دوس عليه وهترجع هنا وإنت مسجّل. لو مش لاقيه، بص في الـ Spam.`, `We sent a link to <span dir="ltr">${esc(email)}</span>. Tap it to come back signed in. Check spam if you cannot find it.`)}</p></div>`;
       });
       return;
     }
