@@ -362,7 +362,7 @@ async function ownerLinkBox(c, OL) {
 async function postBox(c, all = []) {
   // لينك الشاليه نفسه (نفس اللينك القصير اللي بيتعمل للمشاركة)
   const slugOf = (x) => String(x.code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-  const sl = slugOf(c); const link = `aqarmohareb.com/${sl && all.filter((x) => slugOf(x) === sl).length === 1 ? sl : `c/${c.id}.html`}`;
+  const sl = slugOf(c); const link = `https://aqarmohareb.com/${sl && all.filter((x) => slugOf(x) === sl).length === 1 ? sl : `c/${c.id}.html`}`;
   const [{ data: st }, { data: cf }] = await Promise.all([
     sb.from('site_settings').select('phone, whatsapp').eq('id', 1).single(),
     sb.from('chalet_features').select('features(name, icon)').eq('chalet_id', c.id),
@@ -372,18 +372,18 @@ async function postBox(c, all = []) {
   const kindAr = c.is_villa ? 'فيلا' : r === 0 ? 'استوديو' : 'شاليه';
   const kindEn = c.is_villa ? 'Villa' : r === 0 ? 'Studio' : 'Chalet';
   const roomsAr = !n(r) ? '' : r == 1 ? 'غرفة نوم' : r == 2 ? 'غرفتين نوم' : `${r} غرف نوم`;
-  const bathAr = !n(c.bathrooms) ? '' : c.bathrooms == 1 ? 'حمام' : c.bathrooms == 2 ? 'حمامين' : `${c.bathrooms} حمامات`;
-  const L = (arr) => arr.filter(Boolean).map((x) => `•${x}`).join('\n');
+  const bathAr = !n(c.bathrooms) ? '' : c.bathrooms == 1 ? 'حمام واحد' : c.bathrooms == 2 ? 'حمامين' : `${c.bathrooms} حمامات`;
+  const L = (arr) => arr.filter(Boolean).join('\n');
   const descAr = String(c.description || '').trim(); const descEn = String(c.description_en || '').trim();
   const phone = st?.phone || ''; const wa = st?.whatsapp || '';
-  const ar = [`⛱️ ${kindAr} ${sale ? 'للبيع' : 'للإيجار'} في لا هاسياندا`, descAr,
-    L([roomsAr, bathAr, n(c.area_m2) && `المساحة ${c.area_m2} م²`, n(c.max_guests) && `يكفي ${c.max_guests} أفراد`, ac && 'مكيف']),
+  const ar = [[`${kindAr} ${sale ? 'للبيع' : 'للإيجار'} في لا هاسياندا`, descAr,
+    L([roomsAr, bathAr, n(c.area_m2) && `المساحة ${c.area_m2} م²`, n(c.max_guests) && `يستوعب لحد ${c.max_guests} أفراد`, ac && 'مكيف بالكامل'])].filter(Boolean).join('\n'),
     ['للحجز والاستفسار:', phone && `📞 موبايل: ${phone}`, wa && `💬 واتساب: ${wa}`, '•محارب محمد'].filter(Boolean).join('\n'),
-    `🌐 أو احجز من الويب سايت: ${link}`].filter(Boolean).join('\n\n');
-  const en = [`⛱️ ${kindEn} for ${sale ? 'sale' : 'rent'} in La Hacienda`, descEn,
-    L([n(r) && `${r} bedroom${r == 1 ? '' : 's'}`, n(c.bathrooms) && `${c.bathrooms} bathroom${c.bathrooms == 1 ? '' : 's'}`, n(c.area_m2) && `Area ${c.area_m2} m²`, n(c.max_guests) && `Up to ${c.max_guests} guests`, ac && 'Air conditioned']),
-    ['For Booking:', phone && `📞 Mobile: ${phone}`, wa && `💬 WhatsApp: ${wa}`, '•Moharb Mohamed'].filter(Boolean).join('\n'),
-    `🌐 Or you can book from the website: ${link}`].filter(Boolean).join('\n\n');
+    `🌐 أو احجز من الويب سايت:\n${link}`].filter(Boolean).join('\n\n');
+  const en = [`${kindEn} for ${sale ? 'Sale' : 'Rent'} in La Hacienda, Ras Sudr`, [descEn,
+    L([n(r) && `${r} bedroom${r == 1 ? '' : 's'}`, n(c.bathrooms) && `${c.bathrooms} bathroom${c.bathrooms == 1 ? '' : 's'}`, n(c.area_m2) && `Area ${c.area_m2} m²`, n(c.max_guests) && `Up to ${c.max_guests} guests`, ac && 'Fully air-conditioned'])].filter(Boolean).join('\n'),
+    ['For Booking:', phone && `📞 Mobile: ${phone}`, wa && `💬 WhatsApp: ${wa}`, '•Mohareb Mohamed'].filter(Boolean).join('\n'),
+    `🌐 Or you can book from the website\n${link}`].filter(Boolean).join('\n\n');
   const d = document.createElement('dialog'); d.className = 'olink-dlg post-dlg';
   d.innerHTML = `<b>بوست جاهز</b><p>${esc(c.code)} · ${esc(c.title)}</p>
     ${!descEn ? '<p class="post-note">الشاليه ده مالوش وصف بالإنجليزي. اكتبه من «تعديل» تحت «بالإنجليزي» وهيظهر هنا.</p>' : ''}
