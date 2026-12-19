@@ -359,7 +359,10 @@ async function ownerLinkBox(c, OL) {
 }
 
 // بوست جاهز للجروبات (عربي + إنجليزي) من بيانات الشاليه، من غير أسعار ولا كود
-async function postBox(c) {
+async function postBox(c, all = []) {
+  // لينك الشاليه نفسه (نفس اللينك القصير اللي بيتعمل للمشاركة)
+  const slugOf = (x) => String(x.code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  const sl = slugOf(c); const link = `aqarmohareb.com/${sl && all.filter((x) => slugOf(x) === sl).length === 1 ? sl : `c/${c.id}.html`}`;
   const [{ data: st }, { data: cf }] = await Promise.all([
     sb.from('site_settings').select('phone, whatsapp').eq('id', 1).single(),
     sb.from('chalet_features').select('features(name, icon)').eq('chalet_id', c.id),
@@ -376,14 +379,14 @@ async function postBox(c) {
   const ar = [`⛱️ ${kindAr} ${sale ? 'للبيع' : 'للإيجار'} في لا هاسياندا`, descAr,
     L([roomsAr, bathAr, n(c.area_m2) && `المساحة ${c.area_m2} م²`, n(c.max_guests) && `يكفي ${c.max_guests} أفراد`, ac && 'مكيف']),
     ['للحجز والاستفسار:', phone && `📞 موبايل: ${phone}`, wa && `💬 واتساب: ${wa}`, '•محارب محمد'].filter(Boolean).join('\n'),
-    '🌐 أو احجز من الويب سايت aqarmohareb.com'].filter(Boolean).join('\n\n');
+    `🌐 أو احجز من الويب سايت: ${link}`].filter(Boolean).join('\n\n');
   const en = [`⛱️ ${kindEn} for ${sale ? 'sale' : 'rent'} in La Hacienda`, descEn,
     L([n(r) && `${r} bedroom${r == 1 ? '' : 's'}`, n(c.bathrooms) && `${c.bathrooms} bathroom${c.bathrooms == 1 ? '' : 's'}`, n(c.area_m2) && `Area ${c.area_m2} m²`, n(c.max_guests) && `Up to ${c.max_guests} guests`, ac && 'Air conditioned']),
     ['For Booking:', phone && `📞 Mobile: ${phone}`, wa && `💬 WhatsApp: ${wa}`, '•Moharb Mohamed'].filter(Boolean).join('\n'),
-    '🌐 Or you can book from the website: aqarmohareb.com'].filter(Boolean).join('\n\n');
+    `🌐 Or you can book from the website: ${link}`].filter(Boolean).join('\n\n');
   const d = document.createElement('dialog'); d.className = 'olink-dlg post-dlg';
   d.innerHTML = `<b>بوست جاهز</b><p>${esc(c.code)} · ${esc(c.title)}</p>
-    ${!descEn ? '<p class="post-note">مفيش وصف بالإنجليزي للشاليه ده، فالبوست الإنجليزي طالع من غير وصف.</p>' : ''}
+    ${!descEn ? '<p class="post-note">الشاليه ده مالوش وصف بالإنجليزي. اكتبه من «تعديل» تحت «بالإنجليزي» وهيظهر هنا.</p>' : ''}
     <div class="post-blk"><span>عربي</span><textarea readonly rows="10" dir="rtl">${esc(ar)}</textarea><button class="btn" type="button" data-cp>نسخ</button></div>
     <div class="post-blk"><span>English</span><textarea readonly rows="10" dir="ltr">${esc(en)}</textarea><button class="btn" type="button" data-cp>نسخ</button></div>
     <div class="olink-act sm"><button class="linklike" type="button" data-x>إغلاق</button></div>`;
@@ -489,7 +492,7 @@ async function chaletsList() {
   });
   main.querySelector('#lighten').onclick = (e) => lightenAll(e.currentTarget);
   rows.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-post]')) return postBox(chalets.find((x) => x.id === e.target.closest('tr').dataset.id));
+    if (e.target.closest('[data-post]')) return postBox(chalets.find((x) => x.id === e.target.closest('tr').dataset.id), chalets);
     if (e.target.closest('[data-olink]')) { const c = chalets.find((x) => x.id === e.target.closest('tr').dataset.id); await ownerLinkBox(c, OL); return draw(); }
     if (e.target.closest('[data-bmode]')) {
       const c = chalets.find((x) => x.id === e.target.closest('tr').dataset.id); const ask = c.booking_mode !== 'ask';
