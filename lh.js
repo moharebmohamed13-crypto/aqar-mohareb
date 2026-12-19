@@ -1,6 +1,6 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=34';
 import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline } from './ui.js?v=54';
-import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc } from './guest.js?v=12';
+import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=13';
 import { placeSheet, mark } from './place.js?v=27';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
@@ -392,22 +392,53 @@ function accSheet() {
   const box = sh.el.querySelector('[data-accbox]');
   const draw = () => {
     if (!ACC) {
+      const G = '<svg class="g-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.3h6a5.1 5.1 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
       box.innerHTML = `<ul class="acc-perks">
           <li>${tr('مفضلتك وطلباتك محفوظة على أي موبايل أو كمبيوتر', 'Your favourites and requests on any device')}</li>
           <li>${tr('مش هتكتب اسمك ورقمك كل مرة تحجز', 'No need to type your details every time')}</li>
           <li>${tr('تتابع حالة كل طلب من مكان واحد', 'Follow every request in one place')}</li></ul>
+        <div data-gbox hidden><button class="xb line g-btn" type="button" data-google>${G}${tr('الدخول بحساب جوجل', 'Continue with Google')}</button><div class="acc-or"><span>${tr('أو بالإيميل', 'or with email')}</span></div></div>
         <form class="acc-form" data-accform>
           <label class="field">${tr('الإيميل', 'Email')}<input name="email" type="email" inputmode="email" autocomplete="email" required dir="ltr" placeholder="name@email.com"></label>
-          <button class="xb" type="submit">${tr('ابعتلي لينك الدخول', 'Email me a sign-in link')}</button>
-          <p class="acc-note">${tr('هيوصلك إيميل فيه لينك. دوس عليه وهترجع هنا وإنت مسجّل.', 'We will email you a link. Tap it and you will come back here signed in.')}</p>
+          <button class="xb" type="submit">${tr('ابعتلي كود الدخول', 'Email me a code')}</button>
+          <p class="acc-note">${tr('هيوصلك كود على إيميلك، تكتبه هنا وتبقى مسجّل.', 'We will email you a code. Type it here and you are in.')}</p>
         </form>`;
+      googleOn().then((on) => { const g = box.querySelector('[data-gbox]'); if (g) g.hidden = !on; });
+      box.querySelector('[data-google]').addEventListener('click', async (e) => {
+        const gb = e.currentTarget; gb.disabled = true;
+        const { error } = await signInGoogle();
+        if (error) { gb.disabled = false; note(tr('في مشكلة، جرب تاني أو ادخل بالإيميل', 'Something went wrong. Try again or use email')); }
+      });
+      const codeStep = (email) => {
+        box.innerHTML = `<form class="acc-form" data-codeform>
+            <div class="acc-sent"><b>${tr('افتح إيميلك', 'Check your email')}</b><p>${tr(`بعتنالك كود على <span dir="ltr">${esc(email)}</span>. اكتبه هنا. لو مش لاقيه، بص في الـ Spam.`, `We sent a code to <span dir="ltr">${esc(email)}</span>. Type it here. Check spam if you cannot find it.`)}</p></div>
+            <label class="field">${tr('الكود', 'Code')}<input name="code" class="acc-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="8" required dir="ltr" placeholder="------"></label>
+            <button class="xb" type="submit">${tr('دخول', 'Sign in')}</button>
+            <button class="acc-again" type="button" data-again>${tr('ابعت الكود تاني', 'Send the code again')}</button>
+          </form>`;
+        const f = box.querySelector('[data-codeform]'); f.code.focus();
+        f.code.addEventListener('input', () => { f.code.value = f.code.value.replace(/\D/g, ''); if (f.code.value.length === 6) f.requestSubmit(); });
+        f.addEventListener('submit', async (e) => {
+          e.preventDefault(); const btn = f.querySelector('[type=submit]'); if (btn.disabled) return;
+          btn.disabled = true; btn.textContent = tr('لحظة…', 'One moment…');
+          const { error } = await verifyCode(email, f.code.value.trim());
+          if (error) { btn.disabled = false; btn.textContent = tr('دخول', 'Sign in'); f.code.select(); note(tr('الكود مش صح أو خلص وقته. جرب تاني', 'Wrong or expired code. Try again')); return; }
+          sh.close(); note(tr('أهلًا بيك في ضيوف مُحارب', 'Welcome to Mohareb Guests'));
+        });
+        f.querySelector('[data-again]').addEventListener('click', async (e) => {
+          const ab = e.currentTarget; ab.disabled = true;
+          const { error } = await signInEmail(email);
+          note(error ? tr('استنى دقيقة وجرب تاني', 'Wait a minute and try again') : tr('بعتنا كود جديد', 'New code sent'));
+          setTimeout(() => { ab.disabled = false; }, 30000);
+        });
+      };
       box.querySelector('[data-accform]').addEventListener('submit', async (e) => {
         e.preventDefault();
         const email = e.target.email.value.trim(); const btn = e.target.querySelector('button');
         btn.disabled = true; btn.textContent = tr('بيتبعت…', 'Sending…');
         const { error } = await signInEmail(email);
-        if (error) { btn.disabled = false; btn.textContent = tr('ابعتلي لينك الدخول', 'Email me a sign-in link'); note(tr('في مشكلة، اتأكد من الإيميل وجرب تاني', 'Something went wrong. Check the email and try again')); return; }
-        box.innerHTML = `<div class="acc-sent"><b>${tr('افتح إيميلك', 'Check your email')}</b><p>${tr(`بعتنالك لينك على <span dir="ltr">${esc(email)}</span>. دوس عليه وهترجع هنا وإنت مسجّل. لو مش لاقيه، بص في الـ Spam.`, `We sent a link to <span dir="ltr">${esc(email)}</span>. Tap it to come back signed in. Check spam if you cannot find it.`)}</p></div>`;
+        if (error) { btn.disabled = false; btn.textContent = tr('ابعتلي كود الدخول', 'Email me a code'); note(tr('في مشكلة، اتأكد من الإيميل وجرب تاني', 'Something went wrong. Check the email and try again')); return; }
+        codeStep(email);
       });
       return;
     }
@@ -423,4 +454,4 @@ function accSheet() {
   draw();
 }
 // أول ما يرجع من لينك الإيميل
-onAcc((a) => { if (a && /access_token|type=magiclink/.test(location.hash + location.search)) { history.replaceState(null, '', location.pathname); note(tr('أهلًا بيك في ضيوف مُحارب', 'Welcome to Mohareb Guests')); } });
+onAcc((a) => { if (a && /access_token|type=magiclink|code=/.test(location.hash + location.search)) { history.replaceState(null, '', location.pathname); note(tr('أهلًا بيك في ضيوف مُحارب', 'Welcome to Mohareb Guests')); } });

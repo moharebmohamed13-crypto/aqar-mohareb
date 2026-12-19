@@ -1608,3 +1608,11 @@ body.lux .rq-foot { background: #F8F6F0; }
 .ask-form .ab-guests { padding-bottom: 0; }
 .ask-form .ab-step button { width: 40px; height: 40px; }
 .ask-form [data-sum][hidden] { display: none; }
+
+.g-btn { width: 100%; gap: 10px; } .g-btn .g-ic { width: 18px; height: 18px; flex: 0 0 auto; }
+.g-btn:hover .g-ic { background: #fff; border-radius: 50%; }
+.acc-or { display: flex; align-items: center; gap: 12px; margin: 16px 0 4px; color: var(--muted); font-size: 13px; }
+.acc-or::before, .acc-or::after { content: ""; flex: 1; height: 1px; background: var(--line, #E8DDCC); }
+.acc-code { font-size: 22px; letter-spacing: 8px; text-align: center; }
+.acc-again { justify-self: center; border: 0; background: none; color: var(--olive); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer; padding: 4px; }
+.acc-again:disabled { color: var(--muted); cursor: default; }

@@ -1,6 +1,7 @@
 // مميزات الضيف: المفضلة، وبياناته، وطلباته
 // من غير تسجيل: محفوظين على موبايله. ولو سجّل (ضيوف مُحارب): محفوظين على حسابه وبيظهروا على أي موبايل
 import { sb } from './lib.js?v=34';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ?? d; } catch { return d; } };
 const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* */ } };
 
@@ -68,5 +69,14 @@ sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' || ev === 'S
 export async function signInEmail(email) {
   const back = new URL(location.pathname, location.origin).href;
   return sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: back } });
+}
+// كود الدخول اللي بيوصل على الإيميل (بدل ما يدوس على لينك)
+export const verifyCode = (email, token) => sb.auth.verifyOtp({ email, token, type: 'email' });
+// الدخول بحساب جوجل: بنعرض الزرار بس لو جوجل متفعّل في Supabase
+export async function googleOn() {
+  try { const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } }); const j = await r.json(); return !!j?.external?.google; } catch { return false; }
+}
+export function signInGoogle() {
+  return sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: new URL(location.pathname, location.origin).href } });
 }
 export async function signOutAcc() { await sb.auth.signOut(); ACC = null; fire(); }
