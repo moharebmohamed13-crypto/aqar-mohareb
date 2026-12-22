@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=34';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=55';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=56';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=13';
-import { placeSheet, mark } from './place.js?v=28';
+import { placeSheet, mark } from './place.js?v=29';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -427,7 +427,7 @@ if (!c) {
       const reqMsg = (rid) => {
         return EN
           ? [`Hello, booking request #${rid}`, `Chalet ${c.code}`, stay ? `${stay.from} to ${stay.to} (${pr.nights} nights)` : '', stay ? `${stay.guests} guests` : '', pr ? `Total: ${pr.total} EGP` : '', `Name: ${name}`].filter(Boolean).join('\n')
-          : [`أهلًا، طلب ${rent ? 'حجز' : 'معاينة'} رقم ${rid}`, `شاليه ${c.code}`, stay ? `من ${fmtRange(stay.from, stay.to)}، ${pr.nights === 1 ? 'ليلة واحدة' : pr.nights === 2 ? 'ليلتين' : `${num(pr.nights)} ليالي`}` : '', stay ? `عدد الأفراد: ${num(stay.guests)}` : '', ...(pr ? [ ...(pr.normN ? [`سعر الليلة: ${money(pr.base)} × ${num(pr.normN)}`] : []), ...(pr.wkN ? [`ليلة الويك إند: ${money(pr.wk)} × ${num(pr.wkN)}`] : []), ...(pr.offN ? [`ليالي العرض (${num(pr.offN)}): ${money(pr.offRent)}`] : []), ...(pr.seas || []).map((g) => `${g.name} (${num(g.n)}): ${money(g.sum)}`), `إجمالي ${pr.nights === 1 ? 'الليلة' : `${num(pr.nights)} ليالي`}: ${money(pr.rent)}`, ...(pr.hk ? [`+ هاوس كيبنج: ${money(pr.hk)}`] : []), `إجمالي الإيجار: ${money(pr.total)}`, ...(pr.arboun ? [`منهم عربون: ${money(pr.arboun)}، والباقي عند الوصول: ${money(pr.rest)}`] : []), ...(pr.deposit ? [`وتأمين لوحده بيرجع عند الخروج: ${money(pr.deposit)}`] : []) ] : []), `الاسم: ${name}`].filter(Boolean).join('\n');
+          : [`أهلًا، طلب ${rent ? 'حجز' : 'معاينة'} رقم ${rid}`, `شاليه ${c.code}`, stay ? `من ${fmtRange(stay.from, stay.to)}، ${pr.nights === 1 ? 'ليلة واحدة' : pr.nights === 2 ? 'ليلتين' : `${num(pr.nights)} ليالي`}` : '', stay ? `عدد الأفراد: ${num(stay.guests)}` : '', ...(pr ? [ ...(pr.normN ? [`سعر الليلة: ${money(pr.base)} × ${num(pr.normN)}`] : []), ...(pr.wkN ? [`ليلة الويك إند: ${money(pr.wk)} × ${num(pr.wkN)}`] : []), ...(pr.offN ? [`ليالي العرض (${num(pr.offN)}): ${money(pr.offRent)}`] : []), ...(pr.seas || []).map((g) => `${g.name} (${num(g.n)}): ${money(g.sum)}`), `إجمالي ${pr.nights === 1 ? 'الليلة' : `${num(pr.nights)} ليالي`}: ${money(pr.rent)}`, ...(pr.hk ? [`+ هاوس كيبنج: ${money(pr.hk)}`] : []), ...(pr.deposit ? [`+ تأمين بيرجع عند الخروج: ${money(pr.deposit)}`] : []), `الإجمالي: ${money(pr.due)}`, ...(pr.arboun ? [`العربون: ${money(pr.arboun)}، والباقي عند الوصول: ${money(pr.rest)}`] : []) ] : []), `الاسم: ${name}`].filter(Boolean).join('\n');
       };
       saveMe(name, phone, email); addReq(id, phone); rqDraft = null;
       if (ACC) sb.rpc('link_request_to_me', { p_id: id, p_phone: phone }).then(() => {});
@@ -442,9 +442,9 @@ if (!c) {
         <div class="rows done-sum">
           ${row(tr('الشاليه', 'Chalet'), `${esc(c.code)}${v.name ? ` · ${esc(v.name)}` : ''}`)}
           ${stay ? row(tr('التواريخ', 'Dates'), `${esc(fmtRange(stay.from, stay.to))} <small>${num(n)} ${tr(n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : 'ليالي', n === 1 ? 'night' : 'nights')}</small>`) + row(tr('الأفراد', 'Guests'), num(stay.guests)) : ''}
-          ${pr ? row(tr('الإجمالي', 'Total'), money(pr.total)) : !rent ? row(tr('السعر', 'Price'), money(c.price_total)) : ''}
+          ${pr && pr.deposit ? row(tr('الإيجار', 'Rent'), money(pr.total)) + row(tr('+ تأمين بيرجعلك عند الخروج', '+ Deposit, refunded at check-out'), money(pr.deposit)) : ''}
+          ${pr ? row(tr('الإجمالي', 'Total'), money(pr.due)) : !rent ? row(tr('السعر', 'Price'), money(c.price_total)) : ''}
           ${dep ? row(tr('عربون تأكيد الحجز بإنستا باي بعد التواصل', 'Confirmation deposit via InstaPay, after we contact you'), money(dep)) + row(tr('الباقي عند الوصول', 'Paid on arrival'), money(pr.rest)) : ''}
-          ${pr && pr.deposit ? row(tr('تأمين لوحده، بيرجعلك عند الخروج', 'Refundable deposit'), money(pr.deposit)) : ''}
           ${row(tr('الاسم', 'Name'), `${esc(name)} <small dir="ltr">${esc(phone)}</small>`)}
         </div>
         <p class="done-eta">${tr('بنرد على الطلبات خلال ساعة، من ١٠ الصبح لـ ٢ بالليل.', 'We usually reply within an hour, 10 am to 2 am.')}</p>

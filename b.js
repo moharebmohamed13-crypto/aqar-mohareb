@@ -2,7 +2,7 @@
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← «العربون وصل»
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=34';
-import { $, bar, footer, fmtRange, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=55';
+import { $, bar, footer, fmtRange, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=56';
 import { me, saveMe, addReq } from './guest.js?v=13';
 
 document.body.classList.add('lux');
@@ -27,7 +27,7 @@ const sumHtml = () => { const c = q.chalet; const n = nightsBetween(q.check_in, 
   return `<div class="sum"><img src="${esc(thumb(c.cover_image))}" alt=""><div><b>${esc(EN && !c.title_en ? c.code : L(c, 'title') || c.code)}</b><span>${tr('رقم الشاليه', 'Chalet no.')} <bdi dir="ltr">${esc(c.code)}</bdi></span><span>${fmtRange(q.check_in, q.check_out)}، ${nightsW(n)}${q.guests ? `، ${num(q.guests)} ${tr('أفراد', 'guests')}` : ''}</span></div></div>`; };
 // الفلوس في ٣ سطور، والتأمين لوحده تحتهم
 const payHtml = () => { const total = Number(q.total) || 0; const arb = Number(q.arboun) || 0;
-  return `<div class="rows">${payRowsHtml({ nights: 1, total, arboun: arb, rest: total - arb, deposit: q.deposit })}</div>`; };
+  return `<div class="rows">${payRowsHtml({ nights: 1, total, arboun: arb, deposit: q.deposit })}</div>`; };
 
 // ============ العميل ============
 function draw() {
@@ -100,7 +100,9 @@ const payMsg = () => `${hello()}
 
 ${MSG.confirm_msg || ''}`;
 const doneMsg = () => { const m = { 'الشاليه': `شاليه ${q.chalet.code}`, 'الوصول': fmtDay(q.check_in), 'المغادرة': fmtDay(q.check_out), 'الليالي': num(nightsBetween(q.check_in, q.check_out)), 'اللينك': `https://aqarmohareb.com/chalet.html?id=${q.chalet.id}`, 'اللوكيشن': MSG.map_url || '' };
-  return `${hello()}\n${String(MSG.booked_msg || '').replace(/\{([^}]+)\}/g, (x, w) => (w in m ? m[w] : x))}`; };
+  return `${hello()}\n${String(MSG.booked_msg || '').replace(/\{([^}]+)\}/g, (x, w) => (w in m ? m[w] : x))}
+
+الباقي عند الوصول: ${money((Number(q.total) || 0) + (Number(q.deposit) || 0) - (Number(q.arboun) || 0))}${Number(q.deposit) ? `، منهم ${money(q.deposit)} تأمين بيرجعلك عند الخروج` : ''}.`; };
 const remind = () => `الساعة خلصت والحجز المؤقت اتلغى. لو لسه عايز الشاليه، احجزه تاني من هنا:\nhttps://aqarmohareb.com/b?k=${k}`;
 const gone = () => `الحجز رقم ${q.ref} اتلغى عشان العربون ما وصلش. لو لسه عايز الشاليه، احجزه تاني من هنا:\nhttps://aqarmohareb.com/b?k=${k}`;
 // محارب عنده واتسابين على الآيفون: whatsapp-smb بيفتح «واتساب للأعمال» على محادثة العميل على طول. و wa.me بيفتح الشخصي

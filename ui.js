@@ -82,20 +82,22 @@ export function stayPrice(c, from, to) {
   // العربون ليلة واحدة (أغلى ليلة في الإقامة)، والباقي عند الوصول
   const arboun = nights ? top : 0;
   const total = rent + hk;
-  return { nights, wkN, normN: nights - wkN - offN - seaN, offN, seas, seaN, offRent, base, wk, rent, hk, total, deposit, offs, arboun, rest: total - arboun };
+  return { nights, wkN, normN: nights - wkN - offN - seaN, offN, seas, seaN, offRent, base, wk, rent, hk, total, deposit, offs, arboun, due: total + deposit, rest: total + deposit - arboun };
 }
 
-// جدول الدفع: الإجمالي ناقص العربون = الباقي. والتأمين لوحده في الآخر عشان ما يتحسبش من تمن الإيجار
-export const depositRow = (dep) => (Number(dep) ? `<div class="dep"><span>${tr('تأمين بيرجعلك', 'Refundable deposit')}<small>${tr('مش من تمن الإيجار. بتدفعه عند الوصول وبيرجعلك كامل عند الخروج لو مفيش تلفيات.', 'Not part of the rent. Paid on arrival and fully refunded at check-out if there is no damage.')}</small></span><b>${money(dep)}</b></div>` : '');
-export function payRowsHtml(p, { withTotal = true } = {}) {
+// جدول الدفع: الإيجار + التأمين = الإجمالي، ناقص العربون = الباقي عند الوصول (ومكتوب إن التأمين منه وبيرجع عند الخروج)
+export function payRowsHtml(p) {
   if (!p || !p.nights) return '';
-  const r = [];
-  if (withTotal) r.push(`<div class="tot"><span>${tr('إجمالي الإيجار', 'Rental total')}</span><b>${money(p.total)}</b></div>`);
-  if (p.arboun) {
-    r.push(`<div class="arb"><span>${tr('منهم عربون لتأكيد الحجز', 'Of which, to confirm the booking')}</span><b>${money(p.arboun)}</b></div>`);
-    r.push(`<div><span>${tr('والباقي عند الوصول', 'And the rest on arrival')}</span><b>${money(p.rest)}</b></div>`);
+  const dep = Number(p.deposit) || 0; const due = p.total + dep; const r = [];
+  if (dep) {
+    r.push(`<div><span>${tr('إجمالي الإيجار', 'Rental total')}</span><b>${money(p.total)}</b></div>`);
+    r.push(`<div><span>+ ${tr('تأمين بيرجعلك عند الخروج', 'Deposit, refunded at check-out')}</span><b>${money(dep)}</b></div>`);
   }
-  r.push(depositRow(p.deposit));
+  r.push(`<div class="tot"><span>${tr('الإجمالي', 'Total')}</span><b>${money(due)}</b></div>`);
+  if (p.arboun) {
+    r.push(`<div class="arb"><span>${tr('هتدفع عربون لتأكيد الحجز', 'Pay now to confirm')}</span><b>${money(p.arboun)}</b></div>`);
+    r.push(`<div class="dep tot"><span>${tr('والباقي عند الوصول', 'And the rest on arrival')}${dep ? `<small>${tr(`منهم ${money(dep)} تأمين بيرجعلك كامل عند الخروج لو مفيش تلفيات.`, `Includes the ${money(dep)} deposit, fully refunded at check-out if there is no damage.`)}</small>` : ''}</span><b>${money(due - p.arboun)}</b></div>`);
+  }
   return r.join('');
 }
 // سعر الليلة لوحده: أيام عادية وويك إند
