@@ -230,7 +230,7 @@ if (!c) {
   const dmy = (k) => k.split('-').reverse().join('/');
   function askMsg(r) {
     return waMessage(s, c, v) + (r ? tr(` — من ${dmy(r.from)} إلى ${dmy(r.to)}، عدد الأفراد: ${r.guests}`, ` — from ${dmy(r.from)} to ${dmy(r.to)}, ${r.guests} ${r.guests === 1 ? 'guest' : 'guests'}`)
-      + tr(`\nاستفسار رقم ${askRef(r)}\n\nلينك إكمال الحجز، بيفتح بعد ما تأكدولي إنه متاح:\n`, `\nEnquiry no. ${askRef(r)}\n\nLink to complete the booking, opens once you confirm availability:\n`) + `https://aqarmohareb.com/b?k=${askTok(r)}` : '');
+      + tr(`\nاستفسار رقم ${askRef(r)}\nلينك الحجز:\n`, `\nEnquiry no. ${askRef(r)}\nBooking link:\n`) + `https://aqarmohareb.com/b?k=${askTok(r)}` : '');
   }
   function openAsk() {
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);

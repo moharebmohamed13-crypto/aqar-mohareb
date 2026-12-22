@@ -167,3 +167,12 @@ begin
 end $$;
 revoke all on function public.complete_inquiry(text, text, text, int, text) from public;
 grant execute on function public.complete_inquiry(text, text, text, int, text) to anon, authenticated;
+
+-- العربون وصل ولا لسه (عشان صفحة العميل)
+create or replace function public.inquiry_paid(p_token text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select b.arboun > 0 or b.paid_full from public.inquiries i join public.booking_requests r on r.inquiry_id = i.id join public.bookings b on b.request_id = r.id
+    where i.token = p_token and p_token ~ '^[A-Za-z0-9]{12,24}$'), false)
+$$;
+revoke all on function public.inquiry_paid(text) from public;
+grant execute on function public.inquiry_paid(text) to anon, authenticated;

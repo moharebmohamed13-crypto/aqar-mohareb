@@ -1611,6 +1611,8 @@ body.lux .rq-foot { background: #F8F6F0; }
 .bk { padding: 62px 16px 40px; max-width: 560px; display: flex; flex-direction: column; gap: 14px; }
 .bk h1 { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 600; line-height: 1.5; color: var(--olive, #535F49); }
 .bk-p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.bk-l { display: flex; justify-content: space-between; gap: 12px; } .bk-l a { padding: 8px 0; color: var(--olive, #535F49); text-decoration: underline; text-underline-offset: 3px; }
+.bk .rows > div { gap: 12px; } .bk .rows b { white-space: nowrap; }
 .bk-f select { min-height: 46px; padding: 0 12px; width: 100%; background: #fff; color: var(--charcoal, #30312D); }
 .bk-f { display: flex; flex-direction: column; gap: 14px; } .bk .done { padding: 20px 0 6px; } .bk .err[hidden] { display: none; }
 .ask-busy { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--sand, #E8DDCC); color: var(--charcoal, #30312D); font-size: 14px; line-height: 1.7; }
