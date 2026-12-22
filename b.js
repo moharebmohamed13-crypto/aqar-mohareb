@@ -31,7 +31,7 @@ const payHtml = () => { const total = Number(q.total) || 0; const arb = Number(q
 
 // ============ العميل ============
 function draw() {
-  const hi = tr(`أهلًا، بخصوص حجز رقم ${q.ref}`, `Hello, about booking no. ${q.ref}`);
+  const hi = tr(`أهلًا، بخصوص الحجز ده\n\nرقم الحجز: ${q.ref}\n${dates()}`, `Hello, about booking no. ${q.ref}`);
   if (q.state === 'waiting') return box(tr('لسه بنتأكد', 'We are checking'), tr('هنرد عليك على واتساب. لما نقولك متاح، افتح نفس اللينك وكمّل حجزك.', 'We will reply on WhatsApp. Once we say it is available, open this same link to complete your booking.'), sumHtml() + others());
   if (taken) return box(tr('الأيام دي اتحجزت', 'These dates were just booked'), tr('حد تاني حجزها. اختار أيام أو شاليه تاني.', 'Someone else booked them. Choose other dates or another chalet.'), sumHtml() + others() + wa(hi, tr('كلمنا على واتساب', 'Message us on WhatsApp')));
   if (q.state === 'expired') return box(tr('الساعة خلصت والحجز اتلغى', 'The hour ended and the hold was cancelled'), tr('لسه عايزه؟ احجزه تاني بدوسة واحدة.', 'Still want it? Book it again with one tap.'), `${sumHtml()}${btn('renew', tr('احجز تاني', 'Book again'))}${others()}`);
@@ -39,7 +39,7 @@ function draw() {
   if (q.state === 'closed') return box(tr('الشاليه مش متاح في الأيام دي', 'Not available on these dates'), tr('اختار شاليه تاني، أو كلمنا على واتساب ونرشحلك.', 'Choose another chalet, or message us and we will suggest one.'), sumHtml() + newest() + others() + wa(hi, tr('كلمنا على واتساب', 'Message us on WhatsApp')));
   if (q.state === 'done') return paid
     ? box(tr('حجزك متأكد', 'Your booking is confirmed'), tr('العربون وصل. مستنينك.', 'We received your deposit. See you soon.'), sumHtml() + payHtml())
-    : box(tr('حجزك اتسجل', 'Your booking is registered'), tr('فاضل العربون. كلمنا على واتساب ونبعتلك بيانات التحويل.', 'Only the deposit is left. Message us on WhatsApp for the transfer details.'), sumHtml() + payHtml() + wa(tr(`أهلًا، كمّلت حجزي رقم ${q.ref}. ابعتلي بيانات تحويل العربون.`, `Hello, I completed booking no. ${q.ref}. Please send the deposit transfer details.`), tr('اطلب بيانات التحويل', 'Get the transfer details')));
+    : box(tr('حجزك اتسجل', 'Your booking is registered'), tr('فاضل العربون. كلمنا على واتساب ونبعتلك بيانات التحويل.', 'Only the deposit is left. Message us on WhatsApp for the transfer details.'), sumHtml() + payHtml() + wa(tr(`أهلًا، كمّلت حجزي\n\nرقم الحجز: ${q.ref}\n${dates()}\nالعربون: ${money(q.arboun)}\n\nابعتلي بيانات التحويل.`, `Hello, I completed booking no. ${q.ref}. Please send the deposit transfer details.`), tr('اطلب بيانات التحويل', 'Get the transfer details')));
 
   const lines = String(T('houseRules') || '').split('\n').map((x) => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean);
   const pol = String(T('cancelPolicy') || '').trim();
@@ -84,27 +84,55 @@ async function loadAdmin() {
   if (row?.status === 'confirmed') { const { data: r } = await sb.from('booking_requests').select('id, name, phone, bookings(id, arboun, status)').eq('inquiry_id', row.id).maybeSingle(); if (r) { row.name = r.name; row.phone = r.phone; bk = Array.isArray(r.bookings) ? r.bookings[0] : r.bookings; } }
 }
 const btn = (a, t, cls = 'btn-dark') => `<button class="btn ${cls} btn-block" type="button" data-a="${a}">${t}</button>`;
-const reply = () => `أهلًا بيك،
-شاليه ${q.chalet.code} متاح من ${fmtDay(q.check_in)} لـ ${fmtDay(q.check_out)}، وحجزتهولك لحد الساعة ${till()}.
+// كل رسالة: كل معلومة في سطر لوحدها، وكل مجموعة بينها وبين اللي بعدها سطر فاضي
+const LINK = () => `https://aqarmohareb.com/b?k=${k}`;
+const dates = () => `الشاليه: ${q.chalet.code}
+الوصول: ${fmtDay(q.check_in)}
+المغادرة: ${fmtDay(q.check_out)}
+الليالي: ${num(nightsBetween(q.check_in, q.check_out))}`;
+const reply = () => `أهلًا بيك، الشاليه متاح
 
-عشان تأكد الحجز، افتح اللينك ده واكتب اسمك ورقمك ودوس «أكّد الحجز»:
-https://aqarmohareb.com/b?k=${k}
+${dates()}
+محجوزلك لحد: الساعة ${till()}
 
-بعدها هبعتلك بيانات تحويل العربون (${money(q.arboun)})، وأول ما يوصل يبقى حجزك متأكد.`;
+عشان تأكد الحجز:
+1- افتح اللينك
+2- اكتب اسمك ورقمك
+3- دوس «أكّد الحجز»
+
+لينك الحجز:
+${LINK()}
+
+بعدها هبعتلك بيانات تحويل العربون.
+العربون: ${money(q.arboun)}`;
 // الرسايل دي بتتعدل من لوحة التحكم (إعدادات البوت)، ورقم إنستا باي بييجي منها مش مكتوب هنا
 let MSG = {};
-const hello = () => `أهلًا ${String(row?.name || '').trim().split(/\s+/)[0] || 'بيك'}،`;
-const payMsg = () => `${hello()}
-حجزك رقم ${q.ref} اتسجل، شاليه ${q.chalet.code} من ${fmtDay(q.check_in)} لـ ${fmtDay(q.check_out)}.
+const hello = () => `أهلًا ${String(row?.name || '').trim().split(/\s+/)[0] || 'بيك'}`;
+const payMsg = () => `${hello()}، حجزك اتسجل
+
+رقم الحجز: ${q.ref}
+${dates()}
 العربون: ${money(q.arboun)}
 
 ${MSG.confirm_msg || ''}`;
-const doneMsg = () => { const m = { 'الشاليه': `شاليه ${q.chalet.code}`, 'الوصول': fmtDay(q.check_in), 'المغادرة': fmtDay(q.check_out), 'الليالي': num(nightsBetween(q.check_in, q.check_out)), 'اللينك': `https://aqarmohareb.com/chalet.html?id=${q.chalet.id}`, 'اللوكيشن': MSG.map_url || '' };
-  return `${hello()}\n${String(MSG.booked_msg || '').replace(/\{([^}]+)\}/g, (x, w) => (w in m ? m[w] : x))}
+const doneMsg = () => { const m = { 'الشاليه': q.chalet.code, 'الوصول': fmtDay(q.check_in), 'المغادرة': fmtDay(q.check_out), 'الليالي': num(nightsBetween(q.check_in, q.check_out)), 'اللينك': `https://aqarmohareb.com/chalet.html?id=${q.chalet.id}`, 'اللوكيشن': MSG.map_url || '' };
+  const dep = Number(q.deposit) || 0;
+  const rest = `الباقي عند الوصول: ${money((Number(q.total) || 0) + dep - (Number(q.arboun) || 0))}${dep ? `\nمنهم تأمين بيرجعلك عند الخروج: ${money(dep)}` : ''}`;
+  const body = String(MSG.booked_msg || '').replace(/\{([^}]+)\}/g, (x, w) => (w in m ? m[w] : x));
+  return `${hello()}\n\n${body.includes('\n\nالاستلام') ? body.replace('\n\nالاستلام', () => `\n\n${rest}\n\nالاستلام`) : `${body}\n\n${rest}`}`; };
+const remind = () => `الساعة خلصت والحجز المؤقت اتلغى
 
-الباقي عند الوصول: ${money((Number(q.total) || 0) + (Number(q.deposit) || 0) - (Number(q.arboun) || 0))}${Number(q.deposit) ? `، منهم ${money(q.deposit)} تأمين بيرجعلك عند الخروج` : ''}.`; };
-const remind = () => `الساعة خلصت والحجز المؤقت اتلغى. لو لسه عايز الشاليه، احجزه تاني من هنا:\nhttps://aqarmohareb.com/b?k=${k}`;
-const gone = () => `الحجز رقم ${q.ref} اتلغى عشان العربون ما وصلش. لو لسه عايز الشاليه، احجزه تاني من هنا:\nhttps://aqarmohareb.com/b?k=${k}`;
+${dates()}
+
+لو لسه عايزه، احجزه تاني من هنا:
+${LINK()}`;
+const gone = () => `الحجز اتلغى عشان العربون ما وصلش
+
+رقم الحجز: ${q.ref}
+${dates()}
+
+لو لسه عايزه، احجزه تاني من هنا:
+${LINK()}`;
 // محارب عنده واتسابين على الآيفون: whatsapp-smb بيفتح «واتساب للأعمال» على محادثة العميل على طول. و wa.me بيفتح الشخصي
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const waOut = (text, label) => {

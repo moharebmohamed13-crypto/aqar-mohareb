@@ -168,7 +168,7 @@ if (!c) {
         <div class="dock"><div class="wrap">
           <div class="p">${rent ? `<b>${n ? money(pr.total) : (() => { const om = Math.min(...(c._offers || []).filter((o) => o.kind !== 'season').map((o) => Number(o.price)).filter((x) => x > 0)); return om < Number(c.price_night) ? `${tr('من ', 'From ')}${money(om)}` : money(c.price_night); })()}</b><small>${n ? `${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.deposit ? ` + ${tr('تأمين', 'deposit')} ${money(pr.deposit)}` : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
           ${can ? `<button class="btn btn-dark am-cta" type="button" data-req>${esc(ASK ? tr('اسأل عن الإتاحة', 'Ask about availability') : rent ? T('btnRequest') : T('btnViewing'))}</button>` : `<span class="badge b-off" style="padding:8px 12px">${c.status === 'sold' ? tr('تم البيع', 'Sold') : tr('غير متاح حاليًا', 'Not available')}</span>`}
-          <a class="btn btn-soft"${ASK && stay ? ' data-ask-wa' : ''} href="${waLink(s, ASK ? askMsg(stay) : waMessage(s, c, v) + (stay ? tr(`\n${fmtRange(stay.from, stay.to)} · ${num(stay.guests)} أفراد`, `\n${fmtRange(stay.from, stay.to)} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
+          <a class="btn btn-soft"${ASK && stay ? ' data-ask-wa' : ''} href="${waLink(s, ASK ? askMsg(stay) : (stay ? `${tr('أهلًا، عندي سؤال عن الشاليه ده', 'Hello, I have a question about this chalet')}\n\n${stayLines(stay)}` : waMessage(s, c, v)))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
         </div></div>
       </div>
     </div>`;
@@ -227,10 +227,19 @@ if (!c) {
       return q.a === q.b ? end : `من ${mon(q.a) === mon(q.b) ? day(q.a) : fmtDay(q.a)} لـ ${end}`;
     }).join(' و');
   }
-  const dmy = (k) => k.split('-').reverse().join('/');
+  // كل معلومة في سطر لوحدها
+  function stayLines(r) {
+    return [[tr('الشاليه', 'Chalet'), c.code], [tr('القرية', 'Resort'), v.name], [tr('الوصول', 'Arrival'), fmtDay(r.from)], [tr('المغادرة', 'Departure'), fmtDay(r.to)], [tr('الليالي', 'Nights'), num(nightsBetween(r.from, r.to))], [tr('الأفراد', 'Guests'), num(r.guests)]].filter((x0) => x0[1]).map((x0) => x0.join(': ')).join('\n');
+  }
   function askMsg(r) {
-    return waMessage(s, c, v) + (r ? tr(` — من ${dmy(r.from)} إلى ${dmy(r.to)}، عدد الأفراد: ${r.guests}`, ` — from ${dmy(r.from)} to ${dmy(r.to)}, ${r.guests} ${r.guests === 1 ? 'guest' : 'guests'}`)
-      + tr(`\nاستفسار رقم ${askRef(r)}\nلينك الحجز:\n`, `\nEnquiry no. ${askRef(r)}\nBooking link:\n`) + `https://aqarmohareb.com/b?k=${askTok(r)}` : '');
+    if (!r) return waMessage(s, c, v);
+    return `${tr('أهلًا، عايز أسأل عن الإتاحة', 'Hello, is this chalet available?')}
+
+${stayLines(r)}
+${tr('رقم الاستفسار', 'Enquiry no.')}: ${askRef(r)}
+
+${tr('لينك الحجز', 'Booking link')}:
+https://aqarmohareb.com/b?k=${askTok(r)}`;
   }
   function openAsk() {
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);
@@ -356,7 +365,7 @@ if (!c) {
         ${rules ? `${rules}<label class="rv-agree" id="agree-box"><input type="checkbox" id="rv-ok"><span>${tr('قريت تعليمات الإقامة وموافق عليها', 'I have read and accept the house rules')}</span></label><span class="f-err" id="e-ok" hidden></span>` : ''}
         <p class="err" id="rq-err" hidden></p>
         <button class="btn btn-dark btn-block" type="submit" id="rq-go">${tr('ابعت الطلب', 'Send request')}</button>
-        <a class="rq-wa-link" id="rq-wa" href="${waLink(s, waMessage(s, c, v) + (stay ? tr(`\n${fmtRange(stay.from, stay.to)} · ${num(stay.guests)} أفراد`, `\n${fmtRange(stay.from, stay.to)} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener">${icon('whatsapp')} ${tr('أو كلّم على واتساب', 'Or message us on WhatsApp')}</a>
+        <a class="rq-wa-link" id="rq-wa" href="${waLink(s, (stay ? `${tr('أهلًا، عندي سؤال عن الشاليه ده', 'Hello, I have a question about this chalet')}\n\n${stayLines(stay)}` : waMessage(s, c, v)))}" target="_blank" rel="noopener">${icon('whatsapp')} ${tr('أو كلّم على واتساب', 'Or message us on WhatsApp')}</a>
       </form>`, { label: title });
     const f = $('#rq', sh.el);
     { const m = me(); if (m.name && !f.name.value) f.name.value = m.name; if (m.phone && !f.phone.value) f.phone.value = m.phone; }
@@ -425,9 +434,18 @@ if (!c) {
         return;
       }
       const reqMsg = (rid) => {
-        return EN
-          ? [`Hello, booking request #${rid}`, `Chalet ${c.code}`, stay ? `${stay.from} to ${stay.to} (${pr.nights} nights)` : '', stay ? `${stay.guests} guests` : '', pr ? `Total: ${pr.total} EGP` : '', `Name: ${name}`].filter(Boolean).join('\n')
-          : [`أهلًا، طلب ${rent ? 'حجز' : 'معاينة'} رقم ${rid}`, `شاليه ${c.code}`, stay ? `من ${fmtRange(stay.from, stay.to)}، ${pr.nights === 1 ? 'ليلة واحدة' : pr.nights === 2 ? 'ليلتين' : `${num(pr.nights)} ليالي`}` : '', stay ? `عدد الأفراد: ${num(stay.guests)}` : '', ...(pr ? [ ...(pr.normN ? [`سعر الليلة: ${money(pr.base)} × ${num(pr.normN)}`] : []), ...(pr.wkN ? [`ليلة الويك إند: ${money(pr.wk)} × ${num(pr.wkN)}`] : []), ...(pr.offN ? [`ليالي العرض (${num(pr.offN)}): ${money(pr.offRent)}`] : []), ...(pr.seas || []).map((g) => `${g.name} (${num(g.n)}): ${money(g.sum)}`), `إجمالي ${pr.nights === 1 ? 'الليلة' : `${num(pr.nights)} ليالي`}: ${money(pr.rent)}`, ...(pr.hk ? [`+ هاوس كيبنج: ${money(pr.hk)}`] : []), ...(pr.deposit ? [`+ تأمين بيرجع عند الخروج: ${money(pr.deposit)}`] : []), `الإجمالي: ${money(pr.due)}`, ...(pr.arboun ? [`العربون: ${money(pr.arboun)}، والباقي عند الوصول: ${money(pr.rest)}`] : []) ] : []), `الاسم: ${name}`].filter(Boolean).join('\n');
+        const L0 = (k0, v0) => `${k0}: ${v0}`;
+        return [tr(`أهلًا، ده طلب ${rent ? 'حجز' : 'معاينة'}`, `Hello, this is a ${rent ? 'booking' : 'viewing'} request`), '',
+          L0(tr('رقم الطلب', 'Request no.'), rid), L0(tr('الاسم', 'Name'), name), ...(stay ? stayLines(stay).split('\n') : [L0(tr('الشاليه', 'Chalet'), c.code)]),
+          ...(pr ? ['',
+            ...(pr.normN ? [L0(tr('أيام عادية', 'Weekdays'), `${money(pr.base)} × ${num(pr.normN)}`)] : []),
+            ...(pr.wkN ? [L0(weekendLabel(), `${money(pr.wk)} × ${num(pr.wkN)}`)] : []),
+            ...(pr.offN ? [L0(tr('ليالي العرض', 'Offer nights'), `${money(pr.offRent)} (${num(pr.offN)})`)] : []),
+            ...(pr.seas || []).map((g) => L0(g.name, `${money(g.sum)} (${num(g.n)})`)),
+            ...(pr.hk ? [L0(tr('هاوس كيبنج', 'Housekeeping'), money(pr.hk))] : []),
+            ...(pr.deposit ? [L0(tr('تأمين بيرجع عند الخروج', 'Deposit, refunded at check-out'), money(pr.deposit))] : []),
+            L0(tr('الإجمالي', 'Total'), money(pr.due)),
+            ...(pr.arboun ? [L0(tr('العربون', 'To confirm'), money(pr.arboun)), L0(tr('الباقي عند الوصول', 'On arrival'), money(pr.rest))] : [])] : [])].join('\n');
       };
       saveMe(name, phone, email); addReq(id, phone); rqDraft = null;
       if (ACC) sb.rpc('link_request_to_me', { p_id: id, p_phone: phone }).then(() => {});
