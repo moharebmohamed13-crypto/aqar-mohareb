@@ -1244,7 +1244,7 @@ const waNum = (n) => { let d = String(n || '').replace(/\D/g, ''); if (d.startsW
 const RS = { pending: ['جديد', 'badge-warn'], accepted: ['مقبول', 'badge-ok'], rejected: ['مرفوض', 'badge-off'] };
 
 // «أهلًا أستاذ أحمد» ، ولو العميل من غير اسم: «أهلًا بحضرتك»
-const helloTo = (n) => { const w = String(n || '').trim(); return !w || w.startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا أستاذ ${w.split(/\s+/)[0]}`; };
+const helloTo = (n) => { const w = String(n || '').trim(); return !w || w.startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا بحضرتك أ/ ${w.split(/\s+/)[0]}`; };
 // العربون = أغلى ليلة (زي حساب الشيت)
 const nightDeposit = (c, a, b) => { let m = 0; for (let d = a; d < b; d = addDays(d, 1)) { const w = new Date(d + 'T00:00:00').getDay(); m = Math.max(m, Number((w === 4 || w === 5) && c?.weekend_price ? c.weekend_price : c?.price_night) || 0); } return m; };
 

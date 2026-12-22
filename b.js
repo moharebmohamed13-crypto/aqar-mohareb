@@ -110,7 +110,7 @@ ${LINK()}
 العربون: ${money(q.arboun)}`;
 // الرسايل دي بتتعدل من لوحة التحكم (إعدادات البوت)، ورقم إنستا باي بييجي منها مش مكتوب هنا
 let MSG = {};
-const hello = () => { const w = String(row?.name || '').trim(); return !w || w.startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا أستاذ ${w.split(/\s+/)[0]}`; };
+const hello = () => { const w = String(row?.name || '').trim(); return !w || w.startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا بحضرتك أ/ ${w.split(/\s+/)[0]}`; };
 // الحساب كله، كل رقم في سطر
 const sums = (got) => { const tot = Number(q.total) || 0; const dep = Number(q.deposit) || 0; const arb = Number(q.arboun) || 0;
   return [`إجمالي الإيجار: ${money(tot)}`, ...(dep ? [`تأمين بيرجعلك عند الخروج: ${money(dep)}`, `الإجمالي: ${money(tot + dep)}`] : []), `${got ? 'العربون (وصل)' : 'العربون المطلوب دلوقتي'}: ${money(arb)}`, `الباقي عند الوصول: ${money(tot + dep - arb)}`].join('\n'); };
