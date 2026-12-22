@@ -509,3 +509,11 @@ body.admin { --ink: #30312D; --gold: #89917A; --gold-dark: #535F49; --gold-soft:
 .post-blk span { font-weight: 700; font-size: 14px; color: #535F49; }
 .post-blk textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; line-height: 1.7; padding: 10px; border: 1px solid #E8DDCC; border-radius: 10px; background: #F8F6F0; resize: vertical; }
 .olink-dlg .post-note { color: #8a6d3b; }
+
+/* استفسارات «اسأل عن الإتاحة» */
+.inq-bad { margin: 0; padding: 10px 12px; border-radius: 10px; background: #E8DDCC; color: #30312D; font-size: 14px; line-height: 1.7; }
+.inq-dlg { max-height: calc(100dvh - 32px); overflow: auto; }
+.inq-f { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .inq-f .field { min-width: 0; } .inq-f .wide { grid-column: 1 / -1; }
+.inq-f input, .inq-f select, .inq-f textarea { width: 100%; min-width: 0; box-sizing: border-box; }
+.inq-dlg .linklike { padding: 10px 4px; border: 0; background: none; color: #535F49; font: inherit; font-size: 14px; cursor: pointer; }
+.req button[disabled] { opacity: .45; cursor: not-allowed; }

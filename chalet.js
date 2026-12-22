@@ -3,6 +3,7 @@ import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, n
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=13';
 import { placeSheet, mark } from './place.js?v=27';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
@@ -149,7 +150,7 @@ if (!c) {
             ${hasF('kitchen') ? `<div>${icon('kitchen')}<span>${tr('فيه مطبخ', 'Kitchen available')}</span></div>` : ''}
             <div>${icon('home')}<span>${tr('العنوان: لا هاسياندا، راس سدر. قدام القرية يافطة كبيرة عليها لوجو لا هاسياندا.', 'Address: La Hacienda, Ras Sudr. A large sign with the La Hacienda logo marks the entrance.')}${v.map_url ? ` <a href="${esc(v.map_url)}" target="_blank" rel="noopener">${tr('افتح اللوكيشن', 'Open location')}</a>` : ''}</span></div>
             <div>${icon('pin')}<span>${tr('حوالي ٢٠٠ كم من القاهرة، يعني ساعتين ونص بالعربية تقريبًا عبر نفق الشهيد أحمد حمدي.', 'About 200 km from Cairo, roughly 2.5 hours by car via the Ahmed Hamdi Tunnel.')} <a href="ras-sedr.html#arrive">${tr('دليل راس سدر', 'Ras Sudr guide')}</a></span></div>
-            <div>${icon('whatsapp')}<span>${tr('بنرد على الطلبات من ١٠ الصبح لحد ٢ بالليل', 'We reply to requests from 10 am to 2 am')}</span></div>
+            <div>${icon('whatsapp')}<span>${ASK ? tr('بنرد على الاستفسارات من ١٠ الصبح لحد ٢ بالليل', 'We reply to enquiries from 10 am to 2 am') : tr('بنرد على الطلبات من ١٠ الصبح لحد ٢ بالليل', 'We reply to requests from 10 am to 2 am')}</span></div>
             <div>${icon('clock')}<span>${esc(T('checkin'))}</span></div>
             <div>${icon('door')}<span>${esc(T('checkout'))}</span></div>
             <div>${icon('moon')}<span>${esc(T('quietHours'))}</span></div>
@@ -167,7 +168,7 @@ if (!c) {
         <div class="dock"><div class="wrap">
           <div class="p">${rent ? `<b>${n ? money(pr.total) : (() => { const om = Math.min(...(c._offers || []).filter((o) => o.kind !== 'season').map((o) => Number(o.price)).filter((x) => x > 0)); return om < Number(c.price_night) ? `${tr('من ', 'From ')}${money(om)}` : money(c.price_night); })()}</b><small>${n ? `${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.deposit ? ` + ${tr('تأمين', 'deposit')} ${money(pr.deposit)}` : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
           ${can ? `<button class="btn btn-dark am-cta" type="button" data-req>${esc(ASK ? tr('اسأل عن الإتاحة', 'Ask about availability') : rent ? T('btnRequest') : T('btnViewing'))}</button>` : `<span class="badge b-off" style="padding:8px 12px">${c.status === 'sold' ? tr('تم البيع', 'Sold') : tr('غير متاح حاليًا', 'Not available')}</span>`}
-          <a class="btn btn-soft" href="${waLink(s, ASK ? askMsg(stay) : waMessage(s, c, v) + (stay ? tr(`\n${fmtRange(stay.from, stay.to)} · ${num(stay.guests)} أفراد`, `\n${fmtRange(stay.from, stay.to)} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
+          <a class="btn btn-soft"${ASK && stay ? ' data-ask-wa' : ''} href="${waLink(s, ASK ? askMsg(stay) : waMessage(s, c, v) + (stay ? tr(`\n${fmtRange(stay.from, stay.to)} · ${num(stay.guests)} أفراد`, `\n${fmtRange(stay.from, stay.to)} · ${stay.guests} guests`) : ''))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
         </div></div>
       </div>
     </div>`;
@@ -185,10 +186,42 @@ if (!c) {
   });
 
 
-  // ---------- «اسأل عن الإتاحة»: من / إلى وعدد الأفراد، وبعدها واتساب. من غير أي إشارة لأيام فاضية أو مقفولة ----------
+  // ---------- «اسأل عن الإتاحة»: من / إلى وعدد الأفراد، وبعدها واتساب ----------
+  // لو فيه أيام مقفولة عندنا بنقول للعميل أنهي أيام بالظبط، وواتساب بيفضل شغال في كل الأحوال
+  // نفس الشاليه والأيام = نفس رقم الاستفسار
+  const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* */ } return null; };
+  let askKey = store('aqar-ask');
+  if (!askKey) { askKey = crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (x0) => (x0 ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (x0 / 4)))).toString(16)); store('aqar-ask', askKey); }
+  function askRef(r) {
+    let h = 7; for (const ch of `${askKey}|${c.id}|${r.from}|${r.to}|${r.guests}`) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
+    return String(1000 + (h % 9000));
+  }
+  function logAsk(r) {
+    try {
+      const body = { p_chalet: c.id, p_in: r.from, p_out: r.to, p_guests: r.guests, p_ref: askRef(r), p_key: askKey };
+      const w = me(); if (w.name) body.p_name = w.name; if (w.phone) body.p_phone = w.phone;
+      // keepalive: التسجيل بيكمل حتى لو الموبايل فتح واتساب
+      const send = () => fetch(`${SUPABASE_URL}/rest/v1/rpc/log_inquiry`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      // لو قاعدة البيانات لسه مش بتقبل الاسم والموبايل، سجّل الاستفسار من غيرهم
+      send().then((r0) => { if (r0.status === 404 && (body.p_name || body.p_phone)) { delete body.p_name; delete body.p_phone; return send(); } return null; }).catch(() => {});
+    } catch { /* التسجيل ما يعطلش واتساب أبدًا */ }
+  }
+  // «٢٣ و٢٤ ديسمبر» ، ولو ٤ أيام ورا بعض أو أكتر: «من ٢٣ لـ ٢٨ ديسمبر»
+  function daysText(days) {
+    const runs = [];
+    days.forEach((k) => { const l = runs[runs.length - 1]; if (l && iso(addDays(parse(l[l.length - 1]), 1)) === k) l.push(k); else runs.push([k]); });
+    const parts = runs.flatMap((l) => (l.length > 3 ? [{ a: l[0], b: l[l.length - 1] }] : l.map((k) => ({ a: k, b: k }))));
+    const mon = (k) => k.slice(0, 7); const day = (k) => num(parse(k).getDate());
+    if (EN) return parts.map((q) => (q.a === q.b ? fmtDay(q.a) : `${fmtDay(q.a)} to ${fmtDay(q.b)}`)).join(', ');
+    return parts.map((q, i) => {
+      const nx = parts[i + 1]; const end = nx && mon(nx.a) === mon(q.b) && mon(nx.b) === mon(q.b) ? day(q.b) : fmtDay(q.b);
+      return q.a === q.b ? end : `من ${mon(q.a) === mon(q.b) ? day(q.a) : fmtDay(q.a)} لـ ${end}`;
+    }).join(' و');
+  }
   const dmy = (k) => k.split('-').reverse().join('/');
   function askMsg(r) {
-    return waMessage(s, c, v) + (r ? tr(` — من ${dmy(r.from)} إلى ${dmy(r.to)}، عدد الأفراد: ${r.guests}`, ` — from ${dmy(r.from)} to ${dmy(r.to)}, ${r.guests} ${r.guests === 1 ? 'guest' : 'guests'}`) : '');
+    return waMessage(s, c, v) + (r ? tr(` — من ${dmy(r.from)} إلى ${dmy(r.to)}، عدد الأفراد: ${r.guests}`, ` — from ${dmy(r.from)} to ${dmy(r.to)}, ${r.guests} ${r.guests === 1 ? 'guest' : 'guests'}`)
+      + (me().name ? tr(`\nالاسم: ${me().name}`, `\nName: ${me().name}`) : '') + tr(`\nاستفسار رقم ${askRef(r)}`, `\nEnquiry no. ${askRef(r)}`) : '');
   }
   function openAsk() {
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);
@@ -203,6 +236,11 @@ if (!c) {
         <div class="ask-g">${fld('from', tr('من', 'From'))}${fld('to', tr('إلى', 'To'))}</div>
         <div class="ab-guests"><span>${tr('عدد الأفراد', 'Guests')} <small>${tr('حتى', 'up to')} ${num(maxG)}</small></span>
           <div class="ab-step"><button type="button" data-minus aria-label="${tr('تقليل', 'Remove')}">−</button><b data-g></b><button type="button" data-plus aria-label="${tr('زيادة', 'Add')}">+</button></div></div>
+        <div class="ask-g ask-who">
+          <label class="field">${tr('الاسم (اختياري)', 'Name (optional)')}<input data-n type="text" autocomplete="name" maxlength="80" value="${esc(me().name || '')}"></label>
+          <label class="field">${tr('الموبايل (اختياري)', 'Phone (optional)')}<input data-ph-n type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" value="${esc(me().phone || '')}"></label>
+        </div>
+        <div class="ask-busy" data-busy role="status" hidden></div>
         <div class="rows" data-sum hidden></div>
         <p class="err" data-err role="alert" hidden></p>
         <a class="btn btn-dark btn-block" data-ask-go target="_blank" rel="noopener">${icon('whatsapp')} ${tr('اسأل عن الإتاحة', 'Ask about availability')}</a>
@@ -210,6 +248,18 @@ if (!c) {
     const el = (k) => $(k, sh.el);
     const inp = { from: el('[data-k="from"]'), to: el('[data-k="to"]') };
     inp.from.value = q.from; inp.to.value = q.to; inp.from.min = today;
+    // الأيام المقفولة: بتتجاب مرة واحدة، ولو ما جاتش الفورم بيشتغل عادي
+    let shut = new Set();
+    sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', today).lte('day', last).then(({ data }) => { shut = new Set((data || []).map((d) => d.day)); paint(); }, () => {});
+    const busy = () => {
+      const b = el('[data-busy]'); const hit = [];
+      if (ok() && nightsBetween(q.from, q.to) <= 366) for (let d = parse(q.from); iso(d) < q.to; d = addDays(d, 1)) if (shut.has(iso(d))) hit.push(iso(d));
+      b.hidden = !hit.length; if (!hit.length) return;
+      const all = hit.length === nightsBetween(q.from, q.to);
+      b.innerHTML = `<b>${hit.length === 1 ? tr(`يوم ${daysText(hit)} محجوز`, `${daysText(hit)} is booked`) : tr(`محجوز: ${daysText(hit)}`, `Booked: ${daysText(hit)}`)}</b>
+        <span>${all ? tr('تقدر تقدّم أو تأخّر، أو تبعتلنا على واتساب ونرشحلك بديل.', 'Try earlier or later dates, or message us and we will suggest another chalet.') : tr('باقي الأيام مش ظاهر عليها حجز، وبنأكدهالك على واتساب. وتقدر كمان تقدّم أو تأخّر.', 'Your other days show no booking, and we will confirm them on WhatsApp. You can also try earlier or later dates.')}</span>
+        <a href="index.html#list">${tr('شوف شاليهات تانية', 'See other chalets')}</a>`;
+    };
     const say = (m) => { const e = el('[data-err]'); e.textContent = m; e.hidden = !m; };
     const paint = () => {
       inp.to.min = iso(addDays(q.from >= today && q.from <= last ? parse(q.from) : t0, 1));
@@ -219,7 +269,7 @@ if (!c) {
       const good = ok(); const sum = el('[data-sum]'); sum.hidden = !good;
       const go = el('[data-ask-go]');
       if (good) { sum.innerHTML = payRowsHtml(stayPrice(c, q.from, q.to)); go.href = waLink(s, askMsg(q)); } else go.removeAttribute('href');
-      go.setAttribute('role', 'button'); go.tabIndex = 0;
+      go.setAttribute('role', 'button'); go.tabIndex = 0; busy();
     };
     const why = () => (q.from && q.from < today ? tr('تاريخ البداية لازم يكون من النهارده.', 'The start date must be today or later.')
       : q.from && q.to && q.to <= q.from ? tr('تاريخ النهاية لازم يكون بعد البداية.', 'The end date must be after the start date.')
@@ -232,7 +282,8 @@ if (!c) {
     el('[data-plus]').onclick = () => { if (q.guests < maxG) q.guests++; paint(); };
     el('[data-ask-go]').addEventListener('click', (e) => {
       if (!ok()) { e.preventDefault(); say(why() || tr('اختار تاريخ البداية والنهاية الأول.', 'Choose the start and end dates first.')); return; }
-      stay = { ...q };
+      saveMe(el('[data-n]').value.trim(), el('[data-ph-n]').value.trim());
+      stay = { ...q }; el('[data-ask-go]').href = waLink(s, askMsg(stay)); logAsk(stay);
       history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${q.from}&to=${q.to}&g=${q.guests}`);
       render();
     });
@@ -404,6 +455,7 @@ if (!c) {
     if (fb) { const on = toggleFav(c.id); fb.setAttribute('aria-pressed', on); note(on ? tr('اتحفظ في مفضلتك', 'Saved to your favourites') : tr('اتشال من المفضلة', 'Removed from favourites')); }
     if (e.target.closest('[data-cal]')) openCal();
     if (e.target.closest('[data-req]')) openRequest();
+    if (e.target.closest('[data-ask-wa]') && stay) logAsk(stay);
     if (e.target.closest('[data-write]')) openReview();
     if (e.target.closest('[data-allph]')) {
       const sh = sheet(`<div class="sheet-handle"></div><div class="sheet-top"><h2>${tr('كل الصور', 'All photos')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>

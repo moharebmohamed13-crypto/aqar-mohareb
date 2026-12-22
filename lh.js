@@ -51,6 +51,11 @@ setAvail(await availP);
 const offersP = loadOffers(F);
 const v = v0 ? { ...v0, name: L(v0, 'name'), tagline: L(v0, 'tagline'), description: L(v0, 'description') } : null;
 let ALL = cs || [];
+// «كيف أحجز؟»: الكلام بيمشي على وضع الشاليهات. كلها «اسأل» = النص اللي في الصفحة
+{ const rents = ALL.filter((c) => c.offer_type === 'rent'); const asks = rents.filter(isAsk).length; const hb = $('#how-book');
+  if (hb && rents.length && asks < rents.length) hb.textContent = asks
+    ? tr('اختار الشاليه المناسب وافتح صفحته. لو فيه تقويم، حدد أيامك وابعت طلب الحجز. ولو مكتوب «اسأل عن الإتاحة»، ابعتلنا تواريخك على واتساب. وفي الحالتين بنأكد معاك على واتساب.', 'Choose a chalet and open its page. If it has a calendar, pick your days and send a booking request. If it says Ask about availability, send us your dates on WhatsApp. Either way, we confirm with you on WhatsApp.')
+    : tr('اختار الشاليه المناسب، وحدد تواريخ إقامتك من صفحته، وابعت طلب الحجز. بنأكد معاك الحجز على واتساب.', 'Choose a chalet, pick your dates on its page and send a booking request. We confirm with you on WhatsApp.'); }
 const applyOffers = (offs) => (offs || []).forEach((o) => { const c = ALL.find((x) => x.id === o.chalet_id); if (c && !c._offer) c._offer = o; });
 if (v) document.title = `${v.name} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
 
