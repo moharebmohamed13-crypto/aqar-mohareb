@@ -2,7 +2,7 @@
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← «العربون وصل»
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=34';
-import { $, bar, footer, fmtRange, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=59';
+import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=59';
 import { me, saveMe, addReq } from './guest.js?v=13';
 
 document.body.classList.add('lux');
@@ -23,8 +23,11 @@ const nightsW = (n) => tr(n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : `${n
 const wa = (text, label, cls = 'btn-dark') => `<a class="btn ${cls} btn-block" target="_blank" rel="noopener" href="${waLink(s, text)}">${icon('whatsapp')} ${label}</a>`;
 const others = () => `<a class="btn btn-soft btn-block" href="index.html#list">${tr('شوف شاليهات تانية', 'See other chalets')}</a>`;
 const box = (h, p, extra = '') => { page.innerHTML = `<div class="wrap bk"><h1>${h}</h1>${p ? `<p class="bk-p">${p}</p>` : ''}${extra}</div>`; };
+// «الخميس ٢٤ ديسمبر (شهر ١٢)»
+const fullDay = (s0) => { const [y, m, d] = s0.split('-').map(Number); const wd = new Date(y, m - 1, d).toLocaleDateString(EN ? 'en-GB' : 'ar-EG', { weekday: 'long' }); return EN ? `${wd} ${fmtDay(s0)} ${y}` : `${wd} ${fmtDay(s0)} (شهر ${num(m)})`; };
 const sumHtml = () => { const c = q.chalet; const n = nightsBetween(q.check_in, q.check_out);
-  return `<div class="sum"><img src="${esc(thumb(c.cover_image))}" alt=""><div><b>${esc(EN && !c.title_en ? c.code : L(c, 'title') || c.code)}</b><span>${tr('رقم الشاليه', 'Chalet no.')} <bdi dir="ltr">${esc(c.code)}</bdi></span><span>${fmtRange(q.check_in, q.check_out)}، ${nightsW(n)}${q.guests ? `، ${num(q.guests)} ${tr('أفراد', 'guests')}` : ''}</span></div></div>`; };
+  const rows = [[tr('تاريخ الاستلام', 'Check-in'), fullDay(q.check_in)], [tr('تاريخ المغادرة', 'Check-out'), fullDay(q.check_out)], [tr('عدد الليالي', 'Nights'), num(n)], [tr('عدد الأيام', 'Days'), num(n + 1)], ...(q.guests ? [[tr('عدد الأفراد', 'Guests'), num(q.guests)]] : [])];
+  return `<div class="bk-sum"><div class="sum"><img src="${esc(thumb(c.cover_image))}" alt=""><div><b>${esc(EN && !c.title_en ? c.code : L(c, 'title') || c.code)}</b><span>${tr('رقم الشاليه', 'Chalet no.')} <bdi dir="ltr">${esc(c.code)}</bdi></span></div></div><div class="rows">${rows.map(([l, v]) => `<div><span>${l}</span><b>${v}</b></div>`).join('')}</div></div>`; };
 // الفلوس في ٣ سطور، والتأمين لوحده تحتهم
 const payHtml = () => { const total = Number(q.total) || 0; const arb = Number(q.arboun) || 0;
   return `<div class="rows">${payRowsHtml({ nights: 1, total, arboun: arb, deposit: q.deposit })}</div>`; };
