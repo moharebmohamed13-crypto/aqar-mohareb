@@ -2,7 +2,7 @@
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← «العربون وصل»
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=34';
-import { $, bar, footer, fmtRange, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=58';
+import { $, bar, footer, fmtRange, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=59';
 import { me, saveMe, addReq } from './guest.js?v=13';
 
 document.body.classList.add('lux');
