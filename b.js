@@ -1,5 +1,6 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
-// العميل: جملة انتظار ← اسم ورقم ← تم. ومحارب (لو داخل بحسابه): «متاح / مش متاح» ← «العربون وصل»
+// العميل (?k=): جملة انتظار ← اسم ورقم ← تم
+// محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← «العربون وصل»
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=34';
 import { $, bar, footer, fmtRange, nightsBetween } from './ui.js?v=54';
 import { me, saveMe, addReq } from './guest.js?v=13';
@@ -7,7 +8,8 @@ import { me, saveMe, addReq } from './guest.js?v=13';
 document.body.classList.add('lux');
 const page = $('#page');
 const qs = new URLSearchParams(location.search);
-const k = qs.get('k') || '';
+let k = qs.get('k') || '';
+const own = qs.get('o') || ''; // رقم سري لكل استفسار، بيتبعت لمحارب بس
 const s = await bar({ back: 'index.html', title: tr('حجزك', 'Your booking') });
 footer(s);
 document.title = `${tr('حجزك', 'Your booking')} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
@@ -69,6 +71,7 @@ function draw() {
 // ============ محارب ============
 let row = null; let bk = null;
 async function loadAdmin() {
+  if (own) { row = { status: q.row_status, name: q.name, phone: q.phone }; bk = q.state === 'done' ? {} : null; return; }
   const { data } = await sb.from('inquiries').select('id, status, name, phone, offered_at, hold_until').eq('token', k).maybeSingle();
   row = data; bk = null;
   if (row?.status === 'confirmed') { const { data: r } = await sb.from('booking_requests').select('id, name, phone, bookings(id, arboun, status)').eq('inquiry_id', row.id).maybeSingle(); if (r) { row.name = r.name; row.phone = r.phone; bk = Array.isArray(r.bookings) ? r.bookings[0] : r.bookings; } }
@@ -90,7 +93,8 @@ async function act(a, el) {
   if (a === 'no' && q.state === 'open' && !confirm('تلغي وتفتح الأيام تاني؟')) return;
   page.querySelectorAll('[data-a]').forEach((b) => { b.disabled = true; });
   let error;
-  if (a === 'yes') {
+  if (own) ({ error } = await sb.rpc('owner_act', { p_key: own, p_action: a }));
+  else if (a === 'yes') {
     if (row.status === 'dismissed') ({ error } = await sb.from('inquiries').update({ status: 'new', offered_at: null, hold_until: null }).eq('id', row.id));
     if (!error) ({ error } = await sb.rpc('offer_inquiry', { p_id: row.id }));
   } else if (a === 'no') ({ error } = await sb.from('inquiries').update({ status: 'dismissed' }).eq('id', row.id));
@@ -101,13 +105,15 @@ page.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); 
 
 let adm = null;
 async function load(msg = '') {
+  if (own) adm = true;
   if (adm === null) { const { data } = await sb.auth.getSession(); adm = !!data?.session && qs.get('c') !== '1' && !!(await sb.rpc('is_admin')).data; }
-  const { data, error } = await sb.rpc('get_inquiry', { p_token: k });
+  const { data, error } = own ? await sb.rpc('owner_inquiry', { p_key: own }) : await sb.rpc('get_inquiry', { p_token: k });
   if (error || !data) {
     if (q) return null; // تحديث في الخلفية فشل: الصفحة تفضل زي ما هي
     return box(tr('اللينك ده مش شغال', 'This link does not work'), '', (error ? `<button class="btn btn-dark btn-block" type="button" data-again>${tr('جرّب تاني', 'Try again')}</button>` : '') + wa(tr('أهلًا، لينك الحجز مش بيفتح معايا', 'Hello, my booking link does not open'), tr('كلمنا على واتساب', 'Message us on WhatsApp'), error ? 'btn-soft' : 'btn-dark'));
   }
-  q = data; paid = q.state === 'done' ? !!(await sb.rpc('inquiry_paid', { p_token: k })).data : false;
+  q = data; if (own) k = q.token;
+  paid = own ? !!q.paid : q.state === 'done' ? !!(await sb.rpc('inquiry_paid', { p_token: k })).data : false;
   if (adm) { await loadAdmin(); if (row) return drawAdmin(msg); }
   return draw();
 }
