@@ -1315,7 +1315,9 @@ async function requestsView(open, ref) {
   };
   const stayL = (r) => `الشاليه: ${r.chalets?.code || ''}\nالوصول: ${dstr(r.check_in)}\nالمغادرة: ${dstr(r.check_out)}\nالليالي: ${num(nightsN(r))}`;
   const askMsg = (r) => `${helloTo(r.name)}، الشاليه متاح\n\n${stayL(r)}\n\n${payLines(r).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${fill(MSG?.confirm_msg, r)}`;
-  const doneMsg = (r) => `${helloTo(r.name)}\n\n${fill(MSG?.booked_msg, r)}`;
+  const doneMsg = (r) => { const tot = Number(r.total) || 0, dep = Number(r.deposit) || 0, arb = Number(bk(r)?.arboun) || 0; const body = fill(MSG?.booked_msg, r);
+    const m = [`إجمالي الإيجار: ${money(tot)}`, ...(dep ? [`تأمين بيرجعلك عند الخروج: ${money(dep)}`, `الإجمالي: ${money(tot + dep)}`] : []), ...(arb ? [`العربون (وصل): ${money(arb)}`] : []), `الباقي عند الوصول: ${money(tot + dep - arb)}`].join('\n');
+    return `${helloTo(r.name)}\n\n${body.includes('\n\nالاستلام') ? body.replace('\n\nالاستلام', () => `\n\n${m}\n\nالاستلام`) : `${body}\n\n${m}`}`; };
   const waBtn = (r, text, label, dark) => `<a class="btn ${dark ? 'btn-dark' : 'btn-outline'}" style="min-height:40px;padding:0 12px;font-size:14px" href="https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${icon('whatsapp')} ${label}</a>`;
   const held = (r) => !!r.hold_until && new Date(r.hold_until) > new Date();
   const leftTxt = (r) => { const m = Math.max(1, Math.round((new Date(r.hold_until) - Date.now()) / 6e4)); return m < 60 ? `${num(m)} دقيقة` : `${num(Math.round(m / 60))} ساعة`; };
