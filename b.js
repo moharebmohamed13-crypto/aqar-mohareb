@@ -80,7 +80,7 @@ const btn = (a, t, cls = 'btn-dark') => `<button class="btn ${cls} btn-block" ty
 const reply = () => `متاح. افتح اللينك ده واكتب اسمك ورقمك، والأيام محجوزالك ٢٤ ساعة:\nhttps://aqarmohareb.com/b?k=${k}`;
 function drawAdmin(msg = '') {
   const st = q.state; let h; let p = ''; let a = '';
-  if (st === 'open') { h = 'مستني العميل يكمّل'; p = 'الأيام محجوزاله. ارجع للمحادثة وقوله إنه متاح.'; a = btn('copy', 'انسخ الرد') + btn('no', 'إلغاء', 'btn-soft'); }
+  if (st === 'open') { h = 'مستني العميل يكمّل'; p = 'الأيام محجوزاله. فاضل تبعتله الرد: دوس الزرار، اختار محادثة العميل، وابعت.'; a = `<a class="btn btn-dark btn-block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(reply())}">${icon('whatsapp')} ابعت الرد للعميل</a>` + btn('copy', 'أو انسخ الرد', 'btn-soft') + btn('no', 'إلغاء', 'btn-soft'); }
   else if (st === 'done' && bk && !paid) { h = 'العميل كمّل الحجز'; p = `${esc(row.name)} · <a href="tel:${esc(row.phone || '')}"><bdi dir="ltr">${esc(row.phone || '')}</bdi></a>`; a = payHtml() + btn('paid', `العربون وصل (${money(q.arboun)})`); }
   else if (st === 'done') { h = 'الحجز متأكد والعربون وصل'; p = `${esc(row.name)} · <bdi dir="ltr">${esc(row.phone || '')}</bdi>`; a = payHtml(); }
   else if (st === 'closed') { h = row?.status === 'dismissed' ? 'قلت إنه مش متاح' : 'الحجز ده ملغي'; a = row?.status === 'dismissed' ? btn('yes', 'لأ، متاح', 'btn-soft') : ''; }
@@ -89,7 +89,7 @@ function drawAdmin(msg = '') {
     <p class="bk-p bk-l"><a href="admin.html#/requests${st === 'done' || (st === 'closed' && row?.status !== 'dismissed') ? '' : `/inq/${esc(q.ref)}`}">تعديل من لوحة التحكم</a><a href="b?k=${esc(k)}&c=1">شوفها زي العميل</a></p>`);
 }
 async function act(a, el) {
-  if (a === 'copy') { try { await navigator.clipboard.writeText(reply()); el.textContent = 'اتنسخ، الزقه في المحادثة'; } catch { prompt('انسخ الرد', reply()); } return; }
+  if (a === 'copy') { try { await navigator.clipboard.writeText(reply()); el.textContent = 'اتنسخ. افتح محادثة العميل على واتساب والزقه'; } catch { prompt('انسخ الرد', reply()); } return; }
   if (a === 'no' && q.state === 'open' && !confirm('تلغي وتفتح الأيام تاني؟')) return;
   page.querySelectorAll('[data-a]').forEach((b) => { b.disabled = true; });
   let error;
