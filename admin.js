@@ -1264,21 +1264,22 @@ const depositBox = (amount, sub) => formBox(`<b>العربون وصل؟</b><p>${
   <div class="olink-act"><button class="btn btn-dark" value="yes">وصل</button><button class="btn btn-outline" value="no">لسه</button></div>
   <div class="olink-act sm"><button class="linklike" type="button" data-x>رجوع</button></div>`);
 
-async function requestsView(open) {
+async function requestsView(open, ref) {
   const main = shell('requests', '<div class="skeleton"></div>');
   let filter = 'pending';
-  let inqs = []; let shut = new Set(); let CHS = [];
+  let inqs = []; let shut = new Map(); let CHS = [];
   const loadInq = async () => {
     const t0 = todayISO();
     const [{ data, error }, { data: bd }, { data: cs }] = await Promise.all([
       sb.from('inquiries').select('*, chalets(id, code, title, price_night, weekend_price)').eq('status', 'new').gte('check_in', t0).order('created_at', { ascending: false }).limit(200),
-      sb.from('blocked_dates').select('chalet_id, day').gte('day', t0).limit(5000),
+      sb.from('blocked_dates').select('chalet_id, day, inquiry_id').gte('day', t0).limit(5000),
       sb.from('chalets').select('id, code, title').eq('offer_type', 'rent').order('code'),
     ]);
     if (error) fail(error);
-    inqs = data || []; shut = new Set((bd || []).map((x) => `${x.chalet_id}|${x.day}`)); CHS = cs || [];
+    inqs = data || []; shut = new Map((bd || []).map((x) => [`${x.chalet_id}|${x.day}`, x.inquiry_id || 0]));
+    if (ref) inqs.sort((a, b) => (b.ref === ref) - (a.ref === ref)); CHS = cs || [];
   };
-  const shutDays = (r) => { const o = []; for (let d = r.check_in; d < r.check_out; d = addDays(d, 1)) if (shut.has(`${r.chalet_id}|${d}`)) o.push(d); return o; };
+  const shutDays = (r) => { const o = []; for (let d = r.check_in; d < r.check_out; d = addDays(d, 1)) { const h = shut.get(`${r.chalet_id}|${d}`); if (h !== undefined && h !== r.id) o.push(d); } return o; };
   const load = async () => {
     await loadInq();
     const { data, error } = await sb.from('booking_requests').select('*, chalets(id, code, title, price_night, weekend_price, villages(name, map_url)), bookings(id, arboun, status)').order('created_at', { ascending: false }).limit(300);
@@ -1315,10 +1316,14 @@ async function requestsView(open) {
   const askMsg = (r) => `${helloTo(r.name)}،\nتم تأكيد حجز شاليه رقم ${r.chalets?.code || ''}${r.chalets?.title ? `، ${r.chalets.title}` : ''}\nمن ${fill('{الوصول}', r)} لـ ${fill('{المغادرة}', r)} (${nightsTxt(r)})\n${payLines(r).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${fill(MSG?.confirm_msg, r)}`;
   const doneMsg = (r) => `${helloTo(r.name)}،\n${fill(MSG?.booked_msg, r)}`;
   const waBtn = (r, text, label, dark) => `<a class="btn ${dark ? 'btn-dark' : 'btn-outline'}" style="min-height:40px;padding:0 12px;font-size:14px" href="https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${icon('whatsapp')} ${label}</a>`;
+  const held = (r) => !!r.hold_until && new Date(r.hold_until) > new Date();
+  const leftTxt = (r) => { const m = Math.max(1, Math.round((new Date(r.hold_until) - Date.now()) / 6e4)); return m < 60 ? `${num(m)} دقيقة` : `${num(Math.round(m / 60))} ساعة`; };
+  const bLink = (r) => new URL(`b?k=${r.token}`, ROOT).href;
+  const okMsg = (r) => `${helloTo(r.name)}،\nالشاليه رقم ${r.chalets?.code || ''} متاح من ${dstr(r.check_in)} لـ ${dstr(r.check_out)}.\n${r.token ? `كمّل حجزك من اللينك ده، والأيام محجوزالك ٢٤ ساعة:\n${bLink(r)}` : 'ابعتلي الاسم ورقم الموبايل عشان أسجل الحجز. الأيام محجوزالك ٢٤ ساعة.'}`;
   const inqCard = (r) => {
-    const bad = shutDays(r);
+    const bad = shutDays(r); const on = held(r);
     return `<article class="box req" data-inq="${r.id}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(r.name || 'عميل واتساب')}</b><span class="badge badge-warn">استفسار ${esc(r.ref)}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(r.name || 'عميل واتساب')}</b><span class="badge ${on ? 'badge-ok' : 'badge-warn'}">${on ? 'مستني يكمّل' : 'استفسار'} ${esc(r.ref)}</span></div>
       <div class="muted" style="font-size:13px">${new Date(r.created_at).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}</div>
       ${r.phone ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline btn-sm" href="tel:${esc(r.phone)}" dir="ltr">${icon('phone')} ${esc(r.phone)}</a><a class="btn btn-outline btn-sm" href="https://wa.me/${waNum(r.phone)}" target="_blank" rel="noopener">${icon('whatsapp')} واتساب</a></div>` : ''}
       <div class="rows-mini">
@@ -1328,8 +1333,11 @@ async function requestsView(open) {
         ${payLines(r).map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}
         ${r.notes ? `<div><span>ملاحظات</span><b style="font-weight:400">${esc(r.notes)}</b></div>` : ''}
       </div>
-      ${bad.length ? `<p class="inq-bad">محجوز أو مقفول: ${bad.map(dstr).join('، ')}. عدّل التواريخ قبل التأكيد.</p>` : ''}
-      <div style="display:flex;gap:8px"><button class="btn btn-dark" style="flex:1" type="button" data-iok ${bad.length ? 'disabled' : ''}>تأكيد</button><button class="btn btn-outline" style="flex:1" type="button" data-iedit>تعديل</button><button class="btn btn-outline" type="button" data-ino>ما كمّلش</button></div>
+      ${bad.length ? `<p class="inq-bad">محجوز أو مقفول: ${bad.map(dstr).join('، ')}. عدّل التواريخ، أو دوس «مش متاح».</p>` : ''}
+      ${on ? `<p class="inq-bad">الأيام محجوزة للعميل، فاضل ${leftTxt(r)}. لو ما كمّلش هتفتح لوحدها.</p>
+        <a class="btn btn-dark" href="https://wa.me/${r.phone ? waNum(r.phone) : ''}?text=${encodeURIComponent(okMsg(r))}" target="_blank" rel="noopener">${icon('whatsapp')} قوله إنه متاح</a>`
+        : `${r.offered_at && !bad.length ? '<p class="inq-bad">مدة الـ٢٤ ساعة خلصت والعميل ما كمّلش. الأيام رجعت مفتوحة.</p>' : ''}<button class="btn btn-dark" type="button" data-iav ${bad.length ? 'disabled' : ''}>متاح</button>`}
+      <div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" type="button" data-iedit>تعديل</button><button class="btn btn-outline" style="flex:1" type="button" data-iok ${bad.length ? 'disabled' : ''}>سجّله أنا</button><button class="btn btn-outline" style="flex:1" type="button" data-ino>${on ? 'إلغاء' : 'مش متاح'}</button></div>
     </article>`;
   };
   const inqEdit = async (r) => {
@@ -1351,7 +1359,7 @@ async function requestsView(open) {
     if (!v) return false;
     const f = v.f;
     const { error } = await sb.rpc('update_inquiry', { p_id: r.id, p_chalet: f.ch.value, p_in: f.a.value, p_out: f.b.value, p_guests: nOrNull(f.g.value), p_name: sOrNull(f.n.value), p_phone: sOrNull(f.p.value), p_notes: sOrNull(f.nt.value), p_total: nOrNull(f.t.value) });
-    if (error) { fail(error); return false; }
+    if (error) { fail(error, error.message.includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة' : 'حصلت مشكلة، جرّب تاني'); return false; }
     toast('اتحفظ التعديل'); return true;
   };
   const draw = () => {
@@ -1363,7 +1371,7 @@ async function requestsView(open) {
         ${[['inq', 'استفسارات'], ['pending', 'جديدة'], ['accepted', 'مقبولة'], ['rejected', 'مرفوضة'], ['all', 'الكل']].map(([k, t]) => `<button role="tab" type="button" data-f="${k}" aria-selected="${filter === k}">${t} (${num(c(k))})</button>`).join('')}
       </div>
       ${filter === 'rejected' && list.length ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><small class="muted">الحجز اللي كان متأكد بيرجع متأكد على طول ويرجع في الشيت، والطلب اللي ما اتأكدش بيرجع «جديد».</small><button class="btn btn-outline btn-sm" style="color:#8A3B2E;border-color:#D9B8B0" type="button" data-purge-all>حذف كل المرفوضة نهائي</button></div>` : ''}
-      ${filter === 'inq' ? `<p class="hint" style="margin:0 0 14px">كل عميل داس «اسأل عن الإتاحة» بيظهر هنا. رقم الاستفسار مكتوب في رسالته على واتساب.</p>` : ''}
+      ${filter === 'inq' ? `<p class="hint" style="margin:0 0 14px">دوس «متاح» والأيام تتحجز للعميل ٢٤ ساعة، ويكمّل بياناته من اللينك اللي في رسالته، والحجز يتسجل في الشيت لوحده.</p>` : ''}
       <div class="req-grid">${filter === 'inq' ? (inqs.map(inqCard).join('') || '<div class="empty">مفيش استفسارات جديدة</div>') : list.length ? list.map((r) => {
         const [lbl, cls] = RS[r.status];
         const n = r.check_in ? nights(r.check_in, r.check_out) : 0;
@@ -1405,20 +1413,21 @@ async function requestsView(open) {
     if (ic) {
       const r = inqs.find((x) => x.id === Number(ic.dataset.inq)); if (!r) return;
       if (e.target.closest('[data-iedit]')) { if (!(await inqEdit(r))) return; }
-      else if (e.target.closest('[data-iok]')) {
+      else if (e.target.closest('[data-iav]')) {
+        ic.classList.add('busy');
+        const { error } = await sb.rpc('offer_inquiry', { p_id: r.id });
+        if (error) { ic.classList.remove('busy'); return fail(error, error.message.includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة. عدّل التواريخ الأول' : 'حصلت مشكلة'); }
+        toast('الأيام اتحجزت للعميل ٢٤ ساعة. قوله إنه متاح');
+      } else if (e.target.closest('[data-iok]')) {
         const v = await depositBox(nightDeposit(r.chalets, r.check_in, r.check_out), `${esc(r.chalets?.code || '')} · ${dstr(r.check_in)} ← ${dstr(r.check_out)}. الحجز هيتأكد في الحالتين.`);
         if (!v) return;
         ic.classList.add('busy');
         const arb = v.by === 'no' ? 0 : Number(v.f.arb.value || 0);
-        let { error } = await sb.rpc('confirm_inquiry', { p_id: r.id, p_arboun: arb });
-        if (error?.code === 'PGRST202') { // قاعدة البيانات لسه على النسخة اللي من غير عربون
-          const o = await sb.rpc('confirm_inquiry', { p_id: r.id }); error = o.error;
-          if (!error) { const u = await sb.from('bookings').update({ arboun: arb, source: 'واتساب' }).eq('id', o.data); if (u.error) toast('الحجز اتأكد، بس راجع العربون في الشيت', true); }
-        }
+        const { error } = await sb.rpc('book_inquiry', { p_id: r.id, p_arboun: arb });
         if (error) { ic.classList.remove('busy'); return fail(error, error.message.includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة. عدّل التواريخ الأول' : 'حصلت مشكلة'); }
         toast('الحجز اتأكد واتسجل في الشيت، والأيام اتقفلت'); filter = 'accepted';
       } else if (e.target.closest('[data-ino]')) {
-        if (!(await confirmBox('العميل ما كمّلش؟', 'الاستفسار هيتشال من القائمة.', 'شيله'))) return;
+        if (!(await confirmBox('تشيل الاستفسار؟', held(r) ? 'الأيام هتتفتح تاني، ولينك العميل هيتقفل.' : 'هيتشال من القائمة، ولينك العميل هيتقفل.', 'شيله'))) return;
         const { error } = await sb.from('inquiries').update({ status: 'dismissed' }).eq('id', r.id);
         if (error) return fail(error);
         toast('اتشال من القائمة');
@@ -1787,7 +1796,7 @@ async function calendarView() {
   async function load() {
     const a = iso(view); const b = iso(new Date(view.getFullYear(), view.getMonth() + 1, 0));
     const [{ data: bd }, { data: rq }] = await Promise.all([
-      sb.from('blocked_dates').select('day, request_id, booking_id, by_owner, booking_requests(name), bookings(tenant)').eq('chalet_id', cid).gte('day', a).lte('day', b),
+      sb.from('blocked_dates').select('day, request_id, booking_id, inquiry_id, by_owner, booking_requests(name), bookings(tenant)').eq('chalet_id', cid).gte('day', a).lte('day', b),
       sb.from('booking_requests').select('id, name, check_in, check_out').eq('chalet_id', cid).eq('status', 'pending').eq('kind', 'rent').lte('check_in', b).gte('check_out', a),
       sb.from('owner_links').select('token, owner_name, owner_title, owner_phone').eq('chalet_id', cid).maybeSingle(),
     ]).then((x) => { ownerLink = x[2]?.data || null; return x; });
@@ -1805,8 +1814,8 @@ async function calendarView() {
       const k = iso(new Date(view.getFullYear(), view.getMonth(), d));
       const b = blocked.get(k); const pn = pending.get(k); const past = k < today;
       const cls = b ? (b.request_id || b.booking_id ? 'booked' : b.by_owner ? 'blocked by-owner' : 'blocked') : pn ? 'pending' : 'free';
-      const label = b ? (b.request_id || b.booking_id ? (b.booking_requests?.name || b.bookings?.tenant || 'محجوز') : b.by_owner ? 'قفله المالك' : 'مقفول') : pn ? `طلب: ${pn}` : '';
-      cells += `<button type="button" class="cal-cell ${cls} ${past ? 'past' : ''}" data-day="${k}" ${b?.request_id || b?.booking_id || past ? 'disabled' : ''}><b>${num(d)}</b><small>${esc(label)}</small></button>`;
+      const label = b ? (b.request_id || b.booking_id ? (b.booking_requests?.name || b.bookings?.tenant || 'محجوز') : b.inquiry_id ? 'حجز مؤقت' : b.by_owner ? 'قفله المالك' : 'مقفول') : pn ? `طلب: ${pn}` : '';
+      cells += `<button type="button" class="cal-cell ${cls} ${past ? 'past' : ''}" data-day="${k}" ${b?.request_id || b?.booking_id || b?.inquiry_id || past ? 'disabled' : ''}><b>${num(d)}</b><small>${esc(label)}</small></button>`;
     }
     main.innerHTML = `
       <div class="admin-top"><div><h1>تقويم الحجوزات</h1><p>اضغط على أي يوم فاضي عشان تقفله، واضغط تاني عشان تفتحه</p></div>
@@ -2569,6 +2578,7 @@ async function route() {
   if (h === '#/appearance') return appearanceView();
   if (h === '#/requests') return requestsView();
   if (h === '#/requests/inq') return requestsView('inq');
+  if ((m = h.match(/^#\/requests\/inq\/(\d{4,6})$/))) return requestsView('inq', m[1]);
   setTimeout(() => ensureShareImages().catch(() => {}), 1500);
   if (h === '#/today') return todayView();
   if (h === '#/ledger') return ledgerView();

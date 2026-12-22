@@ -196,14 +196,23 @@ if (!c) {
     let h = 7; for (const ch of `${askKey}|${c.id}|${r.from}|${r.to}|${r.guests}`) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
     return String(1000 + (h % 9000));
   }
+  // لينك «كمّل حجزك» بيبقى جوه رسالة العميل، ورقمه السري بيتولد هنا. مقفول لحد ما محارب يدوس «متاح»
+  const toks = (() => { try { return JSON.parse(store('aqar-ask-links')) || {}; } catch { return {}; } })();
+  function askTok(r) {
+    const id = `${c.id}|${r.from}|${r.to}|${r.guests}`;
+    if (!toks[id]) {
+      const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+      toks[id] = Array.from(crypto.getRandomValues(new Uint32Array(14)), (n0) => A[n0 % A.length]).join('');
+      const ks = Object.keys(toks); if (ks.length > 60) delete toks[ks[0]];
+      store('aqar-ask-links', JSON.stringify(toks));
+    }
+    return toks[id];
+  }
   function logAsk(r) {
     try {
-      const body = { p_chalet: c.id, p_in: r.from, p_out: r.to, p_guests: r.guests, p_ref: askRef(r), p_key: askKey };
-      const w = me(); if (w.name) body.p_name = w.name; if (w.phone) body.p_phone = w.phone;
+      const body = { p_chalet: c.id, p_in: r.from, p_out: r.to, p_guests: r.guests, p_ref: askRef(r), p_key: askKey, p_token: askTok(r) };
       // keepalive: التسجيل بيكمل حتى لو الموبايل فتح واتساب
-      const send = () => fetch(`${SUPABASE_URL}/rest/v1/rpc/log_inquiry`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      // لو قاعدة البيانات لسه مش بتقبل الاسم والموبايل، سجّل الاستفسار من غيرهم
-      send().then((r0) => { if (r0.status === 404 && (body.p_name || body.p_phone)) { delete body.p_name; delete body.p_phone; return send(); } return null; }).catch(() => {});
+      fetch(`${SUPABASE_URL}/rest/v1/rpc/ask_availability`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
     } catch { /* التسجيل ما يعطلش واتساب أبدًا */ }
   }
   // «٢٣ و٢٤ ديسمبر» ، ولو ٤ أيام ورا بعض أو أكتر: «من ٢٣ لـ ٢٨ ديسمبر»
@@ -221,7 +230,7 @@ if (!c) {
   const dmy = (k) => k.split('-').reverse().join('/');
   function askMsg(r) {
     return waMessage(s, c, v) + (r ? tr(` — من ${dmy(r.from)} إلى ${dmy(r.to)}، عدد الأفراد: ${r.guests}`, ` — from ${dmy(r.from)} to ${dmy(r.to)}, ${r.guests} ${r.guests === 1 ? 'guest' : 'guests'}`)
-      + (me().name ? tr(`\nالاسم: ${me().name}`, `\nName: ${me().name}`) : '') + tr(`\nاستفسار رقم ${askRef(r)}`, `\nEnquiry no. ${askRef(r)}`) : '');
+      + tr(`\nاستفسار رقم ${askRef(r)}\n\nلينك إكمال الحجز، بيفتح بعد ما تأكدولي إنه متاح:\n`, `\nEnquiry no. ${askRef(r)}\n\nLink to complete the booking, opens once you confirm availability:\n`) + `https://aqarmohareb.com/b?k=${askTok(r)}` : '');
   }
   function openAsk() {
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);
@@ -232,14 +241,10 @@ if (!c) {
     const sh = sheet(`<div class="sheet-handle"></div>
       <div class="sheet-top"><h2>${tr('اسأل عن الإتاحة', 'Ask about availability')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
       <div class="sheet-pad ask-form">
-        <p class="ask-p">${tr('اختار تواريخك وابعتها على واتساب، وهنأكدلك الشاليه فاضي ولا لأ.', 'Choose your dates and send them on WhatsApp. We will confirm availability.')}</p>
+        <p class="ask-p">${tr('اختار تواريخك وابعتها على واتساب. لو الشاليه متاح هنأكدلك، وتكمّل حجزك من اللينك اللي في الرسالة.', 'Choose your dates and send them on WhatsApp. If the chalet is available we will confirm, and you complete the booking from the link in the message.')}</p>
         <div class="ask-g">${fld('from', tr('من', 'From'))}${fld('to', tr('إلى', 'To'))}</div>
         <div class="ab-guests"><span>${tr('عدد الأفراد', 'Guests')} <small>${tr('حتى', 'up to')} ${num(maxG)}</small></span>
           <div class="ab-step"><button type="button" data-minus aria-label="${tr('تقليل', 'Remove')}">−</button><b data-g></b><button type="button" data-plus aria-label="${tr('زيادة', 'Add')}">+</button></div></div>
-        <div class="ask-g ask-who">
-          <label class="field">${tr('الاسم (اختياري)', 'Name (optional)')}<input data-n type="text" autocomplete="name" maxlength="80" value="${esc(me().name || '')}"></label>
-          <label class="field">${tr('الموبايل (اختياري)', 'Phone (optional)')}<input data-ph-n type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" value="${esc(me().phone || '')}"></label>
-        </div>
         <div class="ask-busy" data-busy role="status" hidden></div>
         <div class="rows" data-sum hidden></div>
         <p class="err" data-err role="alert" hidden></p>
@@ -282,7 +287,6 @@ if (!c) {
     el('[data-plus]').onclick = () => { if (q.guests < maxG) q.guests++; paint(); };
     el('[data-ask-go]').addEventListener('click', (e) => {
       if (!ok()) { e.preventDefault(); say(why() || tr('اختار تاريخ البداية والنهاية الأول.', 'Choose the start and end dates first.')); return; }
-      saveMe(el('[data-n]').value.trim(), el('[data-ph-n]').value.trim());
       stay = { ...q }; el('[data-ask-go]').href = waLink(s, askMsg(stay)); logAsk(stay);
       history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${q.from}&to=${q.to}&g=${q.guests}`);
       render();

@@ -2,6 +2,7 @@
 -- عقار محارب — استفسارات «اسأل عن الإتاحة»
 -- كل ضغطة بتتسجل لوحدها، والأدمن يعدّلها أو يأكدها بدوسة: تبقى حجز في الشيت والأيام تتقفل
 -- ============================================
+-- ملحوظة: log_inquiry و confirm_inquiry اتبدلوا بـ ask_availability و book_inquiry في 17-booking-link.sql
 create table if not exists public.inquiries (
   id bigint generated always as identity primary key,
   ref text not null check (ref ~ '^[0-9]{4,6}$'),            -- الرقم اللي بيظهر في رسالة واتساب
