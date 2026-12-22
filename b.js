@@ -36,6 +36,19 @@ const sumHtml = () => { const c = q.chalet; const n = nightsBetween(q.check_in, 
 const payHtml = () => { const total = Number(q.total) || 0; const arb = Number(q.arboun) || 0;
   return `<div class="rows">${payRowsHtml({ nights: 1, total, arboun: arb, deposit: q.deposit })}</div>`; };
 
+// بعد «أكّد الحجز»: بيانات التحويل والخطوات قدام العميل على طول (الرقم من إعدادات البوت، وبيوصل للحجز ده بس)
+let payTxt = '';
+const payGuide = () => { const no = (payTxt.match(/(?:\+?2)?01\d{9}/) || [])[0]; const nm = ((payTxt.match(/باسم\s*:?\s*(.+)/) || [])[1] || '').trim(); if (!no) return '';
+  const sent = tr(`أهلًا، حوّلت العربون\n\nرقم الحجز: ${q.ref}\n${dates()}\nالعربون: ${money(q.arboun)}\n\nهبعتلك صورة التحويل وصور البطايق.`, `Hello, I sent the deposit for booking no. ${q.ref}. The receipt and ID photos follow.`);
+  return `<ol class="bk-st">
+    <li><b>${tr('حوّل العربون على إنستا باي', 'Send the deposit on InstaPay')}</b>
+      <div class="rows"><div><span>${tr('المبلغ', 'Amount')}</span><b>${money(q.arboun)}</b></div><div><span>${tr('الرقم', 'Number')}</span><b><bdi dir="ltr">${esc(no)}</bdi></b></div>${nm ? `<div><span>${tr('باسم', 'Name')}</span><b>${esc(nm)}</b></div>` : ''}</div>
+      <button class="btn btn-soft btn-block" type="button" data-copy="${esc(no)}">${tr('انسخ الرقم', 'Copy the number')}</button></li>
+    <li><b>${tr('جهّز الصور', 'Prepare the photos')}</b><p class="bk-p">${tr('صورة التحويل', 'The transfer receipt')}<br>${tr('صور البطايق وش وضهر', 'ID cards, both sides')}</p></li>
+    <li><b>${tr('ابعتهم على واتساب', 'Send them on WhatsApp')}</b><p class="bk-p">${tr('الرسالة هتبقى مكتوبة. ابعتها، وبعدها ابعت الصور في نفس المحادثة.', 'The message is ready. Send it, then send the photos in the same chat.')}</p>
+      ${wa(sent, tr('حوّلت، ابعت الصور', 'I paid, send the photos'))}</li>
+  </ol><p class="bk-p">${tr('أول ما العربون يوصل، هنبعتلك تأكيد الحجز ولوكيشن القرية.', 'Once the deposit arrives, we will send your confirmation and the location.')}</p>`; };
+page.addEventListener('click', async (e) => { const b = e.target.closest('[data-copy]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); b.textContent = tr('الرقم اتنسخ', 'Number copied'); } catch { prompt(tr('انسخ الرقم', 'Copy the number'), b.dataset.copy); } });
 // ============ العميل ============
 function draw() {
   const hi = tr(`أهلًا، بخصوص الحجز ده\n\nرقم الحجز: ${q.ref}\n${dates()}`, `Hello, about booking no. ${q.ref}`);
@@ -46,6 +59,7 @@ function draw() {
   if (q.state === 'closed') return box(tr('الشاليه مش متاح في الأيام دي', 'Not available on these dates'), tr('اختار شاليه تاني، أو كلمنا على واتساب ونرشحلك.', 'Choose another chalet, or message us and we will suggest one.'), sumHtml() + newest() + others() + wa(hi, tr('كلمنا على واتساب', 'Message us on WhatsApp')));
   if (q.state === 'done') return paid
     ? box(tr('حجزك متأكد', 'Your booking is confirmed'), tr('العربون وصل. مستنينك.', 'We received your deposit. See you soon.'), sumHtml() + payHtml())
+    : payGuide() ? box(tr('حجزك اتسجل، فاضل العربون', 'Booked. Only the deposit is left'), tr('٣ خطوات والحجز يتأكد.', '3 steps to confirm it.'), payGuide() + sumHtml() + payHtml())
     : box(tr('حجزك اتسجل', 'Your booking is registered'), tr('فاضل العربون. كلمنا على واتساب ونبعتلك بيانات التحويل.', 'Only the deposit is left. Message us on WhatsApp for the transfer details.'), sumHtml() + payHtml() + wa(tr(`أهلًا، كمّلت حجزي\n\nرقم الحجز: ${q.ref}\n${dates()}\nالعربون: ${money(q.arboun)}\n\nابعتلي بيانات التحويل.`, `Hello, I completed booking no. ${q.ref}. Please send the deposit transfer details.`), tr('اطلب بيانات التحويل', 'Get the transfer details')));
 
   const lines = String(T('houseRules') || '').split('\n').map((x) => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean);
@@ -97,7 +111,7 @@ const dates = () => `الشاليه: ${q.chalet.code}
 الوصول: ${fmtDay(q.check_in)}
 المغادرة: ${fmtDay(q.check_out)}
 الليالي: ${num(nightsBetween(q.check_in, q.check_out))}`;
-const reply = () => `أهلًا بيك، الشاليه متاح
+const reply = () => `أهلًا بحضرتك، الشاليه متاح
 
 ${dates()}
 
@@ -105,16 +119,17 @@ ${dates()}
 الحجز بيخلص: الساعة ${till()}
 لو ما أكدتش قبلها، بيتلغى ويتفتح لغيرك
 
+الإجمالي: ${money((Number(q.total) || 0) + (Number(q.deposit) || 0))}
+العربون: ${money(q.arboun)}
+
 عشان تأكد الحجز:
 1- افتح اللينك
-2- اكتب اسمك ورقمك
-3- دوس «أكّد الحجز»
+2- اكتب اسمك ورقمك ودوس «أكّد الحجز»
+3- هتلاقي بيانات تحويل العربون قدامك
+4- ابعتلي صورة التحويل وصور البطايق
 
 لينك الحجز:
-${LINK()}
-
-بعدها هبعتلك بيانات تحويل العربون.
-العربون: ${money(q.arboun)}`;
+${LINK()}`;
 // الرسايل دي بتتعدل من لوحة التحكم (إعدادات البوت)، ورقم إنستا باي بييجي منها مش مكتوب هنا
 let MSG = {};
 const hello = () => { const w = String(row?.name || '').trim(); return !w || w.startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا بحضرتك أ/ ${w.split(/\s+/)[0]}`; };
@@ -156,7 +171,7 @@ const waOut = (text, label, cls = 'btn-dark') => {
 function drawAdmin(msg = '') {
   const st = q.state; let h; let p = ''; let a = '';
   if (st === 'open') { h = 'مستني العميل يكمّل'; p = `محجوزله ساعة واحدة، وبتخلص الساعة ${till()}. ${row?.phone ? 'دوس الزرار، محادثته هتفتح والرد مكتوب، وابعت.' : 'فاضل تبعتله الرد: دوس الزرار، اختار محادثة العميل، وابعت.'}`; a = waOut(reply(), 'ابعت الرد للعميل') + (row?.phone ? '' : btn('copy', 'أو انسخ الرد', 'btn-soft')) + btn('no', 'إلغاء', 'btn-soft'); }
-  else if (st === 'done' && bk && !paid) { h = 'العميل كمّل الحجز'; p = `${esc(row.name)} · <a href="tel:${esc(row.phone || '')}"><bdi dir="ltr">${esc(row.phone || '')}</bdi></a>`; a = waOut(payMsg(), '١. ابعتله الحساب وبيانات التحويل') + btn('paid', `٢. العربون وصل (${money(q.arboun)})`, 'btn-soft') + btn('cancel', 'إلغاء الحجز', 'btn-soft') + payHtml(); }
+  else if (st === 'done' && bk && !paid) { h = 'العميل كمّل الحجز'; p = `${esc(row.name)} · <a href="tel:${esc(row.phone || '')}"><bdi dir="ltr">${esc(row.phone || '')}</bdi></a><br>بيانات التحويل ظاهرة قدامه. لما يبعتلك صورة التحويل والفلوس توصلك، دوس «العربون وصل».`; a = btn('paid', `العربون وصل (${money(q.arboun)})`) + waOut(payMsg(), 'ابعتله بيانات التحويل بنفسك', 'btn-soft') + btn('cancel', 'إلغاء الحجز', 'btn-soft') + payHtml(); }
   else if (st === 'done') { h = 'الحجز متأكد والعربون وصل'; p = `${esc(row.name)} · <bdi dir="ltr">${esc(row.phone || '')}</bdi>`; a = waOut(doneMsg(), 'ابعتله «تم الحجز»') + btn('unpaid', 'العربون لسه ما وصلش؟ ارجع خطوة', 'btn-soft') + payHtml(); }
   else if (st === 'closed') { h = row?.status === 'dismissed' ? 'قلت إنه مش متاح' : 'الحجز اتلغى'; p = row?.status === 'dismissed' ? '' : 'الأيام اتفتحت تاني.'; a = row?.status === 'dismissed' ? btn('yes', 'لأ، متاح', 'btn-soft') : waOut(gone(), 'بلّغ العميل إنه اتلغى'); }
   else if (st === 'expired') { h = 'الساعة خلصت والعميل ما كمّلش'; p = 'الأيام اتفتحت تاني. لو بعتله التذكير، يقدر يحجز تاني بدوسة.'; a = waOut(remind(), 'فكّر العميل') + btn('yes', 'احجزهاله ساعة كمان', 'btn-soft') + btn('no', 'مش متاح', 'btn-soft'); }
@@ -198,6 +213,7 @@ async function load(msg = '') {
   }
   q = data; if (own) k = q.token;
   paid = own ? !!q.paid : q.state === 'done' ? !!(await sb.rpc('inquiry_paid', { p_token: k })).data : false;
+  payTxt = !own && !adm && q.state === 'done' && !paid ? String((await sb.rpc('inquiry_pay_info', { p_token: k })).data || '') : '';
   cancelled = !own && !adm && q.state === 'closed' && (await sb.rpc('inquiry_row_status', { p_token: k })).data === 'confirmed';
   if (q.state !== 'expired') taken = false;
   // أول ما الساعة تخلص الصفحة تتغيّر لوحدها
@@ -207,5 +223,8 @@ async function load(msg = '') {
 }
 // العميل مستني: الصفحة بتفتح لوحدها أول ما يتأكد، من غير ما يدوس حاجة
 const wait = () => { if (!document.hidden && q && (adm ? q.state === 'open' : q.state === 'waiting')) load(); };
+// بعد التحويل: الصفحة بتبقى «حجزك متأكد» لوحدها أول ما محارب يأكد العربون
+const waitPaid = async () => { if (document.hidden || own || adm || !q || q.state !== 'done' || paid) return; if ((await sb.rpc('inquiry_paid', { p_token: k })).data) load(); };
+setInterval(waitPaid, 20000); document.addEventListener('visibilitychange', waitPaid);
 setInterval(wait, 20000); document.addEventListener('visibilitychange', wait);
 await load();
