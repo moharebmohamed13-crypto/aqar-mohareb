@@ -83,13 +83,25 @@ async function loadAdmin() {
   if (row?.status === 'confirmed') { const { data: r } = await sb.from('booking_requests').select('id, name, phone, bookings(id, arboun, status)').eq('inquiry_id', row.id).maybeSingle(); if (r) { row.name = r.name; row.phone = r.phone; bk = Array.isArray(r.bookings) ? r.bookings[0] : r.bookings; } }
 }
 const btn = (a, t, cls = 'btn-dark') => `<button class="btn ${cls} btn-block" type="button" data-a="${a}">${t}</button>`;
-const reply = () => `شاليه ${q.chalet.code} متاح من ${fmtDay(q.check_in)} لـ ${fmtDay(q.check_out)}. افتح اللينك ده واكتب اسمك ورقمك، والأيام محجوزالك لحد الساعة ${till()}:\nhttps://aqarmohareb.com/b?k=${k}`;
+const reply = () => `أهلًا بيك،
+شاليه ${q.chalet.code} متاح من ${fmtDay(q.check_in)} لـ ${fmtDay(q.check_out)}، وحجزتهولك لحد الساعة ${till()}.
+
+عشان تأكد الحجز، افتح اللينك ده واكتب اسمك ورقمك ودوس «أكّد الحجز»:
+https://aqarmohareb.com/b?k=${k}
+
+بعدها هبعتلك بيانات تحويل العربون (${money(q.arboun)})، وأول ما يوصل يبقى حجزك متأكد.`;
 const remind = () => `الساعة خلصت والحجز المؤقت اتلغى. لو لسه عايز الشاليه، احجزه تاني من هنا:\nhttps://aqarmohareb.com/b?k=${k}`;
 const gone = () => `الحجز رقم ${q.ref} اتلغى عشان العربون ما وصلش. لو لسه عايز الشاليه، احجزه تاني من هنا:\nhttps://aqarmohareb.com/b?k=${k}`;
-const waOut = (text, label) => { let n = String(row?.phone || '').replace(/\D/g, '').replace(/^00/, ''); if (n.startsWith('0')) n = `2${n}`; return `<a class="btn btn-dark btn-block" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(text)}">${icon('whatsapp')} ${label}</a>`; };
+// محارب عنده واتسابين على الآيفون: whatsapp-smb بيفتح «واتساب للأعمال» على محادثة العميل على طول. و wa.me بيفتح الشخصي
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const waOut = (text, label) => {
+  let n = String(row?.phone || '').replace(/\D/g, '').replace(/^00/, ''); if (n.startsWith('0')) n = `2${n}`;
+  const x = encodeURIComponent(text); const web = `https://wa.me/${n}?text=${x}`; const biz = IOS && n;
+  return `<a class="btn btn-dark btn-block" ${biz ? '' : 'target="_blank" rel="noopener"'} href="${biz ? `whatsapp-smb://send?phone=${n}&text=${x}` : web}">${icon('whatsapp')} ${label}</a>${biz ? `<p class="bk-p bk-l"><a href="${web}" target="_blank" rel="noopener">مفتحش؟ جرّب من هنا</a></p>` : ''}`;
+};
 function drawAdmin(msg = '') {
   const st = q.state; let h; let p = ''; let a = '';
-  if (st === 'open') { h = 'مستني العميل يكمّل'; p = `الأيام محجوزاله لحد الساعة ${till()}. ${row?.phone ? 'دوس الزرار، محادثته هتفتح والرد مكتوب، وابعت.' : 'فاضل تبعتله الرد: دوس الزرار، اختار محادثة العميل، وابعت.'}`; a = waOut(reply(), 'ابعت الرد للعميل') + btn('copy', 'أو انسخ الرد', 'btn-soft') + btn('no', 'إلغاء', 'btn-soft'); }
+  if (st === 'open') { h = 'مستني العميل يكمّل'; p = `الأيام محجوزاله لحد الساعة ${till()}. ${row?.phone ? 'دوس الزرار، محادثته هتفتح والرد مكتوب، وابعت.' : 'فاضل تبعتله الرد: دوس الزرار، اختار محادثة العميل، وابعت.'}`; a = waOut(reply(), 'ابعت الرد للعميل') + (row?.phone ? '' : btn('copy', 'أو انسخ الرد', 'btn-soft')) + btn('no', 'إلغاء', 'btn-soft'); }
   else if (st === 'done' && bk && !paid) { h = 'العميل كمّل الحجز'; p = `${esc(row.name)} · <a href="tel:${esc(row.phone || '')}"><bdi dir="ltr">${esc(row.phone || '')}</bdi></a>`; a = payHtml() + btn('paid', `العربون وصل (${money(q.arboun)})`) + btn('cancel', 'إلغاء الحجز', 'btn-soft'); }
   else if (st === 'done') { h = 'الحجز متأكد والعربون وصل'; p = `${esc(row.name)} · <bdi dir="ltr">${esc(row.phone || '')}</bdi>`; a = payHtml(); }
   else if (st === 'closed') { h = row?.status === 'dismissed' ? 'قلت إنه مش متاح' : 'الحجز اتلغى'; p = row?.status === 'dismissed' ? '' : 'الأيام اتفتحت تاني.'; a = row?.status === 'dismissed' ? btn('yes', 'لأ، متاح', 'btn-soft') : waOut(gone(), 'بلّغ العميل إنه اتلغى'); }
