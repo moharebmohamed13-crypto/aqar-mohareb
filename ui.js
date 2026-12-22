@@ -96,7 +96,8 @@ export function payRowsHtml(p) {
   r.push(`<div class="tot"><span>${tr('الإجمالي', 'Total')}</span><b>${money(due)}</b></div>`);
   if (p.arboun) {
     r.push(`<div class="arb"><span>${tr('هتدفع عربون لتأكيد الحجز', 'Pay now to confirm')}</span><b>${money(p.arboun)}</b></div>`);
-    r.push(`<div class="dep tot"><span>${tr('والباقي عند الوصول', 'And the rest on arrival')}${dep ? `<small>${tr(`منهم ${money(dep)} تأمين بيرجعلك كامل عند الخروج لو مفيش تلفيات.`, `Includes the ${money(dep)} deposit, fully refunded at check-out if there is no damage.`)}</small>` : ''}</span><b>${money(due - p.arboun)}</b></div>`);
+    r.push(`<div class="tot rest"><span>${tr('والباقي عند الوصول', 'And the rest on arrival')}</span><b>${money(due - p.arboun)}</b></div>`);
+    if (dep) r.push(`<div class="back">${icon('shield')}<p>${tr(`منهم <b>${money(dep)}</b> تأمين بيرجعلك كامل عند الخروج لو مفيش تلفيات`, `<b>${money(dep)}</b> of this is a deposit, fully refunded at check-out if there is no damage`)}</p></div>`);
   }
   return r.join('');
 }

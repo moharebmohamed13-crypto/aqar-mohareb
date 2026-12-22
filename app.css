@@ -1615,6 +1615,11 @@ body.lux .rq-foot { background: #F8F6F0; }
 .bk .rows > div { gap: 12px; } .bk .rows b { white-space: nowrap; }
 .bk-f select { min-height: 46px; padding: 0 12px; width: 100%; background: #fff; color: var(--charcoal, #30312D); }
 .bk-f { display: flex; flex-direction: column; gap: 14px; } .bk .done { padding: 20px 0 6px; } .bk .err[hidden] { display: none; }
+.rows .rest, .rows .back { background: var(--sand, #E8DDCC); } .rows .rest { border-bottom: 0; padding-bottom: 6px; }
+.rows .rest span, .rows .rest b, .rows .back b { color: var(--charcoal, #30312D); }
+.rows .back { justify-content: flex-start; align-items: flex-start; gap: 10px; padding: 0 14px 14px; }
+.rows .back p { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.8; color: var(--charcoal, #30312D); } .rows .back b { font-weight: 700; }
+.rows .back .icon { width: 22px; height: 22px; flex: 0 0 auto; margin-top: 3px; color: var(--olive, #535F49); }
 .nt-rates { display: flex; gap: 10px; }
 .nt-rates div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--sand, #E8DDCC); }
 .nt-rates span { font-size: 13px; color: #535F49; line-height: 1.5; } .nt-rates b { font-size: 15px; font-weight: 600; color: var(--charcoal, #30312D); }
