@@ -82,32 +82,34 @@ export function stayPrice(c, from, to) {
   // العربون ليلة واحدة (أغلى ليلة في الإقامة)، والباقي عند الوصول
   const arboun = nights ? top : 0;
   const total = rent + hk;
-  return { nights, wkN, normN: nights - wkN - offN - seaN, offN, seas, seaN, offRent, base, wk, rent, hk, total, deposit, offs, arboun, due: total + deposit, rest: total + deposit - arboun };
+  return { nights, wkN, normN: nights - wkN - offN - seaN, offN, seas, seaN, offRent, base, wk, rent, hk, total, deposit, offs, arboun, rest: total - arboun };
 }
 
-// جدول الدفع: الإجمالي + التأمين المسترد = المطلوب كله، ناقص العربون = الباقي عند الوصول
+// جدول الدفع: الإجمالي ناقص العربون = الباقي. والتأمين لوحده في الآخر عشان ما يتحسبش من تمن الإيجار
+export const depositRow = (dep) => (Number(dep) ? `<div class="dep"><span>${tr('تأمين بيرجعلك', 'Refundable deposit')}<small>${tr('مش من تمن الإيجار. بتدفعه عند الوصول وبيرجعلك كامل عند الخروج لو مفيش تلفيات.', 'Not part of the rent. Paid on arrival and fully refunded at check-out if there is no damage.')}</small></span><b>${money(dep)}</b></div>` : '');
 export function payRowsHtml(p, { withTotal = true } = {}) {
   if (!p || !p.nights) return '';
   const r = [];
-  if (withTotal) r.push(`<div class="tot"><span>${tr('الإجمالي', 'Total')}</span><b>${money(p.total)}</b></div>`);
-  if (p.deposit) {
-    r.push(`<div class="dep"><span>+ ${tr('تأمين مسترد عند الخروج', 'Refundable deposit')}</span><b>${money(p.deposit)}</b></div>`);
-    r.push(`<div class="tot2"><span>${tr('المطلوب دفعه كله', 'Total to pay')}</span><b>${money(p.due)}</b></div>`);
-  }
+  if (withTotal) r.push(`<div class="tot"><span>${tr('إجمالي الإيجار', 'Rental total')}</span><b>${money(p.total)}</b></div>`);
   if (p.arboun) {
-    r.push(`<div class="arb"><span>− ${tr('عربون تأكيد الحجز بإنستا باي بعد التواصل', 'Confirmation deposit via InstaPay, after we contact you')}</span><b>${money(p.arboun)}</b></div>`);
-    r.push(`<div class="tot"><span>${tr('الباقي عند الوصول', 'Paid on arrival')}</span><b>${money(p.rest)}</b></div>`);
+    r.push(`<div class="arb"><span>${tr('منهم عربون لتأكيد الحجز', 'Of which, to confirm the booking')}</span><b>${money(p.arboun)}</b></div>`);
+    r.push(`<div><span>${tr('والباقي عند الوصول', 'And the rest on arrival')}</span><b>${money(p.rest)}</b></div>`);
   }
-  if (p.deposit) r.push(`<p class="pay-note">${EN ? `The ${money(p.deposit)} deposit is fully refunded at check-out if there is no damage.` : `الـ${money(p.deposit)} تأمين بيرجعولك كاملين عند الخروج لو مفيش تلفيات.`}</p>`);
+  r.push(depositRow(p.deposit));
   return r.join('');
+}
+// سعر الليلة لوحده: أيام عادية وويك إند
+export function nightRatesHtml(c) {
+  const p = stayPrice(c); const cell = (l, v) => `<div><span>${l}</span><b>${money(v)}</b></div>`;
+  return `<div class="nt-rates">${p.wk !== p.base ? cell(tr('الليلة في الأيام العادية', 'Weekday night'), p.base) + cell(tr(`ليلة ${weekendLabel()}`, `${weekendLabel()} night`), p.wk) : cell(tr('سعر الليلة', 'Price per night'), p.base)}</div>`;
 }
 
 // صفوف تفاصيل السعر
 export function priceRowsHtml(c, p) {
   const r = [];
   if (p.nights) {
-    if (p.normN) r.push(`<div><span>${money(p.base)} × ${num(p.normN)} ${EN ? (p.normN === 1 ? 'night' : 'nights') : p.normN === 1 ? 'ليلة' : 'ليالي'}${p.wkN ? tr(' (أيام عادية)', ' (weekdays)') : ''}</span><b>${money(p.base * p.normN)}</b></div>`);
-    if (p.wkN) r.push(`<div><span>${money(p.wk)} × ${num(p.wkN)} ${EN ? (p.wkN === 1 ? 'night' : 'nights') : p.wkN === 1 ? 'ليلة' : 'ليالي'} (${weekendLabel('/')})</span><b>${money(p.wk * p.wkN)}</b></div>`);
+    if (p.normN) r.push(`<div><span>${tr('أيام عادية', 'Weekdays')}: ${money(p.base)} × ${num(p.normN)}</span><b>${money(p.base * p.normN)}</b></div>`);
+    if (p.wkN) r.push(`<div><span>${weekendLabel()}: ${money(p.wk)} × ${num(p.wkN)}</span><b>${money(p.wk * p.wkN)}</b></div>`);
     if (p.offN) r.push(`<div class="offer"><span>${tr('ليالي العرض', 'Offer nights')} × ${num(p.offN)}</span><b>${money(p.offRent)}</b></div>`);
     (p.seas || []).forEach((g) => r.push(`<div class="season"><span>${esc(g.name)} × ${num(g.n)} ${EN ? (g.n === 1 ? 'night' : 'nights') : g.n === 1 ? 'ليلة' : 'ليالي'}</span><b>${money(g.sum)}</b></div>`));
     if (p.hk) r.push(`<div><span>+ ${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(p.hk)}</b></div>`);

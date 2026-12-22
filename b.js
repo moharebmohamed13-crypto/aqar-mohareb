@@ -2,7 +2,7 @@
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← «العربون وصل»
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=34';
-import { $, bar, footer, fmtRange, fmtDay, nightsBetween } from './ui.js?v=54';
+import { $, bar, footer, fmtRange, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=55';
 import { me, saveMe, addReq } from './guest.js?v=13';
 
 document.body.classList.add('lux');
@@ -25,9 +25,9 @@ const others = () => `<a class="btn btn-soft btn-block" href="index.html#list">$
 const box = (h, p, extra = '') => { page.innerHTML = `<div class="wrap bk"><h1>${h}</h1>${p ? `<p class="bk-p">${p}</p>` : ''}${extra}</div>`; };
 const sumHtml = () => { const c = q.chalet; const n = nightsBetween(q.check_in, q.check_out);
   return `<div class="sum"><img src="${esc(thumb(c.cover_image))}" alt=""><div><b>${esc(EN && !c.title_en ? c.code : L(c, 'title') || c.code)}</b><span>${tr('رقم الشاليه', 'Chalet no.')} <bdi dir="ltr">${esc(c.code)}</bdi></span><span>${fmtRange(q.check_in, q.check_out)}، ${nightsW(n)}${q.guests ? `، ${num(q.guests)} ${tr('أفراد', 'guests')}` : ''}</span></div></div>`; };
-// الفلوس في ٣ سطور بس
-const payHtml = () => { const total = Number(q.total) || 0; const dep = Number(q.deposit) || 0; const arb = Number(q.arboun) || 0;
-  return `<div class="rows"><div><span>${tr('الإجمالي', 'Total')}</span><b>${money(total)}</b></div><div><span>${tr('العربون لتأكيد الحجز', 'Deposit to confirm')}</span><b>${money(arb)}</b></div><div><span>${tr('الباقي عند الوصول', 'Paid on arrival')}${dep ? `<br>${tr(`معاه تأمين ${money(dep)} بيرجعلك`, `includes a refundable ${money(dep)}`)}` : ''}</span><b>${money(total + dep - arb)}</b></div></div>`; };
+// الفلوس في ٣ سطور، والتأمين لوحده تحتهم
+const payHtml = () => { const total = Number(q.total) || 0; const arb = Number(q.arboun) || 0;
+  return `<div class="rows">${payRowsHtml({ nights: 1, total, arboun: arb, rest: total - arb, deposit: q.deposit })}</div>`; };
 
 // ============ العميل ============
 function draw() {

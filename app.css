@@ -1615,6 +1615,9 @@ body.lux .rq-foot { background: #F8F6F0; }
 .bk .rows > div { gap: 12px; } .bk .rows b { white-space: nowrap; }
 .bk-f select { min-height: 46px; padding: 0 12px; width: 100%; background: #fff; color: var(--charcoal, #30312D); }
 .bk-f { display: flex; flex-direction: column; gap: 14px; } .bk .done { padding: 20px 0 6px; } .bk .err[hidden] { display: none; }
+.nt-rates { display: flex; gap: 10px; }
+.nt-rates div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--sand, #E8DDCC); }
+.nt-rates span { font-size: 13px; color: #535F49; line-height: 1.5; } .nt-rates b { font-size: 15px; font-weight: 600; color: var(--charcoal, #30312D); }
 .ask-busy { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--sand, #E8DDCC); color: var(--charcoal, #30312D); font-size: 14px; line-height: 1.7; }
 .ask-busy a { color: var(--olive, #535F49); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; align-self: flex-start; padding: 6px 0; }
 
