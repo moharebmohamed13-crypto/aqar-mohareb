@@ -101,10 +101,10 @@ export function payRowsHtml(p) {
   }
   return r.join('');
 }
-// سعر الليلة لوحده: أيام عادية وويك إند
+// سعر الليلة: سطر تذكرة صغير تحت التواريخ
 export function nightRatesHtml(c) {
-  const p = stayPrice(c); const cell = (l, v) => `<div><span>${l}</span><b>${money(v)}</b></div>`;
-  return `<div class="nt-rates">${p.wk !== p.base ? cell(tr('الليلة في الأيام العادية', 'Weekday night'), p.base) + cell(tr(`ليلة ${weekendLabel()}`, `${weekendLabel()} night`), p.wk) : cell(tr('سعر الليلة', 'Price per night'), p.base)}</div>`;
+  const p = stayPrice(c);
+  return `<p class="nt-rates">${p.wk !== p.base ? tr(`الليلة العادية <b>${money(p.base)}</b><i aria-hidden="true"></i>${weekendLabel()} <b>${money(p.wk)}</b>`, `Weekday night <b>${money(p.base)}</b><i aria-hidden="true"></i>${weekendLabel()} <b>${money(p.wk)}</b>`) : `${tr('سعر الليلة', 'Per night')} <b>${money(p.base)}</b>`}</p>`;
 }
 
 // صفوف تفاصيل السعر

@@ -1620,9 +1620,10 @@ body.lux .rq-foot { background: #F8F6F0; }
 .rows .back { justify-content: flex-start; align-items: flex-start; gap: 10px; padding: 0 14px 14px; }
 .rows .back p { margin: 0; font-size: 15px; font-weight: 500; line-height: 1.8; color: var(--charcoal, #30312D); } .rows .back b { font-weight: 700; }
 .rows .back .icon { width: 22px; height: 22px; flex: 0 0 auto; margin-top: 3px; color: var(--olive, #535F49); }
-.nt-rates { display: flex; gap: 10px; }
-.nt-rates div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--sand, #E8DDCC); }
-.nt-rates span { font-size: 13px; color: #535F49; line-height: 1.5; } .nt-rates b { font-size: 15px; font-weight: 600; color: var(--charcoal, #30312D); }
+.nt-rates { margin: -4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.nt-rates b { font-weight: 600; } .nt-rates i { width: 1px; height: 12px; margin: 0 6px; background: #C9BFAE; }
+.ask-form .ask-d { border: 1.5px solid var(--olive, #535F49); } .ask-form .ask-d span { color: var(--olive, #535F49); font-weight: 600; }
+.ask-form .ask-d b { font-size: 17px; color: var(--olive, #535F49); } .ask-form .ask-d b.on { color: var(--charcoal, #30312D); }
 .ask-busy { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--sand, #E8DDCC); color: var(--charcoal, #30312D); font-size: 14px; line-height: 1.7; }
 .ask-busy a { color: var(--olive, #535F49); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; align-self: flex-start; padding: 6px 0; }
 
