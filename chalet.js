@@ -210,9 +210,9 @@ if (!c) {
   }
   function logAsk(r) {
     try {
-      const body = { p_chalet: c.id, p_in: r.from, p_out: r.to, p_guests: r.guests, p_ref: askRef(r), p_key: askKey, p_token: askTok(r) };
+      const body = { p_chalet: c.id, p_in: r.from, p_out: r.to, p_guests: r.guests, p_ref: askRef(r), p_key: askKey, p_token: askTok(r), p_phone: me().phone || '' };
       // keepalive: التسجيل بيكمل حتى لو الموبايل فتح واتساب
-      fetch(`${SUPABASE_URL}/rest/v1/rpc/ask_availability`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+      fetch(`${SUPABASE_URL}/rest/v1/rpc/ask_with_phone`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
     } catch { /* التسجيل ما يعطلش واتساب أبدًا */ }
   }
   // «٢٣ و٢٤ ديسمبر» ، ولو ٤ أيام ورا بعض أو أكتر: «من ٢٣ لـ ٢٨ ديسمبر»
@@ -245,6 +245,7 @@ if (!c) {
         <div class="ask-g">${fld('from', tr('من', 'From'))}${fld('to', tr('إلى', 'To'))}</div>
         <div class="ab-guests"><span>${tr('عدد الأفراد', 'Guests')} <small>${tr('حتى', 'up to')} ${num(maxG)}</small></span>
           <div class="ab-step"><button type="button" data-minus aria-label="${tr('تقليل', 'Remove')}">−</button><b data-g></b><button type="button" data-plus aria-label="${tr('زيادة', 'Add')}">+</button></div></div>
+        <label class="field">${tr('رقم الواتساب بتاعك', 'Your WhatsApp number')}<input data-wph type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(me().phone || '')}"></label>
         <div class="ask-busy" data-busy role="status" hidden></div>
         <div class="rows" data-sum hidden></div>
         <p class="err" data-err role="alert" hidden></p>
@@ -287,6 +288,10 @@ if (!c) {
     el('[data-plus]').onclick = () => { if (q.guests < maxG) q.guests++; paint(); };
     el('[data-ask-go]').addEventListener('click', (e) => {
       if (!ok()) { e.preventDefault(); say(why() || tr('اختار تاريخ البداية والنهاية الأول.', 'Choose the start and end dates first.')); return; }
+      // الأرقام اللي بتتكتب بالعربي بتتحول
+      const ph = el('[data-wph]').value.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, '');
+      if (!/^\+?\d{8,15}$/.test(ph)) { e.preventDefault(); say(tr('اكتب رقم الواتساب بتاعك عشان نرد عليك.', 'Enter your WhatsApp number so we can reply.')); el('[data-wph]').focus(); return; }
+      say(''); saveMe(me().name || '', ph);
       stay = { ...q }; el('[data-ask-go]').href = waLink(s, askMsg(stay)); logAsk(stay);
       history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${q.from}&to=${q.to}&g=${q.guests}`);
       render();
@@ -459,7 +464,7 @@ if (!c) {
     if (fb) { const on = toggleFav(c.id); fb.setAttribute('aria-pressed', on); note(on ? tr('اتحفظ في مفضلتك', 'Saved to your favourites') : tr('اتشال من المفضلة', 'Removed from favourites')); }
     if (e.target.closest('[data-cal]')) openCal();
     if (e.target.closest('[data-req]')) openRequest();
-    if (e.target.closest('[data-ask-wa]') && stay) logAsk(stay);
+    if (e.target.closest('[data-ask-wa]') && stay) { if (me().phone) logAsk(stay); else { e.preventDefault(); openRequest(); } }
     if (e.target.closest('[data-write]')) openReview();
     if (e.target.closest('[data-allph]')) {
       const sh = sheet(`<div class="sheet-handle"></div><div class="sheet-top"><h2>${tr('كل الصور', 'All photos')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
