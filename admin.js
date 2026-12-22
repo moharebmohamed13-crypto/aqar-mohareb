@@ -1322,7 +1322,7 @@ async function requestsView(open, ref) {
   const held = (r) => !!r.hold_until && new Date(r.hold_until) > new Date();
   const leftTxt = (r) => { const m = Math.max(1, Math.round((new Date(r.hold_until) - Date.now()) / 6e4)); return m < 60 ? `${num(m)} دقيقة` : `${num(Math.round(m / 60))} ساعة`; };
   const bLink = (r) => new URL(`b?k=${r.token}`, ROOT).href;
-  const okMsg = (r) => `${helloTo(r.name)}، الشاليه متاح\n\n${stayL(r)}\nمحجوزلك: ساعة واحدة\n\n${r.token ? `عشان تأكد الحجز، افتح اللينك واكتب اسمك ورقمك:\n${bLink(r)}` : 'عشان تأكد الحجز، ابعتلي:\n• الاسم\n• رقم الموبايل'}`;
+  const okMsg = (r) => `${helloTo(r.name)}، الشاليه متاح\n\n${stayL(r)}\n\nالشاليه محجوزلك لمدة ساعة واحدة\nلو ما أكدتش قبلها، بيتلغى ويتفتح لغيرك\n\n${r.token ? `عشان تأكد الحجز، افتح اللينك واكتب اسمك ورقمك:\n${bLink(r)}` : 'عشان تأكد الحجز، ابعتلي:\n• الاسم\n• رقم الموبايل'}`;
   const inqCard = (r) => {
     const bad = shutDays(r); const on = held(r);
     return `<article class="box req" data-inq="${r.id}">

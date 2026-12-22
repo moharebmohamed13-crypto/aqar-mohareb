@@ -15,7 +15,11 @@ footer(s);
 document.title = `${tr('حجزك', 'Your booking')} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
 
 let q = null; let paid = false; let cancelled = false; let taken = false;
-const till = () => new Date(q.hold_until).toLocaleTimeString(EN ? 'en-GB' : 'ar-EG', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Cairo' });
+// «١:٥٨ بالليل» بدل «١:٥٨ ص»
+const till = () => { const d = new Date(q.hold_until); const o = { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' };
+  if (EN) return d.toLocaleTimeString('en-GB', { ...o, hour12: true });
+  const h = Number(d.toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false }).slice(0, 2)) % 24;
+  return `${d.toLocaleTimeString('ar-EG', { ...o, hour12: true }).replace(/\s*[صم]\s*$/, '')} ${h < 5 || h >= 18 ? 'بالليل' : h < 12 ? 'الصبح' : h < 16 ? 'الظهر' : 'العصر'}`; };
 // العميل فتح لينك قديم وعنده طلب أحدث من نفس الموبايل
 const newest = () => { try { const v = Object.values(JSON.parse(localStorage.getItem('aqar-ask-links')) || {}); const last = v[v.length - 1]; return last && last !== k && v.includes(k) ? `<a class="btn btn-dark btn-block" href="b?k=${encodeURIComponent(last)}">${tr('افتح آخر طلب ليك', 'Open your latest request')}</a>` : ''; } catch { return ''; } };
 const again = () => `chalet.html?id=${encodeURIComponent(q.chalet.id)}&from=${q.check_in}&to=${q.check_out}&g=${q.guests || 2}&book=1`;
@@ -46,7 +50,7 @@ function draw() {
 
   const lines = String(T('houseRules') || '').split('\n').map((x) => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean);
   const pol = String(T('cancelPolicy') || '').trim();
-  box(tr('متاح، كمّل حجزك', 'Available. Complete your booking'), tr(`الأيام محجوزالك لحد الساعة ${till()}.`, `Your dates are held until ${till()}.`), `${sumHtml()}${payHtml()}
+  box(tr('متاح، كمّل حجزك', 'Available. Complete your booking'), tr(`الشاليه محجوزلك لمدة ساعة واحدة، وبتخلص الساعة ${till()}. أكّد قبلها عشان ما يتفتحش لغيرك.`, `The chalet is held for you for one hour, until ${till()}. Confirm before then to keep it.`), `${sumHtml()}${payHtml()}
     <form class="bk-f" novalidate>
       <label class="field">${tr('الاسم', 'Full name')}<input name="name" autocomplete="name" maxlength="80" value="${esc(me().name || '')}"></label>
       <label class="field">${tr('رقم الموبايل', 'Phone number')}<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(me().phone || '')}"></label>
@@ -96,7 +100,10 @@ const dates = () => `الشاليه: ${q.chalet.code}
 const reply = () => `أهلًا بيك، الشاليه متاح
 
 ${dates()}
-محجوزلك لحد: الساعة ${till()}
+
+الشاليه محجوزلك لمدة ساعة واحدة
+الحجز بيخلص: الساعة ${till()}
+لو ما أكدتش قبلها، بيتلغى ويتفتح لغيرك
 
 عشان تأكد الحجز:
 1- افتح اللينك
@@ -148,7 +155,7 @@ const waOut = (text, label, cls = 'btn-dark') => {
 };
 function drawAdmin(msg = '') {
   const st = q.state; let h; let p = ''; let a = '';
-  if (st === 'open') { h = 'مستني العميل يكمّل'; p = `الأيام محجوزاله لحد الساعة ${till()}. ${row?.phone ? 'دوس الزرار، محادثته هتفتح والرد مكتوب، وابعت.' : 'فاضل تبعتله الرد: دوس الزرار، اختار محادثة العميل، وابعت.'}`; a = waOut(reply(), 'ابعت الرد للعميل') + (row?.phone ? '' : btn('copy', 'أو انسخ الرد', 'btn-soft')) + btn('no', 'إلغاء', 'btn-soft'); }
+  if (st === 'open') { h = 'مستني العميل يكمّل'; p = `محجوزله ساعة واحدة، وبتخلص الساعة ${till()}. ${row?.phone ? 'دوس الزرار، محادثته هتفتح والرد مكتوب، وابعت.' : 'فاضل تبعتله الرد: دوس الزرار، اختار محادثة العميل، وابعت.'}`; a = waOut(reply(), 'ابعت الرد للعميل') + (row?.phone ? '' : btn('copy', 'أو انسخ الرد', 'btn-soft')) + btn('no', 'إلغاء', 'btn-soft'); }
   else if (st === 'done' && bk && !paid) { h = 'العميل كمّل الحجز'; p = `${esc(row.name)} · <a href="tel:${esc(row.phone || '')}"><bdi dir="ltr">${esc(row.phone || '')}</bdi></a>`; a = waOut(payMsg(), '١. ابعتله الحساب وبيانات التحويل') + btn('paid', `٢. العربون وصل (${money(q.arboun)})`, 'btn-soft') + btn('cancel', 'إلغاء الحجز', 'btn-soft') + payHtml(); }
   else if (st === 'done') { h = 'الحجز متأكد والعربون وصل'; p = `${esc(row.name)} · <bdi dir="ltr">${esc(row.phone || '')}</bdi>`; a = waOut(doneMsg(), 'ابعتله «تم الحجز»') + btn('unpaid', 'العربون لسه ما وصلش؟ ارجع خطوة', 'btn-soft') + payHtml(); }
   else if (st === 'closed') { h = row?.status === 'dismissed' ? 'قلت إنه مش متاح' : 'الحجز اتلغى'; p = row?.status === 'dismissed' ? '' : 'الأيام اتفتحت تاني.'; a = row?.status === 'dismissed' ? btn('yes', 'لأ، متاح', 'btn-soft') : waOut(gone(), 'بلّغ العميل إنه اتلغى'); }
