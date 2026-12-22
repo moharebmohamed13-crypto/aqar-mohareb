@@ -14,7 +14,9 @@ const s = await bar({ back: 'index.html', title: tr('حجزك', 'Your booking') 
 footer(s);
 document.title = `${tr('حجزك', 'Your booking')} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
 
-let q = null; let paid = false;
+let q = null; let paid = false; let cancelled = false; let taken = false;
+const till = () => new Date(q.hold_until).toLocaleTimeString(EN ? 'en-GB' : 'ar-EG', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Cairo' });
+const again = () => `chalet.html?id=${encodeURIComponent(q.chalet.id)}&from=${q.check_in}&to=${q.check_out}&g=${q.guests || 2}&book=1`;
 const nightsW = (n) => tr(n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : `${num(n)} ليالي`, `${n} ${n === 1 ? 'night' : 'nights'}`);
 const wa = (text, label, cls = 'btn-dark') => `<a class="btn ${cls} btn-block" target="_blank" rel="noopener" href="${waLink(s, text)}">${icon('whatsapp')} ${label}</a>`;
 const others = () => `<a class="btn btn-soft btn-block" href="index.html#list">${tr('شوف شاليهات تانية', 'See other chalets')}</a>`;
@@ -29,7 +31,9 @@ const payHtml = () => { const total = Number(q.total) || 0; const dep = Number(q
 function draw() {
   const hi = tr(`أهلًا، بخصوص حجز رقم ${q.ref}`, `Hello, about booking no. ${q.ref}`);
   if (q.state === 'waiting') return box(tr('لسه بنتأكد', 'We are checking'), tr('هنرد عليك على واتساب. لما نقولك متاح، افتح نفس اللينك وكمّل حجزك.', 'We will reply on WhatsApp. Once we say it is available, open this same link to complete your booking.'), sumHtml() + others());
-  if (q.state === 'expired') return box(tr('الوقت خلص', 'Time is up'), tr('كلمنا على واتساب ونشوفلك الأيام لسه فاضية ولا لأ.', 'Message us on WhatsApp and we will check if the dates are still free.'), sumHtml() + wa(tr(`${hi}، الأيام لسه متاحة؟`, `${hi}, are the dates still available?`), tr('كلمنا على واتساب', 'Message us on WhatsApp')));
+  if (taken) return box(tr('الأيام دي اتحجزت', 'These dates were just booked'), tr('حد تاني حجزها. اختار أيام أو شاليه تاني.', 'Someone else booked them. Choose other dates or another chalet.'), sumHtml() + others() + wa(hi, tr('كلمنا على واتساب', 'Message us on WhatsApp')));
+  if (q.state === 'expired') return box(tr('الساعة خلصت والحجز اتلغى', 'The hour ended and the hold was cancelled'), tr('لسه عايزه؟ احجزه تاني بدوسة واحدة.', 'Still want it? Book it again with one tap.'), `${sumHtml()}${btn('renew', tr('احجز تاني', 'Book again'))}${others()}`);
+  if (q.state === 'closed' && cancelled) return box(tr('الحجز اتلغى', 'The booking was cancelled'), tr('لسه عايزه؟ اطلبه تاني ونتأكدلك من الأيام.', 'Still want it? Ask again and we will check the dates.'), `${sumHtml()}<a class="btn btn-dark btn-block" data-new href="${esc(again())}">${tr('احجز تاني', 'Book again')}</a>${others()}`);
   if (q.state === 'closed') return box(tr('الشاليه مش متاح في الأيام دي', 'Not available on these dates'), tr('اختار شاليه تاني، أو كلمنا على واتساب ونرشحلك.', 'Choose another chalet, or message us and we will suggest one.'), others() + wa(hi, tr('كلمنا على واتساب', 'Message us on WhatsApp')));
   if (q.state === 'done') return paid
     ? box(tr('حجزك متأكد', 'Your booking is confirmed'), tr('العربون وصل. مستنينك.', 'We received your deposit. See you soon.'), sumHtml() + payHtml())
@@ -37,7 +41,7 @@ function draw() {
 
   const lines = String(T('houseRules') || '').split('\n').map((x) => x.replace(/^[-•\s]+/, '').trim()).filter(Boolean);
   const pol = String(T('cancelPolicy') || '').trim();
-  box(tr('متاح، كمّل حجزك', 'Available. Complete your booking'), '', `${sumHtml()}${payHtml()}
+  box(tr('متاح، كمّل حجزك', 'Available. Complete your booking'), tr(`الأيام محجوزالك لحد الساعة ${till()}.`, `Your dates are held until ${till()}.`), `${sumHtml()}${payHtml()}
     <form class="bk-f" novalidate>
       <label class="field">${tr('الاسم', 'Full name')}<input name="name" autocomplete="name" maxlength="80" value="${esc(me().name || '')}"></label>
       <label class="field">${tr('رقم الموبايل', 'Phone number')}<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(me().phone || '')}"></label>
@@ -77,19 +81,25 @@ async function loadAdmin() {
   if (row?.status === 'confirmed') { const { data: r } = await sb.from('booking_requests').select('id, name, phone, bookings(id, arboun, status)').eq('inquiry_id', row.id).maybeSingle(); if (r) { row.name = r.name; row.phone = r.phone; bk = Array.isArray(r.bookings) ? r.bookings[0] : r.bookings; } }
 }
 const btn = (a, t, cls = 'btn-dark') => `<button class="btn ${cls} btn-block" type="button" data-a="${a}">${t}</button>`;
-const reply = () => `متاح. افتح اللينك ده واكتب اسمك ورقمك، والأيام محجوزالك ٢٤ ساعة:\nhttps://aqarmohareb.com/b?k=${k}`;
+const reply = () => `متاح. افتح اللينك ده واكتب اسمك ورقمك، والأيام محجوزالك لحد الساعة ${till()}:\nhttps://aqarmohareb.com/b?k=${k}`;
+const remind = () => `الساعة خلصت والحجز المؤقت اتلغى. لو لسه عايز الشاليه، احجزه تاني من هنا:\nhttps://aqarmohareb.com/b?k=${k}`;
+const gone = () => `الحجز رقم ${q.ref} اتلغى عشان العربون ما وصلش. لو لسه عايز الشاليه، احجزه تاني من هنا:\nhttps://aqarmohareb.com/b?k=${k}`;
+const waOut = (text, label) => { let n = String(row?.phone || '').replace(/\D/g, ''); if (n.startsWith('0')) n = `2${n}`; return `<a class="btn btn-dark btn-block" target="_blank" rel="noopener" href="https://wa.me/${n}?text=${encodeURIComponent(text)}">${icon('whatsapp')} ${label}</a>`; };
 function drawAdmin(msg = '') {
   const st = q.state; let h; let p = ''; let a = '';
-  if (st === 'open') { h = 'مستني العميل يكمّل'; p = 'الأيام محجوزاله. فاضل تبعتله الرد: دوس الزرار، اختار محادثة العميل، وابعت.'; a = `<a class="btn btn-dark btn-block" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(reply())}">${icon('whatsapp')} ابعت الرد للعميل</a>` + btn('copy', 'أو انسخ الرد', 'btn-soft') + btn('no', 'إلغاء', 'btn-soft'); }
-  else if (st === 'done' && bk && !paid) { h = 'العميل كمّل الحجز'; p = `${esc(row.name)} · <a href="tel:${esc(row.phone || '')}"><bdi dir="ltr">${esc(row.phone || '')}</bdi></a>`; a = payHtml() + btn('paid', `العربون وصل (${money(q.arboun)})`); }
+  if (st === 'open') { h = 'مستني العميل يكمّل'; p = `الأيام محجوزاله لحد الساعة ${till()}. فاضل تبعتله الرد: دوس الزرار، اختار محادثة العميل، وابعت.`; a = waOut(reply(), 'ابعت الرد للعميل') + btn('copy', 'أو انسخ الرد', 'btn-soft') + btn('no', 'إلغاء', 'btn-soft'); }
+  else if (st === 'done' && bk && !paid) { h = 'العميل كمّل الحجز'; p = `${esc(row.name)} · <a href="tel:${esc(row.phone || '')}"><bdi dir="ltr">${esc(row.phone || '')}</bdi></a>`; a = payHtml() + btn('paid', `العربون وصل (${money(q.arboun)})`) + btn('cancel', 'إلغاء الحجز', 'btn-soft'); }
   else if (st === 'done') { h = 'الحجز متأكد والعربون وصل'; p = `${esc(row.name)} · <bdi dir="ltr">${esc(row.phone || '')}</bdi>`; a = payHtml(); }
-  else if (st === 'closed') { h = row?.status === 'dismissed' ? 'قلت إنه مش متاح' : 'الحجز ده ملغي'; a = row?.status === 'dismissed' ? btn('yes', 'لأ، متاح', 'btn-soft') : ''; }
-  else { h = 'الشاليه متاح في الأيام دي؟'; p = st === 'expired' ? 'الـ٢٤ ساعة خلصت والعميل ما كمّلش.' : ''; a = btn('yes', 'متاح') + btn('no', 'مش متاح', 'btn-soft'); }
+  else if (st === 'closed') { h = row?.status === 'dismissed' ? 'قلت إنه مش متاح' : 'الحجز اتلغى'; p = row?.status === 'dismissed' ? '' : 'الأيام اتفتحت تاني.'; a = row?.status === 'dismissed' ? btn('yes', 'لأ، متاح', 'btn-soft') : waOut(gone(), 'بلّغ العميل إنه اتلغى'); }
+  else if (st === 'expired') { h = 'الساعة خلصت والعميل ما كمّلش'; p = 'الأيام اتفتحت تاني. لو بعتله التذكير، يقدر يحجز تاني بدوسة.'; a = waOut(remind(), 'فكّر العميل') + btn('yes', 'احجزهاله ساعة كمان', 'btn-soft') + btn('no', 'مش متاح', 'btn-soft'); }
+  else { h = 'الشاليه متاح في الأيام دي؟'; a = btn('yes', 'متاح') + btn('no', 'مش متاح', 'btn-soft'); }
   box(h, p, `${sumHtml()}<p class="err" role="alert" ${msg ? '' : 'hidden'}>${msg}</p>${a}
     <p class="bk-p bk-l"><a href="admin.html#/requests${st === 'done' || (st === 'closed' && row?.status !== 'dismissed') ? '' : `/inq/${esc(q.ref)}`}">تعديل من لوحة التحكم</a><a href="b?k=${esc(k)}&c=1">شوفها زي العميل</a></p>`);
 }
 async function act(a, el) {
   if (a === 'copy') { try { await navigator.clipboard.writeText(reply()); el.textContent = 'اتنسخ. افتح محادثة العميل على واتساب والزقه'; } catch { prompt('انسخ الرد', reply()); } return; }
+  if (a === 'cancel' && !confirm('تلغي الحجز وتفتح الأيام؟')) return;
+  if (a === 'renew') { el.disabled = true; const { data, error } = await sb.rpc('renew_inquiry', { p_token: k }); taken = !error && data === 'taken'; await load(); scrollTo(0, 0); return; }
   if (a === 'no' && q.state === 'open' && !confirm('تلغي وتفتح الأيام تاني؟')) return;
   page.querySelectorAll('[data-a]').forEach((b) => { b.disabled = true; });
   let error;
@@ -99,11 +109,14 @@ async function act(a, el) {
     if (!error) ({ error } = await sb.rpc('offer_inquiry', { p_id: row.id }));
   } else if (a === 'no') ({ error } = await sb.from('inquiries').update({ status: 'dismissed' }).eq('id', row.id));
   else if (a === 'paid') ({ error } = await sb.from('bookings').update({ arboun: Number(q.arboun) || 0 }).eq('id', bk.id));
+  else if (a === 'cancel') ({ error } = await sb.from('bookings').update({ status: 'cancelled' }).eq('id', bk.id));
   await load(error ? (String(error.message).includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة عندك. افتحها أو عدّل التواريخ من لوحة التحكم.' : 'حصلت مشكلة، جرّب تاني.') : '');
 }
+// حجز اتلغى والعميل بيطلبه تاني: ننسى الرقم القديم عشان ياخد لينك جديد
+page.addEventListener('click', (e) => { if (!e.target.closest('[data-new]')) return; try { const m = JSON.parse(localStorage.getItem('aqar-ask-links')) || {}; Object.keys(m).forEach((x) => { if (m[x] === k) delete m[x]; }); localStorage.setItem('aqar-ask-links', JSON.stringify(m)); } catch { /* */ } });
 page.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a, b); if (e.target.closest('[data-again]')) load(); });
 
-let adm = null;
+let adm = null; let endT = 0;
 async function load(msg = '') {
   if (own) adm = true;
   if (adm === null) { const { data } = await sb.auth.getSession(); adm = !!data?.session && qs.get('c') !== '1' && !!(await sb.rpc('is_admin')).data; }
@@ -114,6 +127,10 @@ async function load(msg = '') {
   }
   q = data; if (own) k = q.token;
   paid = own ? !!q.paid : q.state === 'done' ? !!(await sb.rpc('inquiry_paid', { p_token: k })).data : false;
+  cancelled = !own && !adm && q.state === 'closed' && (await sb.rpc('inquiry_row_status', { p_token: k })).data === 'confirmed';
+  if (q.state !== 'expired') taken = false;
+  // أول ما الساعة تخلص الصفحة تتغيّر لوحدها
+  clearTimeout(endT); if (q.state === 'open') endT = setTimeout(() => load(), Math.min(Math.max(new Date(q.hold_until) - Date.now(), 0) + 1500, 2e9));
   if (adm) { await loadAdmin(); if (row) return drawAdmin(msg); }
   return draw();
 }

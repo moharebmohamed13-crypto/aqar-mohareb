@@ -1319,7 +1319,7 @@ async function requestsView(open, ref) {
   const held = (r) => !!r.hold_until && new Date(r.hold_until) > new Date();
   const leftTxt = (r) => { const m = Math.max(1, Math.round((new Date(r.hold_until) - Date.now()) / 6e4)); return m < 60 ? `${num(m)} دقيقة` : `${num(Math.round(m / 60))} ساعة`; };
   const bLink = (r) => new URL(`b?k=${r.token}`, ROOT).href;
-  const okMsg = (r) => `${helloTo(r.name)}،\nالشاليه رقم ${r.chalets?.code || ''} متاح من ${dstr(r.check_in)} لـ ${dstr(r.check_out)}.\n${r.token ? `كمّل حجزك من اللينك ده، والأيام محجوزالك ٢٤ ساعة:\n${bLink(r)}` : 'ابعتلي الاسم ورقم الموبايل عشان أسجل الحجز. الأيام محجوزالك ٢٤ ساعة.'}`;
+  const okMsg = (r) => `${helloTo(r.name)}،\nالشاليه رقم ${r.chalets?.code || ''} متاح من ${dstr(r.check_in)} لـ ${dstr(r.check_out)}.\n${r.token ? `كمّل حجزك من اللينك ده، والأيام محجوزالك ساعة واحدة:\n${bLink(r)}` : 'ابعتلي الاسم ورقم الموبايل عشان أسجل الحجز. الأيام محجوزالك ساعة واحدة.'}`;
   const inqCard = (r) => {
     const bad = shutDays(r); const on = held(r);
     return `<article class="box req" data-inq="${r.id}">
@@ -1336,7 +1336,7 @@ async function requestsView(open, ref) {
       ${bad.length ? `<p class="inq-bad">محجوز أو مقفول: ${bad.map(dstr).join('، ')}. عدّل التواريخ، أو دوس «مش متاح».</p>` : ''}
       ${on ? `<p class="inq-bad">الأيام محجوزة للعميل، فاضل ${leftTxt(r)}. لو ما كمّلش هتفتح لوحدها.</p>
         <a class="btn btn-dark" href="https://wa.me/${r.phone ? waNum(r.phone) : ''}?text=${encodeURIComponent(okMsg(r))}" target="_blank" rel="noopener">${icon('whatsapp')} قوله إنه متاح</a>`
-        : `${r.offered_at && !bad.length ? '<p class="inq-bad">مدة الـ٢٤ ساعة خلصت والعميل ما كمّلش. الأيام رجعت مفتوحة.</p>' : ''}<button class="btn btn-dark" type="button" data-iav ${bad.length ? 'disabled' : ''}>متاح</button>`}
+        : `${r.offered_at && !bad.length ? '<p class="inq-bad">الساعة خلصت والعميل ما كمّلش. الأيام رجعت مفتوحة.</p>' : ''}<button class="btn btn-dark" type="button" data-iav ${bad.length ? 'disabled' : ''}>متاح</button>`}
       <div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" type="button" data-iedit>تعديل</button><button class="btn btn-outline" style="flex:1" type="button" data-iok ${bad.length ? 'disabled' : ''}>سجّله أنا</button><button class="btn btn-outline" style="flex:1" type="button" data-ino>${on ? 'إلغاء' : 'مش متاح'}</button></div>
     </article>`;
   };
@@ -1371,7 +1371,7 @@ async function requestsView(open, ref) {
         ${[['inq', 'استفسارات'], ['pending', 'جديدة'], ['accepted', 'مقبولة'], ['rejected', 'مرفوضة'], ['all', 'الكل']].map(([k, t]) => `<button role="tab" type="button" data-f="${k}" aria-selected="${filter === k}">${t} (${num(c(k))})</button>`).join('')}
       </div>
       ${filter === 'rejected' && list.length ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><small class="muted">الحجز اللي كان متأكد بيرجع متأكد على طول ويرجع في الشيت، والطلب اللي ما اتأكدش بيرجع «جديد».</small><button class="btn btn-outline btn-sm" style="color:#8A3B2E;border-color:#D9B8B0" type="button" data-purge-all>حذف كل المرفوضة نهائي</button></div>` : ''}
-      ${filter === 'inq' ? `<p class="hint" style="margin:0 0 14px">دوس «متاح» والأيام تتحجز للعميل ٢٤ ساعة، ويكمّل بياناته من اللينك اللي في رسالته، والحجز يتسجل في الشيت لوحده.</p>` : ''}
+      ${filter === 'inq' ? `<p class="hint" style="margin:0 0 14px">دوس «متاح» والأيام تتحجز للعميل ساعة، ويكمّل بياناته من اللينك اللي في رسالته، والحجز يتسجل في الشيت لوحده.</p>` : ''}
       <div class="req-grid">${filter === 'inq' ? (inqs.map(inqCard).join('') || '<div class="empty">مفيش استفسارات جديدة</div>') : list.length ? list.map((r) => {
         const [lbl, cls] = RS[r.status];
         const n = r.check_in ? nights(r.check_in, r.check_out) : 0;
@@ -1417,7 +1417,7 @@ async function requestsView(open, ref) {
         ic.classList.add('busy');
         const { error } = await sb.rpc('offer_inquiry', { p_id: r.id });
         if (error) { ic.classList.remove('busy'); return fail(error, error.message.includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة. عدّل التواريخ الأول' : 'حصلت مشكلة'); }
-        toast('الأيام اتحجزت للعميل ٢٤ ساعة. قوله إنه متاح');
+        toast('الأيام اتحجزت للعميل ساعة. قوله إنه متاح');
       } else if (e.target.closest('[data-iok]')) {
         const v = await depositBox(nightDeposit(r.chalets, r.check_in, r.check_out), `${esc(r.chalets?.code || '')} · ${dstr(r.check_in)} ← ${dstr(r.check_out)}. الحجز هيتأكد في الحالتين.`);
         if (!v) return;
