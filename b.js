@@ -201,6 +201,30 @@ async function load(msg = '') {
   return draw();
 }
 // العميل مستني: الصفحة بتفتح لوحدها أول ما يتأكد، من غير ما يدوس حاجة
-const wait = () => { if (!document.hidden && q && (adm ? q.state === 'open' : q.state === 'waiting')) load(); };
+const wait = () => { if (!document.hidden && !qs.get('s') && q && (adm ? q.state === 'open' : q.state === 'waiting')) load(); };
 setInterval(wait, 20000); document.addEventListener('visibilitychange', wait);
-await load();
+
+// ============ رسايل ما بعد الحجز: b?s=...&t=arrive|leave|review (لينك خاص بيوصل لمحارب في التنبيه) ============
+async function stayPage(key) {
+  const { data, error } = await sb.rpc('stay_info', { p_key: key });
+  if (error || !data) return box('اللينك ده مش شغال', '', error ? '<button class="btn btn-dark btn-block" type="button" onclick="location.reload()">جرّب تاني</button>' : '');
+  q = data; row = { name: data.name, phone: data.phone };
+  const edit = `<p class="bk-p bk-l"><a href="admin.html#/ledger/${esc(data.id)}">تعديل الحجز من الشيت</a></p>`;
+  if (data.status !== 'active') return box('الحجز ده اتلغى', '', sumHtml() + edit);
+  const t = ['arrive', 'leave', 'review'].includes(qs.get('t')) ? qs.get('t') : data.check_in >= data.today ? 'arrive' : data.check_out >= data.today ? 'leave' : 'review';
+  const dep = Number(q.deposit) || 0; const rest = (q.paid_full ? 0 : Math.max((Number(q.total) || 0) - (Number(q.arboun) || 0), 0)) + dep;
+  const m = { 'الاسم': q.name || '', 'الشاليه': `${q.chalet.code}${q.chalet.title ? ` (${q.chalet.title})` : ''}`, 'الوصول': fmtDay(q.check_in), 'المغادرة': fmtDay(q.check_out), 'الباقي': rest ? money(rest) : '', 'التأمين': dep ? money(dep) : '', 'اللوكيشن': q.map_url || '',
+    'اللينك': `https://aqarmohareb.com/index.html${q.chalet.id ? `?chalet=${q.chalet.id}` : ''}#review` };
+  // السطر اللي معلومته مش موجودة بيتشال كله، ومعاه عنوانه
+  const fillT = (tpl) => String(tpl || '').replace(/^.*بيرجعلك بعد استلام.*\n?/gm, (x) => (dep ? x : ''))
+    .split('\n').filter((l, i, a) => { const none = (x) => [...String(x || '').matchAll(/\{([^}]+)\}/g)].some(([, w]) => w in m && !m[w]); return !none(l) && !(/:\s*$/.test(l) && none(a[i + 1])); })
+    .join('\n').replace(/\{([^}]+)\}/g, (x, w) => (w in m ? m[w] : x)).replace(/\n{3,}/g, '\n\n').trim();
+  const msg = (tpl) => `${hello()}\n\n${fillT(tpl).replace(/^أهلًا بحضرتك[،,]?\s*/, '')}`;
+  const who = `${esc(q.name || '')}${q.phone ? ` · <a href="tel:${esc(q.phone)}"><bdi dir="ltr">${esc(q.phone)}</bdi></a>` : ''}`;
+  if (t === 'arrive') { const now = q.check_in <= q.today; const txt = msg(q.arrive_msg);
+    return box(now ? 'واصل النهارده' : q.check_in === iso1(q.today) ? 'واصل بكره' : `واصل ${fmtDay(q.check_in)}`, who, `${sumHtml()}${waOut(now ? txt.replace('مستنينك بكره', 'مستنينك النهارده') : txt, 'ابعتله «مستنينك»')}${q.rules_msg ? waOut(q.rules_msg, 'ابعتله تعليمات الإقامة', 'btn-soft') : ''}${edit}`); }
+  if (t === 'leave') return box(q.check_out === q.today ? 'خارج النهارده' : `خارج ${fmtDay(q.check_out)}`, `${who}${dep ? `<br>تأمينه ${money(dep)}، يرجعله بعد ما تستلم الشاليه.` : ''}`, `${sumHtml()}${waOut(msg(q.leave_msg), 'ابعتله رسالة المغادرة')}${edit}`);
+  return box('خد رأيه في الإقامة', who, `${sumHtml()}${waOut(msg(q.review_msg), 'اطلب رأيه')}${edit}`);
+}
+const iso1 = (d) => { const [y, mo, da] = d.split('-').map(Number); return new Date(Date.UTC(y, mo - 1, da + 1)).toISOString().slice(0, 10); };
+if (qs.get('s')) await stayPage(qs.get('s')); else await load();

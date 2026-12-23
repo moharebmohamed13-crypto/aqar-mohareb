@@ -1727,7 +1727,8 @@ async function botView() {
       <label class="field">رسالة تأكيد الحجز (قبل التحويل)<textarea name="confirm_msg" rows="5" maxlength="1500" style="${inp}">${esc(C?.confirm_msg || '')}</textarea></label>
       <label class="field">تعليمات الشاليه (بتتبعت مع رسالة التأكيد)<textarea name="house_rules_msg" rows="8" maxlength="3000" style="${inp}">${esc(C?.house_rules_msg || '')}</textarea></label>
       <label class="field">رسالة "تم الحجز" (بتتبعت لما تقبل الطلب) — {الشاليه} {الوصول} {المغادرة} {الليالي} {اللينك} {اللوكيشن}<textarea name="booked_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.booked_msg || '')}</textarea></label>
-      <label class="field">رسالة قبل الوصول بيوم (بتظهر في «النهارده») — {الشاليه} {اللوكيشن}<textarea name="arrive_msg" rows="5" maxlength="1500" style="${inp}">${esc(C?.arrive_msg || '')}</textarea></label>
+      <label class="field">رسالة قبل الوصول بيوم (بتظهر في «النهارده») — {الشاليه} {الوصول} {الباقي} {التأمين} {اللوكيشن}<textarea name="arrive_msg" rows="9" maxlength="1500" style="${inp}">${esc(C?.arrive_msg || '')}</textarea></label>
+      <label class="field">رسالة يوم المغادرة — {الشاليه} {المغادرة} {التأمين}<textarea name="leave_msg" rows="9" maxlength="1500" style="${inp}">${esc(C?.leave_msg || '')}</textarea></label>
       <label class="field">رسالة المتابعة (بعد 3 ساعات لو العميل ما ردش على الشاليه)<textarea name="followup_msg" rows="2" maxlength="500" style="${inp}">${esc(C?.followup_msg || '')}</textarea></label>
       <label class="field">الرد على الفويس<textarea name="voice_msg" rows="2" maxlength="500" style="${inp}">${esc(C?.voice_msg || '')}</textarea></label>
       <label class="field">رسالة التقييم — {اللينك}<textarea name="review_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.review_msg || '')}</textarea></label>
@@ -1797,7 +1798,7 @@ async function botView() {
       if (error) return fail(error);
       toast('اتضاف الرد');
     } else if (e.target.id === 'botcfg') {
-      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), ask_type_msg: String(fd.get('ask_type_msg')).trim(), rent_ask_msg: String(fd.get('rent_ask_msg')).trim(), sale_ask_msg: String(fd.get('sale_ask_msg')).trim(), ...Object.fromEntries(['offer_ask_msg', 'unavailable_msg', 'confirm_msg', 'house_rules_msg', 'booked_msg', 'arrive_msg', 'review_msg', 'followup_msg', 'voice_msg'].map((k) => [k, String(fd.get(k) || '').trim()])), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
+      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), ask_type_msg: String(fd.get('ask_type_msg')).trim(), rent_ask_msg: String(fd.get('rent_ask_msg')).trim(), sale_ask_msg: String(fd.get('sale_ask_msg')).trim(), ...Object.fromEntries(['offer_ask_msg', 'unavailable_msg', 'confirm_msg', 'house_rules_msg', 'booked_msg', 'arrive_msg', 'leave_msg', 'review_msg', 'followup_msg', 'voice_msg'].map((k) => [k, String(fd.get(k) || '').trim()])), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
       if (error) return fail(error);
       toast('اتحفظت الإعدادات');
     }
@@ -2100,22 +2101,15 @@ const miniRow = (href, ic, title, sub, val = '') => `<a class="mini-row" href="$
 async function todayView() {
   const main = shell('today', '<div class="skeleton" style="min-height:300px"></div>');
   const t = todayISO();
-  const [{ data: reqs }, books, { data: chs }, { data: bc }] = await Promise.all([
+  const [{ data: reqs }, books] = await Promise.all([
     sb.from('booking_requests').select('id, name, kind, check_in, check_out, created_at, chalets(code)').eq('status', 'pending').order('created_at', { ascending: false }).limit(6),
     loadBookings(),
-    sb.from('chalets').select('id, code, villages(map_url)'),
-    sb.from('bot_config').select('arrive_msg').eq('id', 1).maybeSingle(),
   ]);
   const { data: nh } = await sb.rpc('notify_health');
   const { data: iq } = await sb.from('inquiries').select('id, ref, name, check_in, check_out, chalets(code)').eq('status', 'new').gte('check_in', t).order('created_at', { ascending: false }).limit(4);
-  const CH = new Map((chs || []).map((c) => [c.id, c]));
   const tmr = addDays(t, 1);
-  const arriveMsg = (b) => {
-    const c = CH.get(b.chalet_id);
-    const tpl = bc?.arrive_msg || 'مستنينك بكره في شاليه رقم {الشاليه}.\nالاستلام من 1 لـ 2 الظهر.\n\nده لوكيشن القرية: {اللوكيشن}';
-    const body = tpl.replace(/\{الشاليه\}/g, c?.code || b.chalet_label || '').replace(/\{اللوكيشن\}/g, c?.villages?.map_url || '').replace(/\n*.*:\s*$/gm, (m) => (m.trim().endsWith(':') ? '' : m));
-    return `${helloTo(b.tenant)}، ${body}`;
-  };
+  // نفس صفحة التنبيه: الرسالة مكتوبة، ومحادثة العميل بتفتح
+  const msgRow = (b, k, ic, label) => `<div class="mini-row arr-row"><span class="mi">${icon(ic)}</span><span class="mt"><b>${esc(b.tenant)}</b><small>${esc(b.chalet_label || '')} · ${num(b.nights)} ليالي</small></span><a class="btn btn-dark btn-sm" href="b?s=${b.stay_key}&t=${k}">${icon('whatsapp')} ${label}</a></div>`;
   const act = books.filter((b) => b.status === 'active');
   const ym = t.slice(0, 7);
   const month = act.filter((b) => b.check_in.slice(0, 7) === ym);
@@ -2150,7 +2144,11 @@ async function todayView() {
       ...leave.map((b) => miniRow(`#/ledger/${b.id}`, 'out', `خروج: ${esc(b.tenant)}`, esc(b.chalet_label || ''), Number(b.security) ? `تأمين ${LM(b.security)}` : '')),
     ].join('') : '<div class="mini-empty">مفيش وصول ولا خروج النهارده.</div>'}</div>
     ${act.filter((b) => b.check_in === tmr).length ? `<div class="sec-h"><h2>واصلين بكره</h2></div>
-    <div class="mini-list">${act.filter((b) => b.check_in === tmr).map((b) => `<div class="mini-row arr-row"><span class="mi">${icon('door')}</span><span class="mt"><b>${esc(b.tenant)}</b><small>${esc(b.chalet_label || '')} · ${num(b.nights)} ليالي</small></span>${b.phone ? `<a class="btn btn-dark btn-sm" target="_blank" rel="noopener" href="https://wa.me/${waNum(b.phone)}?text=${encodeURIComponent(arriveMsg(b))}">${icon('whatsapp')} فكّره بالوصول</a>` : '<span class="mv muted">مفيش رقم</span>'}</div>`).join('')}</div>` : ''}
+    <div class="mini-list">${act.filter((b) => b.check_in === tmr).map((b) => msgRow(b, 'arrive', 'door', 'فكّره بالوصول')).join('')}</div>` : ''}
+    ${leave.length ? `<div class="sec-h"><h2>خارجين النهارده</h2></div>
+    <div class="mini-list">${leave.map((b) => msgRow(b, 'leave', 'out', 'رسالة المغادرة')).join('')}</div>` : ''}
+    ${act.filter((b) => b.check_out === addDays(t, -1)).length ? `<div class="sec-h"><h2>خرجوا امبارح</h2></div>
+    <div class="mini-list">${act.filter((b) => b.check_out === addDays(t, -1)).map((b) => msgRow(b, 'review', 'star', 'اطلب رأيه')).join('')}</div>` : ''}
     <div class="sec-h"><h2>جايين الأسبوع ده</h2><a href="#/ledger">الشيت كله</a></div>
     <div class="mini-list">${soon.length ? soon.map((b) => miniRow(`#/ledger/${b.id}`, 'cal', esc(b.tenant), `${esc(b.chalet_label || '')} · ${dstr(b.check_in)} ← ${dstr(b.check_out)}`, remainingOf(b) ? `باقي ${LM(remainingOf(b))}` : 'خالص')).join('') : '<div class="mini-empty">مفيش حجوزات في الأسبوع الجاي.</div>'}</div>
     ${sec.length ? `<div class="sec-h"><h2>تأمينات ترجع النهارده</h2></div>
