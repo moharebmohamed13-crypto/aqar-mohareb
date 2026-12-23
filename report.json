@@ -1,0 +1,2915 @@
+{
+ "at": "2026-12-23T01:43:13.718Z",
+ "pages": [
+  {
+   "name": "home",
+   "size": "m",
+   "ms": 3137,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "اختار شاليهك",
+   "overflow": false,
+   "wide": [
+    "span.ssn-ball r=20",
+    "img. r=17",
+    "i. r=399"
+   ],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "small.@11:تعرّف على مُحارب",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "home-en",
+   "size": "m",
+   "ms": 2785,
+   "errors": [],
+   "bad": [],
+   "title": "La Hacienda | Aqar Mohareb",
+   "h1": "Pick your chalet",
+   "overflow": false,
+   "wide": [
+    "span.ssn-ball r=20",
+    "img. r=17",
+    "i. r=399"
+   ],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "p.x-eyebrow@11:Chalets for sale and rent",
+    "small.@11:Meet Moharb",
+    "span.x-offtag@10.5:Special offer",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Cormorant Garamond",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "home-sale",
+   "size": "m",
+   "ms": 2688,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "اختار شاليهك",
+   "overflow": false,
+   "wide": [
+    "span.ssn-ball r=393",
+    "img. r=393",
+    "i. r=396"
+   ],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "small.@11:تعرّف على مُحارب",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Alzuhur",
+   "size": "m",
+   "ms": 2995,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Pilot studio",
+   "size": "m",
+   "ms": 2651,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Mountain chalet",
+   "size": "m",
+   "ms": 3849,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-ENG Chalet",
+   "size": "m",
+   "ms": 3821,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Rixos Chalet",
+   "size": "m",
+   "ms": 2708,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه ٣ غرف · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه ٣ غرف · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Sunny Waves chalet",
+   "size": "m",
+   "ms": 3476,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-VIP pool front chalet",
+   "size": "m",
+   "ms": 3760,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه ٣ غرف · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه ٣ غرف · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Nour chalet",
+   "size": "m",
+   "ms": 2949,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-new dream",
+   "size": "m",
+   "ms": 3749,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_09",
+   "size": "m",
+   "ms": 3037,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_010",
+   "size": "m",
+   "ms": 2785,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_017",
+   "size": "m",
+   "ms": 4495,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_05",
+   "size": "m",
+   "ms": 3452,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · تاني – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · تاني",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_04",
+   "size": "m",
+   "ms": 3487,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_019",
+   "size": "m",
+   "ms": 3577,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.09",
+   "size": "m",
+   "ms": 3250,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@10.5:مطعم",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_S.01",
+   "size": "m",
+   "ms": 2602,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.08",
+   "size": "m",
+   "ms": 2926,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-i18",
+   "size": "m",
+   "ms": 3421,
+   "errors": [],
+   "bad": [],
+   "title": "فيلا ٣ غرف · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "فيلا ٣ غرف · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.05",
+   "size": "m",
+   "ms": 3415,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.04",
+   "size": "m",
+   "ms": 4148,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.03",
+   "size": "m",
+   "ms": 2851,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.06",
+   "size": "m",
+   "ms": 2595,
+   "errors": [],
+   "bad": [],
+   "title": "فيلا ٣ غرف · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "فيلا ٣ غرف · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_01",
+   "size": "m",
+   "ms": 3218,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة · أرضي – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة · أرضي",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-short",
+   "size": "m",
+   "ms": 2751,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-en",
+   "size": "m",
+   "ms": 2634,
+   "errors": [],
+   "bad": [],
+   "title": "2-bedroom chalet · First floor – La Hacienda | Aqar Mohareb",
+   "h1": "2-bedroom chalet · First floor",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:RESTAURANT",
+    "i.@11.5:SEAFOOD",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Cormorant Garamond",
+    "Poppins",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "chalet-bad",
+   "size": "m",
+   "ms": 2400,
+   "errors": [],
+   "bad": [],
+   "title": "الشاليه | عقار محارب",
+   "h1": "",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "village-la-hacienda",
+   "size": "m",
+   "ms": 2563,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "قرية لا هاسياندا",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "span.@11:تكييف",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "guide",
+   "size": "m",
+   "ms": 2457,
+   "errors": [],
+   "bad": [],
+   "title": "دليل راس سدر: إزاي توصل، الكايت سيرف، وتاكل فين | عقار مُحارب",
+   "h1": "دليل راس سدر",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "notfound",
+   "size": "m",
+   "ms": 2953,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "اختار شاليهك",
+   "overflow": false,
+   "wide": [
+    "span.ssn-ball r=20",
+    "img. r=17",
+    "i. r=399"
+   ],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "small.@11:تعرّف على مُحارب",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "share",
+   "size": "m",
+   "ms": 2670,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "owner-nolink",
+   "size": "m",
+   "ms": 2325,
+   "errors": [],
+   "bad": [],
+   "title": "أيام الشاليه | عقار مُحارب",
+   "h1": "",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic"
+   ]
+  },
+  {
+   "name": "owner-badlink",
+   "size": "m",
+   "ms": 2172,
+   "errors": [],
+   "bad": [],
+   "title": "أيام الشاليه | عقار مُحارب",
+   "h1": "",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic"
+   ]
+  },
+  {
+   "name": "admin-login",
+   "size": "m",
+   "ms": 2424,
+   "errors": [],
+   "bad": [],
+   "title": "لوحة التحكم | عقار محارب",
+   "h1": "",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "span.brand-latin@10:لوحة التحكم"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "El Messiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "old",
+   "size": "m",
+   "ms": 3498,
+   "errors": [],
+   "bad": [],
+   "title": "عقار محارب | شاليهات للبيع والإيجار",
+   "h1": "اختار شاليهك",
+   "overflow": false,
+   "wide": [
+    "path.[object r=406"
+   ],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [
+    "select.:228x26:إيجار ولا بيع؟إيجارب",
+    "a.f-vinfo:114x27:تفاصيل القرية"
+   ],
+   "smallFont": [
+    "small.@11:AQAR MOHAREB",
+    "span.@11:تكييف",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "El Messiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "lh",
+   "size": "m",
+   "ms": 2717,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "اختار شاليهك",
+   "overflow": false,
+   "wide": [
+    "span.ssn-ball r=20",
+    "img. r=17",
+    "i. r=399"
+   ],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "small.@11:تعرّف على مُحارب",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "home",
+   "size": "s",
+   "ms": 2567,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "اختار شاليهك",
+   "overflow": false,
+   "wide": [
+    "span.ssn-ball r=20",
+    "img. r=17",
+    "i. r=370"
+   ],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "small.@11:تعرّف على مُحارب",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "home-en",
+   "size": "s",
+   "ms": 2631,
+   "errors": [],
+   "bad": [],
+   "title": "La Hacienda | Aqar Mohareb",
+   "h1": "Pick your chalet",
+   "overflow": false,
+   "wide": [
+    "span.ssn-ball r=20",
+    "img. r=17",
+    "i. r=369"
+   ],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "p.x-eyebrow@11:Chalets for sale and rent",
+    "small.@11:Meet Moharb",
+    "span.x-offtag@10.5:Special offer",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Cormorant Garamond",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "home-sale",
+   "size": "s",
+   "ms": 2867,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "اختار شاليهك",
+   "overflow": false,
+   "wide": [
+    "span.ssn-ball r=363",
+    "img. r=363",
+    "i. r=367"
+   ],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "small.@11:تعرّف على مُحارب",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Alzuhur",
+   "size": "s",
+   "ms": 2614,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Pilot studio",
+   "size": "s",
+   "ms": 2942,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Mountain chalet",
+   "size": "s",
+   "ms": 2861,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-ENG Chalet",
+   "size": "s",
+   "ms": 2585,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Rixos Chalet",
+   "size": "s",
+   "ms": 2817,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه ٣ غرف · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه ٣ غرف · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Sunny Waves chalet",
+   "size": "s",
+   "ms": 2786,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-VIP pool front chalet",
+   "size": "s",
+   "ms": 2778,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه ٣ غرف · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه ٣ غرف · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Nour chalet",
+   "size": "s",
+   "ms": 2760,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-new dream",
+   "size": "s",
+   "ms": 2851,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_09",
+   "size": "s",
+   "ms": 2849,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_010",
+   "size": "s",
+   "ms": 2573,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_017",
+   "size": "s",
+   "ms": 2795,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_05",
+   "size": "s",
+   "ms": 2882,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · تاني – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · تاني",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_04",
+   "size": "s",
+   "ms": 2847,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_019",
+   "size": "s",
+   "ms": 2628,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.09",
+   "size": "s",
+   "ms": 2777,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@10.5:مطعم",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_S.01",
+   "size": "s",
+   "ms": 2718,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.08",
+   "size": "s",
+   "ms": 2601,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-i18",
+   "size": "s",
+   "ms": 2879,
+   "errors": [],
+   "bad": [],
+   "title": "فيلا ٣ غرف · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "فيلا ٣ غرف · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.05",
+   "size": "s",
+   "ms": 2776,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.04",
+   "size": "s",
+   "ms": 2698,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.03",
+   "size": "s",
+   "ms": 2602,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.06",
+   "size": "s",
+   "ms": 2786,
+   "errors": [],
+   "bad": [],
+   "title": "فيلا ٣ غرف · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "فيلا ٣ غرف · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_01",
+   "size": "s",
+   "ms": 2861,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة · أرضي – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة · أرضي",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-short",
+   "size": "s",
+   "ms": 2701,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-en",
+   "size": "s",
+   "ms": 2874,
+   "errors": [],
+   "bad": [],
+   "title": "2-bedroom chalet · First floor – La Hacienda | Aqar Mohareb",
+   "h1": "2-bedroom chalet · First floor",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:RESTAURANT",
+    "i.@11.5:SEAFOOD",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Cormorant Garamond",
+    "Poppins",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "chalet-bad",
+   "size": "s",
+   "ms": 2538,
+   "errors": [],
+   "bad": [],
+   "title": "الشاليه | عقار محارب",
+   "h1": "",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "village-la-hacienda",
+   "size": "s",
+   "ms": 2550,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "قرية لا هاسياندا",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "span.@11:تكييف",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "guide",
+   "size": "s",
+   "ms": 2238,
+   "errors": [],
+   "bad": [],
+   "title": "دليل راس سدر: إزاي توصل، الكايت سيرف، وتاكل فين | عقار مُحارب",
+   "h1": "دليل راس سدر",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "notfound",
+   "size": "s",
+   "ms": 2509,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "اختار شاليهك",
+   "overflow": false,
+   "wide": [
+    "span.ssn-ball r=20",
+    "img. r=17",
+    "i. r=369"
+   ],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "small.@11:تعرّف على مُحارب",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "owner-badlink",
+   "size": "s",
+   "ms": 2212,
+   "errors": [],
+   "bad": [],
+   "title": "أيام الشاليه | عقار مُحارب",
+   "h1": "",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic"
+   ]
+  },
+  {
+   "name": "admin-login",
+   "size": "s",
+   "ms": 2421,
+   "errors": [],
+   "bad": [],
+   "title": "لوحة التحكم | عقار محارب",
+   "h1": "",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "span.brand-latin@10:لوحة التحكم"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "El Messiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "home",
+   "size": "d",
+   "ms": 2671,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "اختار شاليهك",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "small.@11:تعرّف على مُحارب",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "home-en",
+   "size": "d",
+   "ms": 2675,
+   "errors": [],
+   "bad": [],
+   "title": "La Hacienda | Aqar Mohareb",
+   "h1": "Pick your chalet",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "p.x-eyebrow@11:Chalets for sale and rent",
+    "small.@11:Meet Moharb",
+    "span.x-offtag@10.5:Special offer",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Cormorant Garamond",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "home-sale",
+   "size": "d",
+   "ms": 2496,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "اختار شاليهك",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "small.@11:تعرّف على مُحارب",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Alzuhur",
+   "size": "d",
+   "ms": 3063,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Pilot studio",
+   "size": "d",
+   "ms": 2926,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Mountain chalet",
+   "size": "d",
+   "ms": 3038,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-ENG Chalet",
+   "size": "d",
+   "ms": 3470,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Rixos Chalet",
+   "size": "d",
+   "ms": 2750,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه ٣ غرف · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه ٣ غرف · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Sunny Waves chalet",
+   "size": "d",
+   "ms": 3061,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-VIP pool front chalet",
+   "size": "d",
+   "ms": 3165,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه ٣ غرف · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه ٣ غرف · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-Nour chalet",
+   "size": "d",
+   "ms": 2909,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-new dream",
+   "size": "d",
+   "ms": 3230,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_09",
+   "size": "d",
+   "ms": 2807,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_010",
+   "size": "d",
+   "ms": 3054,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_017",
+   "size": "d",
+   "ms": 3713,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_05",
+   "size": "d",
+   "ms": 3165,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · تاني – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · تاني",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_04",
+   "size": "d",
+   "ms": 3517,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_019",
+   "size": "d",
+   "ms": 3649,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:مطعم",
+    "i.@11.5:مطعم أسماك",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.09",
+   "size": "d",
+   "ms": 3772,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أول – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أول",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@10.5:مطعم",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_S.01",
+   "size": "d",
+   "ms": 3894,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.08",
+   "size": "d",
+   "ms": 2764,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-i18",
+   "size": "d",
+   "ms": 3153,
+   "errors": [],
+   "bad": [],
+   "title": "فيلا ٣ غرف · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "فيلا ٣ غرف · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.05",
+   "size": "d",
+   "ms": 4066,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.04",
+   "size": "d",
+   "ms": 3936,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفتين · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفتين · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.03",
+   "size": "d",
+   "ms": 2862,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-L_H.06",
+   "size": "d",
+   "ms": 2582,
+   "errors": [],
+   "bad": [],
+   "title": "فيلا ٣ غرف · أرضي بجاردن – لا هاسياندا | عقار مُحارب",
+   "h1": "فيلا ٣ غرف · أرضي بجاردن",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-La_01",
+   "size": "d",
+   "ms": 3531,
+   "errors": [],
+   "bad": [],
+   "title": "شاليه غرفة · أرضي – لا هاسياندا | عقار مُحارب",
+   "h1": "شاليه غرفة · أرضي",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-short",
+   "size": "d",
+   "ms": 2682,
+   "errors": [],
+   "bad": [],
+   "title": "استوديو · روف – لا هاسياندا | عقار مُحارب",
+   "h1": "استوديو · روف",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:KITESURFING",
+    "i.@11.5:باسم ماركت",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "chalet-en",
+   "size": "d",
+   "ms": 3387,
+   "errors": [],
+   "bad": [],
+   "title": "2-bedroom chalet · First floor – La Hacienda | Aqar Mohareb",
+   "h1": "2-bedroom chalet · First floor",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "i.@10:RESTAURANT",
+    "i.@10.5:RESTAURANT",
+    "i.@11.5:SEAFOOD",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Cormorant Garamond",
+    "Poppins",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "chalet-bad",
+   "size": "d",
+   "ms": 2624,
+   "errors": [],
+   "bad": [],
+   "title": "الشاليه | عقار محارب",
+   "h1": "",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "village-la-hacienda",
+   "size": "d",
+   "ms": 2551,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "قرية لا هاسياندا",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "span.@11:تكييف",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri",
+    "Poppins"
+   ]
+  },
+  {
+   "name": "guide",
+   "size": "d",
+   "ms": 2159,
+   "errors": [],
+   "bad": [],
+   "title": "دليل راس سدر: إزاي توصل، الكايت سيرف، وتاكل فين | عقار مُحارب",
+   "h1": "دليل راس سدر",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "notfound",
+   "size": "d",
+   "ms": 2655,
+   "errors": [],
+   "bad": [],
+   "title": "لا هاسياندا | عقار مُحارب",
+   "h1": "اختار شاليهك",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "small.@11:تعرّف على مُحارب",
+    "span.en@10:AQAR MOHAREB"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "Amiri"
+   ]
+  },
+  {
+   "name": "owner-badlink",
+   "size": "d",
+   "ms": 2317,
+   "errors": [],
+   "bad": [],
+   "title": "أيام الشاليه | عقار مُحارب",
+   "h1": "",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic"
+   ]
+  },
+  {
+   "name": "admin-login",
+   "size": "d",
+   "ms": 2357,
+   "errors": [],
+   "bad": [],
+   "title": "لوحة التحكم | عقار محارب",
+   "h1": "",
+   "overflow": false,
+   "wide": [],
+   "badText": [],
+   "brokenImg": [],
+   "noAlt": 0,
+   "smallTap": [],
+   "smallFont": [
+    "span.brand-latin@10:لوحة التحكم"
+   ],
+   "emoji": false,
+   "fonts": [
+    "IBM Plex Sans Arabic",
+    "El Messiri",
+    "Poppins"
+   ]
+  }
+ ],
+ "links": {
+  "index.html": 200,
+  "chalet.html?id=a8313973-2805-464c-8154-e64ac10c7699": 200,
+  "chalet.html?id=725816cc-4c90-4e6a-bca7-48ec4add87a2": 200,
+  "chalet.html?id=b87e72bc-e022-4d7c-9ab8-a6b308a9ad16": 200,
+  "chalet.html?id=08e5f142-dac1-4654-aabe-aa3d664dd52d": 200,
+  "chalet.html?id=0cb25950-1d8e-477a-83f7-635ca667bd79": 200,
+  "chalet.html?id=81480dda-33c9-47bc-93c2-231e52342e52": 200,
+  "chalet.html?id=0b51cb9e-c827-4b18-a98e-02bcf991ada6": 200,
+  "chalet.html?id=df560871-42e1-41c0-bf85-349a5783ef85": 200,
+  "chalet.html?id=d0bb822f-6f96-4b5f-a34e-aaf1c79a9d41": 200,
+  "chalet.html?id=415072c3-c243-4699-9192-5e41b73de6fd": 200,
+  "chalet.html?id=e11cae70-724e-44b6-983d-3d4fca6393dc": 200,
+  "chalet.html?id=6931095b-cf36-4240-924e-6efd479fd506": 200,
+  "chalet.html?id=57e673e8-0d58-4956-805d-3fe76ac09f90": 200,
+  "chalet.html?id=651c1252-9b86-4283-ab65-7f5302d04538": 200,
+  "chalet.html?id=1ab65878-0ba3-4e05-9773-86127625ee4c": 200,
+  "chalet.html?id=7a8232a1-6281-4e8c-ab7f-5e09c48fa718": 200,
+  "chalet.html?id=35c4aedd-65c9-471c-9749-f26c9fb15de3": 200,
+  "chalet.html?id=22758991-355f-4611-8f15-9f3feb7f083e": 200,
+  "chalet.html?id=d0cba46f-12f3-47b6-a3fe-36ce36e8ef9b": 200,
+  "chalet.html?id=7ce6c226-7113-4e9d-a3ea-24a035a0792e": 200,
+  "chalet.html?id=1ff9da3f-0b52-4bd6-9032-1d59329c991c": 200,
+  "chalet.html?id=948b0cb8-0c70-4a79-b0e5-64d457d672b8": 200,
+  "chalet.html?id=3411bb43-cee6-40e9-992f-42225470d2b8": 200,
+  "village.html?v=8f4519ca-b17a-41e9-abd7-86f532bf448f": 200,
+  "chalet.html?id=d9cdeb1b-4d0f-48be-9065-a8ef3794d3b5": 200,
+  "ras-sedr.html": 200,
+  "chalet.html?c=3": 200,
+  "chalet.html?id=d0cba46f-12f3-47b6-a3fe-36ce36e8ef9b&lang=en": 200,
+  "chalet.html?id=00000000-0000-0000-0000-000000000000": 200,
+  "village.html?v=la-hacienda": 200,
+  "index.html?o=sale": 200,
+  "index-old.html": 200
+ },
+ "flows": [
+  {
+   "name": "home-menus",
+   "notes": [
+    "[data-menu=\"contact\"]: sheet=1",
+    "[data-menu=\"guide\"]: sheet=1",
+    "header: تعرّف على مُحارب | قول رأيك | عربي | English | عقار مُحارب | الخدمات: مطاعم وماركت وصيدلية  | تواصل",
+    "hdr0 تعرّف على مُحارب: sheets=1",
+    "hdr1 قول رأيك: sheets=1",
+    "hdr2 الخدمات: مطاعم وماركت وصي: sheets=1",
+    "hdr3 تواصل: sheets=1",
+    "filter 0: cards=6 label=استوديو ٦ شاليهات",
+    "filter 1: cards=5 label=غرفة ٥ شاليهات",
+    "filter 2: cards=8 label=غرفتين ٨ شاليهات",
+    "filter 3: cards=4 label=٣ غرف ٤ شاليهات",
+    "filter 4: cards=2 label=فيلا أو أكثر شاليهان",
+    "filter all: cards=23 label=الكل ٢٣ شاليه",
+    "sale cards=1",
+    "fav pressed=true",
+    "card next ok",
+    "quick row scroll 2462,390"
+   ],
+   "errors": []
+  },
+  {
+   "name": "chalet-booking-ui",
+   "notes": [
+    "free days=0 booked=0",
+    "booked label=null",
+    "clipped prices=0",
+    "FAIL: locator.click: Timeout 30000ms exceeded."
+   ],
+   "errors": []
+  },
+  {
+   "name": "chalet-gallery-share",
+   "notes": [
+    "gallery opened",
+    "sections: السعر | المواصفات | هتلاقي إيه في الشاليه | حواليك في القرية | قبل ما تحجز | كل سنة وأنتم طيبين"
+   ],
+   "errors": []
+  }
+ ]
+}
