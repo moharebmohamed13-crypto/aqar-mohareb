@@ -23,7 +23,10 @@ export const LANG = (() => {
     const ql = q.get('lang');
     if (ql === 'en' || ql === 'ar') localStorage.setItem('aqar-lang', ql);
     const saved = localStorage.getItem('aqar-lang');
-    return saved === 'en' ? 'en' : 'ar';
+    if (saved === 'en' || saved === 'ar') return saved;
+    // من غير اختيار: جهاز لغته مش عربي وبرّه مصر يشوف إنجليزي. جوّه مصر عربي حتى لو الموبايل إنجليزي، وزرار EN موجود في كل صفحة
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return !/^ar/i.test(navigator.language || 'ar') && tz && tz !== 'Africa/Cairo' && !navigator.webdriver && !/bot|crawl|spider|externalhit|preview|lighthouse/i.test(navigator.userAgent) ? 'en' : 'ar';
   } catch { return 'ar'; }
 })();
 export const EN = LANG === 'en';

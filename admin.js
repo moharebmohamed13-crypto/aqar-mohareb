@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=35';
+import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=36';
 
 const app = document.getElementById('app');
 let session = null;
@@ -435,7 +435,7 @@ async function postBox(c, all = []) {
     `🌐 Or you can book from the website\n${link}`].filter(Boolean).join('\n\n');
   const d = document.createElement('dialog'); d.className = 'olink-dlg post-dlg';
   d.innerHTML = `<b>بوست جاهز</b><p>${esc(c.code)} · ${esc(c.title)}</p>
-    ${!descEn ? '<p class="post-note">الشاليه ده مالوش وصف بالإنجليزي. اكتبه من «تعديل» تحت «بالإنجليزي» وهيظهر هنا.</p>' : ''}
+    ${!descEn ? '<p class="post-note">الشاليه ده مالوش وصف بالإنجليزي. اكتبه من «تعديل» تحت «النسخة الإنجليزي» وهيظهر هنا.</p>' : ''}
     <div class="post-blk"><span>عربي</span><textarea readonly rows="10" dir="rtl">${esc(ar)}</textarea><button class="btn" type="button" data-cp>نسخ</button></div>
     <div class="post-blk"><span>English</span><textarea readonly rows="10" dir="ltr">${esc(en)}</textarea><button class="btn" type="button" data-cp>نسخ</button></div>
     <div class="olink-act sm"><button class="linklike" type="button" data-x>إغلاق</button></div>`;
@@ -555,21 +555,41 @@ const opt = (list, val) => {
   return all.map((x) => `<option ${x === val ? 'selected' : ''}>${esc(x)}</option>`).join('');
 };
 
+// محارب بيكتب عربي بس، والإنجليزي بيتترجم لوحده وقت الحفظ. السطر اللي ما اتغيرش بيفضل على ترجمته القديمة
+const GLOS = [[/ڤيو بول|فيو بول/g, 'بإطلالة على حمام السباحة'], [/ڤيو|فيو/g, 'إطلالة على'], [/بروف خاص/g, 'مع سطح خاص'], [/(^|\s)(ب?ال)?روف(?=\s|$|[،.])/g, '$1$2سطح'], [/جاردن/g, 'حديقة'], [/ريسبشن/g, 'صالة'], [/ليفنج/g, 'صالة']];
+async function trOne(s) {
+  const q = GLOS.reduce((x, [a, b]) => x.replace(a, b), s); const c = new AbortController(); const tm = setTimeout(() => c.abort(), 9000);
+  try { const r = await fetch(`https://api.mymemory.translated.net/get?langpair=ar|en&q=${encodeURIComponent(q)}`, { signal: c.signal }); const j = await r.json(); const o = String(j?.responseData?.translatedText || '').trim();
+    if (!r.ok || Number(j.responseStatus) !== 200 || j.quotaFinished === true || !o || /MYMEMORY|[\u0600-\u06FF]{3}/.test(o)) throw new Error('translate'); return o.charAt(0).toUpperCase() + o.slice(1); } finally { clearTimeout(tm); }
+}
+async function trLine(l) {
+  if (!/[\u0600-\u06FF]/.test(l)) return l; const parts = ['']; // الخدمة بتاخد جمل قصيرة
+  l.split(/(?<=[.؟!])\s+/).forEach((p) => { const k = parts.length - 1; if ((parts[k] + p).length > 210 && parts[k]) parts.push(p); else parts[k] = `${parts[k]} ${p}`.trim(); });
+  const out = []; for (const p of parts) out.push(await trOne(p.slice(0, 240))); return out.join(' ');
+}
+async function toEn(ar, oldAr, oldEn) {
+  if (!ar) return null; if (ar === oldAr && oldEn) return oldEn;
+  const A = ar.split('\n'); const B = (oldAr || '').split('\n'); const E = (oldEn || '').split('\n'); const same = B.length === E.length; const out = [];
+  for (const l of A) { const k = same ? B.indexOf(l) : -1; out.push(!l.trim() ? '' : k >= 0 && E[k] ? E[k] : await trLine(l.trim())); }
+  return out.join('\n');
+}
+
 // مميزات الشاليه: كل قسم تقدر تضيف فيه ميزة مش موجودة. اللي محارب ضافه (ترتيبه من ١٠٠) يقدر يمسحه
 const FGRP = [['comfort', 'الراحة والترفيه'], ['kitchen', 'المطبخ'], ['sleep', 'النوم'], ['outdoor', 'برّه الشاليه'], ['safety', 'الأمان'], ['', 'حاجات تانية']];
 const featLbl = (x, on) => `<label><input type="checkbox" name="feat" value="${x.id}" ${on ? 'checked' : ''}><span>${esc(x.name)}</span>${x.sort_order >= 100 ? `<button type="button" data-fdel="${x.id}" aria-label="امسح ${esc(x.name)}">×</button>` : ''}</label>`;
 function wireFeats(main) {
   const save = async (box) => {
-    const [ar, en] = $$('input', box.querySelector('.feat-n')); const name = ar.value.trim().replace(/\s+/g, ' '); if (name.length < 2) { ar.focus(); return toast('اكتب اسم الميزة', true); }
+    const [ar] = $$('input', box.querySelector('.feat-n')); const name = ar.value.trim().replace(/\s+/g, ' '); if (name.length < 2) { ar.focus(); return toast('اكتب اسم الميزة', true); }
     const same = $$('[name="feat"]', main).find((i) => i.parentElement.querySelector('span').textContent.trim() === name);
     if (same) { same.checked = true; box.querySelector('.feat-n').remove(); same.parentElement.scrollIntoView({ block: 'center' }); return toast('الميزة دي موجودة، واتعلّم عليها'); }
-    const { data, error } = await sb.from('features').insert({ name, name_en: en.value.trim() || null, scope: 'chalet', grp: box.dataset.grp || null, icon: 'check', sort_order: 100 + ($$('[data-fdel]', main).length) }).select().single();
+    const name_en = await trLine(name).catch(() => null);
+    const { data, error } = await sb.from('features').insert({ name, name_en, scope: 'chalet', grp: box.dataset.grp || null, icon: 'check', sort_order: 100 + ($$('[data-fdel]', main).length) }).select().single();
     if (error) return fail(error);
     box.querySelector('.checks').insertAdjacentHTML('beforeend', featLbl(data, true)); box.querySelector('.feat-n').remove(); toast('اتضافت واتعلّم عليها. دوس حفظ عشان تظهر');
   };
   main.addEventListener('click', async (e) => {
     const add = e.target.closest('[data-fadd]'); const ok = e.target.closest('[data-fok]'); const no = e.target.closest('[data-fno]'); const del = e.target.closest('[data-fdel]');
-    if (add) { const box = add.closest('.feat-g'); if (!box.querySelector('.feat-n')) add.insertAdjacentHTML('beforebegin', '<div class="feat-n"><input maxlength="40" placeholder="اسم الميزة، مثال: تراس" aria-label="اسم الميزة"><input maxlength="40" dir="ltr" placeholder="English (optional)" aria-label="الاسم بالإنجليزي"><div><button class="btn btn-dark" type="button" data-fok>أضف</button><button class="btn btn-outline" type="button" data-fno>إلغاء</button></div></div>'); box.querySelector('.feat-n input').focus(); }
+    if (add) { const box = add.closest('.feat-g'); if (!box.querySelector('.feat-n')) add.insertAdjacentHTML('beforebegin', '<div class="feat-n"><input maxlength="40" placeholder="اسم الميزة، مثال: تراس" aria-label="اسم الميزة"><div><button class="btn btn-dark" type="button" data-fok>أضف</button><button class="btn btn-outline" type="button" data-fno>إلغاء</button></div></div>'); box.querySelector('.feat-n input').focus(); }
     if (ok) { ok.disabled = true; await save(ok.closest('.feat-g')); ok.disabled = false; }
     if (no) no.closest('.feat-n').remove();
     if (del) { e.preventDefault(); const l = del.closest('label'); const nm = l.querySelector('span').textContent; const { count } = await sb.from('chalet_features').select('chalet_id', { count: 'exact', head: true }).eq('feature_id', del.dataset.fdel);
@@ -644,7 +664,6 @@ async function chaletForm(id) {
             <button class="feat-add" type="button" data-fadd>${PLUS} أضف ميزة</button></div>`).join('')}
           <div class="g2" style="margin-top:12px">
             <label class="field">السراير<input name="beds" value="${v('beds')}" placeholder="مثال: سرير ١٦٠ + سريرين ١٢٠ + كنبة سرير"></label>
-            <label class="field">السراير بالإنجليزي<input name="beds_en" dir="ltr" value="${v('beds_en')}" placeholder="1 queen bed, 2 single beds, sofa bed"></label>
           </div>
           <label class="switch" style="margin-top:8px"><span>الحيوانات الأليفة مسموحة</span><input type="checkbox" name="pets_allowed" ${c.pets_allowed ? 'checked' : ''}></label>
           <label class="switch" style="margin-top:8px"><span>فيلا (تظهر في قسم الفلل مهما كان عدد الغرف)</span><input type="checkbox" name="is_villa" ${c.is_villa ? 'checked' : ''}></label>
@@ -660,9 +679,10 @@ async function chaletForm(id) {
           <div class="near-pick">${(gplaces || []).map((g) => { const n = c.id ? (Array.isArray(c.nearby) ? c.nearby : []).find((x) => x.id === g.id) : nearDefault(g); return `<label class="np"><input type="checkbox" name="near" value="${g.id}" ${n ? 'checked' : ''}><span>${esc(g.name)}</span><input type="number" min="0" max="90" name="near_min_${g.id}" value="${n && n.min != null ? n.min : ''}" placeholder="دقايق"><select name="near_by_${g.id}" aria-label="مشي ولا عربية"><option value="walk" ${!n || n.by !== 'car' ? 'selected' : ''}>مشي</option><option value="car" ${n && n.by === 'car' ? 'selected' : ''}>عربية</option></select></label>`; }).join('') || '<p class="hint">ضيف أماكن من «دليل القرية» الأول.</p>'}</div>
         </section>
         <section class="box"><label class="field" style="font-size:18px;font-weight:700">وصف الشاليه<textarea name="description" rows="5" placeholder="التشطيب، الفرش، القرب من البحر أو اللاجون...">${v('description')}</textarea></label></section>
-        <section class="box"><h2>بالإنجليزي (للعملاء الأجانب)</h2><p class="hint">لو سبتها فاضية بيظهر الكلام العربي.</p>
+        <details class="box en-d"><summary><span>النسخة الإنجليزي</span><small>بتتعمل لوحدها</small></summary><p class="hint">اكتب العربي بس. لما تحفظ، الإنجليزي بيتترجم لوحده ويظهر للي اختار English. لو كلمة مش عاجباك عدّلها هنا، وتعديلك بيفضل زي ما هو.</p>
           <label class="field">اسم الشاليه بالإنجليزي<input name="title_en" dir="ltr" value="${v('title_en')}" placeholder="Sea view villa"></label>
-          <label class="field">الوصف بالإنجليزي<textarea name="description_en" dir="ltr" rows="4">${v('description_en')}</textarea></label></section>
+          <label class="field">الوصف بالإنجليزي<textarea name="description_en" dir="ltr" rows="4">${v('description_en')}</textarea></label>
+            <label class="field">السراير بالإنجليزي<input name="beds_en" dir="ltr" value="${v('beds_en')}" placeholder="1 queen bed, 2 single beds, sofa bed"></label></details>
       </div>
       <div class="col-side">
         <section class="box"><h2>النشر</h2>
@@ -726,6 +746,12 @@ async function chaletForm(id) {
       gallery: list,
     };
     form.classList.add('busy');
+    // الإنجليزي: لو محارب عدّله بإيده بيفضل زي ما كتبه، غير كده بيتترجم من العربي
+    let trBad = false;
+    for (const [k, e] of [['title', 'title_en'], ['description', 'description_en'], ['beds', 'beds_en']]) {
+      if ((row[e] || '') !== (c[e] || '')) continue;
+      try { row[e] = await toEn(row[k], c[k], c[e]); } catch { trBad = true; row[e] = row[k] === c[k] ? row[e] : null; }
+    }
     try {
       let cid = id;
       if (id) { const { error } = await sb.from('chalets').update(row).eq('id', id); if (error) throw error; }
@@ -734,7 +760,7 @@ async function chaletForm(id) {
       const chosen = fd.getAll('feat');
       const { error: d } = await sb.from('chalet_features').delete().eq('chalet_id', cid); if (d) throw d;
       if (chosen.length) { const { error: i } = await sb.from('chalet_features').insert(chosen.map((f) => ({ chalet_id: cid, feature_id: f }))); if (i) throw i; }
-      toast('اتحفظ الشاليه');
+      toast(trBad ? 'اتحفظ. الترجمة الإنجليزي ما اتعملتش، احفظ تاني كمان شوية' : 'اتحفظ الشاليه');
       sb.from('chalets').select('id, cover_image').eq('id', cid).maybeSingle().then(({ data }) => data && makeShareImage(data).catch(() => {}));
       location.hash = '#/chalets';
     } catch (err) { fail(err); } finally { form.classList.remove('busy'); }
@@ -947,13 +973,13 @@ async function guideForm(id) {
           <label class="field">لينك الموقع على جوجل ماب<input name="map_url" dir="ltr" value="${val('map_url')}" placeholder="https://maps.google.com/..."></label>
           <label class="field">لينك الصفحة (إنستجرام أو موقعهم أو لينك الكيو آر)<input name="link" dir="ltr" value="${val('link')}" placeholder="https://..."></label>
         </section>
-        <section class="box"><h2>بالإنجليزي (للعملاء الأجانب)</h2><p class="hint">لو سبتها فاضية بيظهر العربي.</p>
+        <details class="box en-d"><summary><span>النسخة الإنجليزي</span></summary><p class="hint">بتظهر للي لغة جهازه إنجليزي أو اختار English بس. ولو فاضية بيظهر العربي.</p>
           <div class="g2">
             <label class="field">الاسم بالإنجليزي<input name="name_en" dir="ltr" value="${val('name_en')}"></label>
             <label class="field">السطر القصير بالإنجليزي<input name="subtitle_en" dir="ltr" value="${val('subtitle_en')}"></label>
           </div>
           <label class="field">التفاصيل بالإنجليزي<textarea name="description_en" dir="ltr" rows="4">${val('description_en')}</textarea></label>
-        </section>
+        </details>
       </div>
       <div class="col-side">
         <section class="box"><h2>النشر</h2>

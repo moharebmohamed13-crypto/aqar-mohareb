@@ -16,7 +16,7 @@ const snowHtml = (n) => `<div class="ssn-snow" aria-hidden="true">${Array.from({
 function run() {
   // صفحة الدليل عربي بس، فالتهنئة فيها عربي دايمًا
   const guide = !!document.querySelector('header.top');
-  let en = false; try { en = !guide && (/[?&]lang=en\b/.test(location.search) || (!/[?&]lang=ar\b/.test(location.search) && (document.documentElement.lang === 'en' || localStorage.getItem('aqar-lang') === 'en'))); } catch {}
+  let en = false; try { en = !guide && (/[?&]lang=en\b/.test(location.search) || (!/[?&]lang=ar\b/.test(location.search) && (document.documentElement.lang === 'en' || localStorage.getItem('aqar-lang') === 'en' || (!localStorage.getItem('aqar-lang') && !/^ar/i.test(navigator.language || 'ar') && Intl.DateTimeFormat().resolvedOptions().timeZone !== 'Africa/Cairo' && !navigator.webdriver && !/bot|crawl|spider/i.test(navigator.userAgent))))); } catch {}
   const t = (a, e) => (en ? e : a);
   const num = (n) => (en ? String(n) : String(n).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x]));
   const after = Date.now() >= NY.getTime();

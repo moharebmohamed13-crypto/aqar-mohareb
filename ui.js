@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel, EN, tr, vt, thumb } from './lib.js?v=35';
+import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel, EN, tr, vt, thumb, setLang } from './lib.js?v=36';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -140,13 +140,14 @@ export async function bar({ back, close, title, float } = {}) {
     const onScroll = () => el.classList.toggle('scrolled', window.scrollY > 40);
     window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
   }
-  const left = close ? `<a class="bar-btn" href="${close}" aria-label="${tr('إغلاق', 'Close')}">${x()}</a>` : (back ? '<span class="bar-sp"></span>' : '');
+  const left = close ? `<a class="bar-btn" href="${close}" aria-label="${tr('إغلاق', 'Close')}">${x()}</a>` : (back ? `<button class="bar-btn bar-lng" type="button" lang="${EN ? 'ar' : 'en'}" aria-label="${EN ? 'عربي' : 'English'}">${EN ? 'ع' : 'EN'}</button>` : '');
   el.innerHTML = `<div class="wrap">
     ${back ? `<a class="bar-btn" href="${back}" aria-label="${tr('رجوع', 'Back')}">${arrowBack()}</a>` : ''}
     ${title && back ? `<span class="bar-title">${esc(title)}</span>` : `<a class="brand" href="index.html"><img src="${br.logo ? esc(img(br.logo)) : logo}" alt=""><span><b>${esc(br.name)}</b><small>${esc(br.latin)}</small></span></a>`}
     <nav class="bar-links" aria-label="${tr('القائمة', 'Menu')}"><a href="index.html">${esc(T('navHome'))}</a><a href="index.html#list">${esc(T('navBook'))}</a><a href="#contact">${esc(T('navContact'))}</a></nav>
     ${left}
   </div>`;
+  el.querySelector('.bar-lng')?.addEventListener('click', () => setLang(EN ? 'ar' : 'en'));
   return s;
 }
 export const x = () => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
