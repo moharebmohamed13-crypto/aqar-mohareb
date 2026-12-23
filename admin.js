@@ -283,6 +283,8 @@ function shell(active, inner) {
   return $('#main');
 }
 const logOut = async () => { await sb.auth.signOut(); };
+// جهاز محارب ما يتحسبش في الزيارات
+const markOwn = () => { if (markOwn.d) return; markOwn.d = 1; try { let v = localStorage.getItem('aqar-vid'); if (!v) { v = crypto.randomUUID(); localStorage.setItem('aqar-vid', v); } sb.rpc('log_view', { p_page: 'admin', p_chalet: null, p_source: 'own', p_vid: v }).then(() => {}, () => {}); } catch { /* */ } };
 // كل جزء في الصفحة بيتفتح ويتقفل، عشان الصفحة الطويلة تبقى سطور قصيرة
 function foldBoxes(main, open = 0) {
   $$('section.box', main).forEach((s, i) => {
@@ -2234,7 +2236,7 @@ async function statsView() {
     <div class="kpis">
       <div class="kpi gold"><span>زوار</span><b>${num(d.visitors)}</b><small>كل زائر بيتحسب مرة</small></div>
       <div class="kpi"><span>مشاهدات</span><b>${num(d.views)}</b><small>صفحات اتفتحت</small></div>
-      <div class="kpi"><span>طلبات حجز</span><b>${num(d.requests)}</b><small>من الموقع في نفس الفترة</small></div>
+      <div class="kpi"><span>طلبات حجز</span><b>${num(d.requests)}</b><small>من الويب سايت في نفس الفترة</small></div>
       <div class="kpi"><span>نسبة الطلبات</span><b>${d.visitors ? `${num(Math.round((d.requests / d.visitors) * 1000) / 10)}٪` : '—'}</b><small>طلبات ÷ زوار</small></div>
     </div>
     ${STATS_DAYS > 1 && d.days.length ? `<div class="sec-h"><h2>كل يوم</h2></div><div class="box st-days">${d.days.map((x) => `<div title="${num(x.u)} زائر"><i style="height:${Math.max(4, Math.round((x.u / max) * 100))}%"></i><small>${dstr(x.d).split(' ')[0]}</small></div>`).join('')}</div>` : ''}
@@ -2693,6 +2695,7 @@ async function route() {
   if (h === '#/requests/inq') return requestsView('inq');
   if ((m = h.match(/^#\/requests\/inq\/(\d{4,6})$/))) return requestsView('inq', m[1]);
   setTimeout(() => ensureShareImages().catch(() => {}), 1500);
+  markOwn();
   if (h === '#/today') return todayView();
   if (h === '#/ledger') return ledgerView();
   if ((m = h.match(/^#\/ledger\/(new|\d+)$/))) return ledgerForm(m[1] === 'new' ? null : Number(m[1]));
