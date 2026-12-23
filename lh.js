@@ -463,7 +463,7 @@ function accSheet() {
 const accBtn = $('#x-acc');
 const drawAcc = () => {
   if (!accBtn) return;
-  const nm = ACC ? (ACC.name || '').trim().split(/\s+/)[0] : '';
+  const w = ((ACC && ACC.name) || '').trim().split(/\s+/); const nm = /^(عبد|أبو|ابو|أم|ام|Abd|Abdel|Abu)$/i.test(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0];
   accBtn.innerHTML = ACC ? `${SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${nm ? tr(`أهلًا ${esc(nm)}`, `Hi ${esc(nm)}`) : tr('حسابي', 'My account')}</span>` : `${G}<span>${tr('سجّل بحساب جوجل', 'Sign in with Google')}</span>`;
 };
 onAcc(drawAcc); drawAcc();

@@ -278,7 +278,7 @@ ${tr('رقم الحجز', 'Booking no.')}: ${askRef(r)}`;
     const say = (m) => { const e = el('[data-err]'); e.textContent = m; e.hidden = !m; };
     const paint = () => {
       inp.to.min = iso(addDays(q.from >= today && q.from <= last ? parse(q.from) : t0, 1));
-      ['from', 'to'].forEach((k) => { const b = el(`[data-v="${k}"]`); b.textContent = q[k] ? fmtDay(q[k]) : tr('اختار اليوم', 'Choose a day'); b.classList.toggle('on', !!q[k]); });
+      ['from', 'to'].forEach((k) => { const b = el(`[data-v="${k}"]`); b.textContent = q[k] ? fmtDay(q[k]) : (k === 'from' ? tr('اختار يوم الوصول', 'Arrival day') : tr('اختار يوم المغادرة', 'Departure day')); b.classList.toggle('on', !!q[k]); });
       el('[data-g]').textContent = num(q.guests);
       el('[data-minus]').disabled = q.guests <= 1; el('[data-plus]').disabled = q.guests >= maxG;
       const good = ok(); const sum = el('[data-sum]'); sum.hidden = !good;
