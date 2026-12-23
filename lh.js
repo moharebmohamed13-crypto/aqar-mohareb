@@ -309,7 +309,7 @@ const ME = {
   facts: [[tr('٥', '5'), tr('سنوات خبرة', 'years of experience')], [tr('راس سدر', 'Ras Sudr'), tr('من أهل المدينة', 'born and raised')], [tr('مباشر', 'Direct'), tr('تتعامل معي شخصيًا', 'you deal with me')]],
 };
 const avatar = (cls) => (s.about_photo ? `<img class="${cls}" src="${esc(img(s.about_photo))}" alt="${esc(ME.name)}">` : `<span class="${cls} x-mono" aria-hidden="true">${tr('م', 'M')}</span>`);
-$('#x-pill').innerHTML = `${avatar('x-meb-ph')}<small>${tr('مين مُحارب؟', 'About')}</small>`;
+$('#x-pill').innerHTML = `${avatar('x-meb-ph')}<small>${tr('مين<br>مُحارب؟', 'About')}</small>`;
 $('#x-me').innerHTML = `${avatar('x-me-ph')}<div class="x-me-t"><small>${tr('تعرّف على مُحارب', 'Meet Moharb')}</small><b>${esc(ME.name)}</b><em>${esc(ME.line)}</em></div><button type="button" class="xb line" data-profile>${tr('اقرأ المزيد', 'Read more')}</button>`;
 function profileSheet() {
   sheet(`<div class="sheet-handle"></div>
@@ -350,7 +350,7 @@ async function reqsSheet() {
   box.innerHTML = (data || []).length ? `<div class="x-rows">${data.map((r) => { const [lbl, cls] = ST[r.status] || [r.status, 'wait']; return `<a class="x-row" href="chalet.html?id=${r.chalet_id}"><img src="${esc(img(r.cover_image))}" alt=""><span><b>${esc(EN && r.title_en ? r.title_en : r.title || r.code || '')}</b><small>${r.check_in ? fmtRange(r.check_in, r.check_out) : tr('طلب معاينة', 'Viewing request')} · #${r.id}</small></span><em class="x-st ${cls}">${lbl}</em></a>`; }).join('')}</div>` : `<p class="x-rvf-lead">${tr('مش لاقيين طلباتك. لو غيرت رقمك كلمنا على واتساب.', 'We could not find your requests. Contact us on WhatsApp.')}</p>`;
 }
 
-// ============ «التطبيق»: أيقونة الويب سايت على شاشة الجهاز ============
+// ============ «أضف للشاشة»: أيقونة الويب سايت على شاشة الجهاز ============
 // أندرويد والكمبيوتر (كروم وإيدج): سؤال التثبيت بيطلع على طول. آيفون: أبل بتمنع ده، فبنوري العميل يدوس فين
 const UA = navigator.userAgent;
 const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
@@ -362,15 +362,15 @@ async function appAdd() {
   const share = SV('<path d="M12 15V3.5M8.5 6.5L12 3l3.5 3.5"/><path d="M8 10H5.5v11h13V10H16"/>'); const plus = SV('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/>'); const dots = SV('<circle cx="12" cy="5.5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="18.5" r="1"/>');
   const home = 'https://aqarmohareb.com/'; let steps; let extra = '';
   if (INAPP) {
-    steps = [[SV('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'), IOS ? tr('افتح الصفحة في سفاري من الزرار ده', 'Open this page in Safari') : tr('افتح الصفحة في كروم من الزرار ده', 'Open this page in Chrome')], [SV('<rect x="6.5" y="3" width="11" height="18" rx="1.6"/>'), tr('وهناك دوس «التطبيق» تاني', 'Then tap “App” again')]];
+    steps = [[SV('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'), IOS ? tr('افتح الصفحة في سفاري من الزرار ده', 'Open this page in Safari') : tr('افتح الصفحة في كروم من الزرار ده', 'Open this page in Chrome')], [SV('<rect x="6.5" y="3" width="11" height="18" rx="1.6"/>'), tr('وهناك دوس «أضف للشاشة» تاني', 'Then tap “Add to screen” again')]];
     extra = `<a class="xb" href="${IOS ? `x-safari-${home}` : `intent://aqarmohareb.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(home)};end`}">${IOS ? tr('افتح في سفاري', 'Open in Safari') : tr('افتح في كروم', 'Open in Chrome')}</a><button type="button" class="xb line" data-cp>${tr('انسخ اللينك', 'Copy the link')}</button>`;
   } else if (IOS) steps = [[share, tr('دوس علامة المشاركة في المتصفح. لو مش باينة، دوس النقط <bdi>•••</bdi> الأول', 'Tap Share in your browser. If you don’t see it, tap <bdi>•••</bdi> first')], [plus, tr('اختار «إضافة إلى الشاشة الرئيسية»', 'Choose “Add to Home Screen”')]];
   else if (/Android/.test(UA)) steps = [[dots, tr('افتح قايمة المتصفح', 'Open the browser menu')], [plus, tr('اختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت»', 'Choose “Add to Home screen” or “Install”')]];
   else if (/Safari/.test(UA) && !/Chrome|Chromium|Edg/.test(UA)) steps = [[share, tr('من قايمة سفاري فوق دوس «ملف»', 'In Safari’s menu, open File')], [plus, tr('اختار «إضافة إلى Dock»', 'Choose “Add to Dock”')]];
   else steps = [[dots, tr('افتح قايمة المتصفح (كروم أو إيدج)', 'Open the browser menu (Chrome or Edge)')], [plus, tr('اختار «تثبيت عقار مُحارب»', 'Choose “Install Aqar Mohareb”')]];
   const sh = sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><div><h2>${tr('التطبيق على شاشتك', 'On your home screen')}</h2><div class="sub">${tr('يفتح بدوسة واحدة، ومن غير تحميل', 'Opens with one tap, nothing to download')}</div></div>${closeBtn}</div>
-    <div class="sheet-pad x-appadd"><ol>${steps.map(([i, t]) => `<li><i>${i}</i><span>${t}</span></li>`).join('')}</ol>${extra}</div>`, { label: tr('التطبيق على شاشتك', 'On your home screen') });
+    <div class="sheet-top"><div><h2>${tr('أضف الويب سايت لشاشتك', 'Add to your home screen')}</h2><div class="sub">${tr('يفتح بدوسة واحدة، ومن غير تحميل', 'Opens with one tap, nothing to download')}</div></div>${closeBtn}</div>
+    <div class="sheet-pad x-appadd"><ol>${steps.map(([i, t]) => `<li><i>${i}</i><span>${t}</span></li>`).join('')}</ol>${extra}</div>`, { label: tr('أضف الويب سايت لشاشتك', 'Add to your home screen') });
   const cp = sh.el.querySelector('[data-cp]'); if (cp) cp.onclick = () => navigator.clipboard.writeText(home).then(() => note(tr('اللينك اتنسخ', 'Link copied')), () => prompt('', home));
 }
 addEventListener('appinstalled', () => { const b = $('#x-app'); if (b) b.style.visibility = 'hidden'; });

@@ -67,7 +67,7 @@ html.ssn-on body.lux .sheet { border-top: 2px solid var(--sg); }
 html.ssn-on body.lux .sheet::before { content: ''; display: block; flex-shrink: 0; height: 44px; background: url(../img/season/garland2.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
 html.ssn-on body.lux .sheet .sheet-handle { display: none; }
 
-@media (max-width: 899px) { html.ssn-on .x-hero { height: calc(66vh + 62px) !important; min-height: 646px !important; max-height: 668px !important; } .ssn-ball.o3, .ssn-ball.o4 { display: none; } }
+@media (max-width: 899px) { html.ssn-on .x-hero { height: calc(66vh + 62px) !important; min-height: 702px !important; max-height: 712px !important; } .ssn-ball.o3, .ssn-ball.o4 { display: none; } }
 @media (max-width: 359px) { .ssn-strip { font-size: 12px; gap: 6px; } .ssn-ball.o2, .ssn-ball.o4 { display: none; } }
 @media (min-width: 900px) {
   .ssn-gar, .ssn-gar i { height: 150px; }
