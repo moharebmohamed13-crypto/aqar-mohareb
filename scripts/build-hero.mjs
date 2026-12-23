@@ -68,7 +68,10 @@ if (sizes['800']) once(/(<img class="x-bg" id="hero-bg"[^>]*?)width="\d+" height
 // النصوص: العنوان والسطر الصغير. data-en بيتكتب بس لو فيه ترجمة في الإعدادات، غير كده بيتشال
 // (أحسن من إن النسخة الإنجليزي تفضل تعرض العنوان القديم)
 const tag = (open, ar, en) => `${open}${en ? ` data-en="${esc(en)}"` : ''}>${esc(ar)}`;
-if (s.hero_title) once(/<h1 id="h"(?: data-en="[^"]*")?>[\s\S]*?(?=<\/h1>)/, () => tag('<h1 id="h"', s.hero_title, s.hero_title_en), 'h1#h');
+// آخر كلمة في العنوان الكبير بلون اللوجو (زي lh.js)
+const gold = (h) => h.replace(/(\S+)$/, '<em>$1</em>');
+const tagH = (open, ar, en) => `${open}${en ? ` data-en="${esc(gold(esc(en)))}"` : ''}>${gold(esc(ar))}`;
+if (s.hero_title) once(/<h1 id="h"(?: data-en="[^"]*")?>[\s\S]*?(?=<\/h1>)/, () => tagH('<h1 id="h"', s.hero_title, s.hero_title_en), 'h1#h');
 if (s.hero_eyebrow) once(/<p class="x-eyebrow"(?: data-en="[^"]*")?>[\s\S]*?(?=<\/p>)/, () => tag('<p class="x-eyebrow"', s.hero_eyebrow, s.hero_eyebrow_en), 'p.x-eyebrow');
 
 if (html !== before) { await writeFile('index.html', html); console.log('index.html اتحدث'); } else console.log('index.html زي ما هو');

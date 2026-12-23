@@ -17,19 +17,32 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="logo-icon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<script>
+// بيقرا الإعدادات والشاليهات من الملفات الثابتة من أول لحظة، قبل ما باقي ملفات الموقع تتحمّل
+(function () { if (/[?&]live\b/.test(location.search)) return;
+  var get = function (f) { return fetch('data/' + f + '.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+  window.__ps = get('site').then(function (d) { return d && d[0] ? d[0] : null; });
+  window.__pc = get('chalets');
+  // صورة الغلاف تبدأ تتحمّل من بدري، قبل ما الصفحة تترسم
+  var id = (/[?&]id=([0-9a-f-]{36})/i.exec(location.search) || [])[1];
+  if (id) window.__pc.then(function (l) { var c = (l || []).filter(function (x) { return x.id === id; })[0]; if (!c || !c.cover_image) return;
+    var k = document.createElement('link'); k.rel = 'preload'; k.as = 'image'; k.fetchPriority = 'high';
+    k.href = Math.min(innerWidth, innerHeight) < 700 ? c.cover_image.replace(/(\/v2\/[^/]+)\.webp$/, '$1-m.webp') : c.cover_image; document.head.appendChild(k); }); })();
+</script>
 <link rel="preconnect" href="https://opsidojhkffasrescocy.supabase.co" crossorigin>
-<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm" crossorigin>
-<link rel="modulepreload" href="chalet.js?v=10010">
-<link rel="modulepreload" href="lib.js?v=36">
-<link rel="modulepreload" href="ui.js?v=63">
-<link rel="modulepreload" href="guest.js?v=15">
-<link rel="modulepreload" href="place.js?v=36">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=167">
-<script type="module" src="season.js?v=12"></script>
+<link rel="modulepreload" href="vendor/supabase-2.121.0.js">
+<link rel="modulepreload" href="chalet.js?v=10011">
+<link rel="modulepreload" href="lib.js?v=37">
+<link rel="modulepreload" href="ui.js?v=64">
+<link rel="modulepreload" href="guest.js?v=16">
+<link rel="modulepreload" href="place.js?v=37">
+<link rel="preload" as="font" type="font/woff2" href="fonts/plex-ar-400.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/amiri-ar-400.woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css?v=1">
+<link rel="stylesheet" href="app.css?v=168">
+<script>/* الموسم: نجهّز مكانه من أول لحظة عشان الصفحة ما تتحركش (نفس تواريخ season.js) */
+(function(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)},t=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if((t>='2026-12-15'&&t<='2027-01-07')||/[?&]season=1\b/.test(location.search)){document.documentElement.classList.add('ssn-on');document.write('<link rel="stylesheet" href="css/season.css?v=11">')}})();</script>
+<script type="module" src="season.js?v=13"></script>
 <script>try{var q=new URLSearchParams(location.search).get("edit");if(q)localStorage.setItem("aqar-edit",q);if(localStorage.getItem("aqar-edit")==="1"){var s=document.createElement("script");s.src="picker.js";s.defer=true;document.head.appendChild(s);}}catch(e){}</script>
 </head>
 <body>
@@ -40,6 +53,6 @@
 // شبكة أمان: لو الصفحة ما اتحملتش (نت ضعيف أو تحديث للموقع في نفس اللحظة) يظهر زرار تحديث بدل صفحة فاضية
 setTimeout(function () { var p = document.getElementById('page'); if (p && p.querySelector('.skel')) p.innerHTML = '<div class="wrap" style="padding:60px 20px;text-align:center"><p style="margin:0 0 18px;font-size:16px;color:#6E7064">الصفحة ما اتحملتش كويس.</p><button type="button" onclick="var u=new URL(location.href);u.searchParams.set(\'r\',Date.now());location.replace(u)" style="padding:14px 28px;border:0;background:#535F49;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer">حمّل الصفحة تاني</button></div>'; }, 9000);
 </script>
-<script type="module" src="chalet.js?v=10010"></script>
+<script type="module" src="chalet.js?v=10011"></script>
 </body>
 </html>

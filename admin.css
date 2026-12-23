@@ -636,3 +636,6 @@ input[type="date"], input[type="time"], input[type="month"] { -webkit-appearance
 .radio-cards label, .th-dev button { border-radius: 12px !important; } .thumb, img.thumb { border-radius: 10px !important; } .col-side, .col-main { display: grid; gap: 14px; align-content: start; } .col-side > *, .col-main > * { margin: 0 !important; min-width: 0; }
 .admin .seg.per { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); height: auto; gap: 8px; margin-bottom: 14px; } .admin .seg.per button { height: 46px; padding: 0 2px; font-size: 13.5px; } .req, .req > * { min-width: 0; }
 .l-sum, .th-img, .th-dev, .th-frame-wrap, .th-field input { border-radius: 12px !important; } .req .btn { padding-inline: 8px; min-width: 0; }
+
+/* شكل الصفحة المحفوظ لحد ما الجديد يوصل: يتشاف بس ما يتداسش عليه */
+#main.snap button, #main.snap input, #main.snap select, #main.snap textarea { pointer-events: none; }

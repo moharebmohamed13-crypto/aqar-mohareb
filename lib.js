@@ -1,4 +1,4 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+import { createClient } from './vendor/supabase-2.121.0.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -425,14 +425,8 @@ export function lightbox() {
   } catch { /* */ }
 })();
 
-// الخطوط التانية (لوجوهات الخدمات والإنجليزي) بتتحمّل بعد ما الصفحة تظهر، علشان أول ظهور يبقى أسرع
-export function loadExtraFonts() {
-  if (document.getElementById('xf')) return;
-  const l = document.createElement('link'); l.id = 'xf'; l.rel = 'stylesheet';
-  l.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&family=El+Messiri:wght@500;600&family=Poppins:wght@500;600&display=swap';
-  document.head.appendChild(l);
-}
-if (!/admin|owner|index-old/.test(location.pathname)) {
-  if (EN) loadExtraFonts();
-  else (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(loadExtraFonts, { timeout: 3000 });
+// ملفات الويب سايت (اللي ليها رقم نسخة) تتحفظ على الموبايل، فالمرة الجاية تفتح على طول
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const reg = () => navigator.serviceWorker.register(`${ROOT}sw.js`).catch(() => {});
+  if (document.readyState === 'complete') setTimeout(reg, 1500); else window.addEventListener('load', () => setTimeout(reg, 1500));
 }

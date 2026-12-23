@@ -1,7 +1,7 @@
-import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=36';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs } from './ui.js?v=63';
-import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=15';
-import { placeSheet, mark } from './place.js?v=36';
+import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=37';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs } from './ui.js?v=64';
+import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=16';
+import { placeSheet, mark } from './place.js?v=37';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -48,7 +48,7 @@ const st = { o: p.o === 'sale' ? 'sale' : 'rent', rooms: p.r != null && p.r !== 
 const [{ data: v0 }, chRes] = await pending;
 const cs = chRes.data;
 setAvail(await availP);
-const offersP = loadOffers(F);
+const offersP = loadOffers(F); const offSt = await (window.__po || staticData('offers'));
 const v = v0 ? { ...v0, name: L(v0, 'name'), tagline: L(v0, 'tagline'), description: L(v0, 'description') } : null;
 let ALL = cs || [];
 // «كيف أحجز؟»: الكلام بيمشي على وضع الشاليهات. كلها «اسأل» = النص اللي في الصفحة
@@ -57,6 +57,7 @@ let ALL = cs || [];
     ? tr('اختار الشاليه المناسب وافتح صفحته. لو فيه تقويم، حدد أيامك وابعت طلب الحجز. ولو مكتوب «اسأل عن الإتاحة»، ابعتلنا تواريخك على واتساب. وفي الحالتين بنأكد معاك على واتساب.', 'Choose a chalet and open its page. If it has a calendar, pick your days and send a booking request. If it says Ask about availability, send us your dates on WhatsApp. Either way, we confirm with you on WhatsApp.')
     : tr('اختار الشاليه المناسب، وحدد تواريخ إقامتك من صفحته، وابعت طلب الحجز. بنأكد معاك الحجز على واتساب.', 'Choose a chalet, pick your dates on its page and send a booking request. We confirm with you on WhatsApp.'); }
 const applyOffers = (offs) => (offs || []).forEach((o) => { const c = ALL.find((x) => x.id === o.chalet_id); if (c && !c._offer) c._offer = o; });
+applyOffers((offSt || []).filter((o) => o.end_day >= today0));
 if (v) document.title = `${v.name} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
 
 const guestsW = (n) => (EN ? `${n} ${n === 1 ? 'guest' : 'guests'}` : n === 1 ? 'ضيف واحد' : n === 2 ? 'ضيفان' : n < 11 ? `${num(n)} ضيوف` : `${num(n)} ضيفًا`);
@@ -108,7 +109,9 @@ function card(c) {
 
 function drawTypes() {
   $$('.x-tabs [data-o]').forEach((b) => b.setAttribute('aria-selected', b.dataset.o === st.o));
-  const h1 = $('#h'); if (h1) h1.textContent = st.o === 'sale' ? tr('اختر شاليهك', 'Choose your chalet') : tr('إقامة تبقى في الذاكرة', 'A stay to remember');
+  const h1 = $('#h'); const hh = st.o === 'sale' ? tr('اختر شاليهك', 'Choose your chalet') : L(s, 'hero_title') || tr('إقامة تبقى في الذاكرة', 'A stay to remember');
+  // آخر كلمة في العنوان بلون اللوجو
+  const hv = esc(hh).replace(/(\S+)$/, '<em>$1</em>'); if (h1 && h1.innerHTML !== hv) h1.innerHTML = hv;
   const pool = ALL.filter((c) => c.offer_type === st.o);
   $('#types').innerHTML = ROOM_CH.map(([k, l]) => {
     const n = pool.filter((c) => fits(c, k)).length;
@@ -380,8 +383,10 @@ function drawOffers() {
   $('#offers-list').innerHTML = offC.map(card).join('');
 }
 drawTypes();
-drawList(); drawQuick();
-offersP.then(({ data }) => { if (data && data.length) { applyOffers(data); drawOffers(); drawList(); drawQuick(); } }, () => {});
+drawOffers(); drawList(); drawQuick();
+// العروض من قاعدة البيانات: نعيد الرسم بس لو اتغيرت عن الملف
+const offKey = () => ALL.filter((c) => c._offer).map((c) => `${c.id}|${c._offer.start_day}|${c._offer.end_day}|${Number(c._offer.price)}`).sort().join();
+offersP.then(({ data }) => { if (!data) return; const k0 = offKey(); ALL.forEach((c) => { delete c._offer; }); applyOffers(data); if (offKey() !== k0) { drawOffers(); drawList(); drawQuick(); } }, () => {});
 // لو الملف الثابت أقدم من قاعدة البيانات (شاليه اتعدل من شوية)، نحدّث الصفحة من قاعدة البيانات
 if (chRes.fromFile) {
   chaletsChanged(ALL).then(async (changed) => {
@@ -466,12 +471,14 @@ function accSheet() {
   };
   draw();
 }
-// زرار الدخول في الواجهة تحت اللوجو: «سجّل بحساب جوجل»، وبعد الدخول «أهلًا <الاسم>»
+// أيقونة الدخول في الهيدر: «دخول»، وبعد التسجيل أول حرف من اسمه واسمه تحتها
 const accBtn = $('#x-acc');
 const drawAcc = () => {
-  if (!accBtn) return;
-  const w = ((ACC && ACC.name) || '').trim().split(/\s+/); const nm = /^(عبد|أبو|ابو|أم|ام|Abd|Abdel|Abu)$/i.test(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0];
-  accBtn.innerHTML = ACC ? `${SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${nm ? tr(`أهلًا ${esc(nm)}`, `Hi ${esc(nm)}`) : tr('حسابي', 'My account')}</span>` : `${G}<span>${tr('سجّل بحساب جوجل', 'Sign in with Google')}</span>`;
+  if (!accBtn || !ACC) return void (accBtn && accBtn.dataset.in && location.reload());
+  const w = (ACC.name || '').trim().split(/\s+/); const nm = /^(عبد|أبو|ابو|أم|ام|Abd|Abdel|Abu)$/i.test(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0];
+  accBtn.dataset.in = '1'; accBtn.setAttribute('aria-label', tr('حسابي', 'My account'));
+  const sm = accBtn.querySelector('small'); if (sm) sm.textContent = nm || tr('حسابي', 'Account');
+  accBtn.classList.add('on');
 };
 onAcc(drawAcc); drawAcc();
 // أول ما يرجع من لينك الإيميل

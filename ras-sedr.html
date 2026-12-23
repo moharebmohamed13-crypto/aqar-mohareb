@@ -15,9 +15,9 @@
 <meta property="og:url" content="https://aqarmohareb.com/ras-sedr.html">
 <link rel="icon" href="logo-icon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preload" as="font" type="font/woff2" href="fonts/plex-ar-400.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/amiri-ar-400.woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css?v=1">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"دليل راس سدر","inLanguage":"ar","author":{"@type":"Organization","name":"عقار مُحارب"},"publisher":{"@type":"Organization","name":"عقار مُحارب","logo":{"@type":"ImageObject","url":"https://aqarmohareb.com/logo-icon.png"}},"image":"https://aqarmohareb.com/guide/soul/s20.jpg","dateModified":"2026-12-12"}</script>
 <style>
 :root { --ivory: #F8F6F0; --sand: #E8DDCC; --latte: #E9DCCB; --sage: #89917A; --olive: #535F49; --ink: #30312D; --muted: #6E7064; }
@@ -65,7 +65,9 @@ li { margin-bottom: 6px; }
 footer { padding: 18px 20px 30px; text-align: center; font-size: 13px; color: var(--muted); }
 @media (max-width: 560px) { .months { grid-template-columns: repeat(2, minmax(0, 1fr)); } .facts b { font-size: 22px; } }
 </style>
-<script type="module" src="season.js?v=12"></script>
+<script>/* الموسم: نجهّز مكانه من أول لحظة عشان الصفحة ما تتحركش (نفس تواريخ season.js) */
+(function(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)},t=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if((t>='2026-12-15'&&t<='2027-01-07')||/[?&]season=1\b/.test(location.search)){document.documentElement.classList.add('ssn-on');document.write('<link rel="stylesheet" href="css/season.css?v=11">')}})();</script>
+<script type="module" src="season.js?v=13"></script>
 </head>
 <body>
 <header class="top">

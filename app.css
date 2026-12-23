@@ -1666,10 +1666,17 @@ input[type="date"], input[type="time"], input[type="month"] { -webkit-appearance
 .x-qt > b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.5; } .x-qk { font-size: 17px; font-weight: 600; color: #535F49; letter-spacing: 0; } .x-qk span { font-size: 14px; font-weight: 400; color: #6E6458; } .x-qc { font-size: 13px; color: #6E6458; }
 body.lux .btn { border-radius: 2px !important; } .bar-lng { border-radius: 2px !important; }
 
-/* زرار الدخول في الواجهة تحت اللوجو */
-.x-acc { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; margin-top: 12px; padding: 0 14px; border: 0; border-radius: 2px; background: rgba(248,246,240,.95); color: var(--olive); font: 600 13px/1 'IBM Plex Sans Arabic', sans-serif; white-space: nowrap; cursor: pointer; }
-.x-acc::after { content: ""; position: absolute; inset: -5px 0; }
-.x-acc svg { flex: none; width: 16px; height: 16px; } .x-acc span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+/* أيقونة الدخول: نفس شكل أيقونات الهيدر، تحت «تواصل» */
+.x-pl { flex-wrap: wrap; width: 114px; justify-content: flex-end; row-gap: 12px !important; }
+.x-acc.on svg { background: rgba(248,246,240,.92); color: var(--olive); }
+.x-acc small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap !important; }
+/* آخر كلمة في العنوان بدهبي اللوجو */
+.x-hero h1 em { font-style: normal !important; color: #EBD9A6; }
+/* أماكن محجوزة لحد ما البيانات توصل، عشان الصفحة ما تتحركش */
+.x-qs { display: inline-block; width: 90px; height: 16px; background: #EFE7DA; vertical-align: middle; }
+.x-q.sk { min-height: 118px; background: #F1EADF; border-color: #EFE7DA; }
+#page:has(> .wrap > .skel) { min-height: 110vh; }
+
 /* عنوان الواجهة سطر واحد على أي موبايل */
 .x-hero .x-in h1 { white-space: nowrap; }
 @media (max-width: 899px) { .x-hero .x-in h1 { font-size: clamp(30px, 9.6vw, 46px) !important; } html[lang="en"] .x-hero .x-in h1 { font-size: clamp(32px, 11vw, 46px) !important; } }

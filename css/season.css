@@ -87,3 +87,5 @@ html.ssn-on body.lux .sheet .sheet-handle { display: none; }
 
 /* كارت العرض: كلمة «عرض خاص» لوحدها من غير الفرع فوقها */
 html.ssn-on .rcard .media:has(.x-offtag)::after { display: none; }
+/* مكان الشريط محجوز من أول لحظة في الصفحات اللي مالهاش واجهة */
+html.ssn-on body:not(:has(.x-hero)):not(:has(.ssn-strip))::before { content: ''; display: block; height: 34px; background: var(--sp2); }

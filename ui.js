@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel, EN, tr, vt, thumb, setLang } from './lib.js?v=36';
+import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel, EN, tr, vt, thumb, setLang } from './lib.js?v=37';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -228,9 +228,11 @@ export function sheet(html, { label = '', onClose } = {}) {
 }
 
 // ---------- معرض صور يتحرك لوحده ويتسحب يمين وشمال ----------
+// على الموبايل المعرض بيحمّل المقاس المناسب، والصورة الكاملة لما العميل يكبّرها
+const SMALL = Math.min(window.innerWidth, window.innerHeight) < 700;
 export function slidesHtml(pics, alt, cls = 'sheet-img', extra = '') {
   return `<div class="${cls} slider" data-slider>
-    <div class="slides">${pics.map((p, i) => `<img src="${esc(img(p))}" alt="${esc(alt)}${pics.length > 1 ? ` – ${tr('صورة', 'photo')} ${i + 1}` : ''}" ${i ? 'loading="lazy"' : ''} draggable="false">`).join('') || '<img alt="">'}</div>
+    <div class="slides">${pics.map((p, i) => `<img src="${esc(SMALL ? thumb(p) : img(p))}" data-full="${esc(img(p))}" ${i ? '' : 'fetchpriority="high" '}alt="${esc(alt)}${pics.length > 1 ? ` – ${tr('صورة', 'photo')} ${i + 1}` : ''}" ${i ? 'loading="lazy"' : ''} draggable="false">`).join('') || '<img alt="">'}</div>
     ${extra}
     ${pics.length > 1 ? `<span class="count-pill" data-count>${num(1)} / ${num(pics.length)}</span>
       <div class="sdots">${pics.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
@@ -282,7 +284,7 @@ export function wireSlider(root, { interval = 3500 } = {}) {
     const im = e.target.closest('img');
     if (!im || moved) return;
     hold = Date.now() + 8000;
-    lightbox([...track.querySelectorAll('img')].map((i) => i.currentSrc || i.src), [...track.children].indexOf(im));
+    lightbox([...track.querySelectorAll('img')].map((i) => i.dataset.full || i.currentSrc || i.src), [...track.children].indexOf(im));
   });
   track.addEventListener('mousedown', (e) => { dragX = e.clientX; startLeft = track.scrollLeft; startIdx = cur; track.classList.add('drag'); e.preventDefault(); });
   window.addEventListener('mousemove', (e) => { if (dragX !== null) track.scrollLeft = startLeft - (e.clientX - dragX); });
@@ -597,17 +599,17 @@ export function chaletCardHtml(c, { rate, village = true } = {}) {
   return `<article class="rcard">
     <div class="media">
       <div class="mslides" dir="ltr">${cardImgs(ps, chaletHeadline(c))}</div>
-      ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="الصورة اللي قبلها">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="الصورة اللي بعدها">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
-      <a class="peek" href="chalet.html?id=${c.id}" aria-label="تفاصيل شاليه ${esc(c.code)}">${icon('eye')}التفاصيل</a>
+      ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة اللي قبلها', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة اللي بعدها', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+      <a class="peek" href="chalet.html?id=${c.id}" aria-label="${tr('تفاصيل شاليه', 'Details, chalet')} ${esc(c.code)}">${icon('eye')}${tr('التفاصيل', 'Details')}</a>
     </div>
     <a class="info" href="chalet.html?id=${c.id}">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span class="code">${esc(c.code)}</span>${rent && c.status === 'available' && nextFree(c) ? `<span class="badge b-ok">${esc(freeLabel(nextFree(c)))}</span>` : rent && c.status === 'available' ? '' : statusBadge(c.status)}</div>
       <span class="ttl">${esc(chaletHeadline(c))}</span>
       ${rate ? `<span style="font-size:12px;color:#8A6D35;font-weight:600">★ ${num((rate.s / rate.n).toFixed(1))} <span style="color:var(--muted);font-weight:400">(${num(rate.n)})</span></span>` : ''}
       <span class="sub">${[village ? c.villages?.name : '', sub].filter(Boolean).map(esc).join(' · ')}</span>
-      ${feats.length ? `<div class="mini-tags">${feats.map((f) => `<span>${esc(f.name)}</span>`).join('')}</div>` : ''}
+      ${feats.length ? `<div class="mini-tags">${feats.map((f) => `<span>${esc(L(f, 'name'))}</span>`).join('')}</div>` : ''}
       <div class="bottom">
-        <div class="price">${rent ? `<small>تبدأ من</small><b>${money(c.price_night)}</b><small>/ الليلة</small>` : `<b>${money(c.price_total)}</b><small>${c.installment_period ? `تقسيط ${esc(c.installment_period)}` : 'السعر الإجمالي'}</small>`}</div>
+        <div class="price">${rent ? `<small>${tr('تبدأ من', 'From')}</small><b>${money(c.price_night)}</b><small>${tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.installment_period ? `${tr('تقسيط', 'Installments')} ${esc(c.installment_period)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
       </div>
       ${feesLine(c) ? `<p class="x-fees">${esc(feesLine(c))}</p>` : ''}
     </a>
