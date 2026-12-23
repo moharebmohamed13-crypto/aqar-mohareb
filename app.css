@@ -1670,3 +1670,6 @@ body.lux .btn { border-radius: 2px !important; } .bar-lng { border-radius: 2px !
 .x-acc { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; margin-top: 12px; padding: 0 14px; border: 0; border-radius: 2px; background: rgba(248,246,240,.95); color: var(--olive); font: 600 13px/1 'IBM Plex Sans Arabic', sans-serif; white-space: nowrap; cursor: pointer; }
 .x-acc::after { content: ""; position: absolute; inset: -5px 0; }
 .x-acc svg { flex: none; width: 16px; height: 16px; } .x-acc span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+/* عنوان الواجهة سطر واحد على أي موبايل */
+.x-hero .x-in h1 { white-space: nowrap; }
+@media (max-width: 899px) { .x-hero .x-in h1 { font-size: clamp(30px, 9.6vw, 46px) !important; } html[lang="en"] .x-hero .x-in h1 { font-size: clamp(32px, 11vw, 46px) !important; } }
