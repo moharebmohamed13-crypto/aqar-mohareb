@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=36';
-import { commBox } from './comm.js?v=1';
+import { commBox, ownerText, ownerMsgBox } from './comm.js?v=2';
 
 const app = document.getElementById('app');
 let session = null;
@@ -1477,7 +1477,7 @@ async function requestsView(open, ref) {
             ${r.email ? `<a class="btn btn-outline" style="min-height:40px;padding:0 12px;font-size:14px" href="mailto:${esc(r.email)}" dir="ltr">${esc(r.email)}</a>` : ''}
           </div>
           ${r.kind === 'rent' && r.status === 'pending' ? `<div class="req-wa">${waBtn(r, askMsg(r), 'ابعتله المطلوب للتأكيد', true)}<small>الأيام متاحة + صور البطايق + الديبوزيت (تقدر تعدل الكلام من «رسالة تأكيد الحجز»)</small></div>` : ''}
-          ${r.kind === 'rent' && r.status === 'accepted' ? `<div class="req-wa">${waBtn(r, doneMsg(r), 'ابعتله «تم الحجز»', true)}<small>التواريخ ومواعيد الاستلام واللوكيشن (تقدر تعدل الكلام من «رسالة تم الحجز»)</small></div>` : ''}
+          ${r.kind === 'rent' && r.status === 'accepted' ? `<div class="req-wa">${waBtn(r, doneMsg(r), 'ابعتله «تم الحجز»', true)}<small>التواريخ ومواعيد الاستلام واللوكيشن (تقدر تعدل الكلام من «رسالة تم الحجز»)</small></div>${bk(r) ? '<button class="btn btn-outline btn-block" type="button" data-omsg>رسالة صاحب الشاليه</button>' : ''}` : ''}
           <div class="rows-mini">
             <div><span>الشاليه</span><b>${esc(r.chalets?.code || '')} · ${esc(r.chalets?.villages?.name || '')}</b></div>
             <div><span>النوع</span><b>${r.kind === 'rent' ? 'حجز إيجار' : 'طلب معاينة (بيع)'}</b></div>
@@ -1532,6 +1532,7 @@ async function requestsView(open, ref) {
     const card = e.target.closest('[data-id]');
     if (!card) return;
     const id = Number(card.dataset.id);
+    if (e.target.closest('[data-omsg]')) { const r0 = rows.find((x) => x.id === id); return void sendOwner(bk(r0).id); }
     if (e.target.closest('[data-arb]')) {
       const r0 = rows.find((x) => x.id === id);
       const v = await depositBox(nightDeposit(r0.chalets, r0.check_in, r0.check_out), `${esc(r0.name)} · ${esc(r0.chalets?.code || '')}`);
@@ -1920,9 +1921,9 @@ async function dayBooking(r) {
   const { data } = await sb.from('bookings').select('*').eq(r.booking_id ? 'id' : 'request_id', r.booking_id || r.request_id).limit(1); const b = (data || [])[0]; if (!b) return false;
   const ph = String(b.phone || '').replace(/\D/g, ''); const wa = ph.startsWith('0') ? `2${ph}` : ph; const d = document.createElement('dialog'); d.className = 'olink-dlg sh-d';
   d.innerHTML = `<div class="sh-dh"><b>${esc(b.tenant || 'عميل')}</b></div><p>${esc((b.chalet_label || '').split(' · ')[0])} · ${dstr(b.check_in)} لـ ${dstr(b.check_out)} · ${num(b.nights)} ${Number(b.nights) === 1 ? 'ليلة' : 'ليالي'}</p>
-    ${ph ? `<div class="olink-act"><a class="btn" href="tel:${esc(b.phone)}">اتصل</a><a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">واتساب</a></div>` : ''}${rvBtn(b)}
+    ${ph ? `<div class="olink-act"><a class="btn" href="tel:${esc(b.phone)}">اتصل</a><a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">واتساب</a></div>` : ''}${rvBtn(b)}${b.status === 'active' ? '<button class="btn sh-om" type="button" data-om>رسالة صاحب الشاليه</button>' : ''}
     <div class="olink-act"><a class="btn" href="#/ledger/${b.id}">تفاصيل الحجز</a><button class="btn" type="button" data-x>إغلاق</button></div>`;
-  document.body.append(d); d.onclose = () => d.remove(); d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]') || e.target.closest('a[href^="#/"]')) d.close(); }; d.showModal(); return true;
+  document.body.append(d); const om = d.querySelector('[data-om]'); if (om) om.onclick = () => { d.close(); sendOwner(b.id); }; d.onclose = () => d.remove(); d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]') || e.target.closest('a[href^="#/"]')) d.close(); }; d.showModal(); return true;
 }
 async function calendarView() {
   const main = shell('calendar', '<div class="skeleton"></div>');
@@ -2209,6 +2210,13 @@ const askCm = (b, title = 'عمولتك كام؟') => new Promise((res) => {
   d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }; d.onclose = () => { d.remove(); res(out); };
   d.showModal(); cx.focus();
 });
+// رسالة صاحب الشاليه: لو العمولة لسه ما اتحددتش يسأله عليها الأول، عشان الحساب يطلع صح
+const sendOwner = async (id, saved = () => {}) => {
+  let { data: b, error } = await sb.from('bookings').select('*').eq('id', id).single(); if (error || !b) return fail(error || new Error('booking'));
+  if (!hasCm(b)) { b = await askCm(b, 'حدد عمولتك الأول'); if (!b) return; saved(b); }
+  const { data: o } = b.chalet_id ? await sb.from('owner_links').select('owner_name, owner_title, owner_phone').eq('chalet_id', b.chalet_id).maybeSingle() : { data: null };
+  ownerMsgBox(ownerText({ name: ownerHi(o), code: (b.chalet_label || '').split(' · ')[0], check_in: b.check_in, check_out: b.check_out, guests: b.guests, rent: b.rent_total, commission: b.my_commission, housekeeping: b.housekeeping, deposit: b.security }), o?.owner_phone);
+};
 // بعد تأكيد حجز من الطلبات: اسأله على العمولة فورًا
 const askCmFor = async (col, val) => { const { data } = await sb.from('bookings').select('*').eq(col, val).eq('status', 'active').limit(1); const b = (data || [])[0]; if (b && !hasCm(b)) await askCm(b, 'الحجز اتأكد. عمولتك كام؟'); };
 const SOURCES = ['الموقع', 'واتساب', 'فيسبوك', 'انستجرام', 'تيك توك', 'بروكر', 'عميل قديم', 'تاني'];
@@ -2372,11 +2380,12 @@ async function ledgerView() {
     const d = document.createElement('dialog'); d.className = 'olink-dlg sh-d'; const s = stOf(b); const r = (l, v) => (v === '' || v == null ? '' : `<div><span>${l}</span><b>${v}</b></div>`); const ph = String(b.phone || '').replace(/\D/g, ''); const wa = ph.startsWith('0') ? `2${ph}` : ph;
     d.innerHTML = `<div class="sh-dh"><b>${esc(b.tenant)}</b><span class="ch ${s[1]}">${s[0]}</span></div><p>${esc((b.chalet_label || '').split(' · ')[0])} · ${dstr(b.check_in)} لـ ${dstr(b.check_out)} · ${num(b.nights)} ${b.nights === 1 ? 'ليلة' : 'ليالي'}</p>
       ${ph ? `<div class="olink-act"><a class="btn" href="tel:${esc(b.phone)}">اتصل</a><a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">واتساب</a></div>` : ''}${rvBtn(b)}
-      ${b.status === 'cancelled' ? '' : `<div class="sh-cm"><span>عمولتك<b>${hasCm(b) ? LM(b.my_commission) : 'لسه ما اتحددتش'}</b></span><button class="btn btn-dark" type="button" data-cmo>${hasCm(b) ? 'عدّلها' : 'حددها'}</button></div>`}
+      ${b.status === 'cancelled' ? '' : `<div class="sh-cm"><span>عمولتك<b>${hasCm(b) ? LM(b.my_commission) : 'لسه ما اتحددتش'}</b></span><button class="btn btn-dark" type="button" data-cmo>${hasCm(b) ? 'عدّلها' : 'حددها'}</button></div><button class="btn sh-om" type="button" data-om>رسالة صاحب الشاليه</button>`}
       <div class="sh-r">${r('الموبايل', b.phone ? `<bdi dir="ltr">${esc(b.phone)}</bdi>` : '')}${r('الإجمالي', LM(b.rent_total))}${r('العربون', LM(b.arboun))}${r('المتبقي', LM(Math.max(b.rent_total - b.arboun, 0)))}${r('الهاوس', LM(b.housekeeping))}${r('التأمين', LM(b.security))}${r('البروكر', esc(b.broker || ''))}${r('الأونر', esc(b.owner || ''))}${r('ملاحظات', esc(b.notes || ''))}</div>
       <div class="olink-act"><a class="btn" href="#/ledger/${b.id}">تعديل الحجز</a><button class="btn" type="button" data-x>إغلاق</button></div>${b.status === 'cancelled' ? '<button class="btn del" type="button" data-w1>امسح الحجز نهائي</button>' : ''}`;
     document.body.append(d); d.showModal(); d.onclose = () => d.remove(); d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]') || e.target.closest('a[href^="#/"]')) d.close(); };
     const w1 = d.querySelector('[data-w1]'); if (w1) w1.onclick = () => { d.close(); wipe([b]); };
+    const om = d.querySelector('[data-om]'); if (om) om.onclick = () => { d.close(); sendOwner(b.id, (nb) => { Object.assign(b, nb); draw(); }); };
     const cb = d.querySelector('[data-cmo]'); if (cb) cb.onclick = async () => { const nb = await askCm(b); if (nb) { Object.assign(b, nb); d.close(); draw(); } };
   };
   // ---------- الشيت: كل خانة بتتكتب فيها مباشرة وبتتحفظ لوحدها ----------

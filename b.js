@@ -1,7 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { commBox } from './comm.js?v=1';
+import { commBox, ownerText, ownerMsgBox } from './comm.js?v=2';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=36';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=62';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
@@ -187,7 +187,7 @@ function drawAdmin(msg = '') {
   } else if (st === 'done' && bk && !paid) {
     Object.assign(o, { steps: stepsHtml(2), note: noteHtml('الأيام مقفولة ومستنيين العربون'), bill: billHtml(), main: btn('paid', `العربون وصل (${arb})`), more: waOut(payMsg(), 'ابعت بيانات التحويل', 'btn-soft', 'reply') + S('cancel', 'إلغاء الحجز') });
   } else if (st === 'done') {
-    Object.assign(o, { steps: stepsHtml(MSG.done_sent ? 4 : 3), note: noteHtml(MSG.done_sent ? 'كله تمام، والحجز في الشيت' : 'اتسجل في الشيت، فاضل تبعتله التأكيد'), bill: billHtml() + commHtml(), main: MSG.done_sent ? '' : waOut(doneMsg(), 'ابعتله «تم الحجز»', 'btn-dark', 'done'), more: (MSG.done_sent ? waOut(doneMsg(), 'ابعت التأكيد تاني', 'btn-soft', 'done') : '') + S('comm', MSG.commission == null ? 'حدد عمولتك' : 'تعديل عمولتك') + S('unpaid', 'العربون لسه ما وصلش') });
+    Object.assign(o, { steps: stepsHtml(MSG.done_sent ? 4 : 3), note: noteHtml(MSG.done_sent ? 'كله تمام، والحجز في الشيت' : 'اتسجل في الشيت، فاضل تبعتله التأكيد'), bill: billHtml() + commHtml(), main: MSG.done_sent ? '' : waOut(doneMsg(), 'ابعتله «تم الحجز»', 'btn-dark', 'done'), more: (MSG.done_sent ? waOut(doneMsg(), 'ابعت التأكيد تاني', 'btn-soft', 'done') : '') + S('comm', MSG.commission == null ? 'حدد عمولتك' : 'تعديل عمولتك') + S('omsg', 'رسالة صاحب الشاليه') + S('unpaid', 'العربون لسه ما وصلش') });
   } else if (st === 'closed') {
     const no = row?.status === 'dismissed';
     Object.assign(o, { note: noteHtml(no ? 'قلت إنه مش متاح' : 'الحجز اتلغى والأيام اتفتحت'), main: no ? waOut(noMsg(), 'بلّغ العميل') : waOut(gone(), 'بلّغ العميل إنه اتلغى'), more: no ? S('yes', 'لأ، متاح') : '' });
@@ -218,6 +218,11 @@ async function act(a, el) {
   if (a === 'copy') { try { await navigator.clipboard.writeText(reply()); el.textContent = 'اتنسخ. افتح محادثة العميل على واتساب والزقه'; } catch { prompt('انسخ الرد', reply()); } return; }
   if (a === 'cancel' && !confirm('تلغي الحجز وتفتح الأيام؟')) return;
   let cm = null;
+  if (a === 'omsg') { // لو العمولة ناقصة يحددها الأول
+    if (MSG.commission == null) { const v = await askComm(false); if (v === null) return; const { error: e } = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: v }); if (e) return void await load('العمولة ما اتحفظتش، جرّب تاني.'); MSG.commission = v; drawAdmin(); }
+    const { data: o } = await sb.from('owner_links').select('owner_name, owner_title, owner_phone').eq('chalet_id', q.chalet.id).maybeSingle(); const hk = Number(q.housekeeping) || 0;
+    return ownerMsgBox(ownerText({ name: o?.owner_name ? `${o.owner_title ? `${o.owner_title} ` : ''}${o.owner_name}` : '', code: q.chalet.code, check_in: q.check_in, check_out: q.check_out, guests: q.guests, rent: Math.max((Number(q.total) || 0) - hk, 0), commission: MSG.commission, housekeeping: hk, deposit: q.deposit }), o?.owner_phone);
+  }
   if (a === 'paid' || a === 'comm') { cm = await askComm(a === 'paid'); if (cm === null) return; }
   if (a === 'comm') { const { error: e } = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: cm }); await load(e ? 'العمولة ما اتحفظتش، جرّب تاني.' : ''); return; }
   if (a === 'unpaid' && !confirm('ترجّع الحجز لـ «مستني العربون»؟')) return;
