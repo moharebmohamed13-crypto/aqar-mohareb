@@ -2373,7 +2373,7 @@ async function ledgerView() {
     const s = e.target.closest('[data-show]');
     if (s) { show = s.dataset.show; $$('[data-show]').forEach((x) => x.setAttribute('aria-pressed', x === s)); draw(); return; }
   });
-  $('#l-xls').onclick = () => exportXlsx(filtered());
+  $('#l-xls').onclick = () => exportXlsx();
   const [{ data: st }, { data: cs }] = await Promise.all([sb.from('site_settings').select('theme').eq('id', 1).single(),
     sb.from('chalets').select('id, code, offer_type, price_night, housekeeping_fee, security_deposit, villages(name)').eq('offer_type', 'rent').order('code').then(async (r) => { if (r.data) await withPriv(r.data); return r; })]);
   CH.push(...(cs || [])); defPct = Number(st?.theme?.ledger?.commissionPct ?? 10);
@@ -2388,27 +2388,55 @@ async function ledgerView() {
   draw();
 }
 
-// تنزيل إكسل بنفس ترتيب شيت محارب
-async function exportXlsx(list) {
-  const head = ['الشاليه', 'المستأجر', 'الموبايل', 'من', 'إلى', 'ليالي', 'ليالي عادية', 'سعر الليلة', 'ليالي خميس وجمعة', 'سعرها', 'المبلغ الإجمالي', 'عربون', 'المتبقي', 'الحالة', 'هاوس', 'تأمين', 'التأمين رجع', 'طريقة الدفع', 'جه منين', 'ملاحظات', 'بروكر', 'عمولة البروكر', 'الأونر', 'عمولتك', 'صافي ليك', 'تاريخ الحجز'];
-  const rows = list.map((b) => [b.chalet_label || '', b.tenant, b.phone || '', b.check_in, b.check_out, b.nights, b.weekday_nights, Number(b.weekday_price), b.weekend_nights, Number(b.weekend_price), Number(b.rent_total), Number(b.arboun), remainingOf(b), b.status === 'cancelled' ? 'ملغي' : isPaid(b) ? 'خالص' : 'عربون', Number(b.housekeeping), Number(b.security), secBack(b) ? 'آه' : 'لأ', b.payment_method || '', b.source || '', b.notes || '', b.broker || '', Number(b.broker_commission), b.owner || '', Number(b.my_commission), netOf(b), b.booked_at]);
-  const name = `حجوزات عقار محارب ${todayISO()}`;
+// إكسل بشكل شيت محارب: من اليمين، صفحة لكل موسم، وملخص، وملغي. كل الحجوزات مش اللي ظاهر بس
+const XJS = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
+const loadXls = () => (loadXls.p ||= window.ExcelJS ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = XJS; s.onload = ok; s.onerror = () => { loadXls.p = null; no(new Error('load')); }; document.head.appendChild(s); }));
+const pKey = (p) => String(p || '').replace(/\D/g, '').slice(-10);
+async function buildXlsx(list, black) {
+  const wb = new window.ExcelJS.Workbook(); const t = todayISO();
+  const fill = (c) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${c}` } }); const ln = { style: 'thin', color: { argb: 'FFCCD4C2' } }; const bd = { top: ln, bottom: ln, left: ln, right: ln };
+  const mid = { horizontal: 'center', vertical: 'middle' }; const day = (s) => new Date(`${s}T00:00:00Z`); const col = (i) => String.fromCharCode(64 + i);
+  const C = [['شاليه', 17, (b) => (b.chalet_label || '').split(' · ')[0]], ['المستأجر', 21, (b) => b.tenant || ''], ['الموبايل', 15, (b) => b.phone || ''], ['من', 8, (b) => day(b.check_in), 'd/m'], ['إلى', 8, (b) => day(b.check_out), 'd/m'], ['ليلة', 7, (b) => Number(b.nights) || 0, 0, 1],
+    ['السعر', 10, (b) => (Number(b.nights) ? Math.round(Number(b.rent_total) / Number(b.nights)) : 0)], ['الإجمالي', 13, (b) => Number(b.rent_total), 0, 1], ['عربون', 11, (b) => Number(b.arboun), 0, 1], ['المتبقي', 11, (b) => (b.source === 'أرشيف' ? Math.max(Number(b.rent_total) - Number(b.arboun), 0) : b.status === 'cancelled' ? 0 : remainingOf(b)), 0, 1],
+    ['هاوس', 9, (b) => Number(b.housekeeping), 0, 1], ['تأمين', 10, (b) => Number(b.security), 0, 1], ['الحالة', 14, (b) => (b.status === 'cancelled' ? 'ملغي' : isPaid(b) ? 'خالص' : Number(b.arboun) ? 'عربون' : 'مستني العربون')], ['ملاحظات', 30, (b) => b.notes || ''], ['بروكر', 15, (b) => b.broker || ''], ['الأونر', 13, (b) => b.owner || ''],
+    ['للأونر', 11, (b) => (b.source === 'أرشيف' && !Number(b.my_commission) ? null : Number(b.rent_total) - Number(b.my_commission)), 0, 1], ['عمولتك', 11, (b) => (b.source === 'أرشيف' && !Number(b.my_commission) ? null : netOf(b)), 0, 1]];
+  const page = (name, heads, widths) => { const ws = wb.addWorksheet(name, { pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }, views: [{ rightToLeft: true, state: 'frozen', xSplit: 1, ySplit: 2 }] }); ws.columns = widths.map((width) => ({ width })); ws.addRow(heads); return ws; };
+  const paint = (r, bg, font) => { r.height = 22; r.eachCell({ includeEmpty: true }, (c) => { c.alignment = mid; c.border = bd; c.font = { name: 'Arial', size: 11, ...font }; if (bg) c.fill = fill(bg); }); };
+  const sheet = (name, rows, sums = true) => {
+    const ws = page(name, C.map((c) => c[0]), C.map((c) => c[1])); const last = rows.length + 2;
+    ws.addRow(C.map((c, i) => (i === 0 ? 'الإجمالي' : i === 1 ? `${rows.length} حجز` : c[4] && sums ? { formula: `SUM(${col(i + 1)}3:${col(i + 1)}${Math.max(last, 3)})`, result: rows.reduce((s, b) => s + (Number(c[2](b)) || 0), 0) } : '')));
+    rows.forEach((b, k) => { const r = ws.addRow(C.map((c) => c[2](b))); const bad = black.has(pKey(b.phone)); const done = b.check_out <= t || b.status === 'cancelled';
+      paint(r, bad ? '404040' : k % 2 ? '' : 'E8EDE0', { strike: done, color: { argb: bad ? 'FFFFFFFF' : 'FF30312D' } });
+      C.forEach((c, i) => { if (c[3]) r.getCell(i + 1).numFmt = c[3]; else if (i > 4) r.getCell(i + 1).numFmt = '#,##0'; });
+      if (!bad && !done) r.getCell(13).fill = fill(isPaid(b) ? 'DDE6D3' : Number(b.arboun) ? 'F0E3CC' : 'F6DCD2'); });
+    paint(ws.getRow(1), '535F49', { bold: true, color: { argb: 'FFFFFFFF' } }); paint(ws.getRow(2), 'E8DDCC', { bold: true }); ws.getRow(2).eachCell((c, i) => { if (i > 5) c.numFmt = '#,##0'; });
+  };
+  const L = list.slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id); const act = L.filter((b) => b.status !== 'cancelled'); const cx = L.filter((b) => b.status === 'cancelled');
+  const g = new Map(); act.forEach((b) => { const k = b.source === 'أرشيف' ? 'صيف 2026' : String(Math.max(2027, Number(b.check_in.slice(0, 4)))); if (!g.has(k)) g.set(k, []); g.get(k).push(b); });
+  [...g.keys()].sort((a, b) => Number(a.slice(-4)) - Number(b.slice(-4))).forEach((k) => sheet(k, g.get(k)));
+  const mon = [...new Set(act.map((b) => b.check_in.slice(0, 7)))].sort(); const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  const ws = page('الملخص', ['الشهر', 'الحجوزات', 'الليالي', 'الإيجارات', 'العربون', 'عمولتك'], [16, 12, 10, 14, 14, 13]);
+  const MR = mon.map((m) => { const x = act.filter((b) => b.check_in.slice(0, 7) === m); const S = (f) => x.reduce((s, b) => s + f(b), 0); return [`${MN[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`, x.length, S((b) => Number(b.nights) || 0), S((b) => Number(b.rent_total)), S((b) => Number(b.arboun)), S(netOf)]; });
+  ws.addRow(['الإجمالي', ...[1, 2, 3, 4, 5].map((i) => ({ formula: `SUM(${col(i + 1)}3:${col(i + 1)}${Math.max(MR.length + 2, 3)})`, result: MR.reduce((s, r) => s + r[i], 0) }))]);
+  MR.forEach((r, k) => paint(ws.addRow(r), k % 2 ? '' : 'E8EDE0', {})); paint(ws.getRow(1), '535F49', { bold: true, color: { argb: 'FFFFFFFF' } }); paint(ws.getRow(2), 'E8DDCC', { bold: true });
+  ws.eachRow((r) => r.eachCell((c, i) => { if (i > 1) c.numFmt = '#,##0'; }));
+  if (cx.length) sheet('الملغي', cx, false);
+  return new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+async function exportXlsx(list, name = 'حجوزات عقار محارب') {
+  toast('بيتجهز الملف...'); let file;
   try {
-    if (!window.XLSX) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
-    const ws = window.XLSX.utils.aoa_to_sheet([head, ...rows]);
-    ws['!cols'] = head.map((h) => ({ wch: Math.max(10, h.length + 4) }));
-    ws['!views'] = [{ RTL: true }];
-    const wb = window.XLSX.utils.book_new();
-    wb.Workbook = { Views: [{ RTL: true }] };
-    window.XLSX.utils.book_append_sheet(wb, ws, 'الحجوزات');
-    window.XLSX.writeFile(wb, `${name}.xlsx`);
-  } catch {
-    const csv = [head, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `${name}.csv`; a.click();
-  }
-  toast('اتنزل الملف');
+    const [, rows, { data: bl }] = await Promise.all([loadXls(), list || loadBookings(), sb.from('client_blacklist').select('phone_key')]);
+    if (!rows.length) return toast('مفيش حجوزات في الفترة دي', true);
+    file = new File([await buildXlsx(rows, new Set((bl || []).map((x) => x.phone_key)))], `${name}.xlsx`, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); file.n = rows.length;
+  } catch (e) { return fail(e, 'الملف ما اتجهزش، جرّب تاني'); }
+  const down = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); };
+  if (!(navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches)) { down(); return toast('اتنزل الملف'); }
+  // الموبايل: «حفظ في الملفات» هي اللي بتخلي الملف يفضل موجود
+  const d = document.createElement('dialog'); d.className = 'olink-dlg inq-dlg';
+  d.innerHTML = `<b>الملف جاهز، ${num(file.n)} حجز</b><p>دوس «احفظ الملف»، واختار «حفظ في الملفات». ولو سألك تستبدل القديم، وافق.<br>بعدها افتحه من تطبيق إكسل أو الملفات في أي وقت.</p><div class="olink-act"><button class="btn btn-dark" type="button" data-s>احفظ الملف</button><button class="btn btn-outline" type="button" data-x>رجوع</button></div>`;
+  document.body.appendChild(d); d.showModal(); d.onclose = () => d.remove(); d.querySelector('[data-x]').onclick = () => d.close();
+  d.querySelector('[data-s]').onclick = async () => { try { await navigator.share({ files: [file] }); d.close(); } catch (e) { if (e.name !== 'AbortError') { down(); d.close(); } } };
 }
 
 // ---------- تسجيل / تعديل حجز ----------
@@ -2633,7 +2661,7 @@ async function reportView() {
   });
   const custom = () => { key = 'custom'; from = $('#r-from').value || '2000-01-01'; to = $('#r-to').value || '2100-12-31'; $$('[data-p]').forEach((x) => x.setAttribute('aria-pressed', 'false')); draw(); };
   $('#r-from').onchange = custom; $('#r-to').onchange = custom;
-  $('#r-xls').onclick = () => exportXlsx(all.filter((b) => b.check_in >= from && b.check_in <= to));
+  $('#r-xls').onclick = () => exportXlsx(all.filter((b) => b.check_in >= from && b.check_in <= to), `حجوزات من ${from} لـ ${to}`);
   draw();
 }
 
