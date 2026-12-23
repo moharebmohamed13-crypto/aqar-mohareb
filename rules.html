@@ -17,7 +17,11 @@
 <style>
   body { margin: 0; background: #F8F6F0; color: #30312D; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; font-size: 16px; line-height: 1.85; }
   main { max-width: 680px; margin: 0 auto; padding: 24px 18px calc(48px + env(safe-area-inset-bottom)); }
-  a.home { display: inline-flex; align-items: center; gap: 10px; color: #535F49; text-decoration: none; font-weight: 700; margin-bottom: 20px; }
+  a.home { display: inline-flex; align-items: center; gap: 10px; color: #535F49; text-decoration: none; font-weight: 700; white-space: nowrap; }
+  .top { position: sticky; top: 0; z-index: 5; background: #F8F6F0; border-bottom: 1px solid #E8DDCC; }
+  .top div { max-width: 680px; margin: 0 auto; box-sizing: border-box; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; background: #535F49; color: #fff; text-decoration: none; font-size: 16px; font-weight: 600; line-height: 1.4; border-radius: 2px; white-space: nowrap; }
+  .back svg { width: 18px; height: 18px; flex: none; }
   a.home img { width: 34px; height: 34px; }
   h1 { color: #535F49; font-size: 26px; line-height: 1.5; font-weight: 600; margin: 0 0 6px; }
   h2 { color: #535F49; font-size: 19px; font-weight: 600; margin: 30px 0 10px; }
@@ -34,8 +38,11 @@
 </style>
 </head>
 <body>
-<main>
+<header class="top"><div>
+  <a class="back" id="back" href="https://wa.me/201271064555"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><span>رجوع للواتساب</span></a>
   <a class="home" href="index.html"><img src="logo-icon.png" alt="">عقار محارب</a>
+</div></header>
+<main>
   <h1>تعليمات الإقامة</h1>
   <p>أهلًا بيكم، ونتمنالكم إقامة مريحة. ياريت تقروا النقط دي قبل ما توصلوا.</p>
   <h2>تعليمات الشاليه</h2>
@@ -100,6 +107,8 @@
   </section>
 </main>
 <script>
+// لو جاي من صفحة في الويب سايت يرجع لها، ولو جاي من رسالة واتساب يرجع للمحادثة
+if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { var bk = document.getElementById('back'); bk.querySelector('span').textContent = 'رجوع'; bk.onclick = function (e) { e.preventDefault(); history.back(); }; }
 // تعليمات الشاليه بتتعدل من اللوحة: الويب سايت ← رسايل الواتساب ← تعليمات الشاليه. ولو النت وقع، النسخة المكتوبة فوق بتفضل
 fetch('https://opsidojhkffasrescocy.supabase.co/rest/v1/rpc/stay_rules', { method: 'POST', headers: { apikey: 'sb_publishable_0INFRpOSwK8JWcxdGTo34Q_wvKQt10l', 'Content-Type': 'application/json' }, body: '{}' })
   .then(function (r) { return r.ok ? r.json() : ''; }).then(function (t) {
