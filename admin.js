@@ -2254,7 +2254,7 @@ async function ledgerView() {
   const main = shell('ledger', '<div class="skeleton" style="min-height:300px"></div>');
   let rows = await loadBookings();
   let q = '', show = 'active', from = '', to = '';
-  const filtered = () => rows.filter((b) => (show === 'all' || b.status === show)
+  const filtered = () => rows.filter((b) => (show === 'all' || (show === 'old' ? b.source === 'أرشيف' : b.status === show && (show !== 'active' || b.source !== 'أرشيف')))
     && (!from || b.check_in >= from) && (!to || b.check_in <= to)
     && (!q || [b.tenant, b.phone, b.chalet_label, b.owner, b.broker].join(' ').toLowerCase().includes(q)));
   const draw = () => {
@@ -2363,7 +2363,7 @@ async function ledgerView() {
       <input type="search" id="l-q" class="grow" placeholder="دور باسم العميل أو الرقم أو الشاليه" aria-label="بحث">
       <label class="muted" style="font-size:13px">من <input type="date" id="l-from"></label>
       <label class="muted" style="font-size:13px">لحد <input type="date" id="l-to"></label>
-      <div class="seg" role="group" aria-label="الحالة">${[['active', 'الشغالة'], ['cancelled', 'الملغية'], ['all', 'الكل']].map(([k, t]) => `<button type="button" data-show="${k}" aria-pressed="${k === show}">${t}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="الحالة">${[['active', 'الشغالة'], ['cancelled', 'الملغية'], ['old', 'صيف ٢٠٢٦'], ['all', 'الكل']].map(([k, t]) => `<button type="button" data-show="${k}" aria-pressed="${k === show}">${t}</button>`).join('')}</div>
     </div>
     <div id="l-body"></div>`;
   $('#l-q').oninput = (e) => { q = e.target.value.trim().toLowerCase(); draw(); };
