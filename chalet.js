@@ -236,7 +236,10 @@ if (!c) {
     return `${tr('أهلًا، عايز أسأل عن الإتاحة', 'Hello, is this chalet available?')}
 
 ${stayLines(r)}
-${tr('رقم الاستفسار', 'Enquiry no.')}: ${askRef(r)}`;
+${tr('رقم الاستفسار', 'Enquiry no.')}: ${askRef(r)}
+
+${tr('لينك الحجز', 'Booking link')}:
+https://aqarmohareb.com/b?k=${askTok(r)}`;
   }
   function openAsk() {
     const t0 = new Date(); t0.setHours(0, 0, 0, 0);

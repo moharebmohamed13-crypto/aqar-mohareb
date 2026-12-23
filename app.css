@@ -1612,11 +1612,6 @@ body.lux .rq-foot { background: #F8F6F0; }
 .bk h1 { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 600; line-height: 1.5; color: var(--olive, #535F49); }
 .bk-p { margin: 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
 .bk-sum .rows { border-top: 0; } .bk-sum .rows b { font-weight: 600; } .bk-sum .sum { align-items: center; }
-.bk-st { list-style: none; counter-reset: st; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 22px; }
-.bk-st li { counter-increment: st; display: flex; flex-direction: column; gap: 10px; }
-.bk-st li > b { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
-.bk-st li > b::before { content: counter(st, arabic-indic); width: 26px; height: 26px; flex: none; display: grid; place-items: center; background: var(--olive, #535F49); color: #fff; font-size: 14px; border-radius: 50%; }
-html[lang=en] .bk-st li > b::before { content: counter(st); }
 .bk-l { display: flex; justify-content: space-between; gap: 12px; } .bk-l a { padding: 8px 0; color: var(--olive, #535F49); text-decoration: underline; text-underline-offset: 3px; }
 .bk .rows > div { gap: 12px; } .bk .rows b { white-space: nowrap; }
 .bk-f select { min-height: 46px; padding: 0 12px; width: 100%; background: #fff; color: var(--charcoal, #30312D); }
