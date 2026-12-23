@@ -21,7 +21,7 @@ function run() {
   const num = (n) => (en ? String(n) : String(n).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x]));
   const after = Date.now() >= NY.getTime();
 
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=8';
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=9';
   document.head.appendChild(css);
   document.documentElement.classList.add('ssn-on');
 
@@ -42,23 +42,10 @@ function run() {
     if (xs) xs.insertAdjacentHTML('beforeend', '<span class="ssn-spray r" aria-hidden="true"></span><span class="ssn-spray l" aria-hidden="true"></span>');
   }
 
-  // التهنئة: في الرئيسية بعد «مختارة لك»، وفي باقي الصفحات قبل آخر الصفحة
-  const g = document.createElement('section');
-  g.className = `ssn-greet${hero ? '' : ' end'}`; g.setAttribute('aria-label', t('تهنئة بالعام الجديد', 'New Year greeting'));
-  // شريط صغير: التهنئة + باقي كام يوم + زرار
-  const left = Math.max(1, Math.ceil((NY - Date.now()) / 864e5));
-  const leftAr = left === 1 ? 'باقي يوم واحد' : left === 2 ? 'باقي يومين' : `باقي ${num(left)} ${left <= 10 ? 'أيام' : 'يوم'}`;
-  g.innerHTML = `${GARLAND}<div class="ssn-in">
-    <div class="ssn-tx"><h2>${t('كل سنة وأنتم طيبين', 'Happy New Year')}</h2>
-    <p>${after ? t('عام جديد سعيد عليكم', 'From Aqar Mohareb') : t(`${leftAr} على السنة الجديدة`, `${left} ${left === 1 ? 'day' : 'days'} to New Year`)}</p></div>
-    <a class="ssn-cta" href="index.html#res">${after ? t('اختار شاليه', 'Find a chalet') : t('احجز إجازتك', 'Book now')}</a>
-  </div>`;
-  const quick = document.getElementById('quick'), foot = document.querySelector('footer');
-  if (hero && quick) quick.after(g); else if (foot) foot.before(g);
   // الحركة تشتغل بس وهي ظاهرة على الشاشة (توفير للبطارية)
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('ssn-off', !e.isIntersecting)));
-    [hero, g].filter(Boolean).forEach((e) => io.observe(e));
+    [hero].filter(Boolean).forEach((e) => io.observe(e));
   }
 
   // بادج الكروت: شاليه فيه ليلة فاضية بين ٢٤ ديسمبر و٧ يناير
