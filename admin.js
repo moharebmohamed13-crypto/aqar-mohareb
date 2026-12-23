@@ -261,7 +261,9 @@ function shell(active, inner) {
   const cur = NAV.find((n) => n[0] === active); const g = cur ? cur[4] : 'today';
   const subs = NAV.filter((n) => n[4] === g);
   // الأقسام الصغيرة: صفحاتها فوق جنب بعض. «الويب سايت»: صفحة فيها كل حاجة، وزرار رجوع
-  const top = g === 'site' ? (active === 'site' ? '' : `<nav class="a-sub"><a class="back" href="#/site">${icon('arrow')} الويب سايت</a></nav>`)
+  // جوّه صفحة (تعديل شاليه، حجز...): التبويبات تختفي ويفضل الرجوع بس
+  const deep = cur && location.hash.split('?')[0].replace(/\/inq$/, '') !== cur[1] && location.hash.startsWith(`${cur[1]}/`);
+  const top = deep ? `<nav class="a-sub"><a class="back" href="${cur[1]}">${icon('arrow')} ${cur[2]}</a></nav>` : g === 'site' ? (active === 'site' ? '' : `<nav class="a-sub"><a class="back" href="#/site">${icon('arrow')} الويب سايت</a></nav>`)
     : subs.length > 1 ? `<nav class="a-sub" aria-label="صفحات القسم">${subs.map(([k, h, t]) => `<a href="${h}" ${k === active ? 'aria-current="page"' : ''}>${t}${k === g ? '' : badge(k)}</a>`).join('')}</nav>` : '';
   document.body.classList.toggle('is-today', active === 'today');
   app.innerHTML = `
@@ -383,7 +385,7 @@ const ownerHi = (o) => (o && o.owner_name ? `${o.owner_title ? `${o.owner_title}
 const ownerMsg = (o, code, url) => `${ownerHi(o) ? `أهلًا ${ownerHi(o)}،` : 'أهلًا،'}\nده لينك لوحة التحكم الخاصة بشاليه حضرتك رقم ${code}:\n${url}\n\nتقدر منها:\n1- تقفل الأيام اللي أجّرتها\n2- تعدّل أسعارك\n3- تعمل عروض بأسعار خاصة\n\nاللينك خاص بحضرتك بس.`;
 // لو رقم المالك متسجل، الرسالة بتروح له على طول
 const ownerWa = (o, text) => { let d = String(o?.owner_phone || '').replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`; return `https://wa.me/${d}?text=${encodeURIComponent(text)}`; };
-const ownerFields = (o) => `<div class="own-fields"><select data-ofield="owner_title" aria-label="اللقب"><option value="">اللقب</option><option ${o?.owner_title === 'Mr.' ? 'selected' : ''}>Mr.</option><option ${o?.owner_title === 'Ms.' ? 'selected' : ''}>Ms.</option></select><input data-ofield="owner_name" value="${esc(o?.owner_name || '')}" placeholder="اسم المالك"><input data-ofield="owner_phone" type="tel" dir="ltr" value="${esc(o?.owner_phone || '')}" placeholder="رقم المالك 01xxxxxxxxx"></div>`;
+const ownerFields = (o) => `<div class="own-fields"><select data-ofield="owner_title" aria-label="اللقب"><option value="">اللقب</option><option ${o?.owner_title === 'Mr.' ? 'selected' : ''}>Mr.</option><option ${o?.owner_title === 'Ms.' ? 'selected' : ''}>Ms.</option></select><input data-ofield="owner_name" value="${esc(o?.owner_name || '')}" placeholder="اسم المالك"><input data-ofield="owner_phone" type="tel" dir="ltr" value="${esc(o?.owner_phone || '')}" placeholder="رقم موبايل المالك"></div>`;
 // نافذة لينك المالك (من صفحة الشاليهات)
 async function ownerLinkBox(c, OL) {
   const make = async () => { const tok = (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, ''); const { error } = await sb.from('owner_links').upsert({ chalet_id: c.id, token: tok }); if (error) { fail(error); return null; } OL.set(c.id, tok); return tok; };
@@ -622,7 +624,7 @@ async function chaletForm(id) {
   main.innerHTML = `
   <form id="f" novalidate>
     <div class="admin-top">
-      <div><a href="#/chalets" class="muted">الشاليهات /</a><h1>${id ? `تعديل شاليه ${esc(c.code)}` : 'إضافة شاليه جديد'}</h1></div>
+      <div><h1>${id ? `تعديل شاليه ${esc(c.code)}` : 'إضافة شاليه جديد'}</h1></div>
     </div>
     <div class="form-cols">
       <div class="col-main">
@@ -831,7 +833,7 @@ async function villageForm(id) {
 
   main.innerHTML = `
   <form id="f" novalidate>
-    <div class="admin-top"><div><a href="#/villages" class="muted">القرى /</a><h1>${id ? `تعديل ${esc(v.name)}` : 'إضافة قرية جديدة'}</h1></div></div>
+    <div class="admin-top"><div><h1>${id ? `تعديل ${esc(v.name)}` : 'إضافة قرية جديدة'}</h1></div></div>
     <div class="form-cols">
       <div class="col-main">
         <section class="box"><h2>بيانات القرية</h2>
@@ -2020,26 +2022,26 @@ async function ownersView() {
   const m = (v) => (v == null ? '—' : money(v));
   const dd = (s) => new Date(s).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   main.innerHTML = `
-    <div class="admin-top"><div><h1>الملاك</h1><p>ابعت لكل صاحب شاليه لينك يقفل منه الأيام اللي أجّرها، ويبعت أسعاره وعروضه. أي سعر أو عرض بيوصلك هنا الأول. اكتب السعر اللي هيظهر على الموقع بنفسك، ودوس «موافق».</p></div></div>
+    <div class="admin-top"><div><h1>الملاك</h1><p>ابعت لكل صاحب شاليه لينك يقفل منه الأيام اللي أجّرها، ويبعت أسعاره وعروضه. أي سعر أو عرض بيوصلك هنا الأول. اكتب السعر اللي هيظهر على الويب سايت بنفسك، ودوس «موافق».</p></div></div>
     <div class="own-month"><label>تقرير شهر <select id="own-m">${monthOpts}</select></label><small>حق المالك = الإيجار ناقص عمولتك، من حجوزات الشيت</small></div>
     <div class="own-list">${chalets.map((c) => {
       const tok = L.get(c.id); const rq = (reqs || []).find((r) => r.chalet_id === c.id); const of = (offers || []).filter((o) => o.chalet_id === c.id);
       const R = rep(c.id); const O = LN.get(c.id);
       const repLine = `<div class="own-rep"><div><b>${mName}</b><span>${R.list.length ? `${num(R.list.length)} حجز · ${num(R.nights)} ليلة${R.un ? '' : ` · حقه ${LM(R.total)}`}` : 'مفيش حجوزات'}</span></div>${R.un ? `<small>حدد عمولتك في ${num(R.un)} حجز الأول، عشان حق المالك يطلع مظبوط</small>` : O?.owner_phone ? `<a class="btn btn-outline btn-sm" target="_blank" rel="noopener" href="${ownerWa(O, repMsg(O, c, R))}">${icon('whatsapp')} ابعتله التقرير</a>` : '<small>سجّل رقم المالك علشان تبعتله التقرير</small>'}</div>`;
       return `<div class="box own-card" data-cid="${c.id}">
-        <div class="own-head"><div><b>${esc(c.code)}</b> <span>${esc(c.title)}</span></div>
-          <label class="own-comm" title="بتستخدم بس عشان تقترح سعر الويب سايت">زيادة على سعر المالك <input type="number" min="0" max="100" step="1" value="${c.commission_pct ?? ''}" data-comm placeholder="0">٪</label></div>
+        <div class="own-head"><b><bdi dir="ltr">${esc(c.code)}</bdi></b>${c.title && c.title !== c.code ? `<span>${esc(c.title)}</span>` : ''}</div>
         ${tok ? `<div class="own-link">${ownerFields(LN.get(c.id))}<input class="own-url" readonly value="${esc(ownerHref(c.code, tok))}">
-            <div class="own-act"><button class="btn" type="button" data-copy>نسخ</button><a class="btn" target="_blank" rel="noopener" href="${ownerWa(LN.get(c.id), ownerMsg(LN.get(c.id), c.code, ownerHref(c.code, tok)))}">ابعته واتساب</a><button class="btn ghost" type="button" data-new>تغيير</button><button class="btn ghost" type="button" data-off>إلغاء</button></div></div>`
+            <div class="own-act"><button class="btn" type="button" data-copy>نسخ اللينك</button><a class="btn btn-dark" target="_blank" rel="noopener" href="${ownerWa(LN.get(c.id), ownerMsg(LN.get(c.id), c.code, ownerHref(c.code, tok)))}">ابعته واتساب</a><button class="btn ghost" type="button" data-new>تغيير اللينك</button><button class="btn ghost" type="button" data-off>إلغاء اللينك</button></div></div>`
           : '<div class="own-link"><button class="btn btn-dark" type="button" data-new>اعمل لينك للمالك</button></div>'}
         ${tok ? repLine : ''}
+        <label class="own-comm"><span>زيادة على سعر المالك<small>بتقترح عليك سعر الويب سايت لما المالك يبعت سعر جديد</small></span><i><input type="number" inputmode="numeric" min="0" max="100" step="1" value="${c.commission_pct ?? ''}" data-comm placeholder="0">٪</i></label>
         ${rq ? `<div class="own-req"><b>أسعار جديدة من المالك</b>
-            <table><tr><th></th><th>سعر المالك</th><th>السعر على الموقع (تكتبه إنت)</th><th>الحالي</th></tr>
+            <table><tr><th></th><th>سعر المالك</th><th>الويب سايت</th><th>الحالي</th></tr>
             <tr><td>الليلة</td><td>${m(rq.night)}</td><td><input class="own-price" type="number" min="0" step="50" data-sp="night" value="${wc(c, rq.night) ?? ''}"></td><td>${m(c.price_night)}</td></tr>
             <tr><td>خميس وجمعة</td><td>${m(rq.weekend)}</td><td>${rq.weekend != null ? `<input class="own-price" type="number" min="0" step="50" data-sp="weekend" value="${wc(c, rq.weekend) ?? ''}">` : '—'}</td><td>${m(c.weekend_price)}</td></tr>
             <tr><td>الأسبوع</td><td>${m(rq.week)}</td><td>${rq.week != null ? `<input class="own-price" type="number" min="0" step="50" data-sp="week" value="${wc(c, rq.week) ?? ''}">` : '—'}</td><td>${m(c.price_week)}</td></tr></table>
-            <div class="own-act"><button class="btn" type="button" data-ok-req="${rq.id}">موافق</button><button class="btn ghost" type="button" data-no-req="${rq.id}">رفض</button></div></div>` : ''}
-        ${of.length ? `<div class="own-offs"><b>العروض</b>${of.map((o) => `<div class="own-off"><span>${dd(o.start_day)} – ${dd(o.end_day)} · المالك ${m(o.owner_price)} · الموقع ${o.status === 'pending' ? `<input class="own-price" type="number" min="0" step="50" data-op="${o.id}" value="${o.price ?? ''}">` : `<b>${m(o.price)}</b>`}${o.promote ? ' · <em>عايزه في المختارة</em>' : ''}</span>${o.status === 'pending' ? `<span class="own-act"><button class="btn" type="button" data-ok-off="${o.id}">موافق</button><button class="btn ghost" type="button" data-no-off="${o.id}">رفض</button></span>` : '<em>شغال</em>'}</div>`).join('')}</div>` : ''}
+            <div class="own-act"><button class="btn btn-dark" type="button" data-ok-req="${rq.id}">موافق</button><button class="btn ghost" type="button" data-no-req="${rq.id}">رفض</button></div></div>` : ''}
+        ${of.length ? `<div class="own-offs"><b>العروض</b>${of.map((o) => `<div class="own-off"><div class="own-ot"><b>${dd(o.start_day)} – ${dd(o.end_day)}</b>${o.status === 'pending' ? '<span class="ch d">مستني موافقتك</span>' : '<span class="ch g">شغال</span>'}</div><div class="own-op"><span><small>سعر المالك</small>${m(o.owner_price)}</span><span><small>الويب سايت</small>${o.status === 'pending' ? `<input class="own-price" type="number" inputmode="numeric" min="0" step="50" data-op="${o.id}" value="${o.price ?? ''}">` : m(o.price)}</span></div>${o.promote ? '<small>عايزه يظهر في «مختارة لك»</small>' : ''}${o.status === 'pending' ? `<div class="own-act"><button class="btn btn-dark" type="button" data-ok-off="${o.id}">موافق</button><button class="btn ghost" type="button" data-no-off="${o.id}">رفض</button></div>` : ''}</div>`).join('')}</div>` : ''}
       </div>`;
     }).join('')}</div>`;
   main.onchange = async (e) => {
@@ -2073,7 +2075,7 @@ async function ownersView() {
     await refreshPending(); await ownersView();
     const nc = document.querySelector(`[data-cid="${cid}"]`);
     if (nc) window.scrollBy(0, nc.getBoundingClientRect().top - y0);
-    if (b.dataset.okOff || b.dataset.okReq) toast('اتوافق، وهيظهر على الموقع خلال دقايق');
+    if (b.dataset.okOff || b.dataset.okReq) toast('اتوافق، وهيظهر على الويب سايت خلال دقايق');
     else if (b.dataset.noOff || b.dataset.noReq) toast('اترفض');
   };
 }
@@ -2557,8 +2559,7 @@ async function ledgerForm(id) {
   const opt = (arr, v) => arr.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const nIn = (name, label, v, extra = '') => `<label class="field">${label}<input name="${name}" type="number" inputmode="numeric" min="0" value="${v ?? ''}" ${extra}></label>`;
   main.innerHTML = `
-    <div class="admin-top"><div><h1>${id ? 'تعديل حجز' : 'تسجيل حجز جديد'}</h1><p>${b.request_id ? `جاي من طلب الموقع رقم ${num(b.request_id)}` : 'الحسابات بتتعمل لوحدها، وتقدر تعدّل أي رقم'}</p></div>
-      <a class="btn btn-outline btn-sm" href="#/ledger">رجوع للشيت</a></div>
+    <div class="admin-top"><div><h1>${id ? 'تعديل حجز' : 'تسجيل حجز جديد'}</h1><p>${b.request_id ? `جاي من طلب الموقع رقم ${num(b.request_id)}` : 'الحسابات بتتعمل لوحدها، وتقدر تعدّل أي رقم'}</p></div></div>
     <form class="form-cols l-form" id="lf" novalidate>
       <div class="col-main">
         <section class="box"><h2>الشاليه والعميل</h2>
