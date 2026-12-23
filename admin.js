@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=36';
-import { commBox, ownerText, ownerMsgBox } from './comm.js?v=2';
+import { commBox, ownerText, ownerMsgBox } from './comm.js?v=3';
 
 const app = document.getElementById('app');
 let session = null;
@@ -2215,7 +2215,7 @@ const sendOwner = async (id, saved = () => {}) => {
   let { data: b, error } = await sb.from('bookings').select('*').eq('id', id).single(); if (error || !b) return fail(error || new Error('booking'));
   if (!hasCm(b)) { b = await askCm(b, 'حدد عمولتك الأول'); if (!b) return; saved(b); }
   const { data: o } = b.chalet_id ? await sb.from('owner_links').select('owner_name, owner_title, owner_phone').eq('chalet_id', b.chalet_id).maybeSingle() : { data: null };
-  ownerMsgBox(ownerText({ name: ownerHi(o), code: (b.chalet_label || '').split(' · ')[0], check_in: b.check_in, check_out: b.check_out, guests: b.guests, rent: b.rent_total, commission: b.my_commission, housekeeping: b.housekeeping, deposit: b.security }), o?.owner_phone);
+  ownerMsgBox(ownerText({ code: (b.chalet_label || '').split(' · ')[0], check_in: b.check_in, check_out: b.check_out, guests: b.guests, rent: b.rent_total, commission: b.my_commission, housekeeping: b.housekeeping, wk: b.weekday_nights, wkP: b.weekday_price, we: b.weekend_nights, weP: b.weekend_price }), o?.owner_phone);
 };
 // بعد تأكيد حجز من الطلبات: اسأله على العمولة فورًا
 const askCmFor = async (col, val) => { const { data } = await sb.from('bookings').select('*').eq(col, val).eq('status', 'active').limit(1); const b = (data || [])[0]; if (b && !hasCm(b)) await askCm(b, 'الحجز اتأكد. عمولتك كام؟'); };
