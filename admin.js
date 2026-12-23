@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=36';
-import { commBox, ownerText, ownerMsgBox } from './comm.js?v=3';
+import { commBox, ownerText, ownerMsgBox, summaryText } from './comm.js?v=4';
 
 const app = document.getElementById('app');
 let session = null;
@@ -2014,10 +2014,7 @@ async function ownersView() {
     const share = (b) => Math.max(Number(b.rent_total || 0) - Number(b.my_commission || 0), 0);
     return { list, nights: list.reduce((x, b) => x + Number(b.nights || 0), 0), total: list.reduce((x, b) => x + share(b), 0), share, un: noCm(list) };
   };
-  const repMsg = (o, c, r) => `${ownerHi(o) ? `أهلًا ${ownerHi(o)}،` : 'أهلًا،'}\nتقرير شاليه رقم ${c.code} عن شهر ${mName}:\n\n`
-    + (r.list.length ? `${r.list.map((b) => `- من ${dstr(b.check_in)} لـ ${dstr(b.check_out)} (${num(b.nights)} ${Number(b.nights) === 1 ? 'ليلة' : Number(b.nights) === 2 ? 'ليلتين' : 'ليالي'}): ${LM(r.share(b))}`).join('\n')}\n\nعدد الحجوزات: ${num(r.list.length)}\nعدد الليالي: ${num(r.nights)}\nإجمالي حقك: ${LM(r.total)}`
-      : 'مفيش حجوزات عن طريقي الشهر ده.')
-    + '\n\nلو في أي استفسار أنا معاك.';
+  const repMsg = (o, c, r) => (r.list.length ? summaryText({ code: c.code, period: mName, list: r.list }) : `ملخص حجوزات شاليه ${c.code}\nالفترة: ${mName}\n\nمفيش حجوزات عن طريقي الشهر ده.`);
   const L = new Map((links || []).map((x) => [x.chalet_id, x.token]));
   const LN = new Map((links || []).map((x) => [x.chalet_id, x]));
   const wc = (c, v) => (v == null ? null : Math.round((Number(v) * (1 + (Number(c.commission_pct) || 0) / 100)) / 50) * 50);
@@ -2190,6 +2187,9 @@ const addDays = (iso, k) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d
 // الباقي بيتعتبر اتدفع لوحده يوم الوصول، والتأمين بيتعتبر رجع لوحده بعد يوم الخروج
 const isPaid = (b) => b.paid_full || b.check_in <= todayISO();
 const secBack = (b) => b.security_returned || b.check_out < todayISO();
+// التأمين: معاه من يوم الوصول (مع الباقي) لحد ما يرجع للعميل. قبل الوصول لسه ما استلموش
+const secHeld = (b) => (!secBack(b) && b.check_in <= todayISO() ? Number(b.security) : 0);
+const secNext = (b) => (!secBack(b) && b.check_in > todayISO() ? Number(b.security) : 0);
 const remainingOf = (b) => (isPaid(b) ? 0 : Math.max(Number(b.rent_total) - Number(b.arboun), 0));
 // العمولة رقم محارب كتبه بنفسه. فاضية = لسه ما اتحددتش، وما بتدخلش في أي مجموع
 const hasCm = (b) => !!b.commission_set;
@@ -2345,19 +2345,21 @@ async function ledgerView() {
     ['للأونر', (b) => (hasCm(b) ? e0(b.rent_total - b.my_commission) : ''), (b) => (hasCm(b) ? b.rent_total - b.my_commission : 0)], ['عمولتك', (b) => (hasCm(b) ? e0(netOf(b)) : b.status === 'cancelled' ? '' : '<u>حددها</u>'), netOf], ['رأيه', (b) => askRv(b)]];
   // العمود الأول والعناوين جداول لوحدهم برّه الجزء اللي بيتحرك، عشان ما يختفوش ولا يتهزوا على الآيفون (بدل position: sticky)
   const frame = (heads, tots, trs, ed, empty) => { const cg = (n) => `<colgroup>${'<col>'.repeat(n)}</colgroup>`; const cls = `sh-t${ed ? ' xs-ed' : ''}`; const st = `style="font-size:${ed ? 14 : 13 * z}px"`;
-    const hd = (a, k = '') => `<table class="${cls}" ${st}>${cg(a.length)}<thead><tr class="${k}">${a.map((h) => `<th>${h}</th>`).join('')}</tr></thead></table>`; const line = (a, k) => `<div class="sh-hd ${k ? 'ft' : ''}"><div class="sh-a">${hd(a.slice(0, 1), k)}</div><div class="sh-hx">${hd(a.slice(1), k)}</div></div>`;
+    const hd = (a, k = '') => `<table class="${cls}" ${st}>${cg(a.length)}<thead><tr class="${k}">${a.map((h) => `<th>${h}</th>`).join('')}</tr></thead></table>`; const line = (a, k) => `<div class="sh-hd ${k ? 'ft' : ''}"><div class="sh-a">${hd(a.slice(0, 2), k)}</div><div class="sh-hx">${hd(a.slice(2), k)}</div></div>`;
     const bd = (f) => `<table class="${cls}" ${st}>${cg(f([...heads]).length)}<tbody>${trs.map((r) => `<tr ${r.at} class="${r.cl}">${f(r.td).join('')}</tr>`).join('')}</tbody></table>`;
     return `<div class="sh-f">${line(heads)}
-      <div class="sh-v">${trs.length ? `<div class="sh-a">${bd((a) => a.slice(0, 1))}</div><div class="sh-x">${bd((a) => a.slice(1))}</div>` : `<p class="xs-empty">${empty}</p>`}</div>${trs.length ? line(tots, 'tot') : ''}</div>`; };
+      <div class="sh-v">${trs.length ? `<div class="sh-a">${bd((a) => a.slice(0, 2))}</div><div class="sh-x">${bd((a) => a.slice(2))}</div>` : `<p class="xs-empty">${empty}</p>`}</div>${trs.length ? line(tots, 'tot') : ''}</div>`; };
   // عرض كل عمود واحد في العناوين وفي الصفوف
   const fit = () => { const F = main.querySelector('.sh-f'); if (!F) return; const w = (t) => { t.style.tableLayout = 'auto'; t.style.width = 'auto'; [...t.querySelectorAll('col')].forEach((c) => { c.style.width = ''; }); return [...(t.querySelector('tr')?.children || [])].map((c) => c.getBoundingClientRect().width); };
     const put = (ts, room) => { ts = ts.filter(Boolean); const W = ts.map(w); let c = W[0].map((_, i) => Math.ceil(Math.max(...W.map((a) => a[i] || 0)))); const sum = c.reduce((a, b) => a + b, 0); if (room > sum) c = c.map((x) => (x * room) / sum); const all = c.reduce((a, b) => a + b, 0);
       ts.forEach((t) => { [...t.querySelectorAll('col')].forEach((k, i) => { k.style.width = `${c[i]}px`; }); t.style.width = `${all}px`; t.style.tableLayout = 'fixed'; }); return all; };
+    // كل الصفوف بارتفاع واحد في الجدولين مهما كان التصغير
+    F.style.removeProperty('--rh'); const rh = Math.ceil(Math.max(0, ...[...F.querySelectorAll('.sh-v tr')].map((r) => r.getBoundingClientRect().height))); if (rh) F.style.setProperty('--rh', `${rh}px`);
     const q1 = (x) => F.querySelector(x); const a = put([...F.querySelectorAll('.sh-a table')], 0); put([...F.querySelectorAll('.sh-hx table, .sh-x table')], F.clientWidth - a - (q1('.sh-v').offsetWidth - q1('.sh-v').clientWidth));
     const x = q1('.sh-x'); const hs = [...F.querySelectorAll('.sh-hx')]; if (x) { const go = () => hs.forEach((h) => { h.scrollLeft = x.scrollLeft; }); x.onscroll = go; go(); } };
   const sheetHtml = (list) => { const L = list.slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id); const t0 = todayISO();
-    return frame(COL.map((c) => c[0]), COL.map((c, i) => (i === 0 ? 'الإجمالي' : i === 1 ? `${L.length} حجز` : c[2] ? e0(L.reduce((s, b) => s + Number(c[2](b) || 0), 0)) : '')),
-      L.map((b) => ({ at: `data-open="${b.id}"`, cl: `${b.check_out <= t0 || b.status === 'cancelled' ? 'done' : ''} ${black.has(pKey(b.phone)) ? 'blk' : ''}`, td: COL.map((c) => `<td>${c[1](b)}</td>`) })), false, q ? 'مفيش نتيجة بالاسم ده' : 'مفيش حجوزات هنا لسه. أي حجز تأكده هينزل لوحده.'); };
+    return frame(['م', ...COL.map((c) => c[0])], ['', ...COL.map((c, i) => (i === 0 ? 'الإجمالي' : i === 1 ? `${L.length} حجز` : c[2] ? e0(L.reduce((s, b) => s + Number(c[2](b) || 0), 0)) : ''))],
+      L.map((b, i) => ({ at: `data-open="${b.id}"`, cl: `${b.check_out <= t0 || b.status === 'cancelled' ? 'done' : ''} ${black.has(pKey(b.phone)) ? 'blk' : ''}`, td: [`<td class="no">${i + 1}</td>`, ...COL.map((c) => `<td>${c[1](b)}</td>`)] })), false, q ? 'مفيش نتيجة بالاسم ده' : 'مفيش حجوزات هنا لسه. أي حجز تأكده هينزل لوحده.'); };
   let was = '';
   const draw = () => {
     const list = filtered(); const act = list.filter((b) => b.status === 'active'); const tot = (f) => act.reduce((s, b) => s + Number(f(b) || 0), 0); const un = noCm(act);
@@ -2371,7 +2373,7 @@ async function ledgerView() {
       : q ? `<div class="t-c sh-l">${list.slice(0, 60).map((b) => `<button type="button" class="tk" data-hit="${b.id}"><span class="tk-x"><b>${esc(b.tenant)}</b><small>${esc((b.chalet_label || '').split(' · ')[0])} · ${dstr(b.check_in)} · ${LM(b.rent_total)}</small></span><span class="ch ${stOf(b)[1]}">${stOf(b)[0]}</span></button>`).join('') || '<p class="xs-empty">مفيش نتيجة بالاسم ده</p>'}</div>`
       : `<h2 class="t-h">افتح الشيت</h2><div class="t-c sh-l">${pages().map((x) => `<button type="button" class="tk" data-sheet="${x}"><span class="tk-i">${icon(x === CXL ? 'cal' : 'grid')}</span><span class="tk-x"><b>${x === CXL ? 'الحجوزات الملغية' : x === OLD ? x : `حجوزات ${x}`}</b><small>${num(cnt(x))} حجز</small></span><span class="tk-b ${x === '2027' ? 'p' : ''}">افتح</span></button>`).join('')}</div>
       <h2 class="t-h">نسخة إكسل</h2><div class="t-c sh-x1"><p>ملف تحفظه على موبايلك أو تبعته لحد. الشغل كله من هنا، وأي تعديل في الملف مش بيرجع للوحة.</p><button class="btn btn-outline" type="button" data-xls>${icon('grid')} نزّل نسخة إكسل</button></div>
-      ${pg === CXL ? '' : `<h2 class="t-h">حسابات ${pg}${mon ? ` · ${MONTHS_AR[Number(mon.slice(5)) - 1]}` : ''}</h2><div class="t-c sh-k"><div class="big"><small>عمولتك</small><b>${un === act.length && un ? 'لسه ما اتحددتش' : LM(tot(netOf))}</b>${un ? `<small>${num(un)} حجز من غير عمولة</small>` : ''}</div><span><i><small>الإيجارات</small>${LM(tot((b) => b.rent_total))}</i><i><small>${num(act.length)} حجز</small>${num(tot((b) => b.nights))} ليلة</i><i><small>باقي عند العملا</small>${LM(tot(remainingOf))}</i><i><small>تأمينات معاك</small>${LM(tot((b) => (secBack(b) ? 0 : b.security)))}</i></span></div>`}`;
+      ${pg === CXL ? '' : `<h2 class="t-h">حسابات ${pg}${mon ? ` · ${MONTHS_AR[Number(mon.slice(5)) - 1]}` : ''}</h2><div class="t-c sh-k"><div class="big"><small>عمولتك</small><b>${un === act.length && un ? 'لسه ما اتحددتش' : LM(tot(netOf))}</b>${un ? `<small>${num(un)} حجز من غير عمولة</small>` : ''}</div><span><i><small>الإيجارات</small>${LM(tot((b) => b.rent_total))}</i><i><small>${num(act.length)} حجز</small>${num(tot((b) => b.nights))} ليلة</i><i><small>باقي عند العملا</small>${LM(tot(remainingOf))}</i><i><small>تأمينات معاك</small>${LM(tot(secHeld))}</i></span></div>`}`;
     document.body.classList.toggle('sh-lock', full); fit();
     if (keep && full) { const x = main.querySelector('.sh-x'); if (x) x.scrollLeft = keep[0]; main.querySelector('.sh-v').scrollTop = keep[1]; }
   };
@@ -2395,10 +2397,10 @@ async function ledgerView() {
   const state = (b) => (b.status === 'cancelled' ? 'ملغي' : isPaid(b) ? 'خالص' : 'عربون');
   const cell = (k, v, t = 'text', w = '') => `<td><input class="xc${w ? ` ${w}` : ''}" data-k="${k}" type="${t}" ${t === 'number' ? 'inputmode="numeric" min="0"' : ''}${k === 'chalet_label' ? ' list="l-chs"' : ''}${k === 'phone' ? ' inputmode="tel" dir="ltr"' : ''} value="${esc(v ?? '')}"></td>`;
   const dcell = (k, v) => `<td class="dt"><span>${v ? dm(v) : 'اختار'}</span><input class="xc" data-k="${k}" type="date" aria-label="${k === 'check_in' ? 'من' : 'إلى'}" value="${v || ''}"></td>`;
-  const EH = ['الشاليه', 'المستأجر', 'الموبايل', 'من', 'إلى', 'ليلة', 'السعر', 'الإجمالي', 'عربون', 'المتبقي', 'هاوس', 'تأمين', 'الحالة', 'ملاحظات', 'بروكر', 'الأونر', 'عمولتك', ''];
-  const rowHtml = (b) => {
+  const EH = ['م', 'الشاليه', 'المستأجر', 'الموبايل', 'من', 'إلى', 'ليلة', 'السعر', 'الإجمالي', 'عربون', 'المتبقي', 'هاوس', 'تأمين', 'الحالة', 'ملاحظات', 'بروكر', 'الأونر', 'عمولتك', ''];
+  const rowHtml = (b, i) => {
     const n = b ? Number(b.nights) || 0 : 0;
-    return { at: b ? `data-row="${b.id}"` : 'data-new', cl: b && b.status === 'cancelled' ? 'xs-cx' : '', td: [
+    return { at: b ? `data-row="${b.id}"` : 'data-new', cl: b && b.status === 'cancelled' ? 'xs-cx' : '', td: [`<td class="no">${b ? i + 1 : ''}</td>`,
       cell('chalet_label', b?.chalet_label, 'text', 'w-ch').replace('<input', b ? '<input' : '<input placeholder="+ حجز جديد"'), cell('tenant', b?.tenant, 'text', 'w-nm'), cell('phone', b?.phone, 'text', 'w-ph'),
       dcell('check_in', b?.check_in), dcell('check_out', b?.check_out), `<td data-c="n">${b ? n : ''}</td>`,
       cell('_price', b && n ? Math.round(Number(b.rent_total) / n) : '', 'number'), cell('rent_total', b ? Number(b.rent_total) : '', 'number', 'w-b'), cell('arboun', b ? Number(b.arboun) : '', 'number'),
@@ -2412,7 +2414,7 @@ async function ledgerView() {
     const live = list.filter((b) => b.status !== 'cancelled');
     const sum = (k) => f0(live.reduce((a, b) => a + Number(b[k] || 0), 0));
     return `<datalist id="l-chs">${CH.map((c) => `<option value="${esc(chLabel(c))}">`).join('')}</datalist>${frame(EH,
-      ['الإجمالي', `${live.length} حجز`, '', '', '', sum('nights'), '', sum('rent_total'), sum('arboun'), f0(live.reduce((a, b) => a + Math.max(Number(b.rent_total) - Number(b.arboun), 0), 0)), sum('housekeeping'), sum('security'), '', '', '', '', sum('my_commission'), ''],
+      ['', 'الإجمالي', `${live.length} حجز`, '', '', '', sum('nights'), '', sum('rent_total'), sum('arboun'), f0(live.reduce((a, b) => a + Math.max(Number(b.rent_total) - Number(b.arboun), 0), 0)), sum('housekeeping'), sum('security'), '', '', '', '', sum('my_commission'), ''],
       [...list.slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id), ...(q || pg === OLD || pg === CXL ? [] : [null])].map(rowHtml), true, 'مفيش حجوزات هنا')}`;
   };
   // الصف مقسوم على جدولين (الشاليه لوحده)، فبنجيب الاتنين مع بعض
@@ -2734,6 +2736,12 @@ async function reportView() {
     all: ['كل الحجوزات', '2000-01-01', '2100-12-31'],
   };
   let key = 'month', from = P.month[1], to = P.month[2];
+  // نفس الشاليه ممكن يكون متسجل «Pilot studio» أو «Pilot studio · لا هاسياندا»
+  const nm = (g) => (g[0].chalet_label || 'غير محدد').split(' · ')[0]; const chKey = (b) => plain((b.chalet_label || '').split(' · ')[0]);
+  const fullD = (s) => `${dstr(s)} ${yr(Number(s.slice(0, 4)))}`; const perName = () => (key === 'month' || key === 'prev' ? `${MONTHS_AR[Number(from.slice(5, 7)) - 1]} ${yr(Number(from.slice(0, 4)))}` : key === 'all' ? 'كل الحجوزات' : key === 'custom' ? `من ${fullD(from)} لـ ${fullD(to)}` : P[key][0]);
+  const sendSum = async (k) => { const list = all.filter((b) => b.check_in >= from && b.check_in <= to && chKey(b) === k); if (!list.length) return; const un = noCm(list);
+    const { data: os } = await sb.from('owner_links').select('owner_phone, chalets(code)'); const o = (os || []).find((x) => plain(x.chalets?.code) === k);
+    ownerMsgBox(summaryText({ code: nm(list), period: perName(), list }), o?.owner_phone, 'ملخص لصاحب الشاليه', un ? `${num(un)} حجز من غير عمولة، فالملخص طالع من غير فلوس عشان سعر العميل ما يبانش. حدد عمولتك في الشيت، والحساب يظهر لوحده.` : undefined); };
   const draw = () => {
     const L = all.filter((b) => b.check_in >= from && b.check_in <= to);
     const S = (f) => L.reduce((s, b) => s + f(b), 0);
@@ -2744,17 +2752,18 @@ async function reportView() {
     const mk = Object.keys(months).sort();
     const maxM = Math.max(1, ...Object.values(months));
     const srcs = by((b) => b.source);
-    const card = (name, cells) => `<article class="t-c rp-c"><b>${esc(name)}</b><div class="${cells.length === 4 ? 'c4' : ''}">${cells.map(([l, v]) => `<span><small>${l}</small>${v}</span>`).join('')}</div></article>`; const cmTxt = (g, v) => (noCm(g) ? 'ناقصة' : nf0(v));
+    const card = (name, cells, sum = '') => `<article class="t-c rp-c"><b>${esc(name)}</b><div class="${cells.length === 4 ? 'c4' : ''}">${cells.map(([l, v]) => `<span><small>${l}</small>${v}</span>`).join('')}</div>${sum ? `<button class="btn btn-outline" type="button" data-sum="${esc(sum)}">ملخص لصاحب الشاليه</button>` : ''}</article>`; const cmTxt = (g, v) => (noCm(g) ? 'ناقصة' : nf0(v));
     main.querySelector('#r-body').innerHTML = `
       <div class="kpis">
         <div class="kpi gold"><span>كسبت</span><b>${L.length && noCm(L) === L.length ? '—' : LM(S(netOf))}</b><small>${cmNote(L, 'عمولتك بعد البروكر')}</small></div>
         <div class="kpi"><span>أجّرت</span><b>${num(L.length)} حجز</b><small>${num(nightsTot)} ليلة · ${num(new Set(L.map((b) => b.chalet_id || b.chalet_label)).size)} شاليه</small></div>
         <div class="kpi"><span>إجمالي الإيجارات</span><b>${LM(S((b) => Number(b.rent_total)))}</b><small>هاوس كيبنج: ${LM(S((b) => Number(b.housekeeping)))}</small></div>
         <div class="kpi"><span>استلمت</span><b>${LM(S((b) => Number(b.rent_total) - remainingOf(b)))}</b><small>باقي عند العملا: ${LM(S(remainingOf))}</small></div>
+        <div class="kpi wide"><div><span>تأمينات معاك دلوقتي</span><b>${LM(S(secHeld))}</b><small>بترجع للعميل عند الخروج، ومش من مكسبك</small></div><div><span>هتستلمه عند الوصول</span><b>${LM(S(secNext))}</b><small>مع باقي الفلوس</small></div></div>
       </div>
       ${L.length ? `
       <div class="sec-h"><h2>كل شاليه</h2></div>
-      <div class="rp-l">${by((b) => b.chalet_label).map(([k, g]) => { const n = g.reduce((s, b) => s + Number(b.nights), 0); return card(k.split(' · ')[0], [['حجوزات', num(g.length)], ['ليالي', num(n)], ...(days ? [['الإشغال', `${num(Math.min(100, Math.round(n / days * 100)))}٪`]] : []), ['الإيجار', nf0(g.reduce((s, b) => s + Number(b.rent_total), 0))], ['عمولتك', cmTxt(g, g.reduce((s, b) => s + netOf(b), 0))]]); }).join('')}</div>
+      <div class="rp-l">${by(chKey).map(([k, g]) => { const n = g.reduce((s, b) => s + Number(b.nights), 0); return card(nm(g), [['حجوزات', num(g.length)], ['ليالي', num(n)], ...(days ? [['الإشغال', `${num(Math.min(100, Math.round(n / days * 100)))}٪`]] : []), ['الإيجار', nf0(g.reduce((s, b) => s + Number(b.rent_total), 0))], ['عمولتك', cmTxt(g, g.reduce((s, b) => s + netOf(b), 0))]], k); }).join('')}</div>
       ${mk.length > 1 ? `<div class="sec-h"><h2>كل شهر</h2></div><div class="box"><div class="bar-chart">${mk.map((k) => `<div class="br"><span>${MONTHS_AR[Number(k.slice(5)) - 1]} ${yr(k.slice(0, 4))}</span><span class="bt"><i style="width:${Math.round(months[k] / maxM * 100)}%"></i></span><span class="bv">${LM(months[k])}</span></div>`).join('')}</div></div>` : ''}
       <div class="sec-h"><h2>كل مالك</h2></div>
       <div class="rp-l">${by((b) => b.owner).map(([k, g]) => { const r = g.reduce((s, b) => s + Number(b.rent_total), 0), c = g.reduce((s, b) => s + Number(b.my_commission), 0); return card(k, [['حجوزات', num(g.length)], ['الإيجار', nf0(r)], ['عمولتك', cmTxt(g, c)], ['للمالك', cmTxt(g, r - c)]]); }).join('')}</div>
@@ -2767,6 +2776,7 @@ async function reportView() {
     <button class="btn btn-outline rp-x" type="button" id="r-xls">${icon('grid')} تنزيل إكسل للفترة دي</button>
     <div id="r-body"></div>`;
   main.addEventListener('click', (e) => {
+    const sm = e.target.closest('[data-sum]'); if (sm) return void sendSum(sm.dataset.sum);
     const b = e.target.closest('[data-p]');
     if (!b) return;
     key = b.dataset.p; [, from, to] = P[key];

@@ -1,7 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { commBox, ownerText, ownerMsgBox } from './comm.js?v=3';
+import { commBox, ownerText, ownerMsgBox } from './comm.js?v=4';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=36';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=62';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
