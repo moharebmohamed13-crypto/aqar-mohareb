@@ -1,4 +1,5 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=36';
+import { commBox } from './comm.js?v=1';
 
 const app = document.getElementById('app');
 let session = null;
@@ -29,8 +30,8 @@ function toast(msg, err = false) {
 const closeAll = () => { const l = $$('dialog[open]'); l.forEach((d) => { d.dispatchEvent(new Event('cancel')); if (d.open) d.close(); }); return l.length; };
 const showD = HTMLDialogElement.prototype.showModal; let inDlg = !!history.state?.dlg;
 HTMLDialogElement.prototype.showModal = function open() { if (!history.state?.dlg) history.pushState({ dlg: 1 }, ''); inDlg = true; showD.call(this); };
-window.addEventListener('popstate', () => { const was = inDlg; const url = location.href; inDlg = !!history.state?.dlg; const n = closeAll(); if (was && !inDlg && !n && url === popUrl) history.back(); popUrl = location.href; });
-let popUrl = location.href;
+window.addEventListener('popstate', () => { const was = inDlg; const url = location.href; inDlg = !!history.state?.dlg; let n = closeAll(); if (n && onBack) { history.pushState({ dlg: 1 }, ''); inDlg = true; } else if (!n && onBack && was) { onBack(); n = 1; } if (was && !inDlg && !n && url === popUrl) history.back(); popUrl = location.href; });
+let popUrl = location.href; let onBack = null; // شاشة كاملة مفتوحة: الرجوع يقفلها
 window.addEventListener('hashchange', () => { closeAll(); popUrl = location.href; inDlg = !!history.state?.dlg; });
 function confirmBox(title, text, yes = 'حذف') {
   const d = $('#confirm');
@@ -1923,7 +1924,7 @@ async function dayBooking(r) {
 }
 async function calendarView() {
   const main = shell('calendar', '<div class="skeleton"></div>');
-  const [{ data: chalets, error }, { data: links }] = await Promise.all([sb.from('chalets').select('id, code, title, offer_type').eq('offer_type', 'rent').order('code'), sb.from('owner_links').select('chalet_id, token')]);
+  const [{ data: chalets, error }, { data: links }] = await Promise.all([sb.from('chalets').select('id, code, title, offer_type, price_night, weekend_price').eq('offer_type', 'rent').order('code'), sb.from('owner_links').select('chalet_id, token')]);
   if (error) return fail(error);
   if (!chalets.length) { main.innerHTML = '<div class="empty">مفيش شاليهات إيجار لسه</div>'; return; }
   const OL = new Map((links || []).map((x) => [x.chalet_id, x.token]));
@@ -1935,28 +1936,34 @@ async function calendarView() {
   let blocked = new Map(); let pending = new Map();
   async function load() {
     const a = iso(MON(from)); const b = iso(new Date(t0.getFullYear(), t0.getMonth() + 12, 0));
-    const [{ data: bd, error: e1 }, { data: rq }] = await Promise.all([
+    const [{ data: bd, error: e1 }, { data: rq }, { data: po }] = await Promise.all([
       sb.from('blocked_dates').select('day, request_id, booking_id, inquiry_id, by_owner, booking_requests(name), bookings(tenant)').eq('chalet_id', cid).gte('day', a).lte('day', b),
       sb.from('booking_requests').select('id, name, check_in, check_out').eq('chalet_id', cid).eq('status', 'pending').eq('kind', 'rent').lte('check_in', b).gte('check_out', a),
+      sb.from('price_offers').select('id, kind, price, start_day, end_day').eq('chalet_id', cid).eq('status', 'approved').gte('end_day', a),
     ]);
+    off = po || [];
     if (e1) fail(e1);
     blocked = new Map((bd || []).map((r) => [r.day, r])); pending = new Map();
     (rq || []).forEach((r) => { for (let d = r.check_in; d < r.check_out; d = addDays(d, 1)) pending.set(d, r.name); });
   }
+  // زي تقويم إير بي إن بي: أيام الأسبوع فوق كل شهر، سعر الليلة تحت الرقم، والحجز شريط باسم العميل
+  let off = []; let wkd = [4, 5];
+  const price = (k) => { const c = chalets.find((x) => x.id === cid); const o = off.filter((x) => k >= x.start_day && k <= x.end_day).sort((a, b) => (b.kind === 'season') - (a.kind === 'season') || b.id - a.id)[0]; return o ? o.price : wkd.includes(new Date(`${k}T00:00:00`).getDay()) ? c.weekend_price ?? c.price_night : c.price_night; };
+  const at = (k) => { const d = new Date(`${k}T00:00:00`); const lead = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 1) % 7; const i = lead + d.getDate() - 1; return [Math.floor(i / 7) + 1, (i % 7) + 1]; };
+  const stay = (k) => { const b = blocked.get(k); if (b && (b.request_id || b.booking_id)) return { id: `b${b.booking_id || b.request_id}`, n: b.booking_requests?.name || b.bookings?.tenant || 'محجوز', c: '' }; if (b && b.inquiry_id) return { id: `i${b.inquiry_id}`, n: 'محجوز لعميل ساعة', c: 'hold' }; return !b && pending.has(k) ? { id: `p${pending.get(k)}`, n: `طلب: ${pending.get(k)}`, c: 'ask' } : null; };
   const cell = (k) => {
-    const b = blocked.get(k); const pn = pending.get(k); const past = k < todayISO(); const bk = b && (b.request_id || b.booking_id);
-    const cls = b ? (bk ? 'booked' : b.inquiry_id ? 'booked hold' : b.by_owner ? 'blocked by-owner' : 'blocked') : pn ? 'pending' : 'free';
-    const label = b ? (bk ? (b.booking_requests?.name || b.bookings?.tenant || 'محجوز') : b.inquiry_id ? 'محجوز لعميل ساعة' : b.by_owner ? 'قفله المالك' : 'مقفول') : pn ? `طلب: ${pn}` : '';
-    return `<button type="button" class="cal-cell ${cls} ${past ? 'past' : ''} ${k === todayISO() ? 'today' : ''}" data-day="${k}" data-l="${esc(label)}" ${past && !label ? 'disabled' : ''}><b>${num(Number(k.slice(8)))}</b><small>${esc(label)}</small></button>`;
+    const b = blocked.get(k); const st = stay(k); const past = k < todayISO(); const [r, c] = at(k); const shut = b && !st;
+    const label = st ? st.n : shut ? (b.by_owner ? 'قفله المالك' : 'مقفول') : ''; const p = price(k);
+    return `<button type="button" class="ab-c ${st ? 'st' : ''} ${shut ? `off ${b.by_owner ? 'own' : ''}` : ''} ${past ? 'past' : ''} ${k === todayISO() ? 'now' : ''}" style="grid-area:${r}/${c}" data-day="${k}" data-l="${esc(label)}" aria-label="${dstr(k)} ${esc(label || 'فاضي')}" ${past && !label ? 'disabled' : ''}><b>${num(Number(k.slice(8)))}</b>${st ? '' : `<small>${shut ? (b.by_owner ? 'المالك' : 'مقفول') : past || !p ? '' : nf0(p)}</small>`}</button>`;
   };
-  const month = (n) => { const m = MON(n); const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
-    return `<section class="cal-m" data-n="${n}"><h2>${MONTHS_AR[m.getMonth()]} ${yr(m.getFullYear())}</h2><div class="cal-grid">${'<span></span>'.repeat((m.getDay() + 1) % 7)}${Array.from({ length: days }, (_, i) => cell(iso(new Date(m.getFullYear(), m.getMonth(), i + 1)))).join('')}</div></section>`; };
+  const bars = (ks) => { const out = []; let s = null; ks.forEach((k, i) => { const x = stay(k); const [r, c] = at(k); if (s && x && x.id === s.id && s.r === r) { s.e = c; } else { if (s) out.push(s); s = x ? { ...x, r, s: c, e: c, first: i > 0 ? stay(ks[i - 1])?.id !== x.id : stay(addDays(k, -1))?.id !== x.id } : null; } if (s) s.last = stay(addDays(k, 1))?.id !== s.id; }); if (s) out.push(s);
+    return out.map((x) => `<span class="ab-b ${x.c} ${x.s === x.e ? 'one' : ''} ${x.first ? 'f' : ''} ${x.last ? 'l' : ''}" style="grid-area:${x.r}/${x.s}/auto/${x.e + 1}">${esc(x.n)}</span>`).join(''); };
+  const month = (n) => { const m = MON(n); const ks = Array.from({ length: new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate() }, (_, i) => iso(new Date(m.getFullYear(), m.getMonth(), i + 1)));
+    return `<section class="cal-m" data-n="${n}"><h2>${MONTHS_AR[m.getMonth()]} ${yr(m.getFullYear())}</h2><div class="ab-w">${['سبت', 'أحد', 'إتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map((w) => `<span>${w}</span>`).join('')}</div><div class="ab-g">${ks.map(cell).join('')}${bars(ks)}</div></section>`; };
   const months = () => { $('#cal-ms', main).innerHTML = Array.from({ length: 12 - from }, (_, i) => month(from + i)).join(''); };
   main.innerHTML = `
-    <div class="cal-bar"><div class="cal-pick"><select id="ch" aria-label="الشاليه">${chalets.map((c) => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.code)}${c.title && c.title !== c.code ? ` · ${esc(c.title)}` : ''}</option>`).join('')}</select><button class="btn btn-outline" type="button" data-olink>لينك المالك</button></div>
-      <div class="cal-grid">${['سبت', 'أحد', 'إتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map((w) => `<span class="cal-wd">${w}</span>`).join('')}</div></div>
-    <div class="cal-legend"><span><i style="background:#30312D"></i>محجوز</span><span><i style="background:#DCD6CA"></i>قفلته إنت</span><span><i style="background:#89917A"></i>قفله المالك</span><span><i style="border:2px dashed #89917A"></i>طلب مستني</span></div>
-    <p class="hint">دوس على يوم فاضي يتقفل، ودوس تاني يتفتح. دوس على المحجوز تعرف مين، ولو خلص إقامته تطلب رأيه.</p>
+    <div class="cal-bar"><div class="cal-pick"><select id="ch" aria-label="الشاليه">${chalets.map((c) => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.code)}${c.title && c.title !== c.code ? ` · ${esc(c.title)}` : ''}</option>`).join('')}</select><button class="btn btn-outline" type="button" data-olink>لينك المالك</button></div></div>
+    <p class="hint">دوس على يوم فاضي يتقفل، ودوس تاني يتفتح. دوس على الحجز تشوف العميل، ولو خلص إقامته تطلب رأيه.</p>
     <button class="linklike cal-prev" type="button" data-prev>الشهور اللي فاتت</button>
     <div id="cal-ms"></div>`;
   $('.cal-bar', main).style.top = `${$('.a-top')?.offsetHeight || 0}px`;
@@ -1977,6 +1984,7 @@ async function calendarView() {
     if (b) blocked.delete(k); else blocked.set(k, { day: k });
     c.outerHTML = cell(k); // اليوم نفسه بس بيتغير، والصفحة تفضل مكانها
   });
+  const { data: ss } = await sb.from('site_settings').select('theme').eq('id', 1).maybeSingle(); if (Array.isArray(ss?.theme?.rules?.weekend)) wkd = ss.theme.rules.weekend.map(Number);
   await reload();
 }
 
@@ -2188,15 +2196,15 @@ const cmNote = (l, ok) => { const n = noCm(l); return n ? `${num(n)} حجز من
 const askCm = (b, title = 'عمولتك كام؟') => new Promise((res) => {
   const d = document.createElement('dialog'); d.className = 'olink-dlg sh-d cm-d'; let out = null; const rent = Number(b.rent_total) || 0;
   d.innerHTML = `<form><div class="sh-dh"><b>${title}</b></div><p>${esc(b.tenant || 'عميل')} · ${esc((b.chalet_label || '').split(' · ')[0])} · ${dstr(b.check_in)}<br>الإيجار ${LM(rent)}</p>
-    <input inputmode="numeric" autocomplete="off" aria-label="عمولتك بالجنيه" value="${hasCm(b) ? Number(b.my_commission) : ''}" placeholder="المبلغ بالجنيه"><p class="cm-e" role="alert"></p>
+    <div data-cmx></div><p class="cm-e" role="alert"></p>
     <div class="olink-act"><button class="btn btn-dark">احفظ</button><button class="btn" type="button" data-x>بعدين</button></div></form>`;
-  document.body.append(d); const f = d.querySelector('form'); const i = d.querySelector('input'); const er = d.querySelector('.cm-e');
-  f.onsubmit = async (e) => { e.preventDefault(); const v = i.value.replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[,،٬\s]/g, '');
-    er.textContent = !/^\d+$/.test(v) ? 'اكتب رقم عمولتك. لو مفيش، اكتب 0' : Number(v) > rent ? 'العمولة أكبر من الإيجار' : ''; if (er.textContent) return i.focus();
-    const bt = f.querySelector('.btn-dark'); bt.disabled = true; const { data, error } = await sb.from('bookings').update({ my_commission: Number(v), commission_set: true }).eq('id', b.id).select().single();
+  document.body.append(d); const f = d.querySelector('form'); const er = d.querySelector('.cm-e'); const nt = Number(b.nights) || nights(b.check_in, b.check_out);
+  const cx = commBox(d.querySelector('[data-cmx]'), { rent: () => rent, nights: () => nt, cur: hasCm(b) ? b.my_commission : null, onchange: () => { er.textContent = ''; } });
+  f.onsubmit = async (e) => { e.preventDefault(); const r = cx.read(); if (r.err) { er.textContent = r.err; return cx.focus(); }
+    const bt = f.querySelector('.btn-dark'); bt.disabled = true; const { data, error } = await sb.from('bookings').update({ my_commission: r.v, commission_set: true }).eq('id', b.id).select().single();
     if (error) { bt.disabled = false; er.textContent = 'ما اتحفظتش، جرّب تاني'; return; } out = data || b; toast('العمولة اتحفظت'); d.close(); };
   d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }; d.onclose = () => { d.remove(); res(out); };
-  d.showModal(); i.focus(); i.select();
+  d.showModal(); cx.focus();
 });
 // بعد تأكيد حجز من الطلبات: اسأله على العمولة فورًا
 const askCmFor = async (col, val) => { const { data } = await sb.from('bookings').select('*').eq(col, val).eq('status', 'active').limit(1); const b = (data || [])[0]; if (b && !hasCm(b)) await askCm(b, 'الحجز اتأكد. عمولتك كام؟'); };
@@ -2273,7 +2281,7 @@ async function todayView() {
 }
 
 // ---------- الزيارات ----------
-const SRC_AR = { facebook: 'فيسبوك', instagram: 'إنستجرام', google: 'جوجل', tiktok: 'تيك توك', whatsapp: 'واتساب', direct: 'مش معروف (لينك مباشر)', site: 'من جوه الويب سايت', other: 'مواقع تانية', fb: 'فيسبوك', wa: 'واتساب', ig: 'إنستجرام', tt: 'تيك توك' };
+const SRC_AR = { facebook: 'فيسبوك', instagram: 'إنستجرام', google: 'جوجل', tiktok: 'تيك توك', whatsapp: 'واتساب', direct: 'واتساب أو لينك مباشر', site: 'من جوه الويب سايت', other: 'مواقع تانية', fb: 'فيسبوك', wa: 'واتساب', ig: 'إنستجرام', tt: 'تيك توك' };
 const PAGE_AR = { index: 'الصفحة الرئيسية', lh: 'الصفحة الرئيسية', chalet: 'صفحات الشاليهات', village: 'صفحة القرية', results: 'نتايج البحث', book: 'الحجز', 'index-old': 'الصفحة القديمة' };
 let STATS_DAYS = 7;
 async function statsView() {
@@ -2300,7 +2308,7 @@ async function statsView() {
     <div class="box st-list">${d.chalets.length ? d.chalets.map((x) => bar(`${esc(x.code)} <small>${esc(x.title || '')}</small>`, x.u, chMax, 'زائر')).join('') : '<div class="mini-empty">لسه مفيش زيارات لشاليهات.</div>'}</div>
     <div class="sec-h"><h2>الصفحات</h2></div>
     <div class="box st-list">${d.pages.length ? d.pages.map((x) => bar(PAGE_AR[x.p] || esc(x.p), x.n, d.pages[0].n)).join('') : '<div class="mini-empty">لسه مفيش زيارات.</div>'}</div>
-    <p class="hint" style="margin-top:14px">فيسبوك وإنستجرام وتيك توك وجوجل بيتعرفوا لوحدهم. الواتساب ما بيقولش إن الزائر جه منه، فلما تبعت لينك على الواتساب ضيف في آخره <b dir="ltr">?s=wa</b>، زي: <span dir="ltr">aqarmohareb.com/LH03?s=wa</span></p>`;
+    <p class="hint" style="margin-top:14px">انزل بالبوست عادي ومش محتاج تكتب حاجة في اللينك: فيسبوك وإنستجرام وتيك توك وجوجل بيتعرفوا لوحدهم. الواتساب ما بيقولش إن الزائر جه منه، فبيتحسب مع اللينك المباشر.</p>`;
   bind();
   function bind() { main.querySelectorAll('[data-days]').forEach((b) => (b.onclick = () => { STATS_DAYS = Number(b.dataset.days); statsView(); })); }
 }
@@ -2342,29 +2350,29 @@ async function ledgerView() {
   let was = '';
   const draw = () => {
     const list = filtered(); const act = list.filter((b) => b.status === 'active'); const tot = (f) => act.reduce((s, b) => s + Number(f(b) || 0), 0); const un = noCm(act);
-    const ms = [...new Set(inPage().map((b) => b.check_in.slice(0, 7)))].sort();
+    const ms = [...new Set(inPage().map((b) => b.check_in.slice(0, 7)))].sort(); const cnt = (x) => rows.filter((b) => pageOf(b) === x).length;
     const o1 = main.querySelector('.sh-x'); const o2 = main.querySelector('.sh-v'); const key = `${pg}|${mon}|${q}`; const keep = was.startsWith(`${key}|`) && o2 ? [was === `${key}|${edit}` && o1 ? o1.scrollLeft : 0, o2.scrollTop] : null; was = `${key}|${edit}`;
-    main.querySelector('#l-body').innerHTML = `
-      ${q || ms.length < 2 ? '' : `<div class="sh-m">${[['', 'كل الشهور'], ...ms.map((m) => [m, MONTHS_AR[Number(m.slice(5)) - 1]])].map(([k, l]) => `<button type="button" data-mon="${k}" aria-pressed="${k === mon}">${l}</button>`).join('')}</div>`}
-      ${pg === CXL && !q ? '' : `<div class="t-c sh-k"><div class="big"><small>عمولتك</small><b>${un === act.length && un ? 'لسه ما اتحددتش' : LM(tot(netOf))}</b>${un ? `<small>${num(un)} حجز من غير عمولة</small>` : ''}</div><span><i><small>الإيجارات</small>${LM(tot((b) => b.rent_total))}</i><i><small>${num(act.length)} حجز</small>${num(tot((b) => b.nights))} ليلة</i><i><small>باقي عند العملا</small>${LM(tot(remainingOf))}</i><i><small>تأمينات معاك</small>${LM(tot((b) => (secBack(b) ? 0 : b.security)))}</i></span></div>`}
-      <section class="sh ${full ? 'full' : ''}"><div class="sh-h"><b>${q ? 'نتيجة البحث' : pg}</b><span>${edit ? '' : `<button type="button" data-z="-1" aria-label="صغّر الشيت">−</button><button type="button" data-z="1" aria-label="كبّر الشيت">+</button>`}<button type="button" data-full>${full ? 'إغلاق' : 'شاشة كاملة'}</button><button type="button" data-edit aria-pressed="${edit}">${edit ? 'خلصت' : 'تعديل'}</button></span></div>
+    main.querySelector('#l-body').innerHTML = full ? `
+      <section class="sh full"><div class="sh-h"><b>${pg}</b><span>${edit ? '' : '<button type="button" data-z="-1" aria-label="صغّر الشيت">−</button><button type="button" data-z="1" aria-label="كبّر الشيت">+</button>'}<button type="button" data-edit aria-pressed="${edit}">${edit ? 'خلصت' : 'تعديل'}</button><button type="button" data-full>إغلاق</button></span></div>
+        ${ms.length < 2 ? '' : `<div class="sh-m">${[['', 'كل الشهور'], ...ms.map((m) => [m, MONTHS_AR[Number(m.slice(5)) - 1]])].map(([k, l]) => `<button type="button" data-mon="${k}" aria-pressed="${k === mon}">${l}</button>`).join('')}</div>`}
         ${edit ? gridHtml(list) : sheetHtml(list)}
-        <nav class="sh-p" aria-label="صفحات الشيت">${pages().map((x) => `<button type="button" data-pg="${x}" aria-pressed="${!q && x === pg}">${x}</button>`).join('')}</nav></section>
-      <p class="hint">${edit ? 'اكتب في أي خانة وهي بتتحفظ لوحدها. حجز جديد: اكتبه في آخر صف.' : 'دوس على أي سطر تشوف تفاصيله وتكتب عمولتك. و«تعديل» تكتب في الخانات على طول زي الإكسل.'}</p>`;
+        <nav class="sh-p" aria-label="صفحات الشيت">${pages().map((x) => `<button type="button" data-pg="${x}" aria-pressed="${x === pg}">${x}</button>`).join('')}</nav></section>`
+      : q ? `<div class="t-c sh-l">${list.slice(0, 60).map((b) => `<button type="button" class="tk" data-hit="${b.id}"><span class="tk-x"><b>${esc(b.tenant)}</b><small>${esc((b.chalet_label || '').split(' · ')[0])} · ${dstr(b.check_in)} · ${LM(b.rent_total)}</small></span><span class="ch ${stOf(b)[1]}">${stOf(b)[0]}</span></button>`).join('') || '<p class="xs-empty">مفيش نتيجة بالاسم ده</p>'}</div>`
+      : `<h2 class="t-h">افتح الشيت</h2><div class="t-c sh-l">${pages().map((x) => `<button type="button" class="tk" data-sheet="${x}"><span class="tk-i">${icon(x === CXL ? 'cal' : 'grid')}</span><span class="tk-x"><b>${x === CXL ? 'الحجوزات الملغية' : x === OLD ? x : `حجوزات ${x}`}</b><small>${num(cnt(x))} حجز</small></span><span class="tk-b ${x === '2027' ? 'p' : ''}">افتح</span></button>`).join('')}</div>
+      ${pg === CXL ? '' : `<h2 class="t-h">حسابات ${pg}${mon ? ` · ${MONTHS_AR[Number(mon.slice(5)) - 1]}` : ''}</h2><div class="t-c sh-k"><div class="big"><small>عمولتك</small><b>${un === act.length && un ? 'لسه ما اتحددتش' : LM(tot(netOf))}</b>${un ? `<small>${num(un)} حجز من غير عمولة</small>` : ''}</div><span><i><small>الإيجارات</small>${LM(tot((b) => b.rent_total))}</i><i><small>${num(act.length)} حجز</small>${num(tot((b) => b.nights))} ليلة</i><i><small>باقي عند العملا</small>${LM(tot(remainingOf))}</i><i><small>تأمينات معاك</small>${LM(tot((b) => (secBack(b) ? 0 : b.security)))}</i></span></div>`}`;
     document.body.classList.toggle('sh-lock', full); fit();
-    if (keep) { const x = main.querySelector('.sh-x'); if (x) x.scrollLeft = keep[0]; main.querySelector('.sh-v').scrollTop = keep[1]; }
+    if (keep && full) { const x = main.querySelector('.sh-x'); if (x) x.scrollLeft = keep[0]; main.querySelector('.sh-v').scrollTop = keep[1]; }
   };
   // تفاصيل الحجز لما يدوس على السطر
   const openRow = (b) => {
     const d = document.createElement('dialog'); d.className = 'olink-dlg sh-d'; const s = stOf(b); const r = (l, v) => (v === '' || v == null ? '' : `<div><span>${l}</span><b>${v}</b></div>`); const ph = String(b.phone || '').replace(/\D/g, ''); const wa = ph.startsWith('0') ? `2${ph}` : ph;
     d.innerHTML = `<div class="sh-dh"><b>${esc(b.tenant)}</b><span class="ch ${s[1]}">${s[0]}</span></div><p>${esc((b.chalet_label || '').split(' · ')[0])} · ${dstr(b.check_in)} لـ ${dstr(b.check_out)} · ${num(b.nights)} ${b.nights === 1 ? 'ليلة' : 'ليالي'}</p>
       ${ph ? `<div class="olink-act"><a class="btn" href="tel:${esc(b.phone)}">اتصل</a><a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener">واتساب</a></div>` : ''}${rvBtn(b)}
-      ${b.status === 'cancelled' ? '' : `<form class="sh-c"><label>عمولتك في الحجز ده<input inputmode="numeric" autocomplete="off" value="${hasCm(b) ? Number(b.my_commission) : ''}" placeholder="اكتبها إنت"></label><button class="btn btn-dark">احفظ</button></form>`}
+      ${b.status === 'cancelled' ? '' : `<div class="sh-cm"><span>عمولتك<b>${hasCm(b) ? LM(b.my_commission) : 'لسه ما اتحددتش'}</b></span><button class="btn btn-dark" type="button" data-cmo>${hasCm(b) ? 'عدّلها' : 'حددها'}</button></div>`}
       <div class="sh-r">${r('الموبايل', b.phone ? `<bdi dir="ltr">${esc(b.phone)}</bdi>` : '')}${r('الإجمالي', LM(b.rent_total))}${r('العربون', LM(b.arboun))}${r('المتبقي', LM(Math.max(b.rent_total - b.arboun, 0)))}${r('الهاوس', LM(b.housekeeping))}${r('التأمين', LM(b.security))}${r('البروكر', esc(b.broker || ''))}${r('الأونر', esc(b.owner || ''))}${r('ملاحظات', esc(b.notes || ''))}</div>
       <div class="olink-act"><a class="btn" href="#/ledger/${b.id}">تعديل الحجز</a><button class="btn" type="button" data-x>إغلاق</button></div>`;
     document.body.append(d); d.showModal(); d.onclose = () => d.remove(); d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]') || e.target.closest('a[href^="#/"]')) d.close(); };
-    const f = d.querySelector('form'); if (f) f.onsubmit = async (e) => { e.preventDefault(); const v = f.querySelector('input').value.replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[,،٬\s]/g, ''); if (!/^\d+$/.test(v)) return toast('اكتب رقم عمولتك (لو مفيش، اكتب 0)', true); if (Number(v) > Number(b.rent_total)) return toast('العمولة أكبر من الإيجار', true);
-      const { data: nb, error } = await sb.from('bookings').update({ my_commission: Number(v), commission_set: true }).eq('id', b.id).select().single(); if (error) return fail(error); Object.assign(b, nb); d.close(); draw(); toast('العمولة اتحفظت'); };
+    const cb = d.querySelector('[data-cmo]'); if (cb) cb.onclick = async () => { const nb = await askCm(b); if (nb) { Object.assign(b, nb); d.close(); draw(); } };
   };
   // ---------- الشيت: كل خانة بتتكتب فيها مباشرة وبتتحفظ لوحدها ----------
   const CH = [];
@@ -2462,18 +2470,21 @@ async function ledgerView() {
     <div id="l-body"></div>`;
   main.addEventListener('click', (e) => { if (e.target.matches('.dt input')) { try { e.target.showPicker(); } catch { /* */ } } });
   const refit = () => (main.isConnected && $('#l-body') ? fit() : removeEventListener('resize', refit)); addEventListener('resize', refit); document.fonts?.ready.then(refit);
+  const shut = () => { full = false; edit = false; onBack = null; draw(); scrollTo(0, 0); };
   $('#l-q').oninput = (e) => { q = e.target.value.trim().toLowerCase(); draw(); };
   main.addEventListener('click', (e) => {
     const g = (s) => e.target.closest(s); let x;
     if ((x = g('[data-pg]'))) { pg = x.dataset.pg; mon = ''; if (q) { q = ''; $('#l-q').value = ''; } return draw(); }
     if ((x = g('[data-mon]'))) { mon = x.dataset.mon; return draw(); }
     if ((x = g('[data-z]'))) { const S = [0.45, 0.6, 0.8, 1, 1.2]; const n = S.indexOf(z) < 0 ? 3 : S.indexOf(z); z = S[Math.min(S.length - 1, Math.max(0, n + Number(x.dataset.z)))]; try { localStorage.setItem('sh-z', z); } catch { /* */ } $$('.sh-t', main).forEach((t) => { t.style.fontSize = `${13 * z}px`; }); fit(); return; }
-    if (g('[data-full]')) { full = !full; return draw(); }
+    if ((x = g('[data-sheet]'))) { pg = x.dataset.sheet; mon = ''; full = true; edit = false; onBack = shut; if (!history.state?.dlg) history.pushState({ dlg: 1 }, ''); inDlg = true; return draw(); }
+    if (g('[data-full]')) return shut();
+    if ((x = g('[data-hit]'))) { const b = rows.find((r) => r.id === Number(x.dataset.hit)); if (b) openRow(b); return; }
     if (g('[data-edit]')) { edit = !edit; return draw(); }
     if ((x = g('[data-open]')) && !g('a')) { const b = rows.find((r) => r.id === Number(x.dataset.open)); if (!b) return;
       if (b.status !== 'cancelled' && g('.sh-x') && e.target.closest('td') === x.lastElementChild.previousElementSibling) { askCm(b).then((nb) => { if (nb) { Object.assign(b, nb); draw(); } }); return; } openRow(b); }
   });
-  window.addEventListener('hashchange', () => document.body.classList.remove('sh-lock'), { once: true });
+  window.addEventListener('hashchange', () => { onBack = null; document.body.classList.remove('sh-lock'); }, { once: true });
   sb.from('client_blacklist').select('phone_key').then(({ data }) => { if (data && data.length) { black = new Set(data.map((r) => r.phone_key)); draw(); } }, () => {});
   $('#l-xls').onclick = () => exportXlsx();
   const [{ data: cs }] = await Promise.all([
@@ -2568,7 +2579,7 @@ async function ledgerForm(id) {
             ${nIn('rent_total', 'المبلغ الإجمالي', b.rent_total)}${nIn('housekeeping', 'هاوس كيبنج', b.housekeeping)}
           </div>
           <p class="hint" style="margin:0">الليالي والإجمالي بيتحسبوا لوحدهم من التواريخ وسعر الشاليه.</p></section>
-        <section class="box"><h2>عمولتك في الحجز ده</h2>${nIn('my_commission', 'المبلغ بالجنيه', hasCm(b) ? Number(b.my_commission) : null, 'placeholder="اكتبها إنت"')}<p class="hint" style="margin:0">مفيش حاجة بتتحسب لوحدها. لو سبتها فاضية، الحجز مش هيدخل في مجموع عمولتك لحد ما تحددها.</p></section>
+        <section class="box"><h2>عمولتك في الحجز ده</h2><input type="hidden" name="my_commission" value="${hasCm(b) ? Number(b.my_commission) : ''}"><div id="l-cm"></div></section>
         <details class="box l-more"${id ? '' : ' open'}><summary><h2>العربون والتأمين والمالك</h2><small>بتتحسب لوحدها — افتحها بس لو حاجة اختلفت</small></summary>
           <div class="g2">
             ${nIn('arboun', 'العربون اللي وصلك', b.arboun)}
@@ -2609,6 +2620,8 @@ async function ledgerForm(id) {
       <div><span>عمولتك</span><b>${f.my_commission.value === '' ? 'لسه ما اتحددتش' : LM(V('my_commission'))}</b></div>
       ${V('broker_commission') && f.my_commission.value !== '' ? `<div><span>صافي ليك بعد البروكر</span><b>${LM(V('my_commission') - V('broker_commission'))}</b></div>` : ''}`;
   };
+  let cmR = {}; const cx = commBox($('#l-cm'), { rent: () => V('rent_total'), nights: () => V('weekday_nights') + V('weekend_nights'), cur: hasCm(b) ? b.my_commission : null, onchange: (r) => { cmR = r; f.my_commission.value = r.err ? '' : r.v; } });
+  $('#l-cm').addEventListener('input', () => sum()); $('#l-cm').addEventListener('click', () => sum());
   const recalc = (fromDates) => {
     const c = chalet();
     if (fromDates && f.check_in.value && f.check_out.value && f.check_out.value > f.check_in.value) {
@@ -2618,7 +2631,7 @@ async function ledgerForm(id) {
     }
     if (!manualT) f.rent_total.value = V('weekday_nights') * V('weekday_price') + V('weekend_nights') * V('weekend_price');
     if (!f.chalet_label.value && c) f.chalet_label.value = `${c.code} · ${c.villages?.name || ''}`;
-    sum();
+    cx.refresh(); sum();
   };
   f.chalet_id.onchange = () => {
     const c = chalet();
@@ -2633,7 +2646,6 @@ async function ledgerForm(id) {
     recalc(true);
   };
   f.rent_total.oninput = () => { manualT = true; recalc(); };
-  f.my_commission.oninput = sum;
   f.check_in.onchange = f.check_out.onchange = () => { if (f.check_out.value <= f.check_in.value) f.check_out.value = addDays(f.check_in.value, 1); manualT = false; recalc(true); };
   ['weekday_nights', 'weekday_price', 'weekend_nights', 'weekend_price'].forEach((n) => (f[n].oninput = () => { manualT = false; recalc(); }));
   ['arboun', 'housekeeping', 'security', 'broker_commission'].forEach((n) => (f[n].oninput = sum));
@@ -2643,7 +2655,7 @@ async function ledgerForm(id) {
     e.preventDefault();
     if (!f.tenant.value.trim()) { f.tenant.focus(); return toast('اكتب اسم المستأجر', true); }
     if (!f.chalet_id.value && !f.chalet_label.value.trim()) { f.chalet_label.focus(); return toast('اختار الشاليه أو اكتب اسمه', true); }
-    if (!id && f.my_commission.value === '') { f.my_commission.focus(); return toast('اكتب عمولتك في الحجز ده (لو مفيش، اكتب 0)', true); }
+    if (cmR.err && (!id || !cmR.empty)) { cx.focus(); return toast(cmR.err, true); }
     const row = {
       chalet_id: f.chalet_id.value || null, chalet_label: sOrNull(f.chalet_label.value), tenant: f.tenant.value.trim(), phone: sOrNull(f.phone.value), guests: nOrNull(f.guests.value),
       check_in: f.check_in.value, check_out: f.check_out.value, weekday_nights: V('weekday_nights'), weekday_price: V('weekday_price'), weekend_nights: V('weekend_nights'), weekend_price: V('weekend_price'),
@@ -2696,8 +2708,8 @@ async function reportView() {
   const P = {
     month: ['الشهر ده', iso(y, m, 1), iso(y, m, lastDay(y, m))],
     prev: ['الشهر اللي فات', iso(pm[0], pm[1], 1), iso(pm[0], pm[1], lastDay(pm[0], pm[1]))],
-    season: [`سيزون صيف ${yr(y)}`, iso(y, 6, 1), iso(y, 9, 30)],
-    lastseason: [`سيزون صيف ${yr(y - 1)}`, iso(y - 1, 6, 1), iso(y - 1, 9, 30)],
+    season: [`صيف ${yr(y)}`, iso(y, 6, 1), iso(y, 9, 30)],
+    lastseason: [`صيف ${yr(y - 1)}`, iso(y - 1, 6, 1), iso(y - 1, 9, 30)],
     year: [`سنة ${yr(y)}`, iso(y, 1, 1), iso(y, 12, 31)],
     all: ['من الأول', '2000-01-01', '2100-12-31'],
   };
@@ -2712,34 +2724,27 @@ async function reportView() {
     const mk = Object.keys(months).sort();
     const maxM = Math.max(1, ...Object.values(months));
     const srcs = by((b) => b.source);
+    const card = (name, cells) => `<article class="t-c rp-c"><b>${esc(name)}</b><div class="${cells.length === 4 ? 'c4' : ''}">${cells.map(([l, v]) => `<span><small>${l}</small>${v}</span>`).join('')}</div></article>`; const cmTxt = (g, v) => (noCm(g) ? 'ناقصة' : nf0(v));
     main.querySelector('#r-body').innerHTML = `
       <div class="kpis">
-        <div class="kpi gold"><span>كسبت</span><b>${LM(S(netOf))}</b><small>${cmNote(L, 'عمولتك بعد البروكر')}</small></div>
+        <div class="kpi gold"><span>كسبت</span><b>${L.length && noCm(L) === L.length ? '—' : LM(S(netOf))}</b><small>${cmNote(L, 'عمولتك بعد البروكر')}</small></div>
         <div class="kpi"><span>أجّرت</span><b>${num(L.length)} حجز</b><small>${num(nightsTot)} ليلة · ${num(new Set(L.map((b) => b.chalet_id || b.chalet_label)).size)} شاليه</small></div>
         <div class="kpi"><span>إجمالي الإيجارات</span><b>${LM(S((b) => Number(b.rent_total)))}</b><small>هاوس كيبنج: ${LM(S((b) => Number(b.housekeeping)))}</small></div>
         <div class="kpi"><span>استلمت</span><b>${LM(S((b) => Number(b.rent_total) - remainingOf(b)))}</b><small>باقي عند العملا: ${LM(S(remainingOf))}</small></div>
       </div>
       ${L.length ? `
       <div class="sec-h"><h2>كل شاليه</h2></div>
-      <div class="table-wrap"><table class="ledger"><thead><tr><th>الشاليه</th><th>حجوزات</th><th>ليالي</th>${days ? '<th>الإشغال</th>' : ''}<th>الإيجار</th><th>عمولتك</th></tr></thead><tbody>
-      ${by((b) => b.chalet_label).map(([k, g]) => { const n = g.reduce((s, b) => s + b.nights, 0); return `<tr><td><b>${esc(k)}</b></td><td class="num">${num(g.length)}</td><td class="num">${num(n)}</td>${days ? `<td class="num">${num(Math.min(100, Math.round(n / days * 100)))}%</td>` : ''}<td class="num">${nf0(g.reduce((s, b) => s + Number(b.rent_total), 0))}</td><td class="num"><b>${noCm(g) === g.length ? '—' : nf0(g.reduce((s, b) => s + netOf(b), 0))}</b></td></tr>`; }).join('')}
-      </tbody></table></div>
+      <div class="rp-l">${by((b) => b.chalet_label).map(([k, g]) => { const n = g.reduce((s, b) => s + Number(b.nights), 0); return card(k.split(' · ')[0], [['حجوزات', num(g.length)], ['ليالي', num(n)], ...(days ? [['الإشغال', `${num(Math.min(100, Math.round(n / days * 100)))}٪`]] : []), ['الإيجار', nf0(g.reduce((s, b) => s + Number(b.rent_total), 0))], ['عمولتك', cmTxt(g, g.reduce((s, b) => s + netOf(b), 0))]]); }).join('')}</div>
       ${mk.length > 1 ? `<div class="sec-h"><h2>كل شهر</h2></div><div class="box"><div class="bar-chart">${mk.map((k) => `<div class="br"><span>${MONTHS_AR[Number(k.slice(5)) - 1]} ${yr(k.slice(0, 4))}</span><span class="bt"><i style="width:${Math.round(months[k] / maxM * 100)}%"></i></span><span class="bv">${LM(months[k])}</span></div>`).join('')}</div></div>` : ''}
       <div class="sec-h"><h2>كل مالك</h2></div>
-      <div class="table-wrap"><table class="ledger"><thead><tr><th>المالك</th><th>حجوزات</th><th>الإيجار</th><th>عمولتك</th><th>للمالك</th></tr></thead><tbody>
-      ${by((b) => b.owner).map(([k, g]) => { const r = g.reduce((s, b) => s + Number(b.rent_total), 0), c = g.reduce((s, b) => s + Number(b.my_commission), 0); return `<tr><td><b>${esc(k)}</b></td><td class="num">${num(g.length)}</td><td class="num">${nf0(r)}</td><td class="num">${noCm(g) ? '—' : nf0(c)}</td><td class="num">${noCm(g) ? '—' : nf0(r - c)}</td></tr>`; }).join('')}
-      </tbody></table></div>
+      <div class="rp-l">${by((b) => b.owner).map(([k, g]) => { const r = g.reduce((s, b) => s + Number(b.rent_total), 0), c = g.reduce((s, b) => s + Number(b.my_commission), 0); return card(k, [['حجوزات', num(g.length)], ['الإيجار', nf0(r)], ['عمولتك', cmTxt(g, c)], ['للمالك', cmTxt(g, r - c)]]); }).join('')}</div>
       <div class="sec-h"><h2>الحجوزات جت منين</h2></div>
       <div class="box"><div class="bar-chart">${srcs.map(([k, g]) => `<div class="br"><span>${esc(k)}</span><span class="bt"><i style="width:${Math.round(g.length / L.length * 100)}%"></i></span><span class="bv">${num(g.length)} حجز</span></div>`).join('')}</div></div>` : '<div class="empty" style="margin-top:8px">مفيش حجوزات في الفترة دي.</div>'}`;
   };
   main.innerHTML = `
-    <div class="admin-top"><div><h1>الجرد</h1><p>اختار الفترة، والحسابات بتطلع لوحدها من شيت الحجوزات</p></div>
-      <button class="btn btn-outline btn-sm" type="button" id="r-xls">${icon('grid')} تنزيل إكسل للفترة دي</button></div>
-    <div class="tools-row">
-      <div class="seg per" role="group" aria-label="الفترة">${Object.entries(P).map(([k, [t]]) => `<button type="button" data-p="${k}" aria-pressed="${k === key}">${t}</button>`).join('')}</div>
-      <label class="muted" style="font-size:13px">من <input type="date" id="r-from" value="${from}"></label>
-      <label class="muted" style="font-size:13px">لحد <input type="date" id="r-to" value="${to}"></label>
-    </div>
+    <div class="rp-p" role="group" aria-label="الفترة">${Object.entries(P).map(([k, [t]]) => `<button type="button" data-p="${k}" aria-pressed="${k === key}">${t}</button>`).join('')}</div>
+    <div class="rp-d"><label>من<input type="date" id="r-from" value="${from}"></label><label>لحد<input type="date" id="r-to" value="${to}"></label></div>
+    <button class="btn btn-outline rp-x" type="button" id="r-xls">${icon('grid')} تنزيل إكسل للفترة دي</button>
     <div id="r-body"></div>`;
   main.addEventListener('click', (e) => {
     const b = e.target.closest('[data-p]');
@@ -2809,3 +2814,12 @@ sb.auth.onAuthStateChange((event, s) => {
   if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') setSession(s);
   else session = s;
 });
+
+// النسخة الجديدة من اللوحة تتفتح لوحدها: لما يرجع للتطبيق أو يغيّر الصفحة، ومن غير ما نقاطع كتابة أو نافذة
+const MYV = new URL(import.meta.url).searchParams.get('v'); let vAt = 0;
+async function fresh() {
+  if (Date.now() - vAt < 60000) return; vAt = Date.now();
+  try { const h = await (await fetch('admin.html', { cache: 'no-store' })).text(); const v = h.match(/admin\.js\?v=(\d+)/)?.[1];
+    if (v && MYV && Number(v) > Number(MYV) && !UPLOADING && !document.querySelector('dialog[open], .sh.full, #main form') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) location.reload(); } catch { /* */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) fresh(); }); window.addEventListener('hashchange', () => setTimeout(fresh, 300));

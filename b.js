@@ -1,6 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
+import { commBox } from './comm.js?v=1';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=36';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=62';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
@@ -204,13 +205,14 @@ page.addEventListener('click', (e) => {
 });
 // العمولة بيكتبها محارب بنفسه مع كل تأكيد. العميل ما بيشوفهاش
 const askComm = (pay) => new Promise((res) => {
-  const d = document.createElement('dialog'); d.className = 'ow-d'; const rent = Number(q.total) || 0; const cur = MSG.commission;
+  const d = document.createElement('dialog'); d.className = 'ow-d'; const rent = Math.max((Number(q.total) || 0) - (Number(q.housekeeping) || 0), 0); const cur = MSG.commission; // إجمالي الطلب داخل فيه الهاوس، والعمولة من الإيجار بس
   d.innerHTML = `<form method="dialog"><h2>${pay ? `استلمت ${money(q.arboun)}؟` : 'عمولتك في الحجز ده'}</h2><p>${pay ? 'الحجز هيتأكد ويتسجل في الشيت. اكتب عمولتك فيه:' : `الإيجار ${money(rent)}`}</p>
-    <label>عمولتك بالجنيه<input name="c" inputmode="numeric" autocomplete="off" value="${cur == null ? '' : esc(cur)}" placeholder="مثال: 1000"></label><p class="hint">${pay ? `إجمالي الإيجار ${money(rent)}. ` : ''}لو مفيش عمولة اكتب 0. العميل ما بيشوفش الرقم ده.</p><p class="err" hidden></p>
+    <div data-cmx></div><p class="err" hidden></p>
     <button class="btn btn-dark btn-block" value="ok">${pay ? 'أكّد الحجز' : 'احفظ'}</button><button class="btn btn-soft btn-block" type="button" data-x>رجوع</button></form>`;
   document.body.appendChild(d); let out = null; const f = d.querySelector('form'); const er = d.querySelector('.err');
-  f.onsubmit = (e) => { const v = f.c.value.replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/[,،٬\s]/g, ''); const bad = !/^\d+$/.test(v) ? 'اكتب رقم عمولتك' : Number(v) > rent ? 'العمولة أكبر من الإيجار' : ''; if (bad) { e.preventDefault(); er.textContent = bad; er.hidden = false; f.c.focus(); return; } out = Number(v); };
-  d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; d.showModal(); f.c.focus();
+  const cx = commBox(d.querySelector('[data-cmx]'), { rent: () => rent, nights: () => nightsBetween(q.check_in, q.check_out), cur, onchange: () => { er.hidden = true; } });
+  f.onsubmit = (e) => { const r = cx.read(); if (r.err) { e.preventDefault(); er.textContent = r.err; er.hidden = false; cx.focus(); return; } out = r.v; };
+  d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; d.showModal(); cx.focus();
 });
 async function act(a, el) {
   if (a === 'copy') { try { await navigator.clipboard.writeText(reply()); el.textContent = 'اتنسخ. افتح محادثة العميل على واتساب والزقه'; } catch { prompt('انسخ الرد', reply()); } return; }
