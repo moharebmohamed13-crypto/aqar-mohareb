@@ -8,8 +8,8 @@ html.ssn-on { --sp: #2A3628; --sp2: #1F291E; --sg: #C9A96A; --sg2: #E3C88F; }
 .x-hero > .ssn-strip { position: absolute; top: 0; inset-inline: 0; }
 
 /* فرع الزينة (صورة بتتكرر) وفوقه نور اللمبات */
-.ssn-gar, .ssn-gar i { position: absolute; inset-inline: 0; top: 0; height: 84px; background: url(../img/season/garland.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
-.ssn-gar i { background-image: url(../img/season/garland-glow.webp); animation: ssn-glow 4s ease-in-out infinite; }
+.ssn-gar, .ssn-gar i { position: absolute; inset-inline: 0; top: 0; height: 84px; background: url(../img/season/garland2.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
+.ssn-gar i { background-image: url(../img/season/garland-glow2.webp); animation: ssn-glow 4s ease-in-out infinite; }
 @keyframes ssn-glow { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
 /* الواجهة */
@@ -24,7 +24,7 @@ html.ssn-on .x-hero .x-top { top: 96px; }
 .ssn-ball.o3 { right: 0; animation-delay: -2s; } .ssn-ball.o3 i { height: 194px; } .ssn-ball.o3 img { width: 20px; }
 .ssn-ball.o4 { right: 57px; animation-delay: -5s; } .ssn-ball.o4 i { height: 222px; } .ssn-ball.o4 img { width: 22px; }
 .ssn-ball.o5, .ssn-ball.o6 { display: none; }
-.ssn-spray { position: absolute; top: -30px; width: 92px; aspect-ratio: 520 / 420; background: url(../img/season/spray.webp) 100% 0 / 100% 100% no-repeat; pointer-events: none; }
+.ssn-spray { position: absolute; top: -30px; width: 92px; aspect-ratio: 520 / 420; background: url(../img/season/spray2.webp) 100% 0 / 100% 100% no-repeat; pointer-events: none; }
 .ssn-spray.r { right: -18px; } .ssn-spray.l { left: -18px; transform: scaleX(-1); }
 
 /* تلج خفيف على الأجزاء الغامقة بس */
@@ -42,7 +42,7 @@ html.ssn-on .x-hero .x-top { top: 96px; }
 .ssn-count small { font: 400 14px/1.5 'IBM Plex Sans Arabic', sans-serif; color: rgba(248,246,240,.8); }
 
 /* الكروت: فرع على ركن الصورة، وخط دهبي، وبادج */
-html.ssn-on .rcard .media::after { content: ''; position: absolute; z-index: 1; top: -8px; inset-inline-start: -10px; width: 128px; aspect-ratio: 520 / 420; background: url(../img/season/spray.webp) 0 0 / 100% 100% no-repeat; pointer-events: none; }
+html.ssn-on .rcard .media::after { content: ''; position: absolute; z-index: 1; top: -8px; inset-inline-start: -10px; width: 128px; aspect-ratio: 520 / 420; background: url(../img/season/spray2.webp) 0 0 / 100% 100% no-repeat; pointer-events: none; }
 html[dir="ltr"].ssn-on .rcard .media::after { transform: scaleX(-1); }
 html.ssn-on .x-card .x-txt { border-top: 2px solid var(--sg); }
 .ssn-badge { position: absolute; z-index: 2; bottom: 12px; inset-inline-start: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; background: var(--sp); color: #F8F6F0; border: 1px solid var(--sg); font: 500 13px/1.4 'IBM Plex Sans Arabic', sans-serif; }
@@ -56,17 +56,17 @@ html.ssn-on { --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 
 /* صفحة الشاليه والقرية والدليل: فرع الزينة فوق الصورة */
 html.ssn-on main#page { position: relative; }
-html.ssn-on main#page::before, html.ssn-on header.top + .hero::before { content: ''; position: absolute; z-index: 4; top: 0; inset-inline: 0; height: 70px; background: url(../img/season/garland-glow.webp) 50% 0 / auto 100% repeat-x, url(../img/season/garland.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
+html.ssn-on main#page::before, html.ssn-on header.top + .hero::before { content: ''; position: absolute; z-index: 4; top: 0; inset-inline: 0; height: 70px; background: url(../img/season/garland-glow2.webp) 50% 0 / auto 100% repeat-x, url(../img/season/garland2.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
 
 /* آخر الصفحة */
 html.ssn-on body.lux .foot { position: relative; background: linear-gradient(var(--sp), var(--sp2)); border-top: 0; }
 html.ssn-on body.lux main + .foot { padding-top: 112px !important; border-top: 1px solid var(--sg); }
-html.ssn-on body.lux main + .foot::before { content: ''; position: absolute; top: 0; inset-inline: 0; height: 84px; background: url(../img/season/garland-glow.webp) 50% 0 / auto 100% repeat-x, url(../img/season/garland.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
+html.ssn-on body.lux main + .foot::before { content: ''; position: absolute; top: 0; inset-inline: 0; height: 84px; background: url(../img/season/garland-glow2.webp) 50% 0 / auto 100% repeat-x, url(../img/season/garland2.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
 html.ssn-on body.lux .foot-h span { background: var(--sg); }
 
 /* النوافذ (القوايم، التقويم، طلب الحجز): فرع رفيع فوق */
 html.ssn-on body.lux .sheet { border-top: 2px solid var(--sg); }
-html.ssn-on body.lux .sheet::before { content: ''; display: block; flex-shrink: 0; height: 44px; background: url(../img/season/garland.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
+html.ssn-on body.lux .sheet::before { content: ''; display: block; flex-shrink: 0; height: 44px; background: url(../img/season/garland2.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
 html.ssn-on body.lux .sheet .sheet-handle { display: none; }
 
 @media (max-width: 899px) { html.ssn-on .x-hero { height: calc(66vh + 62px) !important; min-height: 602px !important; max-height: 662px !important; } }

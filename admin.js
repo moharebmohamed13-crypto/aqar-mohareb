@@ -1,5 +1,5 @@
-import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=38';
-import { commBox, commHint, ownerText, ownerMsgBox, summaryText } from './comm.js?v=8';
+import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=39';
+import { commBox, commHint, ownerText, ownerMsgBox, summaryText } from './comm.js?v=9';
 
 const app = document.getElementById('app');
 let session = null;

@@ -1,7 +1,7 @@
-import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged, startSb } from './lib.js?v=38';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs } from './ui.js?v=65';
-import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=17';
-import { placeSheet, mark } from './place.js?v=38';
+import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged, startSb } from './lib.js?v=39';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs } from './ui.js?v=66';
+import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=18';
+import { placeSheet, mark } from './place.js?v=39';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -48,7 +48,7 @@ const st = { o: p.o === 'sale' ? 'sale' : 'rent', rooms: p.r != null && p.r !== 
 const [{ data: v0 }, chRes] = await pending;
 const cs = chRes.data;
 setAvail(await availP);
-const offersP = loadOffers(F); const offSt = await (window.__po || staticData('offers'));
+const offersP = loadOffers(F); const offSt = ((await staticData('offers')) || []).filter((o) => (o.kind || 'offer') === 'offer');
 const v = v0 ? { ...v0, name: L(v0, 'name'), tagline: L(v0, 'tagline'), description: L(v0, 'description') } : null;
 let ALL = cs || [];
 // «كيف أحجز؟»: الكلام بيمشي على وضع الشاليهات. كلها «اسأل» = النص اللي في الصفحة

@@ -235,6 +235,7 @@ export const LIVE = new URLSearchParams(location.search).has('live');
 export function staticData(name) {
   if (LIVE) return Promise.resolve(null);
   if (name === 'chalets' && window.__pc) return window.__pc;
+  if (window.__sd && window.__sd[name]) return window.__sd[name];
   return _sd[name] || (_sd[name] = fetch(new URL(`data/${name}.json`, ROOT), { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
 }
 // بيقارن الملف الثابت بقاعدة البيانات في الخلفية: لو شاليه اتعدل أو اتضاف أو اتشال يرجّع true

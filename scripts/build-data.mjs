@@ -37,7 +37,7 @@ const out = {};
 for (const [name, q] of Object.entries(QUERIES)) out[name] = await get(q);
 
 // العروض السارية، عشان تظهر مع الصفحة على طول (من غير سعر المالك)
-out.offers = await get(`price_offers?select=chalet_id,start_day,end_day,price&status=eq.approved&kind=eq.offer&end_day=gte.${new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10)}&order=start_day`);
+out.offers = await get(`price_offers?select=id,chalet_id,start_day,end_day,price,kind,label,label_en&status=eq.approved&end_day=gte.${new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10)}&order=start_day`);
 
 // الأيام المقفولة لكل شاليه لـ ١٢٠ يوم قدام (بس التاريخ، من غير أي تفاصيل حجز)، عشان «أقرب يوم فاضي»
 const iso = (d) => d.toISOString().slice(0, 10);

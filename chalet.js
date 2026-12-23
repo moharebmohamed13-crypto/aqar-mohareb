@@ -1,8 +1,8 @@
-import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=38';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=65';
+import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=39';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=66';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=17';
-import { placeSheet, mark } from './place.js?v=38';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=18';
+import { placeSheet, mark } from './place.js?v=39';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -37,8 +37,13 @@ if (c && chRes.fromFile) {
 if (!c) {
   page.innerHTML = `<div class="wrap" style="padding-top:24px"><div class="empty"><p style="margin:0">${tr('الشاليه ده مش موجود أو اتشال.', 'This chalet is no longer available.')}</p><a class="btn btn-dark" href="index.html#list">${tr('شوف الشاليهات المتاحة', 'See available chalets')}</a></div></div>`;
 } else {
-  { let late = false; const { data: offs } = await Promise.race([offP, new Promise((ok) => setTimeout(() => { late = true; ok({ data: null }); }, 800))]); c._offers = offs || [];
-    if (late) offP.then(({ data }) => { if (data && data.length && !document.querySelector('.scrim')) location.reload(); }, () => {}); }
+  let ready = false;
+  // العروض والمواسم من الملف الثابت على طول، ولو اتغيرت في قاعدة البيانات الصفحة تتحدث مكانها
+  { const d0 = `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`;
+    const key = (l) => l.map((o) => [o.id, o.start_day, o.end_day, Number(o.price), o.kind].join()).sort().join('|');
+    const st = await staticData('offers');
+    if (st && st.every((o) => o.kind)) { c._offers = st.filter((o) => o.chalet_id === c.id && o.end_day >= d0).sort((a, b) => b.id - a.id); offP.then(({ data }) => { if (data && key(data) !== key(c._offers)) { c._offers = data; if (ready) render(); } }, () => {}); }
+    else c._offers = (await offP).data || []; }
   const v = c.villages || {};
   if (EN && v.name_en) v.name = v.name_en;
   const rent = c.offer_type === 'rent';
@@ -58,7 +63,6 @@ if (!c) {
     stayOk = !(data && data.length); if (ready) render();
   };
   const arboun = () => (stay ? stayPrice(c, stay.from, stay.to).arboun : null);
-  let ready = false;
   staticData('avail').then((a) => { setAvail(a); if (ready && !stay && rent) render(); });
   document.title = `${chaletHeadline(c)} – ${v.name || ''} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
   // لجوجل: وصف الشاليه واللينك الرسمي (صورة ونص المشاركة على فيسبوك وواتساب بييجوا من اللينك القصير)
