@@ -555,6 +555,28 @@ const opt = (list, val) => {
   return all.map((x) => `<option ${x === val ? 'selected' : ''}>${esc(x)}</option>`).join('');
 };
 
+// مميزات الشاليه: كل قسم تقدر تضيف فيه ميزة مش موجودة. اللي محارب ضافه (ترتيبه من ١٠٠) يقدر يمسحه
+const FGRP = [['comfort', 'الراحة والترفيه'], ['kitchen', 'المطبخ'], ['sleep', 'النوم'], ['outdoor', 'برّه الشاليه'], ['safety', 'الأمان'], ['', 'حاجات تانية']];
+const featLbl = (x, on) => `<label><input type="checkbox" name="feat" value="${x.id}" ${on ? 'checked' : ''}><span>${esc(x.name)}</span>${x.sort_order >= 100 ? `<button type="button" data-fdel="${x.id}" aria-label="امسح ${esc(x.name)}">×</button>` : ''}</label>`;
+function wireFeats(main) {
+  const save = async (box) => {
+    const [ar, en] = $$('input', box.querySelector('.feat-n')); const name = ar.value.trim().replace(/\s+/g, ' '); if (name.length < 2) { ar.focus(); return toast('اكتب اسم الميزة', true); }
+    const same = $$('[name="feat"]', main).find((i) => i.parentElement.querySelector('span').textContent.trim() === name);
+    if (same) { same.checked = true; box.querySelector('.feat-n').remove(); same.parentElement.scrollIntoView({ block: 'center' }); return toast('الميزة دي موجودة، واتعلّم عليها'); }
+    const { data, error } = await sb.from('features').insert({ name, name_en: en.value.trim() || null, scope: 'chalet', grp: box.dataset.grp || null, icon: 'check', sort_order: 100 + ($$('[data-fdel]', main).length) }).select().single();
+    if (error) return fail(error);
+    box.querySelector('.checks').insertAdjacentHTML('beforeend', featLbl(data, true)); box.querySelector('.feat-n').remove(); toast('اتضافت واتعلّم عليها. دوس حفظ عشان تظهر');
+  };
+  main.addEventListener('click', async (e) => {
+    const add = e.target.closest('[data-fadd]'); const ok = e.target.closest('[data-fok]'); const no = e.target.closest('[data-fno]'); const del = e.target.closest('[data-fdel]');
+    if (add) { const box = add.closest('.feat-g'); if (!box.querySelector('.feat-n')) add.insertAdjacentHTML('beforebegin', '<div class="feat-n"><input maxlength="40" placeholder="اسم الميزة، مثال: تراس" aria-label="اسم الميزة"><input maxlength="40" dir="ltr" placeholder="English (optional)" aria-label="الاسم بالإنجليزي"><div><button class="btn btn-dark" type="button" data-fok>أضف</button><button class="btn btn-outline" type="button" data-fno>إلغاء</button></div></div>'); box.querySelector('.feat-n input').focus(); }
+    if (ok) { ok.disabled = true; await save(ok.closest('.feat-g')); ok.disabled = false; }
+    if (no) no.closest('.feat-n').remove();
+    if (del) { e.preventDefault(); const l = del.closest('label'); const nm = l.querySelector('span').textContent; const { count } = await sb.from('chalet_features').select('chalet_id', { count: 'exact', head: true }).eq('feature_id', del.dataset.fdel);
+      if (!(await confirmBox('مسح الميزة؟', `«${nm}» هتتمسح من ${count ? `${num(count)} شاليه` : 'القايمة'}.`, 'امسح'))) return; const { error } = await sb.from('features').delete().eq('id', del.dataset.fdel); if (error) return fail(error); l.remove(); toast('اتمسحت'); }
+  });
+  main.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.closest('.feat-n')) { e.preventDefault(); save(e.target.closest('.feat-g')); } });
+}
 async function chaletForm(id) {
   const main = shell('chalets', '<div class="skeleton"></div>');
   const [{ data: villages }, { data: feats }, res] = await Promise.all([
@@ -618,7 +640,8 @@ async function chaletForm(id) {
           </div>
         </section>
         <section class="box"><h2>مميزات الشاليه</h2><p class="hint">أول ٦ مميزات بتظهر في صفحة الشاليه، والباقي في «كل المميزات».</p>
-          ${[['comfort', 'الراحة والترفيه'], ['kitchen', 'المطبخ'], ['sleep', 'النوم'], ['outdoor', 'برّه الشاليه'], ['safety', 'الأمان'], ['', 'تاني']].map(([g, l]) => { const fs = (feats || []).filter((x) => (x.grp || '') === g); return fs.length ? `<h3 class="feat-gh">${l}</h3><div class="checks">${fs.map((x) => `<label><input type="checkbox" name="feat" value="${x.id}" ${has.has(x.id) ? 'checked' : ''}>${esc(x.name)}</label>`).join('')}</div>` : ''; }).join('')}
+          ${FGRP.map(([g, l]) => `<div class="feat-g" data-grp="${g}"><h3 class="feat-gh">${l}</h3><div class="checks">${(feats || []).filter((x) => (x.grp || '') === g).map((x) => featLbl(x, has.has(x.id))).join('')}</div>
+            <button class="feat-add" type="button" data-fadd>${PLUS} أضف ميزة</button></div>`).join('')}
           <div class="g2" style="margin-top:12px">
             <label class="field">السراير<input name="beds" value="${v('beds')}" placeholder="مثال: سرير ١٦٠ + سريرين ١٢٠ + كنبة سرير"></label>
             <label class="field">السراير بالإنجليزي<input name="beds_en" dir="ltr" value="${v('beds_en')}" placeholder="1 queen bed, 2 single beds, sofa bed"></label>
@@ -633,7 +656,7 @@ async function chaletForm(id) {
             <p class="hint" style="margin:0">«اسأل عن الإتاحة»: من غير تقويم ولا أيام فاضية، والعميل بيختار تواريخه ويسألك على واتساب.</p>
           </div>
         </section>
-        <section class="box"><h2>حواليه في القرية</h2><p class="hint">علّم على الأماكن القريبة من الشاليه واكتب كام دقيقة مشي. بتظهر في صفحة الشاليه تحت «حواليك في القرية» (أقصى ٤).</p>
+        <section class="box"><h2>حواليه في القرية</h2><p class="hint">بتظهر للعميل في صفحة الشاليه نفسه، بعد المميزات، تحت عنوان «حواليك في القرية». اختار ٤ أماكن بالكتير.${id ? ` <a href="${ROOT}chalet.html?id=${id}" target="_blank" rel="noopener">شوفها عند العميل</a>` : ''}</p><p class="np-c" data-npc></p>
           <div class="near-pick">${(gplaces || []).map((g) => { const n = c.id ? (Array.isArray(c.nearby) ? c.nearby : []).find((x) => x.id === g.id) : nearDefault(g); return `<label class="np"><input type="checkbox" name="near" value="${g.id}" ${n ? 'checked' : ''}><span>${esc(g.name)}</span><input type="number" min="0" max="90" name="near_min_${g.id}" value="${n && n.min != null ? n.min : ''}" placeholder="دقايق"><select name="near_by_${g.id}" aria-label="مشي ولا عربية"><option value="walk" ${!n || n.by !== 'car' ? 'selected' : ''}>مشي</option><option value="car" ${n && n.by === 'car' ? 'selected' : ''}>عربية</option></select></label>`; }).join('') || '<p class="hint">ضيف أماكن من «دليل القرية» الأول.</p>'}</div>
         </section>
         <section class="box"><label class="field" style="font-size:18px;font-weight:700">وصف الشاليه<textarea name="description" rows="5" placeholder="التشطيب، الفرش، القرب من البحر أو اللاجون...">${v('description')}</textarea></label></section>
@@ -654,6 +677,10 @@ async function chaletForm(id) {
       </div>
     </div>
   </form>`;
+  wireFeats(main);
+  // الأماكن القريبة: ٤ بالكتير، والدقايق بتظهر لما المكان يتعلّم عليه
+  const npc = () => { const n = $$('[name="near"]:checked', main).length; const x = $('[data-npc]', main); if (x) x.textContent = n ? `مختار ${num(n)} من ٤` : 'مش مختار حاجة: هيظهر مطعم سول وباسم ماركت وسول للكايت من غير مسافة.'; }; npc();
+  main.addEventListener('change', (e) => { if (e.target.name !== 'near') return; if ($$('[name="near"]:checked', main).length > 4) { e.target.checked = false; toast('أقصى حاجة ٤ أماكن. شيل علامة من واحد الأول', true); } npc(); if (e.target.checked) e.target.closest('.np').querySelector('input[type=number]').focus(); });
   const form = $('#f', main);
   const imgs = imageManager($('#imgs', main), { images: [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i), folder: 'chalets' });
   const syncOffer = () => {
