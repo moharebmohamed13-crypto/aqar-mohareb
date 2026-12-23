@@ -278,7 +278,6 @@ function contactMenu() {
   const mine = [
     tile('', `<span class="x-badge-w">${heartSvg}${favs().length ? `<em>${num(favs().length)}</em>` : ''}</span>`, tr('مفضلتي', 'Favourites'), false, 'data-favs'),
     tile('', SV('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 9h16M8 13h5M8 17h8"/>'), tr('طلباتي', 'My requests'), false, 'data-reqs'),
-    tile('', SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>'), ACC ? tr('حسابي', 'My account') : tr('سجّل دخولك', 'Sign in'), false, 'data-acc', ACC ? (ACC.name || ACC.email) : tr('ضيوف مُحارب', 'Mohareb Guests')),
   ];
   const grp = (title, arr) => (arr.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles x-fill">${arr.join('')}</div></div>` : '');
   const items = grp(tr('كلّمنا', 'Talk to us'), direct) + grp(tr('تابعنا', 'Follow us'), social) + grp(tr('حسابك', 'Your stay'), mine);
@@ -391,6 +390,7 @@ drawReviews();
 // ---------- ضيوف مُحارب: الدخول والحساب ----------
 // كود الدخول بالإيميل: يتفعّل لما نربط Supabase بخدمة الإيميلات (Resend)
 const EMAIL_CODE = false;
+const G = '<svg class="g-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.3h6a5.1 5.1 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
 function accSheet() {
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${ACC ? tr('حسابي', 'My account') : tr('ضيوف مُحارب', 'Mohareb Guests')}</h2><div class="sub">${ACC ? esc(ACC.email || '') : tr('حساب مجاني، من غير باسورد', 'Free account, no password')}</div></div>${closeBtn}</div>
@@ -398,7 +398,6 @@ function accSheet() {
   const box = sh.el.querySelector('[data-accbox]');
   const draw = () => {
     if (!ACC) {
-      const G = '<svg class="g-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.2c0-.8-.1-1.5-.2-2.2H12v4.3h6a5.1 5.1 0 0 1-2.2 3.3v2.7h3.6c2-1.9 3.2-4.7 3.2-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>';
       box.innerHTML = `<ul class="acc-perks">
           <li>${tr('مفضلتك وطلباتك محفوظة على أي موبايل أو كمبيوتر', 'Your favourites and requests on any device')}</li>
           <li>${tr('مش هتكتب اسمك ورقمك كل مرة تحجز', 'No need to type your details every time')}</li>
@@ -460,5 +459,13 @@ function accSheet() {
   };
   draw();
 }
+// زرار الدخول في الواجهة تحت اللوجو: «سجّل بحساب جوجل»، وبعد الدخول «أهلًا <الاسم>»
+const accBtn = $('#x-acc');
+const drawAcc = () => {
+  if (!accBtn) return;
+  const nm = ACC ? (ACC.name || '').trim().split(/\s+/)[0] : '';
+  accBtn.innerHTML = ACC ? `${SV('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${nm ? tr(`أهلًا ${esc(nm)}`, `Hi ${esc(nm)}`) : tr('حسابي', 'My account')}</span>` : `${G}<span>${tr('سجّل بحساب جوجل', 'Sign in with Google')}</span>`;
+};
+onAcc(drawAcc); drawAcc();
 // أول ما يرجع من لينك الإيميل
 onAcc((a) => { if (a && /access_token|type=magiclink|code=/.test(location.hash + location.search)) { history.replaceState(null, '', location.pathname); note(tr('أهلًا بيك في ضيوف مُحارب', 'Welcome to Mohareb Guests')); } });
