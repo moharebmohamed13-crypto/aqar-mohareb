@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=34';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline } from './ui.js?v=59';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline } from './ui.js?v=60';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=13';
-import { placeSheet, mark } from './place.js?v=32';
+import { placeSheet, mark } from './place.js?v=33';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -319,7 +319,7 @@ function profileSheet() {
       <div class="x-prof-head">${avatar('x-prof-ph')}<div><b>${esc(ME.name)}</b><small>${esc(ME.role)}</small></div></div>
       <p class="x-prof-bio">${esc(ME.bio)}</p>
       <div class="x-prof-facts">${ME.facts.map(([a, b]) => `<div><b>${a}</b><small>${b}</small></div>`).join('')}</div>
-      ${s.whatsapp ? `<a class="xb" href="${esc(waLink(s, tr('أهلًا يا محارب، شفت موقعك وعايز أستفسر', 'Hello Moharb, I saw your website and have a question')))}" target="_blank" rel="noopener">${tr('كلّمني على واتساب', 'Message me on WhatsApp')}</a>` : ''}
+      ${s.whatsapp ? `<a class="xb" href="${esc(waLink(s, tr('أهلًا يا محارب، شفت الويب سايت بتاعك وعايز أستفسر', 'Hello Moharb, I saw your website and have a question')))}" target="_blank" rel="noopener">${tr('كلّمني على واتساب', 'Message me on WhatsApp')}</a>` : ''}
     </div>`, { label: tr('تعرّف على مُحارب', 'Meet Moharb') });
 }
 

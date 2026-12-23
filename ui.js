@@ -114,7 +114,7 @@ export function priceRowsHtml(c, p) {
     if (p.normN) r.push(`<div><span>${tr('أيام عادية', 'Weekdays')}: ${money(p.base)} × ${num(p.normN)}</span><b>${money(p.base * p.normN)}</b></div>`);
     if (p.wkN) r.push(`<div><span>${weekendLabel()}: ${money(p.wk)} × ${num(p.wkN)}</span><b>${money(p.wk * p.wkN)}</b></div>`);
     if (p.offN) r.push(`<div class="offer"><span>${tr('ليالي العرض', 'Offer nights')} × ${num(p.offN)}</span><b>${money(p.offRent)}</b></div>`);
-    (p.seas || []).forEach((g) => r.push(`<div class="season"><span>${esc(g.name)} × ${num(g.n)} ${EN ? (g.n === 1 ? 'night' : 'nights') : g.n === 1 ? 'ليلة' : 'ليالي'}</span><b>${money(g.sum)}</b></div>`));
+    (p.seas || []).forEach((g) => r.push(`<div class="season"><span>${esc(g.name)} ${EN ? `× ${num(g.n)} ${g.n === 1 ? 'night' : 'nights'}` : g.n === 1 ? '(ليلة)' : g.n === 2 ? '(ليلتين)' : `× ${num(g.n)} ليالي`}</span><b>${money(g.sum)}</b></div>`));
     if (p.hk) r.push(`<div><span>+ ${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(p.hk)}</b></div>`);
     r.push(payRowsHtml(p));
     return r.join('');
@@ -651,7 +651,7 @@ export async function soonSheet(name) {
   const s = await getSettings();
   sheet(`<div class="sheet-handle"></div><div class="soon-sheet">
     <h3>قرية ${esc(name)}</h3>
-    <p>شاليهات القرية دي هتنزل على الموقع قريب. لو محتاج شاليه فيها دلوقتي، ابعتلنا ونشوفلك المتاح.</p>
+    <p>شاليهات القرية دي هتنزل على الويب سايت قريب. لو محتاج شاليه فيها دلوقتي، ابعتلنا ونشوفلك المتاح.</p>
     <a class="btn btn-dark btn-block" href="${waLink(s, `أهلًا، عايز أعرف الشاليهات المتاحة في قرية ${name}`)}" target="_blank" rel="noopener">${icon('whatsapp')} اسألنا على واتساب</a>
     <button type="button" class="btn btn-soft btn-block" data-close>تمام</button>
   </div>`, { label: `قرية ${name}` });

@@ -78,7 +78,7 @@ app.addEventListener('click', async (e) => {
     const close = st.dataset.set === '1';
     const { error } = await sb.rpc('owner_set_range', { p_token: token, p_from: sa, p_to: sb2 || sa, p_close: close });
     busy = false;
-    toast(error ? 'في مشكلة، جرب تاني' : close ? 'الأيام اتقفلت على الموقع' : 'الأيام اتفتحت على الموقع');
+    toast(error ? 'في مشكلة، جرب تاني' : close ? 'الأيام اتقفلت على الويب سايت' : 'الأيام اتفتحت على الويب سايت');
     if (!error) sa = sb2 = null;
     return load();
   }
@@ -105,7 +105,7 @@ function drawPrices() {
   app.innerHTML = `
     ${head()}
     ${tabs()}
-    <p class="ow-sub">اكتب السعر اللي عايزه يوصلك. مُحارب هيراجعه وينزله على الموقع.</p>
+    <p class="ow-sub">اكتب السعر اللي عايزه يوصلك. مُحارب هيراجعه وينزله على الويب سايت.</p>
     ${pr.pending ? '<p class="ow-wait">أسعارك الجديدة اتبعتت ومستنية موافقة مُحارب.</p>' : ''}
     <form class="ow-card ow-form" id="pf">
       ${field('night', 'الليلة العادية', pr.night)}
@@ -115,11 +115,11 @@ function drawPrices() {
     </form>
     <h2 class="ow-h2">عروض على أيام معينة</h2>
     <p class="ow-sub">مثلًا: من ٢٠ لـ ٢٥ يناير الليلة بسعر أقل. السعر ده بيغلب على السعر العادي في الأيام دي.</p>
-    ${(pr.offers || []).length ? `<div class="ow-offers">${pr.offers.map((o) => `<div class="ow-offer"><div><b>${fmt(o.from)} – ${fmt(o.to)}</b><span>${num(o.price)} جنيه الليلة</span><small>${o.status === 'approved' ? (o.promote ? 'شغال، وظاهر في الشاليهات المختارة' : 'شغال على الموقع') : 'مستني موافقة مُحارب'}</small></div><button type="button" data-del="${o.id}" aria-label="امسح العرض">مسح</button></div>`).join('')}</div>` : ''}
+    ${(pr.offers || []).length ? `<div class="ow-offers">${pr.offers.map((o) => `<div class="ow-offer"><div><b>${fmt(o.from)} – ${fmt(o.to)}</b><span>${num(o.price)} جنيه الليلة</span><small>${o.status === 'approved' ? (o.promote ? 'شغال، وظاهر في الشاليهات المختارة' : 'شغال على الويب سايت') : 'مستني موافقة مُحارب'}</small></div><button type="button" data-del="${o.id}" aria-label="امسح العرض">مسح</button></div>`).join('')}</div>` : ''}
     <form class="ow-card ow-form" id="of">
       <div class="ow-row"><label class="ow-f"><span>من يوم</span><input type="date" name="from" min="${today}" required></label><label class="ow-f"><span>لحد يوم</span><input type="date" name="to" min="${today}" required></label></div>
       ${field('price', 'سعر الليلة في العرض', '')}
-      <label class="ow-check"><input type="checkbox" name="notify" checked><span><b>ابعت العرض لمُحارب</b><small>هيوصله رسالة بالعرض، وبعد موافقته الشاليه يظهر في الشاليهات المختارة على الموقع.</small></span></label>
+      <label class="ow-check"><input type="checkbox" name="notify" checked><span><b>ابعت العرض لمُحارب</b><small>هيوصله رسالة بالعرض، وبعد موافقته الشاليه يظهر في الشاليهات المختارة على الويب سايت.</small></span></label>
       <button class="ow-btn" type="submit">أضف العرض</button>
     </form>`;
 }
