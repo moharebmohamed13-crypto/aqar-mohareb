@@ -214,7 +214,7 @@ async function stayPage(key) {
   const t = ['arrive', 'leave', 'review'].includes(qs.get('t')) ? qs.get('t') : data.check_in >= data.today ? 'arrive' : data.check_out >= data.today ? 'leave' : 'review';
   const dep = Number(q.deposit) || 0; const rest = (q.paid_full ? 0 : Math.max((Number(q.total) || 0) - (Number(q.arboun) || 0), 0)) + dep;
   const m = { 'الاسم': q.name || '', 'الشاليه': `${q.chalet.code}${q.chalet.title ? ` (${q.chalet.title})` : ''}`, 'الوصول': fmtDay(q.check_in), 'المغادرة': fmtDay(q.check_out), 'الباقي': rest ? money(rest) : '', 'التأمين': dep ? money(dep) : '', 'اللوكيشن': q.map_url || '',
-    'اللينك': `https://aqarmohareb.com/index.html${q.chalet.id ? `?chalet=${q.chalet.id}` : ''}#review` };
+    'اللينك': (() => { const x = q.chalet.id ? String(q.chalet.code).toLowerCase().replace(/[^a-z0-9]/g, '') : ''; return `https://aqarmohareb.com/r${x ? `?${x}` : ''}`; })() };
   // السطر اللي معلومته مش موجودة بيتشال كله، ومعاه عنوانه
   const fillT = (tpl) => String(tpl || '').replace(/^.*بيرجعلك بعد استلام.*\n?/gm, (x) => (dep ? x : ''))
     .split('\n').filter((l, i, a) => { const none = (x) => [...String(x || '').matchAll(/\{([^}]+)\}/g)].some(([, w]) => w in m && !m[w]); return !none(l) && !(/:\s*$/.test(l) && none(a[i + 1])); })
