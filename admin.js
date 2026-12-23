@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=36';
-import { commBox, ownerText, ownerMsgBox, summaryText } from './comm.js?v=5';
+import { commBox, commHint, ownerText, ownerMsgBox, summaryText } from './comm.js?v=6';
 
 const app = document.getElementById('app');
 let session = null;
@@ -1721,7 +1721,7 @@ const MSGS = [
     ['confirm_msg', 'بيانات التحويل', 'بتنزل في آخر رد «الشاليه متاح»، بعد الحساب'],
     ['booked_msg', 'تم الحجز', 'الكلمات {الشاليه} {الوصول} {المغادرة} {الليالي} {اللينك} {اللوكيشن} بتتبدل لوحدها'],
     ['arrive_msg', 'مستنينك بكره', 'الكلمات {الشاليه} {الوصول} {الباقي} {التأمين} {اللوكيشن} بتتبدل لوحدها'],
-    ['house_rules_msg', 'تعليمات الإقامة', 'زرارها تحت «مستنينك»'],
+    ['house_rules_msg', 'تعليمات الشاليه', 'بتظهر للعميل في صفحة aqarmohareb.com/rules، ولينكها في آخر رسالة «تم الحجز». كل تعليمة في سطر لوحدها'],
     ['leave_msg', 'يوم المغادرة', 'الكلمات {الشاليه} {المغادرة} {التأمين} بتتبدل لوحدها'],
     ['review_msg', 'طلب الرأي', 'كلمة {اللينك} بتتبدل بلينك الرأي'],
   ]],
@@ -2042,9 +2042,9 @@ async function ownersView() {
             <div class="own-act"><button class="btn" type="button" data-copy>نسخ اللينك</button><a class="btn btn-dark" target="_blank" rel="noopener" href="${ownerWa(LN.get(c.id), ownerMsg(LN.get(c.id), c.code, ownerHref(c.code, tok)))}">ابعته واتساب</a><button class="btn ghost" type="button" data-new>تغيير اللينك</button><button class="btn ghost" type="button" data-off>إلغاء اللينك</button></div></div>`
           : '<div class="own-link"><button class="btn btn-dark" type="button" data-new>اعمل لينك للمالك</button></div>'}
         ${tok ? repLine : ''}
-        <div class="own-pr"><b></b><b>سعر المالك</b><b>سعرك</b>
-          ${[['الليلة', 'night', c.owner_night, c.price_night], ['خميس وجمعة', 'weekend', c.owner_weekend, c.weekend_price]].map(([l, k, a, b]) => `<span>${l}</span><input type="number" inputmode="numeric" min="0" step="50" data-ow="${k}" value="${a ?? ''}" placeholder="اكتبه" aria-label="سعر المالك، ${l}"><input type="number" inputmode="numeric" min="0" step="50" data-my="${k}" value="${b ?? ''}" placeholder="اكتبه" aria-label="سعرك، ${l}">`).join('')}
-          <button class="btn btn-dark" type="button" data-psave hidden>احفظ الأسعار</button></div>
+        ${c.owner_night == null && c.owner_weekend == null ? '' : `<div class="own-pr"><b></b><b>سعر المالك</b><b>سعرك</b>
+          ${[['الليلة', 'night', c.owner_night, c.price_night], ['خميس وجمعة', 'weekend', c.owner_weekend, c.weekend_price]].filter((x) => x[2] != null).map(([l, k, a, b]) => `<span>${l}</span><input type="number" inputmode="numeric" min="0" step="50" data-ow="${k}" value="${a ?? ''}" placeholder="اكتبه" aria-label="سعر المالك، ${l}"><input type="number" inputmode="numeric" min="0" step="50" data-my="${k}" value="${b ?? ''}" placeholder="اكتبه" aria-label="سعرك، ${l}">`).join('')}
+          <button class="btn btn-dark" type="button" data-psave hidden>احفظ الأسعار</button></div>`}
         ${rq ? `<div class="own-req"><b>أسعار جديدة من المالك</b>
             <table><tr><th></th><th>سعر المالك</th><th>الويب سايت</th><th>الحالي</th></tr>
             <tr><td>الليلة</td><td>${m(rq.night)}</td><td><input class="own-price" type="number" min="0" step="50" data-sp="night" placeholder="سعرك"></td><td>${m(c.price_night)}</td></tr>
@@ -2068,7 +2068,8 @@ async function ownersView() {
     const cid = card.dataset.cid; const b = e.target.closest('button'); if (!b) return;
     let er = null;
     if (b.matches('[data-psave]')) {
-      const g = (a, k) => { const x = card.querySelector(`[data-${a}="${k}"]`).value; return x === '' ? null : Number(x); }; const c = chalets.find((x) => x.id === cid);
+      const c = chalets.find((x) => x.id === cid); const was = { ow: { night: c.owner_night, weekend: c.owner_weekend }, my: { night: c.price_night, weekend: c.weekend_price } };
+      const g = (a, k) => { const x = card.querySelector(`[data-${a}="${k}"]`); return !x ? was[a][k] : x.value === '' ? null : Number(x.value); };
       const on = g('ow', 'night'); const ow = g('ow', 'weekend'); const mn = g('my', 'night'); const mw = g('my', 'weekend');
       if (c.price_night != null && !(mn > 0)) return toast('اكتب سعرك في الليلة', true);
       if (((on && mn && mn < on) || (ow && (mw ?? mn) && (mw ?? mn) < ow)) && !(await confirmBox('سعرك أقل من سعر المالك', 'كده هتأجّر بأقل من اللي المالك طالبه. تحفظ برضه؟', 'احفظ'))) return;
@@ -2221,6 +2222,7 @@ const askCm = (b, title = 'عمولتك كام؟') => new Promise((res) => {
     <div class="olink-act"><button class="btn btn-dark">احفظ</button><button class="btn" type="button" data-x>بعدين</button></div></form>`;
   document.body.append(d); const f = d.querySelector('form'); const er = d.querySelector('.cm-e'); const nt = Number(b.nights) || nights(b.check_in, b.check_out);
   const cx = commBox(d.querySelector('[data-cmx]'), { rent: () => rent, nights: () => nt, cur: hasCm(b) ? b.my_commission : null, onchange: () => { er.textContent = ''; } });
+  if (!hasCm(b)) commHint(sb, { chalet: b.chalet_id, from: b.check_in, to: b.check_out, rent }).then(cx.suggest);
   f.onsubmit = async (e) => { e.preventDefault(); const r = cx.read(); if (r.err) { er.textContent = r.err; return cx.focus(); }
     const bt = f.querySelector('.btn-dark'); bt.disabled = true; const { data, error } = await sb.from('bookings').update({ my_commission: r.v, commission_set: true }).eq('id', b.id).select().single();
     if (error) { bt.disabled = false; er.textContent = 'ما اتحفظتش، جرّب تاني'; return; } out = data || b; toast('العمولة اتحفظت'); d.close(); };

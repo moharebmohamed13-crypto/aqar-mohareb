@@ -17,9 +17,22 @@ export function commBox(host, { rent, nights, cur = null, onchange = () => {} })
   const refresh = () => { const r = read(); seg.style.display = digits(p.value) !== '' ? 'none' : ''; rl.textContent = r.err ? (r.empty ? 'عمولتك' : r.err) : r.t; rv.textContent = r.err ? '—' : f0(r.v); h.textContent = `النسبة من الإيجار بس (${f0(Number(rent()) || 0)})، من غير الهاوس والتأمين.`; onchange(r); };
   m.oninput = () => { p.value = ''; refresh(); }; p.oninput = () => { m.value = ''; refresh(); };
   seg.onclick = (e) => { const b = e.target.closest('[data-per]'); if (!b) return; per = b.dataset.per === '1'; [...seg.children].forEach((x) => x.setAttribute('aria-pressed', x === b)); refresh(); };
-  refresh(); return { read, refresh, focus: () => { m.focus(); m.select(); } };
+  let touched = false; host.addEventListener('input', () => { touched = true; });
+  // اقتراح جاهز (فرق السعرين). ما بيلمسش رقم محارب كتبه
+  const suggest = (v) => { if (touched || cur != null || !(v > 0) || v > (Number(rent()) || 0)) return; m.value = v; refresh(); h.textContent = `ده فرق سعرك عن سعر المالك. غيّره لو عايز. ${h.textContent}`; m.select(); };
+  refresh(); return { read, refresh, suggest, focus: () => { m.focus(); m.select(); } };
 }
 
+// العمولة المقترحة = الإيجار ناقص سعر المالك لنفس الليالي. من غير اقتراح لو المالك ما كتبش سعره، أو الأيام فيها موسم أو عرض بسعر مختلف
+export async function commHint(sb, { chalet, from, to, rent }) {
+  try {
+    if (!chalet) return 0; const [{ data: p }, { data: o }] = await Promise.all([sb.from('chalet_private').select('owner_night, owner_weekend').eq('chalet_id', chalet).maybeSingle(),
+      sb.from('price_offers').select('id').eq('chalet_id', chalet).eq('status', 'approved').lt('start_day', to).gte('end_day', from).limit(1)]);
+    if (!p || (o || []).length) return 0; let sum = 0;
+    for (let d = new Date(`${from}T12:00:00Z`); d.toISOString().slice(0, 10) < to; d.setUTCDate(d.getUTCDate() + 1)) { const x = [4, 5].includes(d.getUTCDay()) ? p.owner_weekend : p.owner_night; if (!(Number(x) > 0)) return 0; sum += Number(x); }
+    return Math.max(Math.round(Number(rent) - sum), 0);
+  } catch { return 0; }
+}
 // رسالة تأكيد لصاحب الشاليه أو البروكر. الأسعار كلها بعد خصم العمولة ومن غير ما تتذكر، والتأمين مش مكتوب لأنه بيفضل مع محارب
 const DAY = (s) => new Date(`${s}T12:00:00`).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
 export function ownerText({ code, check_in, check_out, guests, rent, commission, housekeeping, wk = 0, wkP = 0, we = 0, weP = 0 }) {

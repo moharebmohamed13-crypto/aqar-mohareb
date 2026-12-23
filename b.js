@@ -1,7 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { commBox, ownerText, ownerMsgBox } from './comm.js?v=5';
+import { commBox, commHint, ownerText, ownerMsgBox } from './comm.js?v=6';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=36';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=62';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
@@ -211,6 +211,7 @@ const askComm = (pay) => new Promise((res) => {
     <button class="btn btn-dark btn-block" value="ok">${pay ? 'أكّد الحجز' : 'احفظ'}</button><button class="btn btn-soft btn-block" type="button" data-x>رجوع</button></form>`;
   document.body.appendChild(d); let out = null; const f = d.querySelector('form'); const er = d.querySelector('.err');
   const cx = commBox(d.querySelector('[data-cmx]'), { rent: () => rent, nights: () => nightsBetween(q.check_in, q.check_out), cur, onchange: () => { er.hidden = true; } });
+  if (cur == null) commHint(sb, { chalet: q.chalet.id, from: q.check_in, to: q.check_out, rent }).then(cx.suggest);
   f.onsubmit = (e) => { const r = cx.read(); if (r.err) { e.preventDefault(); er.textContent = r.err; er.hidden = false; cx.focus(); return; } out = r.v; };
   d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; d.showModal(); cx.focus();
 });
@@ -278,7 +279,7 @@ async function stayPage(key) {
     .join('\n').replace(/\{([^}]+)\}/g, (x, w) => (w in m ? m[w] : x)).replace(/\n{3,}/g, '\n\n').trim();
   const msg = (tpl) => `${hello()}\n\n${fillT(tpl).replace(/^أهلًا بحضرتك[،,]?\s*/, '')}`;
   if (t === 'arrive') { const now = q.check_in <= q.today; const txt = msg(q.arrive_msg);
-    return ownPage({ title: now ? 'واصل النهارده' : q.check_in === iso1(q.today) ? 'واصل بكره' : `واصل ${fmtDay(q.check_in)}`, note: rest ? noteHtml('هتستلم منه عند الوصول', money(rest)) : '', main: waOut(now ? txt.replace('مستنينك بكره', 'مستنينك النهارده') : txt, 'ابعتله «مستنينك»', 'btn-dark', 'arrive'), more: q.rules_msg ? waOut(q.rules_msg, 'ابعتله تعليمات الإقامة', 'btn-soft') : '', edit }); }
+    return ownPage({ title: now ? 'واصل النهارده' : q.check_in === iso1(q.today) ? 'واصل بكره' : `واصل ${fmtDay(q.check_in)}`, note: rest ? noteHtml('هتستلم منه عند الوصول', money(rest)) : '', main: waOut(now ? txt.replace('مستنينك بكره', 'مستنينك النهارده') : txt, 'ابعتله «مستنينك»', 'btn-dark', 'arrive'), edit }); }
   if (t === 'leave') return ownPage({ title: q.check_out === q.today ? 'خارج النهارده' : `خارج ${fmtDay(q.check_out)}`, note: dep ? noteHtml('التأمين، يرجعله بعد ما تستلم الشاليه', money(dep)) : '', main: waOut(msg(q.leave_msg), 'ابعتله رسالة المغادرة', 'btn-dark', 'leave'), edit });
   return ownPage({ title: 'خد رأيه في الإقامة', main: waOut(msg(q.review_msg), 'اطلب رأيه', 'btn-dark', 'review'), edit });
 }
