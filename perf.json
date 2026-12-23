@@ -1,0 +1,117 @@
+{
+ "at": "2026-12-23T07:53:37.059Z",
+ "home": {
+  "ready": 2251,
+  "fcp": 1588,
+  "lcp": 1588,
+  "cls": 0.002,
+  "reqs": 45,
+  "kb": 569,
+  "again_ready": 546,
+  "again_fcp": 145,
+  "again_lcp": 145,
+  "again_cls": 0,
+  "again_reqs": 45,
+  "again_kb": 2,
+  "shifts": [
+   [
+    3195,
+    0.002,
+    " , SPAN.# , "
+   ],
+   [
+    3471,
+    0,
+    " , "
+   ],
+   [
+    3530,
+    0,
+    ""
+   ],
+   [
+    3739,
+    0,
+    "A.x-brand#"
+   ]
+  ]
+ },
+ "chalet": {
+  "ready": 2593,
+  "fcp": 1609,
+  "lcp": 2547,
+  "cls": 0.001,
+  "reqs": 43,
+  "kb": 496,
+  "again_ready": 926,
+  "again_fcp": 83,
+  "again_lcp": 576,
+  "again_cls": 0,
+  "again_reqs": 43,
+  "again_kb": 2,
+  "shifts": [
+   [
+    2368,
+    0,
+    "svg.[object SVGAnimatedString]# , SPAN.# , "
+   ],
+   [
+    2675,
+    0,
+    ""
+   ],
+   [
+    3624,
+    0.001,
+    "BUTTON.share-btn fav-btn# , BUTTON.share-btn# , "
+   ]
+  ]
+ },
+ "village": {
+  "ready": 2068,
+  "fcp": 1415,
+  "lcp": 2169,
+  "cls": 0.001,
+  "reqs": 30,
+  "kb": 377,
+  "again_ready": 362,
+  "again_fcp": 75,
+  "again_lcp": 278,
+  "again_cls": 0,
+  "again_reqs": 30,
+  "again_kb": 1,
+  "shifts": [
+   [
+    1948,
+    0,
+    "svg.[object SVGAnimatedString]# , SPAN.# , "
+   ],
+   [
+    2758,
+    0.001,
+    " , "
+   ]
+  ]
+ },
+ "admin": {
+  "ready": 1052,
+  "fcp": 1465,
+  "lcp": 1465,
+  "cls": 0,
+  "reqs": 15,
+  "kb": 276,
+  "again_ready": 120,
+  "again_fcp": 104,
+  "again_lcp": 104,
+  "again_cls": 0,
+  "again_reqs": 15,
+  "again_kb": 0,
+  "shifts": [
+   [
+    1907,
+    0,
+    "IMG.# , SPAN.#"
+   ]
+  ]
+ }
+}
