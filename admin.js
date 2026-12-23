@@ -11,14 +11,6 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const nOrNull = (v) => (v === '' || v == null ? null : Number(v));
 const sOrNull = (v) => (v == null || String(v).trim() === '' ? null : String(v).trim());
 
-// الافتراضي لشاليه جديد: كل الأماكن ٥ دقايق مشي، ما عدا البعيد بالعربية
-const nearDefault = (g) => {
-  const nm = String(g.name || '');
-  if (/الشعيري/.test(nm)) return { id: g.id, min: 25, by: 'car' };
-  if (/المسيري/.test(nm) && /صويرة/.test(nm)) return { id: g.id, min: 20, by: 'car' };
-  if (/المسيري/.test(nm)) return { id: g.id, min: 25, by: 'car' };
-  return { id: g.id, min: 5, by: 'walk' };
-};
 function toast(msg, err = false) {
   const t = document.createElement('div');
   t.className = 'toast' + (err ? ' err' : '');
@@ -613,7 +605,7 @@ async function chaletForm(id) {
     sb.from('features').select('*').eq('scope', 'chalet').order('sort_order'),
     id ? sb.from('chalets').select('*, chalet_features(feature_id)').eq('id', id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const { data: gplaces } = await sb.from('guide_places').select('id, name, kind').eq('is_visible', true).order('sort_order');
+  const { data: gplaces } = await sb.from('guide_places').select('id, name, dist_min, dist_by').eq('is_visible', true).order('sort_order');
   if (res.data) await withPriv(res.data);
   const c = res.data || { offer_type: 'rent', status: 'available', is_visible: true, gallery: [], chalet_features: [] };
   if (id && !res.data) { main.innerHTML = '<div class="empty">الشاليه ده مش موجود</div>'; return; }
@@ -684,9 +676,8 @@ async function chaletForm(id) {
             <p class="hint" style="margin:0">«اسأل عن الإتاحة»: من غير تقويم ولا أيام فاضية، والعميل بيختار تواريخه ويسألك على واتساب.</p>
           </div>
         </section>
-        <section class="box"><h2>حواليه في القرية</h2><p class="hint">بتظهر للعميل في صفحة الشاليه نفسه، بعد المميزات، تحت عنوان «حواليك في القرية». اختار ٤ أماكن بالكتير.${id ? ` <a href="${ROOT}chalet.html?id=${id}" target="_blank" rel="noopener">شوفها عند العميل</a>` : ''}</p><p class="np-c" data-npc></p>
-          <div class="near-pick">${(gplaces || []).map((g) => { const n = c.id ? (Array.isArray(c.nearby) ? c.nearby : []).find((x) => x.id === g.id) : nearDefault(g); return `<label class="np"><input type="checkbox" name="near" value="${g.id}" ${n ? 'checked' : ''}><span>${esc(g.name)}</span><input type="number" min="0" max="90" name="near_min_${g.id}" value="${n && n.min != null ? n.min : ''}" placeholder="دقايق"><select name="near_by_${g.id}" aria-label="مشي ولا عربية"><option value="walk" ${!n || n.by !== 'car' ? 'selected' : ''}>مشي</option><option value="car" ${n && n.by === 'car' ? 'selected' : ''}>عربية</option></select></label>`; }).join('') || '<p class="hint">ضيف أماكن من «دليل القرية» الأول.</p>'}</div>
-        </section>
+        <section class="box"><h2>الأماكن القريبة</h2><p class="hint">جاهزة لوحدها في كل الشاليهات بنفس الأوقات، ومش محتاج تعمل حاجة هنا. لو وقت اتغير، عدّله مرة واحدة من <a href="#/guide">دليل القرية</a>.</p>
+          <div class="np-l">${(gplaces || []).filter((g) => g.dist_min).map((g) => `<div><span>${esc(g.name)}</span><b>${num(g.dist_min)} ${g.dist_min <= 10 ? 'دقايق' : 'دقيقة'} ${g.dist_by === 'car' ? 'بالعربية' : 'مشي'}</b></div>`).join('')}</div></section>
         <section class="box"><label class="field" style="font-size:18px;font-weight:700">وصف الشاليه<textarea name="description" rows="5" placeholder="التشطيب، الفرش، القرب من البحر أو اللاجون...">${v('description')}</textarea></label></section>
         <details class="box en-d"><summary><span>النسخة الإنجليزي</span><small>بتتعمل لوحدها</small></summary><p class="hint">اكتب العربي بس. لما تحفظ، الإنجليزي بيتترجم لوحده ويظهر للي اختار English. لو كلمة مش عاجباك عدّلها هنا، وتعديلك بيفضل زي ما هو.</p>
           <label class="field">اسم الشاليه بالإنجليزي<input name="title_en" dir="ltr" value="${v('title_en')}" placeholder="Sea view villa"></label>
@@ -707,9 +698,6 @@ async function chaletForm(id) {
     </div>
   </form>`;
   wireFeats(main);
-  // الأماكن القريبة: ٤ بالكتير، والدقايق بتظهر لما المكان يتعلّم عليه
-  const npc = () => { const n = $$('[name="near"]:checked', main).length; const x = $('[data-npc]', main); if (x) x.textContent = n ? `مختار ${num(n)} من ٤` : 'مش مختار حاجة: هيظهر مطعم سول وباسم ماركت وسول للكايت من غير مسافة.'; }; npc();
-  main.addEventListener('change', (e) => { if (e.target.name !== 'near') return; if ($$('[name="near"]:checked', main).length > 4) { e.target.checked = false; toast('أقصى حاجة ٤ أماكن. شيل علامة من واحد الأول', true); } npc(); if (e.target.checked) e.target.closest('.np').querySelector('input[type=number]').focus(); });
   const form = $('#f', main);
   const imgs = imageManager($('#imgs', main), { images: [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i), folder: 'chalets' });
   const syncOffer = () => {
@@ -747,7 +735,6 @@ async function chaletForm(id) {
       description: sOrNull(fd.get('description')),
       title_en: sOrNull(fd.get('title_en')), description_en: sOrNull(fd.get('description_en')),
       beds: sOrNull(fd.get('beds')), beds_en: sOrNull(fd.get('beds_en')), pets_allowed: !!form.pets_allowed?.checked, is_villa: !!form.is_villa?.checked, booking_mode: fd.get('booking_mode') === 'ask' ? 'ask' : 'calendar',
-      nearby: fd.getAll('near').slice(0, 4).map((gid) => ({ id: gid, min: nOrNull(fd.get(`near_min_${gid}`)), by: fd.get(`near_by_${gid}`) === 'car' ? 'car' : 'walk' })),
       status: fd.get('status'),
       is_visible: form.is_visible.checked,
       featured: form.featured.checked,
@@ -975,6 +962,8 @@ async function guideForm(id) {
           <div class="g2">
             <label class="field">الاسم *<input name="name" required value="${val('name')}" placeholder="مثال: سول"></label>
             <label class="field">سطر قصير<input name="subtitle" value="${val('subtitle')}" placeholder="مثال: كايت سيرف · كافيه · مطعم"></label>
+            <label class="field">بعيد كام دقيقة؟<input type="number" inputmode="numeric" min="1" max="180" name="dist_min" value="${val('dist_min')}" placeholder="5"></label>
+            <label class="field">مشي ولا بالعربية<select name="dist_by"><option value="walk">مشي</option><option value="car" ${g.dist_by === 'car' ? 'selected' : ''}>بالعربية</option></select></label>
             <label class="field">النوع (بيتجمع تحته في الدليل)<select name="kind">${[['food', 'مطاعم'], ['activity', 'أنشطة'], ['shop', 'تسوق'], ['service', 'خدمات']].map(([k, l]) => `<option value="${k}" ${(g.kind || 'service') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
             <label class="field">رقم التليفون<input name="phone" dir="ltr" value="${val('phone')}" placeholder="01xxxxxxxxx"></label>
             <label class="field">رقم الواتساب<input name="whatsapp" dir="ltr" value="${val('whatsapp')}" placeholder="01xxxxxxxxx"></label>
@@ -1014,7 +1003,7 @@ async function guideForm(id) {
     const name = sOrNull(fd.get('name'));
     if (!name) return toast('اكتب اسم المكان', true);
     const row = {
-      name, subtitle: sOrNull(fd.get('subtitle')), description: sOrNull(fd.get('description')),
+      name, subtitle: sOrNull(fd.get('subtitle')), description: sOrNull(fd.get('description')), dist_min: nOrNull(fd.get('dist_min')) || null, dist_by: fd.get('dist_by') === 'car' ? 'car' : 'walk',
       name_en: sOrNull(fd.get('name_en')), subtitle_en: sOrNull(fd.get('subtitle_en')), description_en: sOrNull(fd.get('description_en')),
       phone: sOrNull(fd.get('phone')), whatsapp: sOrNull(fd.get('whatsapp')), map_url: sOrNull(fd.get('map_url')), link: sOrNull(fd.get('link')),
       kind: fd.get('kind') || 'service',
@@ -2336,16 +2325,16 @@ async function ledgerView() {
     ['للأونر', (b) => (hasCm(b) ? e0(b.rent_total - b.my_commission) : ''), (b) => (hasCm(b) ? b.rent_total - b.my_commission : 0)], ['عمولتك', (b) => (hasCm(b) ? e0(netOf(b)) : b.status === 'cancelled' ? '' : '<u>حددها</u>'), netOf], ['رأيه', (b) => askRv(b)]];
   // العمود الأول والعناوين جداول لوحدهم برّه الجزء اللي بيتحرك، عشان ما يختفوش ولا يتهزوا على الآيفون (بدل position: sticky)
   const frame = (heads, tots, trs, ed, empty) => { const cg = (n) => `<colgroup>${'<col>'.repeat(n)}</colgroup>`; const cls = `sh-t${ed ? ' xs-ed' : ''}`; const st = `style="font-size:${ed ? 14 : 13 * z}px"`;
-    const hd = (a, b) => `<table class="${cls}" ${st}>${cg(a.length)}<thead><tr>${a.map((h) => `<th>${h}</th>`).join('')}</tr><tr class="tot">${b.map((h) => `<th>${h}</th>`).join('')}</tr></thead></table>`;
+    const hd = (a, k = '') => `<table class="${cls}" ${st}>${cg(a.length)}<thead><tr class="${k}">${a.map((h) => `<th>${h}</th>`).join('')}</tr></thead></table>`; const line = (a, k) => `<div class="sh-hd ${k ? 'ft' : ''}"><div class="sh-a">${hd(a.slice(0, 1), k)}</div><div class="sh-hx">${hd(a.slice(1), k)}</div></div>`;
     const bd = (f) => `<table class="${cls}" ${st}>${cg(f([...heads]).length)}<tbody>${trs.map((r) => `<tr ${r.at} class="${r.cl}">${f(r.td).join('')}</tr>`).join('')}</tbody></table>`;
-    return `<div class="sh-f"><div class="sh-hd"><div class="sh-a">${hd(heads.slice(0, 1), tots.slice(0, 1))}</div><div class="sh-hx">${hd(heads.slice(1), tots.slice(1))}</div></div>
-      <div class="sh-v">${trs.length ? `<div class="sh-a">${bd((a) => a.slice(0, 1))}</div><div class="sh-x">${bd((a) => a.slice(1))}</div>` : `<p class="xs-empty">${empty}</p>`}</div></div>`; };
+    return `<div class="sh-f">${line(heads)}
+      <div class="sh-v">${trs.length ? `<div class="sh-a">${bd((a) => a.slice(0, 1))}</div><div class="sh-x">${bd((a) => a.slice(1))}</div>` : `<p class="xs-empty">${empty}</p>`}</div>${trs.length ? line(tots, 'tot') : ''}</div>`; };
   // عرض كل عمود واحد في العناوين وفي الصفوف
   const fit = () => { const F = main.querySelector('.sh-f'); if (!F) return; const w = (t) => { t.style.tableLayout = 'auto'; t.style.width = 'auto'; [...t.querySelectorAll('col')].forEach((c) => { c.style.width = ''; }); return [...(t.querySelector('tr')?.children || [])].map((c) => c.getBoundingClientRect().width); };
     const put = (ts, room) => { ts = ts.filter(Boolean); const W = ts.map(w); let c = W[0].map((_, i) => Math.ceil(Math.max(...W.map((a) => a[i] || 0)))); const sum = c.reduce((a, b) => a + b, 0); if (room > sum) c = c.map((x) => (x * room) / sum); const all = c.reduce((a, b) => a + b, 0);
       ts.forEach((t) => { [...t.querySelectorAll('col')].forEach((k, i) => { k.style.width = `${c[i]}px`; }); t.style.width = `${all}px`; t.style.tableLayout = 'fixed'; }); return all; };
-    const q1 = (x) => F.querySelector(x); const a = put([q1('.sh-hd .sh-a table'), q1('.sh-v .sh-a table')], 0); put([q1('.sh-hx table'), q1('.sh-x table')], F.clientWidth - a - (q1('.sh-v').offsetWidth - q1('.sh-v').clientWidth));
-    const x = q1('.sh-x'); const h = q1('.sh-hx'); if (x) { const go = () => { h.scrollLeft = x.scrollLeft; }; x.onscroll = go; go(); } };
+    const q1 = (x) => F.querySelector(x); const a = put([...F.querySelectorAll('.sh-a table')], 0); put([...F.querySelectorAll('.sh-hx table, .sh-x table')], F.clientWidth - a - (q1('.sh-v').offsetWidth - q1('.sh-v').clientWidth));
+    const x = q1('.sh-x'); const hs = [...F.querySelectorAll('.sh-hx')]; if (x) { const go = () => hs.forEach((h) => { h.scrollLeft = x.scrollLeft; }); x.onscroll = go; go(); } };
   const sheetHtml = (list) => { const L = list.slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id); const t0 = todayISO();
     return frame(COL.map((c) => c[0]), COL.map((c, i) => (i === 0 ? 'الإجمالي' : i === 1 ? `${L.length} حجز` : c[2] ? e0(L.reduce((s, b) => s + Number(c[2](b) || 0), 0)) : '')),
       L.map((b) => ({ at: `data-open="${b.id}"`, cl: `${b.check_out <= t0 || b.status === 'cancelled' ? 'done' : ''} ${black.has(pKey(b.phone)) ? 'blk' : ''}`, td: COL.map((c) => `<td>${c[1](b)}</td>`) })), false, q ? 'مفيش نتيجة بالاسم ده' : 'مفيش حجوزات هنا لسه. أي حجز تأكده هينزل لوحده.'); };

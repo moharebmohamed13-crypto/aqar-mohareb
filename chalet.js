@@ -65,19 +65,19 @@ if (!c) {
   // سياسة الإلغاء: في المعاينة دايمًا، وفي الموقع الحالي بس لو اتكتبت من لوحة التحكم
   const showCancel = document.body.classList.contains('lux') || !!(s.theme && s.theme.texts && String(s.theme.texts.cancelPolicy || '').trim());
   // الأماكن القريبة (من دليل القرية)
-  const near = Array.isArray(c.nearby) ? c.nearby.filter((x) => x && x.id) : [];
   let places = [];
   { const sd = await staticData('places'); const { data: gp } = sd ? { data: sd } : await sb.from('guide_places').select('*').eq('is_visible', true).order('sort_order'); places = gp || []; }
-  const nearList = near.length
-    ? near.map((x) => ({ ...places.find((g) => g.id === x.id), min: x.min, by: x.by })).filter((x) => x.name).slice(0, 4)
-    : places.filter((g) => ['مطعم سول', 'باسم ماركت', 'سول للكايت سيرف'].includes(g.name)).map((g) => ({ ...g, min: null }));
+  // الوقت متسجل على المكان نفسه وواحد لكل الشاليهات. أول ٤: واحد من كل نوع والأقرب الأول، والباقي بزرار
+  const nearAll = places.filter((g) => g.dist_min).map((g) => ({ ...g, min: g.dist_min, by: g.dist_by })).sort((a, b) => (a.by === 'car') - (b.by === 'car') || a.min - b.min || a.sort_order - b.sort_order);
+  const nearTop = ['food', 'activity', 'shop', 'service'].map((k) => nearAll.find((g) => g.kind === k)).filter(Boolean);
+  const nearList = [...nearTop, ...nearAll.filter((g) => !nearTop.includes(g))];
   const NEAR_IC = { food: 'food', activity: 'sports', shop: 'market', service: 'clinic' };
   const minTxt = (n) => (Number(n) === 1 ? 'دقيقة' : Number(n) === 2 ? 'دقيقتين' : `${num(n)} ${n <= 10 ? 'دقايق' : 'دقيقة'}`);
-  const nearHtml = nearList.length && v.id ? `<div class="block c-near"><h2 class="h3">${tr('حواليك في القرية', 'Around you')}</h2>
-    <div class="near-row">${nearList.map((g) => `<button type="button" class="near" data-near="${g.id}">
+  const nearHtml = nearList.length && v.id ? `<div class="block c-near"><h2 class="h3">${tr('الأماكن القريبة', 'Around you')}</h2>
+    <div class="near-row">${nearList.map((g, i) => `<button type="button" class="near" data-near="${g.id}"${i > 3 ? ' hidden' : ''}>
       <span class="near-lg">${mark(g)}</span>
       <b>${esc(L(g, 'name'))}</b>
-      <small>${g.min ? (g.by === 'car' ? (EN ? `${g.min} min by car` : `${minTxt(g.min)} بالعربية`) : (EN ? `${g.min} min walk` : `${minTxt(g.min)} مشي`)) : esc(L(g, 'subtitle') || '')}</small></button>`).join('')}</div></div>` : '';
+      <small>${g.min ? (g.by === 'car' ? (EN ? `${g.min} min by car` : `${minTxt(g.min)} بالعربية`) : (EN ? `${g.min} min walk` : `${minTxt(g.min)} مشي`)) : esc(L(g, 'subtitle') || '')}</small></button>`).join('')}</div>${nearList.length > 4 ? `<button type="button" class="all-ph" data-nearall>${EN ? `Show all ${nearList.length} places` : `شوف كل الأماكن (${num(nearList.length)})`}</button>` : ''}</div>` : '';
 
   // آراء الشاليه ده، ولو لسه مفيش: آراء عامة من عملاء عقار محارب
   const RV = 'id, name, place, body, rating, image';
@@ -478,6 +478,7 @@ ${tr('رقم الحجز', 'Booking no.')}: ${askRef(r)}`;
 
   page.addEventListener('click', (e) => {
     if (e.target.closest('[data-share]')) shareChalet(c, v.name);
+    const na = e.target.closest('[data-nearall]'); if (na) { page.querySelectorAll('.near[hidden]').forEach((x) => { x.hidden = false; }); na.remove(); return; }
     const nb = e.target.closest('[data-near]');
     if (nb) placeSheet(places.find((g) => g.id === nb.dataset.near));
     const fb = e.target.closest('[data-favc]');
