@@ -1,4 +1,4 @@
-import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES } from './lib.js?v=34';
+import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=34';
 
 const app = document.getElementById('app');
 let session = null;
@@ -255,6 +255,7 @@ function shell(active, inner) {
   // الأقسام الصغيرة: صفحاتها فوق جنب بعض. «الويب سايت»: صفحة فيها كل حاجة، وزرار رجوع
   const top = g === 'site' ? (active === 'site' ? '' : `<nav class="a-sub"><a class="back" href="#/site">${icon('arrow')} الويب سايت</a></nav>`)
     : subs.length > 1 ? `<nav class="a-sub" aria-label="صفحات القسم">${subs.map(([k, h, t]) => `<a href="${h}" ${k === active ? 'aria-current="page"' : ''}>${t}${k === g ? '' : badge(k)}</a>`).join('')}</nav>` : '';
+  document.body.classList.toggle('is-today', active === 'today');
   app.innerHTML = `
   <header class="a-top">
     <a class="a-brand" href="#/today"><img src="${ROOT}logo-icon.png" alt=""><span><b>عقار محارب</b><small>لوحة التحكم</small></span></a>
@@ -1270,7 +1271,8 @@ const dstr = (s) => { if (!s) return ''; const [y, m, d] = s.split('-').map(Numb
 const nights = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
 const waNum = (n) => { let d = String(n || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '2' + d; return d; };
 const RS = { pending: ['جديد', 'badge-warn'], accepted: ['مؤكد', 'badge-ok'], rejected: ['ملغي', 'badge-off'] };
-const newBtn = `<button class="btn btn-dark" type="button" data-newbk>${icon('check')} حجز جديد</button>`;
+const PLUS = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const newBtn = `<button class="btn btn-dark" type="button" data-newbk>${PLUS} حجز جديد</button>`;
 
 // «أهلًا أستاذ أحمد» ، ولو العميل من غير اسم: «أهلًا بحضرتك»
 const helloTo = (n) => { const w = String(n || '').trim(); return !w || w.startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا بحضرتك أ/ ${w.split(/\s+/)[0]}`; };
@@ -1323,7 +1325,7 @@ async function requestsView(open, ref) {
   const loadInq = async () => {
     const t0 = todayISO();
     const [{ data, error }, { data: bd }, { data: cs }] = await Promise.all([
-      sb.from('inquiries').select('*, chalets(id, code, title, price_night, weekend_price)').eq('status', 'new').gte('check_in', t0).order('created_at', { ascending: false }).limit(200),
+      sb.from('inquiries').select('*, chalets(id, code, title, price_night, weekend_price, cover_image)').eq('status', 'new').gte('check_in', t0).order('created_at', { ascending: false }).limit(200),
       sb.from('blocked_dates').select('chalet_id, day, inquiry_id').gte('day', t0).limit(5000),
       sb.from('chalets').select('id, code, title').eq('offer_type', 'rent').order('code'),
     ]);
@@ -1372,6 +1374,8 @@ async function requestsView(open, ref) {
   const held = (r) => !!r.hold_until && new Date(r.hold_until) > new Date();
   const leftTxt = (r) => { const m = Math.max(1, Math.round((new Date(r.hold_until) - Date.now()) / 6e4)); return m < 60 ? `${num(m)} دقيقة` : `${num(Math.round(m / 60))} ساعة`; };
   const okMsg = (r) => `${askMsg(r)}`;
+  const inqRow = (r) => { const on = held(r); const bad = shutDays(r);
+    return `<a class="t-c tk" href="b?o=${r.owner_key}"><img src="${esc(thumb(r.chalets?.cover_image))}" alt="" loading="lazy"><span class="tk-x"><span class="ch ${bad.length ? 's' : on ? 's' : r.offered_at ? 'n' : 'd'}">${bad.length ? 'فيه أيام محجوزة' : on ? `مستني العربون، فاضل ${leftTxt(r)}` : r.offered_at ? 'الوقت خلص' : 'طلب جديد'}</span><b>${esc(r.name || `طلب ${r.ref}`)}</b><small>${esc(r.chalets?.code || '')} · ${dstr(r.check_in)}، ${nightsTxt(r)}</small></span><span class="tk-b ${on ? '' : 'p'}">${on ? 'وصل؟' : r.offered_at ? 'افتح' : 'رد عليه'}</span></a>`; };
   const inqCard = (r) => {
     const bad = shutDays(r); const on = held(r);
     return `<article class="box req" data-inq="${r.id}">
@@ -1423,8 +1427,7 @@ async function requestsView(open, ref) {
         ${[['new', 'جديدة'], ['accepted', 'مؤكدة'], ['rejected', 'ملغية'], ['all', 'الكل']].map(([k, t]) => `<button role="tab" type="button" data-f="${k}" aria-selected="${filter === k}">${t} (${num(c(k))})</button>`).join('')}
       </div>
       ${filter === 'rejected' && list.length ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><small class="muted">الحجز اللي كان متأكد بيرجع متأكد على طول ويرجع في الشيت، والطلب اللي ما اتأكدش بيرجع «جديد».</small><button class="btn btn-outline btn-sm" style="color:#8A3B2E;border-color:#D9B8B0" type="button" data-purge-all>حذف كل الملغية نهائي</button></div>` : ''}
-      ${filter === 'new' && inqs.length ? `<p class="hint" style="margin:0 0 14px">دوس «متاح» والأيام تتحجز للعميل ساعة، وابعتله الرد. لما العربون يوصل سجّله، والحجز ينزل في الشيت لوحده.</p>` : ''}
-      <div class="req-grid">${filter === 'new' ? inqs.map(inqCard).join('') : ''}${list.length ? list.map((r) => {
+      <div class="req-grid">${filter === 'new' ? inqs.map((r) => (ref === r.ref || !r.token ? inqCard(r) : inqRow(r))).join('') : ''}${list.length ? list.map((r) => {
         const [lbl, cls] = RS[r.status];
         const n = r.check_in ? nights(r.check_in, r.check_out) : 0;
         return `<article class="box req" data-id="${r.id}">
@@ -2152,57 +2155,65 @@ async function loadBookings() {
 }
 const miniRow = (href, ic, title, sub, val = '') => `<a class="mini-row" href="${href}"><span class="mi">${icon(ic)}</span><span class="mt"><b>${title}</b><small>${sub}</small></span>${val ? `<span class="mv">${val}</span>` : ''}</a>`;
 
+// اللي هيستلمه من العميل عند الوصول: الإيجار والهاوس والتأمين ناقص العربون
+const dueOf = (b) => (b.paid_full ? 0 : Math.max(Number(b.rent_total) + Number(b.housekeeping) - Number(b.arboun), 0)) + Number(b.security);
 async function todayView() {
   const main = shell('today', '<div class="skeleton" style="min-height:300px"></div>');
-  const t = todayISO();
-  const [{ data: reqs }, books] = await Promise.all([
-    sb.from('booking_requests').select('id, name, kind, check_in, check_out, created_at, chalets(code)').eq('status', 'pending').order('created_at', { ascending: false }).limit(6),
+  const t = todayISO(); const tmr = addDays(t, 1); const now = Date.now();
+  const CHC = 'chalets(code, title, cover_image)';
+  const [books, { data: iq }, { data: cf }, { data: reqs }, { data: rv }, { data: op }, { data: oo }, { data: nh }, { data: chs }] = await Promise.all([
     loadBookings(),
+    sb.from('inquiries').select(`id, ref, name, check_in, check_out, offered_at, hold_until, replied_at, owner_key, token, ${CHC}`).eq('status', 'new').gte('check_in', t).order('created_at', { ascending: false }).limit(30),
+    sb.from('inquiries').select(`id, ref, name, check_in, check_out, owner_key, done_sent_at, ${CHC}`).eq('status', 'confirmed').gte('check_out', t).order('created_at', { ascending: false }).limit(60),
+    sb.from('booking_requests').select(`id, name, kind, check_in, check_out, ${CHC}`).eq('status', 'pending').order('created_at', { ascending: false }).limit(20),
+    sb.from('reviews').select('id, name').eq('status', 'pending').limit(10),
+    sb.from('owner_price_requests').select('id').eq('status', 'pending'),
+    sb.from('price_offers').select('id').eq('kind', 'offer').eq('status', 'pending'),
+    sb.rpc('notify_health'),
+    sb.from('chalets').select('id, code, title, cover_image'),
   ]);
-  const { data: nh } = await sb.rpc('notify_health');
-  const { data: iq } = await sb.from('inquiries').select('id, ref, name, check_in, check_out, chalets(code)').eq('status', 'new').gte('check_in', t).order('created_at', { ascending: false }).limit(4);
-  const tmr = addDays(t, 1);
-  // نفس صفحة التنبيه: الرسالة مكتوبة، ومحادثة العميل بتفتح
-  const msgRow = (b, k, ic, label) => `<div class="mini-row arr-row"><span class="mi">${icon(ic)}</span><span class="mt"><b>${esc(b.tenant)}</b><small>${esc(b.chalet_label || '')} · ${num(b.nights)} ليالي</small></span><a class="btn btn-dark btn-sm" href="b?s=${b.stay_key}&t=${k}">${icon('whatsapp')} ${label}</a></div>`;
+  const CH = new Map((chs || []).map((c) => [c.id, c]));
   const act = books.filter((b) => b.status === 'active');
-  const ym = t.slice(0, 7);
-  const month = act.filter((b) => b.check_in.slice(0, 7) === ym);
-  const arrive = act.filter((b) => b.check_in === t);
-  const leave = act.filter((b) => b.check_out === t);
-  const soon = act.filter((b) => b.check_in > t && b.check_in <= addDays(t, 7)).sort((a, b) => a.check_in.localeCompare(b.check_in));
-  const sec = act.filter((b) => Number(b.security) > 0 && !b.security_returned && b.check_out === t);
-  const owed = act.filter((b) => remainingOf(b) > 0 && b.check_in <= addDays(t, 7));
-  const hi = new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير';
+  // الحجوزات اللي جاية من طلب: عربونها وصل ولا لأ، والتأكيد اتبعت ولا لأ
+  const ids = (cf || []).map((x) => x.id); const rq = ids.length ? (await sb.from('booking_requests').select('id, inquiry_id').in('inquiry_id', ids)).data || [] : [];
+  const bkOf = (iid) => { const r = rq.find((x) => x.inquiry_id === iid); return r ? act.find((b) => b.request_id === r.id) : null; };
+  const nW = (a, b) => { const n = nights(a, b); return n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : `${num(n)} ليالي`; };
+  const T = []; const add = (o) => T.push(o);
+  (iq || []).forEach((r) => {
+    const base = { img: r.chalets?.cover_image, name: r.name || `طلب ${r.ref}`, href: r.token ? `b?o=${r.owner_key}` : `#/requests/inq/${r.ref}` }; const d = `${r.chalets?.code || ''} · ${dstr(r.check_in)}، ${nW(r.check_in, r.check_out)}`;
+    const left = r.hold_until ? Math.round((new Date(r.hold_until) - now) / 6e4) : 0;
+    if (!r.offered_at) add({ ...base, p: 0, k: 'd', chip: 'طلب جديد', sub: d, btn: 'رد عليه', main: 1 });
+    else if (left > 0) add({ ...base, p: r.replied_at ? 2 : 1, k: 's', chip: r.replied_at ? `مستني العربون، فاضل ${left > 60 ? `${num(Math.floor(left / 60))} س ${num(left % 60)} د` : `${num(left)} دقيقة`}` : 'الرد لسه ما اتبعتش', sub: d, btn: r.replied_at ? 'وصل؟' : 'ابعت الرد', main: r.replied_at ? 0 : 1 });
+    else if (left > -1440) add({ ...base, p: 6, k: 'n', chip: 'الوقت خلص', sub: d, btn: 'فكّره' });
+  });
+  (reqs || []).forEach((r) => add({ p: 0, k: 'd', chip: r.kind === 'rent' ? 'طلب جديد' : 'طلب معاينة', img: r.chalets?.cover_image, name: r.name, sub: `${r.chalets?.code || ''}${r.check_in ? ` · ${dstr(r.check_in)}، ${nW(r.check_in, r.check_out)}` : ''}`, btn: 'رد عليه', main: 1, href: '#/requests' }));
+  (cf || []).forEach((r) => { const b = bkOf(r.id); if (!b) return; const o = { img: r.chalets?.cover_image, name: b.tenant || r.name, href: `b?o=${r.owner_key}`, sub: `${r.chalets?.code || ''} · ${dstr(b.check_in)}، ${nW(b.check_in, b.check_out)}` };
+    if (!Number(b.arboun) && !b.paid_full) add({ ...o, p: 2, k: 's', chip: 'مستني العربون', btn: 'وصل؟' }); else if (!r.done_sent_at) add({ ...o, p: 1, k: 'd', chip: 'العربون وصل', btn: 'ابعت التأكيد', main: 1 }); });
+  act.forEach((b) => { const c = CH.get(b.chalet_id); const o = { img: c?.cover_image, name: b.tenant || 'عميل', href: `b?s=${b.stay_key}&t=` }; const code = c?.code || b.chalet_label || '';
+    if (b.check_in === t) add({ ...o, p: 3, k: 'g', chip: 'واصل النهارده', sub: `${code} · هتستلم ${LM(dueOf(b))}`, btn: b.arrive_sent_at ? 'تفاصيل' : 'رسالة', wa: !b.arrive_sent_at, href: `${o.href}arrive` });
+    if (b.check_out === t && !b.leave_sent_at) add({ ...o, p: 3, k: 'g', chip: 'خارج النهارده', sub: `${code}${Number(b.security) ? ` · تأمين ${LM(b.security)}` : ''}`, btn: 'رسالة', wa: 1, href: `${o.href}leave` });
+    if (b.check_in === tmr && !b.arrive_sent_at) add({ ...o, p: 4, k: 'g', chip: 'واصل بكره', sub: `${code} · ${nW(b.check_in, b.check_out)}`, btn: 'فكّره', wa: 1, href: `${o.href}arrive` });
+    if (b.check_out < t && b.check_out >= addDays(t, -3) && !b.review_sent_at) add({ ...o, p: 5, k: 'n', chip: b.check_out === addDays(t, -1) ? 'خرج امبارح' : `خرج ${dstr(b.check_out)}`, sub: code, btn: 'خد رأيه', wa: 1, href: `${o.href}review` }); });
+  (rv || []).forEach((r) => add({ p: 5, k: 'n', chip: 'رأي جديد', name: r.name, sub: 'مستني موافقتك عشان يظهر', btn: 'شوفه', href: '#/reviews', ic: 'star' }));
+  const own = (op || []).length + (oo || []).length; if (own) add({ p: 5, k: 'n', chip: 'سعر أو عرض من مالك', name: `${num(own)} ${own === 1 ? 'طلب' : 'طلبات'}`, sub: 'مستني موافقتك', btn: 'شوفه', href: '#/owners', ic: 'key' });
+  T.sort((a, b) => a.p - b.p);
+  const hr = new Date().getHours(); const week = [...Array(7)].map((_, i) => addDays(t, i)); const ym = t.slice(0, 7); const month = act.filter((b) => b.check_in.slice(0, 7) === ym);
+  const inn = (d) => act.filter((b) => b.check_in === d); const out = (d) => act.filter((b) => b.check_out === d);
+  const dayList = (d) => { const l = [...inn(d).map((b) => [b, 'واصل', 'g']), ...out(d).map((b) => [b, 'خارج', 's'])]; return l.length ? l.map(([b, x, k]) => `<a class="wk-r" href="#/ledger/${b.id}"><span class="ch ${k}">${x}</span><b>${esc(b.tenant || 'عميل')}</b><small>${esc(CH.get(b.chalet_id)?.code || b.chalet_label || '')}</small></a>`).join('') : `<p>${d === t ? 'مفيش وصول ولا خروج النهارده.' : 'اليوم ده فاضي.'}</p>`; };
+  const next = act.filter((b) => b.check_in >= t); const hold = act.filter((b) => b.check_in <= t && b.check_out >= t);
   main.innerHTML = `
-    <div class="admin-top"><div><h1>${hi}</h1><p>${new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>${newBtn}</div>
-    ${nh && nh.bad ? `<div class="nh-warn"><b>تنبيهات الواتساب فيها مشكلة</b><span>${num(nh.bad)} تنبيه ما وصلكش آخر ٧ أيام${nh.last_bad?.detail ? `. آخر سبب: ${esc(nh.last_bad.detail)}` : ''}${nh.last_bad?.request_id ? ` (طلب #${num(nh.last_bad.request_id)})` : ''}. راجع صفحة الطلبات علشان ما يفوتكش طلب، وراجع إعداد CallMeBot.</span></div>` : ''}
-    <div class="sec-h"><h2>مستنيين ردك</h2><a href="#/requests">كل الطلبات</a></div>
-    <div class="mini-list">${[...(iq || []).map((r) => miniRow(`#/requests/inq/${r.ref}`, 'whatsapp', esc(r.name || `طلب ${r.ref}`), `${esc(r.chalets?.code || '')} · ${dstr(r.check_in)} ← ${dstr(r.check_out)}`)),
-      ...(reqs || []).map((r) => miniRow('#/requests', 'users', esc(r.name), `${esc(r.chalets?.code || '')} · ${r.kind === 'rent' ? `${dstr(r.check_in)} ← ${dstr(r.check_out)}` : 'طلب معاينة'}`))].join('') || '<div class="mini-empty">مفيش طلبات جديدة.</div>'}</div>
-    <div class="sec-h"><h2>النهارده</h2></div>
-    <div class="mini-list">${arrive.length || leave.length ? [
-      ...arrive.map((b) => miniRow(`#/ledger/${b.id}`, 'door', `وصول: ${esc(b.tenant)}`, `${esc(b.chalet_label || '')} · ${num(b.nights)} ليالي`, remainingOf(b) ? `باقي ${LM(remainingOf(b))}` : 'خالص')),
-      ...leave.map((b) => miniRow(`#/ledger/${b.id}`, 'out', `خروج: ${esc(b.tenant)}`, esc(b.chalet_label || ''), Number(b.security) ? `تأمين ${LM(b.security)}` : '')),
-    ].join('') : '<div class="mini-empty">مفيش وصول ولا خروج النهارده.</div>'}</div>
-    ${act.filter((b) => b.check_in === tmr).length ? `<div class="sec-h"><h2>واصلين بكره</h2></div>
-    <div class="mini-list">${act.filter((b) => b.check_in === tmr).map((b) => msgRow(b, 'arrive', 'door', 'فكّره بالوصول')).join('')}</div>` : ''}
-    ${leave.length ? `<div class="sec-h"><h2>خارجين النهارده</h2></div>
-    <div class="mini-list">${leave.map((b) => msgRow(b, 'leave', 'out', 'رسالة المغادرة')).join('')}</div>` : ''}
-    ${act.filter((b) => b.check_out === addDays(t, -1)).length ? `<div class="sec-h"><h2>خرجوا امبارح</h2></div>
-    <div class="mini-list">${act.filter((b) => b.check_out === addDays(t, -1)).map((b) => msgRow(b, 'review', 'star', 'اطلب رأيه')).join('')}</div>` : ''}
-    <div class="sec-h"><h2>الأرقام</h2></div>
-    <div class="kpis">
-      <div class="kpi gold"><span>عمولتك الشهر ده</span><b>${LM(month.reduce((s, b) => s + netOf(b), 0))}</b><small>${num(month.length)} حجز · ${num(month.reduce((s, b) => s + b.nights, 0))} ليلة</small></div>
-      <div class="kpi"><span>واصلين النهارده</span><b>${num(arrive.length)}</b><small>خارجين: ${num(leave.length)}</small></div>
-      <a class="kpi" href="#/ledger" style="text-decoration:none;color:inherit"><span>باقي عند العملا</span><b>${LM(owed.reduce((s, b) => s + remainingOf(b), 0))}</b><small>واصلين الأسبوع ده</small></a>
-      <div class="kpi"><span>تأمينات ترجع النهارده</span><b>${num(sec.length)}</b><small>${LM(sec.reduce((s, b) => s + Number(b.security), 0))}</small></div>
-    </div>
-    <div class="sec-h"><h2>جايين الأسبوع ده</h2><a href="#/ledger">الشيت كله</a></div>
-    <div class="mini-list">${soon.length ? soon.map((b) => miniRow(`#/ledger/${b.id}`, 'cal', esc(b.tenant), `${esc(b.chalet_label || '')} · ${dstr(b.check_in)} ← ${dstr(b.check_out)}`, remainingOf(b) ? `باقي ${LM(remainingOf(b))}` : 'خالص')).join('') : '<div class="mini-empty">مفيش حجوزات في الأسبوع الجاي.</div>'}</div>
-    ${sec.length ? `<div class="sec-h"><h2>تأمينات ترجع النهارده</h2></div>
-    <div class="mini-list">${sec.map((b) => miniRow(`#/ledger/${b.id}`, 'key', esc(b.tenant), `${esc(b.chalet_label || '')} · خارج النهارده`, LM(b.security))).join('')}</div>` : ''}
-    ${owed.length ? `<div class="sec-h"><h2>فلوس باقية قريب</h2></div>
-    <div class="mini-list">${owed.map((b) => miniRow(`#/ledger/${b.id}`, 'coin', esc(b.tenant), `${esc(b.chalet_label || '')} · ${dstr(b.check_in)}`, LM(remainingOf(b)))).join('')}</div>` : ''}`;
+    <section class="t-hero"><div class="t-top"><span><img src="${ROOT}logo-icon.png" alt="">عقار مُحارب</span><a href="${ROOT}index.html" target="_blank" rel="noopener" aria-label="افتح الويب سايت">${icon('eye')}</a></div>
+      <h1>${hr >= 4 && hr < 12 ? 'صباح الخير' : 'مساء الخير'} يا محارب</h1><p>${new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}</p></section>
+    <button class="btn btn-dark t-new" type="button" data-newbk>${PLUS} حجز جديد</button>
+    ${nh && nh.bad ? `<div class="nh-warn"><b>تنبيهات الواتساب فيها مشكلة</b><span>${num(nh.bad)} تنبيه ما وصلكش آخر ٧ أيام${nh.last_bad?.detail ? `. آخر سبب: ${esc(nh.last_bad.detail)}` : ''}. اللي مستني ردك كله هنا، وراجع إعداد CallMeBot من «الويب سايت».</span></div>` : ''}
+    <h2 class="t-h">عليك دلوقتي ${T.length ? `<em>${num(T.length)}</em>` : ''}</h2>
+    <div class="t-c">${T.map((x) => `<a class="tk" href="${x.href}">${x.img ? `<img src="${esc(thumb(x.img))}" alt="" loading="lazy">` : `<span class="tk-i">${icon(x.ic || 'users')}</span>`}<span class="tk-x"><span class="ch ${x.k}">${x.chip}</span><b>${esc(x.name)}</b><small>${x.sub}</small></span><span class="tk-b ${x.main ? 'p' : ''}">${x.wa ? icon('whatsapp') : ''}${x.btn}</span></a>`).join('') || `<div class="t-ok">${icon('check')}<b>خلصت كل اللي عليك</b><small>أي طلب جديد هيظهر هنا، ويوصلك على الواتساب.</small></div>`}</div>
+    <h2 class="t-h">الأسبوع ده <a href="#/calendar">التقويم</a></h2>
+    <div class="t-c"><div class="wk">${week.map((d, i) => `<button type="button" data-d="${d}" aria-pressed="${!i}"><span>${['حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'][new Date(`${d}T00:00:00`).getDay()]}</span><b>${num(Number(d.slice(8)))}</b><u>${inn(d).map(() => '<s></s>').join('')}${out(d).map(() => '<s class="o"></s>').join('')}</u></button>`).join('')}</div>
+      <div class="wk-l" id="wk-l">${dayList(t)}</div><div class="wk-k"><span><s></s>واصل</span><span><s class="o"></s>خارج</span></div></div>
+    <h2 class="t-h">فلوسك الشهر ده <a href="#/ledger">الشيت</a></h2>
+    <a class="t-c t-m" href="#/report"><small>عمولتك من ${num(month.length)} ${month.length > 10 ? 'حجز' : month.length === 1 ? 'حجز' : 'حجوزات'}</small><b>${LM(month.reduce((s, b) => s + netOf(b), 0))}</b><span><i><small>هتستلمه من الجايين</small>${LM(next.reduce((s, b) => s + dueOf(b), 0))}</i><i><small>تأمينات هترجّعها</small>${LM(hold.reduce((s, b) => s + Number(b.security), 0))}</i></span></a>`;
+  $$('[data-d]', main).forEach((b) => { b.onclick = () => { $$('[data-d]', main).forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#wk-l', main).innerHTML = dayList(b.dataset.d); }; });
 }
 
 // ---------- الزيارات ----------

@@ -1636,3 +1636,24 @@ body.lux .rq-foot { background: #F8F6F0; }
 .acc-code { font-size: 22px; letter-spacing: 8px; text-align: center; }
 .acc-again { justify-self: center; border: 0; background: none; color: var(--olive); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer; padding: 4px; }
 .acc-again:disabled { color: var(--muted); cursor: default; }
+
+/* ===== صفحة محارب للحجز (b?o= و b?s=) ===== */
+body.own-v { background: #F6F2EA !important; } body.own-v #bar, body.own-v #contact, body.own-v [class^="ssn-"], body.own-v [class*=" ssn-"] { display: none !important; }
+.ow { max-width: 560px; margin: 0 auto; padding: 14px 16px 150px; display: flex; flex-direction: column; gap: 12px; color: #30312D; }
+.ow svg { width: 20px; height: 20px; flex: none; }
+.ow-top { display: flex; align-items: center; gap: 10px; min-height: 48px; } .ow-top h1 { flex: 1; margin: 0; font-family: 'El Messiri', var(--body) !important; font-size: 24px; font-weight: 600; color: #3F4937; }
+.ow-top a { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 42px; height: 42px; border-radius: 12px; background: #fff; color: #3F4937; font-weight: 600; font-size: 14px; text-decoration: none; } .ow-top .call { padding: 0 14px; background: #535F49; color: #fff; }
+.ow-c { background: #fff; border-radius: 16px; box-shadow: 0 1px 2px rgba(48,49,45,.05), 0 6px 18px rgba(48,49,45,.05); padding: 4px 16px; }
+.ow-h { display: flex; gap: 13px; align-items: center; padding: 12px 0; } .ow-h img { width: 78px; height: 78px; border-radius: 12px; object-fit: cover; flex: none; } .ow-h div { min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; color: #6E6458; } .ow-h b { font-size: 17px; font-weight: 600; color: #30312D; }
+.ow-r { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid #EFE9DD; font-size: 15px; } .ow-r:first-child { border-top: 0; } .ow-r span { color: #6E6458; } .ow-r b { font-weight: 600; white-space: nowrap; }
+.ow-r.big { font-size: 18px; } .ow-r.big span, .ow-r.big b { color: #3F4937; font-weight: 600; }
+.ow-3 { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #EFE9DD; padding: 10px 0 12px; text-align: center; } .ow-3 b { display: block; font-size: 19px; font-weight: 600; } .ow-3 span { font-size: 13px; color: #6E6458; } .ow-3 div + div { border-inline-start: 1px solid #EFE9DD; }
+.ow-s { list-style: none; margin: 0; padding: 16px 8px 14px; display: grid; grid-template-columns: repeat(4, 1fr); background: #fff; border-radius: 16px; box-shadow: 0 6px 18px rgba(48,49,45,.05); }
+.ow-s li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: #8C8475; } .ow-s i { z-index: 1; width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; background: #EEEAE1; font-style: normal; font-size: 14px; } .ow-s i svg { width: 16px; height: 16px; }
+.ow-s li + li::before { content: ''; position: absolute; top: 14px; right: -50%; width: 100%; height: 2px; background: #E4DCCB; } .ow-s .ok, .ow-s .now { color: #3F4937; } .ow-s .ok i { background: #535F49; color: #fff; } .ow-s .now i { background: #fff; border: 2px solid #C79A4B; color: #7A5A22; } .ow-s .ok + li::before { background: #535F49; }
+.ow-n { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 16px; border-radius: 13px; background: #F0E3CC; color: #6B4E1B; font-weight: 600; font-size: 15px; } .ow-n b { font-size: 18px; white-space: nowrap; }
+.ow-m { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .ow-m > :only-child, .ow-m > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+body.own-v .btn { min-height: 50px; border-radius: 12px !important; font-weight: 600; font-size: 15px; } body.own-v .btn-soft { background: #fff; border: 1px solid #CFC7B6; color: #3F4937; } body.own-v .btn-dark { background: #535F49; border-color: #535F49; color: #fff; }
+.ow-e { margin: 2px 0 0; text-align: center; } .ow-e a, .ow-w { color: #535F49; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.ow-bar { position: fixed; inset: auto 0 0; z-index: 50; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); background: rgba(255,255,255,.96); border-top: 1px solid #E9E2D4; } .ow-bar > div { max-width: 528px; margin: 0 auto; text-align: center; } .ow-bar .btn { min-height: 54px; font-size: 17px; width: 100%; } .ow-w { display: inline-block; padding: 8px 0 0; }
+.ow-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }

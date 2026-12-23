@@ -88,4 +88,6 @@ function run() {
   }).catch(() => {});
 }
 
-if (SEASONAL && (force || (today >= START && today <= END))) run();
+// صفحات محارب (b?o= و b?s=) من غير زينة
+const OWNV = /[?&][os]=/.test(location.search) && /\/b(\.html)?$/.test(location.pathname);
+if (SEASONAL && !OWNV && (force || (today >= START && today <= END))) run();
