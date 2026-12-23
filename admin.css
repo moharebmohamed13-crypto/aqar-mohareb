@@ -591,3 +591,5 @@ body.admin .t-hero h1 { margin: auto 0 0; font-size: 28px; font-weight: 600; col
 
 .cm-d { margin-top: 12vh; } .cm-d input { width: 100%; height: 56px; padding: 0 14px; border: 1px solid #CFC7B6; font: inherit; font-size: 20px; box-sizing: border-box; } .cm-d .cm-e { margin: 6px 0 10px; color: #8A3B2E; min-height: 20px; }
 .table-wrap, .sh-m, .sh-p { overscroll-behavior-x: none; }
+.sh-d .rv-b { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 10px 0 0; box-sizing: border-box; } .rv-b .icon { width: 18px; height: 18px; } .sh-t .ask-rv { display: inline-flex; margin: 0; padding: .15em .8em; font-size: .92em; } .sh-t td:has(.ask-rv) { text-decoration: none !important; }
+.olink-dlg { max-height: calc(100dvh - 48px) !important; overflow: auto; overscroll-behavior: contain; box-sizing: border-box; } body:has(dialog[open]) { overflow: hidden; } .post-h { position: sticky; top: -20px; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: -20px -20px 0; padding: 14px 20px 8px; background: #fff; } .post-h .btn { min-height: 40px; padding: 0 16px; } .post-h .btn:focus { outline: none; }
