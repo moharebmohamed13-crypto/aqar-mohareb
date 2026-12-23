@@ -462,58 +462,43 @@ async function chaletsList() {
   const OL = new Map((olinks || []).map((x) => [x.chalet_id, x.token]));
   if (error) return fail(error);
   const f = { q: '', village: '', type: '', status: '' };
+  const cnt = (f) => num(chalets.filter(f).length); const vs = (villages || []).filter((v) => chalets.some((c) => c.village_id === v.id));
   main.innerHTML = `
-    <div class="admin-top">
-      <div><h1>الشاليهات</h1><p>كل شاليه بتضيفه هنا بيظهر في صفحة القرية بتاعته. «الترتيب»: ١ يظهر الأول، وبعده ٢ وهكذا، والفاضي يظهر في الآخر</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" type="button" id="lighten">خفّف الصور</button><a class="btn btn-gold" href="#/chalets/new">+ إضافة شاليه</a></div>
-    </div>
-    <div class="stats">
-      <div><span>كل الشاليهات</span><b>${num(chalets.length)}</b></div>
-      <div><span>معروض للبيع</span><b>${num(chalets.filter((c) => c.offer_type === 'sale').length)}</b></div>
-      <div><span>معروض للإيجار</span><b>${num(chalets.filter((c) => c.offer_type === 'rent').length)}</b></div>
-      <div><span>مخفي من الموقع</span><b>${num(chalets.filter((c) => !c.is_visible).length)}</b></div>
-    </div>
-    <div class="table-wrap">
-      <div class="filters">
-        <input type="search" placeholder="ابحث بالكود أو العنوان" aria-label="بحث" data-f="q">
-        <select data-f="village" aria-label="القرية"><option value="">كل القرى</option>${(villages || []).map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select>
-        <select data-f="type" aria-label="نوع العرض"><option value="">بيع وإيجار</option><option value="sale">بيع</option><option value="rent">إيجار</option></select>
-        <select data-f="status" aria-label="الحالة"><option value="">كل الحالات</option><option value="available">متاح</option><option value="reserved">محجوز</option><option value="sold">تم البيع</option></select>
-      </div>
-      <table><thead><tr><th>الترتيب</th><th>الشاليه</th><th class="hide-sm">القرية</th><th>العرض</th><th class="hide-sm">السعر</th><th>الحالة</th><th>ظاهر</th><th>مختار</th><th style="text-align:left">إجراءات</th></tr></thead><tbody id="rows"></tbody></table>
-    </div>`;
+    <div class="sh-top"><a class="btn btn-dark" href="#/chalets/new">${PLUS} شاليه جديد</a><button class="btn btn-outline" type="button" id="lighten">خفّف الصور</button></div>
+    <input type="search" class="sh-q" placeholder="دور بالكود أو العنوان" aria-label="بحث" data-f="q">
+    <div class="cl-f">
+      ${vs.length > 1 ? `<select data-f="village" aria-label="القرية"><option value="">كل القرى</option>${vs.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select>` : ''}
+      <select data-f="type" aria-label="نوع العرض"><option value="">بيع وإيجار (${num(chalets.length)})</option><option value="rent">إيجار (${cnt((c) => c.offer_type === 'rent')})</option><option value="sale">بيع (${cnt((c) => c.offer_type === 'sale')})</option></select>
+      <select data-f="status" aria-label="الحالة"><option value="">كل الحالات</option><option value="available">متاح</option><option value="reserved">محجوز</option><option value="sold">تم البيع</option><option value="hidden">مخفي (${cnt((c) => !c.is_visible)})</option></select></div>
+    <div id="rows" class="cl"></div>`;
   const rows = $('#rows', main);
   const draw = () => {
+    const op = new Set($$('.cl-m[open]', rows).map((d) => d.closest('[data-id]').dataset.id));
     const q = f.q.toLowerCase();
     const list = chalets.filter((c) =>
       (!q || c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q)) &&
-      (!f.village || c.village_id === f.village) && (!f.type || c.offer_type === f.type) && (!f.status || c.status === f.status));
+      (!f.village || c.village_id === f.village) && (!f.type || c.offer_type === f.type) && (!f.status || (f.status === 'hidden' ? !c.is_visible : c.status === f.status)));
     const ord = (c) => (c.sort_order == null ? 9e9 : c.sort_order);
     list.sort((a, b) => ord(a) - ord(b) || String(b.created_at).localeCompare(String(a.created_at)));
     rows.innerHTML = list.length ? list.map((c) => {
-      const st = STATUS[c.status];
-      return `<tr data-id="${c.id}">
-        <td><input class="ord-in" type="number" inputmode="numeric" min="1" step="1" data-ord value="${c.sort_order ?? ''}" aria-label="ترتيب ظهور الشاليه" placeholder="—"></td>
-        <td><div class="row-title">${c.cover_image ? `<img class="thumb" src="${esc(img(c.cover_image))}" alt="">` : '<span class="thumb"></span>'}<div><b>${esc(c.title)}</b><small>${esc(c.code)}</small></div></div></td>
-        <td class="hide-sm">${esc(c.villages?.name || '')}</td>
-        <td><span class="badge ${c.offer_type === 'rent' ? 'badge-gold' : 'badge-dark'}">${c.offer_type === 'rent' ? 'إيجار' : 'بيع'}</span></td>
-        <td class="hide-sm">${c.offer_type === 'rent' ? `${money(c.price_night)} / ليلة` : money(c.price_total)}</td>
-        <td><span class="badge ${st.cls}">${st.label}</span></td>
-        <td><label class="switch"><span class="sr-only">ظاهر في الموقع</span><input type="checkbox" data-vis ${c.is_visible ? 'checked' : ''}><small class="sw-l">ظاهر</small></label></td>
-        <td><label class="switch"><span class="sr-only">اعرضه في أول الرئيسية</span><input type="checkbox" data-feat ${c.featured ? 'checked' : ''}><small class="sw-l">مختار</small></label></td>
-        <td><div class="acts">
-          <button class="own-pill" type="button" data-post>بوست جاهز</button>
-          ${c.offer_type === 'rent' ? `<button class="own-pill ${OL.has(c.id) ? 'on' : ''}" type="button" data-olink>لينك المالك</button><button class="own-pill ${c.booking_mode === 'ask' ? 'on' : ''}" type="button" data-bmode title="طريقة الحجز: دوس للتغيير">${c.booking_mode === 'ask' ? 'اسأل عن الإتاحة' : 'تقويم وحجز'}</button>` : ''}
-          <a class="icon-btn" href="#/chalets/${c.id}" aria-label="تعديل" title="تعديل"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg></a>
-          <a class="icon-btn" href="${ROOT}chalet.html?id=${c.id}" target="_blank" rel="noopener" aria-label="معاينة" title="معاينة">${icon('eye')}</a>
-          <button class="icon-btn danger" type="button" data-del aria-label="حذف" title="حذف"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
-        </div></td></tr>`;
-    }).join('') : `<tr><td colspan="9"><div class="empty" style="border:0">${chalets.length ? 'مفيش نتائج بالفلاتر دي' : 'لسه مفيش شاليهات — دوس «إضافة شاليه»'}</div></td></tr>`;
+      const st = STATUS[c.status]; const rent = c.offer_type === 'rent';
+      const pr = !rent ? money(c.price_total) : `${money(c.price_night)}${c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? ` · الويك إند ${money(c.weekend_price)}` : ''}`;
+      return `<article class="t-c cl-c ${c.is_visible ? '' : 'off'}" data-id="${c.id}">
+        <a class="cl-h" href="#/chalets/${c.id}">${c.cover_image ? `<img src="${esc(thumb(c.cover_image))}" alt="" loading="lazy">` : `<span class="tk-i">${icon('roof')}</span>`}<span class="tk-x"><b>${esc(c.title)}</b><small><bdi dir="ltr">${esc(c.code)}</bdi> · ${rent ? 'إيجار' : 'بيع'}</small><strong>${pr}</strong>${c.status === 'available' && c.is_visible ? '' : `<span class="ch ${c.is_visible ? 's' : 'n'}">${c.is_visible ? st.label : 'مخفي من الويب سايت'}</span>`}</span></a>
+        <div class="cl-b"><a class="btn btn-dark" href="#/chalets/${c.id}">تعديل</a><button class="btn" type="button" data-post>بوست جاهز</button>${rent ? '<button class="btn" type="button" data-olink>لينك المالك</button>' : ''}<a class="btn" href="${ROOT}chalet.html?id=${c.id}" target="_blank" rel="noopener">شوفه</a></div>
+        <details class="cl-m"><summary>الظهور والترتيب وطريقة الحجز</summary>
+          <label class="switch"><span>ظاهر في الويب سايت</span><input type="checkbox" data-vis ${c.is_visible ? 'checked' : ''}></label>
+          <label class="switch"><span>في «مختارة لك» أول الصفحة</span><input type="checkbox" data-feat ${c.featured ? 'checked' : ''}></label>
+          <label class="cl-o"><span>ترتيب الظهور<small>١ يظهر الأول، والفاضي في الآخر</small></span><input class="ord-in" type="number" inputmode="numeric" min="1" step="1" data-ord value="${c.sort_order ?? ''}" placeholder="—"></label>
+          ${rent ? `<div class="cl-o"><span>طريقة الحجز<small>${c.booking_mode === 'ask' ? 'العميل بيسألك عن الإتاحة' : 'العميل بيختار من التقويم'}</small></span><button class="btn" type="button" data-bmode>غيّرها</button></div>` : ''}
+          <button class="linklike cl-x" type="button" data-del>حذف الشاليه</button></details></article>`;
+    }).join('') : `<div class="empty">${chalets.length ? 'مفيش نتايج بالاختيارات دي' : 'لسه مفيش شاليهات. دوس «شاليه جديد»'}</div>`;
+    op.forEach((id) => rows.querySelector(`[data-id="${id}"] .cl-m`)?.setAttribute('open', ''));
   };
   $$('[data-f]', main).forEach((el) => el.addEventListener('input', () => { f[el.dataset.f] = el.value; draw(); }));
   rows.addEventListener('change', async (e) => {
     if (e.target.matches('[data-ord]')) {
-      const oid = e.target.closest('tr').dataset.id;
+      const oid = e.target.closest('[data-id]').dataset.id;
       const raw = e.target.value.trim();
       const val = raw === '' ? null : Math.max(1, Math.round(Number(raw)));
       if (raw !== '' && !Number.isFinite(val)) { e.target.value = ''; return; }
@@ -524,7 +509,7 @@ async function chaletsList() {
       return toast(val == null ? 'الشاليه هيظهر في الآخر' : `الشاليه بقى رقم ${num(val)} في الترتيب`);
     }
     if (e.target.matches('[data-feat]')) {
-      const fid = e.target.closest('tr').dataset.id;
+      const fid = e.target.closest('[data-id]').dataset.id;
       const on = e.target.checked;
       if (on && chalets.filter((c) => c.featured).length >= 4) toast('الأحسن ٣ أو ٤ بس، عشان المختار يفضل مميز');
       const { error: fe } = await sb.from('chalets').update({ featured: on }).eq('id', fid);
@@ -533,18 +518,18 @@ async function chaletsList() {
       return toast(on ? 'الشاليه هيظهر في الرئيسية' : 'الشاليه اتشال من الرئيسية');
     }
     if (!e.target.matches('[data-vis]')) return;
-    const id = e.target.closest('tr').dataset.id;
+    const id = e.target.closest('[data-id]').dataset.id;
     const { error } = await sb.from('chalets').update({ is_visible: e.target.checked }).eq('id', id);
     if (error) { e.target.checked = !e.target.checked; return fail(error); }
     chalets.find((c) => c.id === id).is_visible = e.target.checked;
-    toast(e.target.checked ? 'الشاليه ظاهر في الموقع' : 'الشاليه اتخفى من الموقع');
+    toast(e.target.checked ? 'الشاليه ظاهر في الويب سايت' : 'الشاليه اتخفى من الويب سايت');
   });
   main.querySelector('#lighten').onclick = (e) => lightenAll(e.currentTarget);
   rows.addEventListener('click', async (e) => {
-    if (e.target.closest('[data-post]')) return postBox(chalets.find((x) => x.id === e.target.closest('tr').dataset.id), chalets);
-    if (e.target.closest('[data-olink]')) { const c = chalets.find((x) => x.id === e.target.closest('tr').dataset.id); await ownerLinkBox(c, OL); return draw(); }
+    if (e.target.closest('[data-post]')) return postBox(chalets.find((x) => x.id === e.target.closest('[data-id]').dataset.id), chalets);
+    if (e.target.closest('[data-olink]')) { const c = chalets.find((x) => x.id === e.target.closest('[data-id]').dataset.id); await ownerLinkBox(c, OL); return draw(); }
     if (e.target.closest('[data-bmode]')) {
-      const c = chalets.find((x) => x.id === e.target.closest('tr').dataset.id); const ask = c.booking_mode !== 'ask';
+      const c = chalets.find((x) => x.id === e.target.closest('[data-id]').dataset.id); const ask = c.booking_mode !== 'ask';
       if (!(await confirmBox('تغيير طريقة الحجز؟', ask ? `«${c.title} – ${c.code}» هيبقى من غير تقويم، والعميل يسألك على واتساب.` : `«${c.title} – ${c.code}» هيرجع بالتقويم. اتأكد إن الأيام المحجوزة مقفولة الأول.`, 'غيّر'))) return;
       const { error: be } = await sb.from('chalets').update({ booking_mode: ask ? 'ask' : 'calendar' }).eq('id', c.id);
       if (be) return fail(be);
@@ -552,7 +537,7 @@ async function chaletsList() {
       return toast(ask ? 'الشاليه بقى «اسأل عن الإتاحة»' : 'الشاليه رجع «تقويم وحجز»');
     }
     if (!e.target.closest('[data-del]')) return;
-    const id = e.target.closest('tr').dataset.id;
+    const id = e.target.closest('[data-id]').dataset.id;
     const c = chalets.find((x) => x.id === id);
     if (!(await confirmBox('حذف الشاليه؟', `هيتمسح «${c.title} – ${c.code}» نهائيًا. لو عايز تخفيه بس، اقفل «ظاهر».`))) return;
     const { error } = await sb.from('chalets').delete().eq('id', id);
