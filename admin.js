@@ -1296,7 +1296,7 @@ async function requestsView(open, ref) {
   const fill = (tpl, r) => {
     const n = r.check_in ? nights(r.check_in, r.check_out) : 0;
     const map = { 'الاسم': r.name || '', 'الشاليه': `${r.chalets?.code || ''}${r.chalets?.title ? ` (${r.chalets.title})` : ''}`, 'الوصول': r.check_in ? dstr(r.check_in) : '', 'المغادرة': r.check_out ? dstr(r.check_out) : '',
-      'الليالي': num(n), 'الإجمالي': money(r.total), 'اللينك': r.chalets?.id ? new URL(`chalet.html?id=${r.chalets.id}`, ROOT).href : '', 'اللوكيشن': r.chalets?.villages?.map_url || '' };
+      'الليالي': num(n), 'الإجمالي': money(r.total), 'اللينك': r.chalets?.id ? new URL(String(r.chalets.code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase() || `chalet.html?id=${r.chalets.id}`, ROOT).href : '', 'اللوكيشن': r.chalets?.villages?.map_url || '' };
     return String(tpl || '').replace(/\{([^}]+)\}/g, (m, k) => (k in map ? map[k] : m));
   };
   const bk = (r) => (Array.isArray(r.bookings) ? r.bookings[0] : r.bookings) || null;

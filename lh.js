@@ -199,11 +199,10 @@ function reviewForm() {
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><h2>${tr('شاركنا تجربتك', 'Share your stay')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <form class="sheet-pad x-rvf" id="rvf">
-      <p class="x-rvf-lead">${tr('كيف كانت إقامتك؟ يظهر رأيك على الموقع بعد مراجعته.', 'How was your stay? Your review appears after we check it.')}</p>
+      <p class="x-rvf-lead">${tr('إيه رأيك في الإقامة؟ رأيك هيظهر على الويب سايت بعد ما نراجعه.', 'How was your stay? Your review appears after we check it.')}</p>
       <div class="x-stars-pick" role="radiogroup" aria-label="${tr('التقييم', 'Rating')}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" data-n="${n}" aria-label="${n} / 5">★</button>`).join('')}</div>
       <label class="field">${tr('الاسم', 'Name')}<input name="name" required minlength="2" maxlength="60" autocomplete="name"></label>
-      <label class="field">${tr('المدينة (اختياري)', 'City (optional)')}<input name="place" maxlength="80"></label>
-      <label class="field">${tr('رقم الموبايل (اختياري، لا يظهر على الموقع)', 'Phone (optional, not shown)')}<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" autocomplete="tel"></label>
+      <label class="field">${tr('رقم الموبايل (اختياري، مش هيظهر لحد)', 'Phone (optional, not shown)')}<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" autocomplete="tel"></label>
       <label class="field">${tr('رأيك', 'Your review')}<textarea name="body" required minlength="5" maxlength="600" rows="4"></textarea></label>
       <button class="xb x-rvf-go" type="submit">${tr('إرسال', 'Send')}</button>
       <p class="x-rvf-err" id="rv-err" hidden></p>
@@ -217,13 +216,13 @@ function reviewForm() {
     const fd = new FormData(f);
     const btn = f.querySelector('[type=submit]');
     btn.disabled = true; btn.textContent = tr('جارٍ الإرسال', 'Sending');
-    const { error: er } = await sb.rpc('submit_review', { p_name: fd.get('name'), p_body: fd.get('body'), p_rating: rating, p_place: fd.get('place') || null, p_phone: fd.get('phone') || null, p_chalet: null });
+    const { error: er } = await sb.rpc('submit_review', { p_name: fd.get('name'), p_body: fd.get('body'), p_rating: rating, p_place: null, p_phone: fd.get('phone') || null, p_chalet: (/^[0-9a-f-]{36}$/i.exec(new URLSearchParams(location.search).get('chalet') || '') || [null])[0] });
     if (er) {
       const m = sh.el.querySelector('#rv-err'); m.hidden = false;
       m.textContent = er.message.includes('too_many') ? tr('يوجد ضغط الآن، حاول بعد قليل.', 'Too many requests. Please try again shortly.') : tr('تعذر الإرسال. تأكد من كتابة الاسم والرأي وحاول مرة أخرى.', 'Could not send. Please enter your name and review and try again.');
       btn.disabled = false; btn.textContent = tr('إرسال', 'Send'); return;
     }
-    f.innerHTML = `<div class="x-rvf-done"><h3>${tr('شكرًا لك', 'Thank you')}</h3><p>${tr('وصلنا رأيك، وسيظهر على الموقع بعد مراجعته.', 'We received your review. It will appear after we check it.')}</p><button class="xb" type="button" data-close>${tr('تم', 'Done')}</button></div>`;
+    f.innerHTML = `<div class="x-rvf-done"><h3>${tr('شكرًا لك', 'Thank you')}</h3><p>${tr('رأيك وصل، وهيظهر على الويب سايت بعد ما نراجعه.', 'We received your review. It will appear after we check it.')}</p><button class="xb" type="button" data-close>${tr('تم', 'Done')}</button></div>`;
   });
 }
 document.addEventListener('click', (e) => { if (e.target.closest('[data-review]')) reviewForm(); });
