@@ -39,7 +39,8 @@ function draw() {
   } else {
     m.className = 'v';
     m.innerHTML = `${kind === 'o' ? `<a class="btn s" href="b?o=${esc(key)}">رجوع للحجز</a>` : ''}${head()}${list.length ? '' : '<p>لسه مفيش صور وصلت.</p>'}${er}
-      ${list.length ? '<button class="btn" type="button" data-save>احفظ الصور أو ابعتها</button>' : ''}${grid}
+      ${list.length ? (ready ? `<div class="act"><div><button class="btn" type="button" data-wa>ابعتهم على واتساب</button><p>${canShare() ? 'اختار واتساب، وبعدها جروب القرية' : 'احفظ الصور الأول، وبعدها ابعتها من واتساب'}</p></div><div><button class="btn s" type="button" data-save>احفظهم على الموبايل</button><p>${IOS && canShare() ? 'اختار «حفظ الصور»' : 'هتلاقيهم في الصور أو التنزيلات'}</p></div></div>`
+        : '<div class="act"><div><button class="btn" type="button" disabled>ابعتهم على واتساب</button><p>ثواني، الصور بتجهز</p></div><div><button class="btn s" type="button" disabled>احفظهم على الموبايل</button><p>&nbsp;</p></div></div>') : ''}${grid}
       ${kind === 'o' ? `${add}<button class="btn s" type="button" data-add>ضيف صور من عندك</button>` : ''}<p class="sub">الصور بتتمسح لوحدها بعد المغادرة بيومين.</p>`;
   }
 }
@@ -51,19 +52,22 @@ async function up(files) {
     try { x.id = (await api('up', await shrink(x.f))).id; x.wait = false; } catch (e) { list = list.filter((y) => y !== x); err = why(e); }
     x.f = null; busy -= 1; draw();
   }
+  if (kind !== 'k' && list.length) prep();
 }
 m.addEventListener('change', (e) => { if (e.target.id === 'f' && e.target.files.length) up(e.target.files); });
-let files = null; // متجهزة قبل الدوسة، لأن الآيفون بيرفض المشاركة لو استنت تحميل
-const prep = async () => { try { files = await Promise.all(list.map(async (x, i) => { const b = await (await fetch(x.url)).blob(); return new File([b], `id-${i + 1}.${(b.type.split('/')[1] || 'jpeg').replace('jpeg', 'jpg')}`, { type: b.type || 'image/jpeg' }); })); } catch { files = null; } };
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+let files = null; let ready = false; const canShare = () => !!files && !!navigator.canShare?.({ files });
+// متجهزة قبل الدوسة، لأن الآيفون بيرفض المشاركة لو استنت تحميل
+const prep = async () => { ready = false; try { files = await Promise.all(list.map(async (x, i) => { const b = await (await fetch(x.url)).blob(); return new File([b], `id-${i + 1}.${(b.type.split('/')[1] || 'jpeg').replace('jpeg', 'jpg')}`, { type: b.type || 'image/jpeg' }); })); } catch { files = null; err = 'الصور ما جهزتش. دوس مطوّل على أي صورة واحفظها، أو حدّث الصفحة.'; } ready = !!files; if (!busy) draw(); };
+const dl = () => files.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); }, i * 400));
+const share = async () => { try { await navigator.share({ files }); } catch { /* قفل النافذة */ } };
 m.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   if ('add' in b.dataset) document.getElementById('f').click();
   if ('del' in b.dataset) { if (!confirm(t('تمسح الصورة دي؟', 'Remove this photo?'))) return; b.disabled = true; err = ''; try { await api('del', '{}', { 'x-doc': b.dataset.del }); list = list.filter((x) => x.id !== b.dataset.del); files = null; if (kind !== 'k') prep(); } catch (er) { err = er.message === 'closed' ? why(er) : t('الصورة ما اتمسحتش، جرّب تاني.', 'The photo was not removed, please try again.'); } draw(); }
   if ('done' in b.dataset) { b.disabled = true; await api('done').catch(() => {}); say(t('الصور وصلت، شكرًا', 'Photos received, thank you'), t('كده مش محتاج تبعت البطايق على واتساب.', 'No need to send your IDs on WhatsApp.'), `<a class="btn" href="${WA}">${t('رجوع للواتساب', 'Back to WhatsApp')}</a>`); scrollTo(0, 0); }
-  if ('save' in b.dataset) {
-    if (files && navigator.canShare?.({ files })) { try { await navigator.share({ files }); } catch { /* قفل النافذة */ } return; }
-    if (!files) await prep(); (files || []).forEach((f, i) => setTimeout(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); }, i * 400));
-  }
+  if ('wa' in b.dataset && files) { if (canShare()) share(); else { dl(); setTimeout(() => { location.href = 'https://wa.me/'; }, files.length * 400 + 600); } }
+  if ('save' in b.dataset && files) { if (IOS && canShare()) share(); else dl(); } // الآيفون بيحفظ في «الصور» من نافذة المشاركة بس
 });
 async function start() {
   if (!kind) return say('اللينك ده مش شغال', '');
