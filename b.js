@@ -1,6 +1,6 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
-// محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← «العربون وصل»
+// محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=34';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=59';
 import { me, saveMe, addReq } from './guest.js?v=13';
@@ -92,60 +92,61 @@ async function loadAdmin() {
 }
 const btn = (a, t, cls = 'btn-dark') => `<button class="btn ${cls} btn-block" type="button" data-a="${a}">${t}</button>`;
 // كل رسالة: كل معلومة في سطر لوحدها، وكل مجموعة بينها وبين اللي بعدها سطر فاضي
-const LINK = () => `https://aqarmohareb.com/b?k=${k}`;
 const dates = () => `الشاليه: ${q.chalet.code}
 الوصول: ${fmtDay(q.check_in)}
 المغادرة: ${fmtDay(q.check_out)}
 الليالي: ${num(nightsBetween(q.check_in, q.check_out))}`;
-const reply = () => `أهلًا بيك، الشاليه متاح
-
-${dates()}
-
-الشاليه محجوزلك لمدة ساعة واحدة
-الحجز بيخلص: الساعة ${till()}
-لو ما أكدتش قبلها، بيتلغى ويتفتح لغيرك
-
-عشان تأكد الحجز:
-1- افتح اللينك
-2- اكتب اسمك ورقمك
-3- دوس «أكّد الحجز»
-
-لينك الحجز:
-${LINK()}
-
-بعدها هبعتلك بيانات تحويل العربون.
-العربون: ${money(q.arboun)}`;
 // الرسايل دي بتتعدل من لوحة التحكم (إعدادات البوت)، ورقم إنستا باي بييجي منها مش مكتوب هنا
 let MSG = {};
 const hello = () => { const w = String(row?.name || '').trim(); return !w || w.startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا بحضرتك أ/ ${w.split(/\s+/)[0]}`; };
 // الحساب كله، كل رقم في سطر
 const sums = (got) => { const tot = Number(q.total) || 0; const dep = Number(q.deposit) || 0; const arb = Number(q.arboun) || 0;
-  return [`إجمالي الإيجار: ${money(tot)}`, ...(dep ? [`تأمين بيرجعلك عند الخروج: ${money(dep)}`, `الإجمالي: ${money(tot + dep)}`] : []), `${got ? 'العربون (وصل)' : 'العربون المطلوب دلوقتي'}: ${money(arb)}`, `الباقي عند الوصول: ${money(tot + dep - arb)}`].join('\n'); };
-const payMsg = () => `${hello()}، حجزك اتسجل
+  return [`إجمالي الإيجار: ${money(tot)}`, ...(dep ? [`تأمين بيرجعلك عند الخروج: ${money(dep)}`, `الإجمالي: ${money(tot + dep)}`] : []), `${got ? 'العربون (وصل)' : 'العربون'}: ${money(arb)}`, `الباقي عند الوصول: ${money(tot + dep - arb)}`].join('\n'); };
+const bill = () => `رقم الحجز: ${q.ref}
+${dates()}${q.guests ? `\nالأفراد: ${num(q.guests)}` : ''}
 
-رقم الحجز: ${q.ref}
-${dates()}
+${sums(false)}`;
+// «متاح» + الحساب + بيانات التحويل، كله في رسالة واحدة
+const reply = () => `${hello()}، الشاليه متاح
 
-${sums(false)}
+${bill()}
+
+الشاليه محجوزلك ${more() ? 'لحد' : 'ساعة واحدة\nلحد'}: الساعة ${till()}
+لو محتاج وقت زيادة، قولّي وأزوّدهولك.
 
 ${MSG.confirm_msg || ''}`;
+// الوقت اتزوّد (باقي أكتر من ساعة)
+const more = () => new Date(q.hold_until) - Date.now() > 61 * 6e4;
+const payMsg = () => `${hello()}، حجزك اتسجل وفاضل العربون
+
+${bill()}
+
+${MSG.confirm_msg || ''}`;
+const noMsg = () => `${hello()}
+
+للأسف الشاليه مش متاح في الأيام دي
+
+${dates()}
+
+لو تحب أرشحلك شاليه تاني، قولّي.
+
+باقي الشاليهات:
+https://aqarmohareb.com`;
 const doneMsg = () => { const m = { 'الشاليه': `${q.chalet.code}${q.chalet.title ? ` (${q.chalet.title})` : ''}`, 'الوصول': fmtDay(q.check_in), 'المغادرة': fmtDay(q.check_out), 'الليالي': num(nightsBetween(q.check_in, q.check_out)), 'اللينك': `https://aqarmohareb.com/chalet.html?id=${q.chalet.id}`, 'اللوكيشن': MSG.map_url || '' };
   const rest = sums(true);
   const body = String(MSG.booked_msg || '').replace(/\{([^}]+)\}/g, (x, w) => (w in m ? m[w] : x));
   return `${hello()}\n\n${body.includes('\n\nالاستلام') ? body.replace('\n\nالاستلام', () => `\n\n${rest}\n\nالاستلام`) : `${body}\n\n${rest}`}`; };
-const remind = () => `الساعة خلصت والحجز المؤقت اتلغى
+const remind = () => `الوقت خلص والشاليه مابقاش محجوزلك
 
 ${dates()}
 
-لو لسه عايزه، احجزه تاني من هنا:
-${LINK()}`;
+لو لسه عايزه، قولّي وأحجزهولك تاني.`;
 const gone = () => `الحجز اتلغى عشان العربون ما وصلش
 
 رقم الحجز: ${q.ref}
 ${dates()}
 
-لو لسه عايزه، احجزه تاني من هنا:
-${LINK()}`;
+لو لسه عايزه، قولّي وأحجزهولك تاني.`;
 // محارب عنده واتسابين على الآيفون: whatsapp-smb بيفتح «واتساب للأعمال» على محادثة العميل على طول. و wa.me بيفتح الشخصي
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
 const waOut = (text, label, cls = 'btn-dark') => {
@@ -155,32 +156,26 @@ const waOut = (text, label, cls = 'btn-dark') => {
 };
 function drawAdmin(msg = '') {
   const st = q.state; let h; let p = ''; let a = '';
-  if (st === 'open') { h = 'مستني العميل يكمّل'; p = `محجوزله ساعة واحدة، وبتخلص الساعة ${till()}. ${row?.phone ? 'دوس الزرار، محادثته هتفتح والرد مكتوب، وابعت.' : 'فاضل تبعتله الرد: دوس الزرار، اختار محادثة العميل، وابعت.'}`; a = waOut(reply(), 'ابعت الرد للعميل') + (row?.phone ? '' : btn('copy', 'أو انسخ الرد', 'btn-soft')) + btn('no', 'إلغاء', 'btn-soft'); }
-  else if (st === 'done' && bk && !paid) { h = 'العميل كمّل الحجز'; p = `${esc(row.name)} · <a href="tel:${esc(row.phone || '')}"><bdi dir="ltr">${esc(row.phone || '')}</bdi></a>`; a = waOut(payMsg(), '١. ابعتله الحساب وبيانات التحويل') + btn('paid', `٢. العربون وصل (${money(q.arboun)})`, 'btn-soft') + btn('cancel', 'إلغاء الحجز', 'btn-soft') + payHtml(); }
-  else if (st === 'done') { h = 'الحجز متأكد والعربون وصل'; p = `${esc(row.name)} · <bdi dir="ltr">${esc(row.phone || '')}</bdi>`; a = waOut(doneMsg(), 'ابعتله «تم الحجز»') + btn('unpaid', 'العربون لسه ما وصلش؟ ارجع خطوة', 'btn-soft') + payHtml(); }
-  else if (st === 'closed') { h = row?.status === 'dismissed' ? 'قلت إنه مش متاح' : 'الحجز اتلغى'; p = row?.status === 'dismissed' ? '' : 'الأيام اتفتحت تاني.'; a = row?.status === 'dismissed' ? btn('yes', 'لأ، متاح', 'btn-soft') : waOut(gone(), 'بلّغ العميل إنه اتلغى'); }
-  else if (st === 'expired') { h = 'الساعة خلصت والعميل ما كمّلش'; p = 'الأيام اتفتحت تاني. لو بعتله التذكير، يقدر يحجز تاني بدوسة.'; a = waOut(remind(), 'فكّر العميل') + btn('yes', 'احجزهاله ساعة كمان', 'btn-soft') + btn('no', 'مش متاح', 'btn-soft'); }
-  else { h = 'الشاليه متاح في الأيام دي؟'; a = btn('yes', 'متاح') + btn('no', 'مش متاح', 'btn-soft'); }
+  const who = `${esc(row?.name || '')}${row?.phone ? `${row?.name ? ' · ' : ''}<a href="tel:${esc(row.phone)}"><bdi dir="ltr">${esc(row.phone)}</bdi></a>` : ''}`;
+  if (st === 'open') { h = 'محجوز ومستني العربون'; p = `${who}${who ? '<br>' : ''}محجوزله لحد الساعة ${till()}. ${row?.phone ? 'ابعتله الحساب وبيانات التحويل، ولما الفلوس توصلك سجّل العربون.' : 'دوس الزرار، اختار محادثة العميل، وابعت.'}`; a = waOut(reply(), '١. ابعت الرد للعميل') + (row?.phone ? '' : btn('copy', 'أو انسخ الرد', 'btn-soft')) + btn('paid', `٢. العربون وصل (${money(q.arboun)})`, 'btn-soft') + btn('more', 'زوّدله ساعة', 'btn-soft') + btn('no', 'إلغاء', 'btn-soft') + payHtml(); }
+  else if (st === 'done' && bk && !paid) { h = 'محجوز ومستني العربون'; p = who; a = waOut(payMsg(), '١. ابعتله الحساب وبيانات التحويل') + btn('paid', `٢. العربون وصل (${money(q.arboun)})`, 'btn-soft') + btn('cancel', 'إلغاء الحجز', 'btn-soft') + payHtml(); }
+  else if (st === 'done') { h = 'الحجز متأكد والعربون وصل'; p = `${who}${who ? '<br>' : ''}اتسجل في الشيت.`; a = waOut(doneMsg(), 'ابعتله «تم الحجز»') + btn('unpaid', 'العربون لسه ما وصلش؟ ارجع خطوة', 'btn-soft') + payHtml(); }
+  else if (st === 'closed') { h = row?.status === 'dismissed' ? 'قلت إنه مش متاح' : 'الحجز اتلغى'; p = row?.status === 'dismissed' ? '' : 'الأيام اتفتحت تاني.'; a = row?.status === 'dismissed' ? waOut(noMsg(), 'بلّغ العميل') + btn('yes', 'لأ، متاح', 'btn-soft') : waOut(gone(), 'بلّغ العميل إنه اتلغى'); }
+  else if (st === 'expired') { h = 'الوقت خلص والعربون ما وصلش'; p = `${who}${who ? '<br>' : ''}الأيام اتفتحت تاني.`; a = waOut(remind(), 'فكّر العميل') + btn('yes', 'احجزهاله ساعة كمان', 'btn-soft') + btn('paid', 'العربون وصل متأخر، سجّله', 'btn-soft') + btn('no', 'مش متاح', 'btn-soft'); }
+  else { h = 'الشاليه متاح في الأيام دي؟'; p = who; a = btn('yes', 'متاح') + btn('no', 'مش متاح', 'btn-soft'); }
   box(h, p, `${sumHtml()}<p class="err" role="alert" ${msg ? '' : 'hidden'}>${msg}</p>${a}
-    <p class="bk-p bk-l"><a href="admin.html#/requests${st === 'done' || (st === 'closed' && row?.status !== 'dismissed') ? '' : `/inq/${esc(q.ref)}`}">تعديل من لوحة التحكم</a><a href="b?k=${esc(k)}&c=1">شوفها زي العميل</a></p>`);
+    <p class="bk-p bk-l"><a href="admin.html#/requests${st === 'done' || (st === 'closed' && row?.status !== 'dismissed') ? '' : `/inq/${esc(q.ref)}`}">تعديل من لوحة التحكم</a></p>`);
 }
 async function act(a, el) {
   if (a === 'copy') { try { await navigator.clipboard.writeText(reply()); el.textContent = 'اتنسخ. افتح محادثة العميل على واتساب والزقه'; } catch { prompt('انسخ الرد', reply()); } return; }
   if (a === 'cancel' && !confirm('تلغي الحجز وتفتح الأيام؟')) return;
-  if (a === 'paid' && !confirm(`استلمت ${money(q.arboun)} على إنستا باي؟\nلو لسه، دوس إلغاء وابعتله بيانات التحويل الأول.`)) return;
+  if (a === 'paid' && !confirm(`استلمت ${money(q.arboun)} على إنستا باي؟\nالحجز هيتأكد ويتسجل في الشيت.`)) return;
   if (a === 'unpaid' && !confirm('ترجّع الحجز لـ «مستني العربون»؟')) return;
   if (a === 'renew') { el.disabled = true; const { data, error } = await sb.rpc('renew_inquiry', { p_token: k }); taken = !error && data === 'taken'; await load(); scrollTo(0, 0); return; }
   if (a === 'no' && q.state === 'open' && !confirm('تلغي وتفتح الأيام تاني؟')) return;
   page.querySelectorAll('[data-a]').forEach((b) => { b.disabled = true; });
   let error;
-  if (own) ({ error } = await sb.rpc('owner_act', { p_key: own, p_action: a }));
-  else if (a === 'yes') {
-    if (row.status === 'dismissed') ({ error } = await sb.from('inquiries').update({ status: 'new', offered_at: null, hold_until: null }).eq('id', row.id));
-    if (!error) ({ error } = await sb.rpc('offer_inquiry', { p_id: row.id }));
-  } else if (a === 'no') ({ error } = await sb.from('inquiries').update({ status: 'dismissed' }).eq('id', row.id));
-  else if (a === 'paid') ({ error } = await sb.from('bookings').update({ arboun: Number(q.arboun) || 0 }).eq('id', bk.id));
-  else if (a === 'unpaid') ({ error } = await sb.from('bookings').update({ arboun: 0 }).eq('id', bk.id));
-  else if (a === 'cancel') ({ error } = await sb.from('bookings').update({ status: 'cancelled' }).eq('id', bk.id));
+  ({ error } = await sb.rpc('owner_act', { p_key: own || row?.owner_key || '', p_action: a }));
   await load(error ? (String(error.message).includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة عندك. افتحها أو عدّل التواريخ من لوحة التحكم.' : 'حصلت مشكلة، جرّب تاني.') : '');
 }
 // حجز اتلغى والعميل بيطلبه تاني: ننسى الرقم القديم عشان ياخد لينك جديد

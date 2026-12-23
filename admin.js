@@ -1321,12 +1321,11 @@ async function requestsView(open, ref) {
   const waBtn = (r, text, label, dark) => `<a class="btn ${dark ? 'btn-dark' : 'btn-outline'}" style="min-height:40px;padding:0 12px;font-size:14px" href="https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${icon('whatsapp')} ${label}</a>`;
   const held = (r) => !!r.hold_until && new Date(r.hold_until) > new Date();
   const leftTxt = (r) => { const m = Math.max(1, Math.round((new Date(r.hold_until) - Date.now()) / 6e4)); return m < 60 ? `${num(m)} دقيقة` : `${num(Math.round(m / 60))} ساعة`; };
-  const bLink = (r) => new URL(`b?k=${r.token}`, ROOT).href;
-  const okMsg = (r) => `${helloTo(r.name)}، الشاليه متاح\n\n${stayL(r)}\n\nالشاليه محجوزلك لمدة ساعة واحدة\nلو ما أكدتش قبلها، بيتلغى ويتفتح لغيرك\n\n${r.token ? `عشان تأكد الحجز، افتح اللينك واكتب اسمك ورقمك:\n${bLink(r)}` : 'عشان تأكد الحجز، ابعتلي:\n• الاسم\n• رقم الموبايل'}`;
+  const okMsg = (r) => `${askMsg(r)}`;
   const inqCard = (r) => {
     const bad = shutDays(r); const on = held(r);
     return `<article class="box req" data-inq="${r.id}">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(r.name || 'عميل واتساب')}</b><span class="badge ${on ? 'badge-ok' : 'badge-warn'}">${on ? 'مستني يكمّل' : 'استفسار'} ${esc(r.ref)}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(r.name || 'عميل واتساب')}</b><span class="badge ${on ? 'badge-ok' : 'badge-warn'}">${on ? 'مستني العربون' : 'طلب'} ${esc(r.ref)}</span></div>
       <div class="muted" style="font-size:13px">${new Date(r.created_at).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' })}</div>
       ${r.phone ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline btn-sm" href="tel:${esc(r.phone)}" dir="ltr">${icon('phone')} ${esc(r.phone)}</a><a class="btn btn-outline btn-sm" href="https://wa.me/${waNum(r.phone)}" target="_blank" rel="noopener">${icon('whatsapp')} واتساب</a></div>` : ''}
       <div class="rows-mini">
@@ -1337,11 +1336,32 @@ async function requestsView(open, ref) {
         ${r.notes ? `<div><span>ملاحظات</span><b style="font-weight:400">${esc(r.notes)}</b></div>` : ''}
       </div>
       ${bad.length ? `<p class="inq-bad">محجوز أو مقفول: ${bad.map(dstr).join('، ')}. عدّل التواريخ، أو دوس «مش متاح».</p>` : ''}
-      ${on ? `<p class="inq-bad">الأيام محجوزة للعميل، فاضل ${leftTxt(r)}. لو ما كمّلش هتفتح لوحدها.</p>
-        <a class="btn btn-dark" href="https://wa.me/${r.phone ? waNum(r.phone) : ''}?text=${encodeURIComponent(okMsg(r))}" target="_blank" rel="noopener">${icon('whatsapp')} قوله إنه متاح</a>`
-        : `${r.offered_at && !bad.length ? '<p class="inq-bad">الساعة خلصت والعميل ما كمّلش. الأيام رجعت مفتوحة.</p>' : ''}<button class="btn btn-dark" type="button" data-iav ${bad.length ? 'disabled' : ''}>متاح</button>`}
+      ${on ? `<p class="inq-bad">الأيام محجوزة للعميل، فاضل ${leftTxt(r)}. لو العربون ما وصلش هتفتح لوحدها.</p>
+        ${r.token ? `<a class="btn btn-dark" href="b?o=${r.owner_key}">ابعت الرد أو سجّل العربون</a>` : `<a class="btn btn-dark" href="https://wa.me/${r.phone ? waNum(r.phone) : ''}?text=${encodeURIComponent(okMsg(r))}" target="_blank" rel="noopener">${icon('whatsapp')} قوله إنه متاح</a>`}`
+        : `${r.offered_at && !bad.length ? '<p class="inq-bad">الوقت خلص والعربون ما وصلش. الأيام رجعت مفتوحة.</p>' : ''}<button class="btn btn-dark" type="button" data-iav ${bad.length ? 'disabled' : ''}>متاح</button>`}
       <div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" type="button" data-iedit>تعديل</button><button class="btn btn-outline" style="flex:1" type="button" data-iok ${bad.length ? 'disabled' : ''}>سجّله أنا</button><button class="btn btn-outline" style="flex:1" type="button" data-ino>${on ? 'إلغاء' : 'مش متاح'}</button></div>
     </article>`;
+  };
+  // عميل كلمك على واتساب من غير الويب سايت: نفس خطوات الطلب بالظبط
+  const inqNew = async () => {
+    const t0 = todayISO();
+    const v = await formBox(`<b>حجز من واتساب</b><p>الأيام هتتحجز للعميل ساعة، والرد هيطلعلك مكتوب بالحساب.</p>
+      <div class="inq-f">
+        <label class="field wide">الشاليه<select name="ch" required>${CHS.map((c) => `<option value="${c.id}">${esc(c.code)}${c.title ? ` · ${esc(c.title)}` : ''}</option>`).join('')}</select></label>
+        <label class="field">الوصول<input name="a" type="date" required min="${t0}"></label>
+        <label class="field">المغادرة<input name="b" type="date" required min="${addDays(t0, 1)}"></label>
+        <label class="field">الاسم<input name="n" required minlength="2" maxlength="80"></label>
+        <label class="field">الموبايل<input name="p" type="tel" inputmode="tel" dir="ltr" required pattern="[0-9+ ]{8,20}" title="رقم موبايل صحيح"></label>
+        <label class="field wide">عدد الأفراد<input name="g" type="number" inputmode="numeric" min="1" max="30" required value="2"></label>
+      </div>
+      <div class="olink-act"><button class="btn btn-dark" value="ok">احجزله وجهّز الرد</button><button class="btn btn-outline" type="button" data-x>رجوع</button></div>`, (f) => {
+      f.a.onchange = () => { f.b.min = f.a.value ? addDays(f.a.value, 1) : ''; if (f.a.value && f.b.value <= f.a.value) f.b.value = addDays(f.a.value, 1); };
+    });
+    if (!v) return;
+    const f = v.f;
+    const { data, error } = await sb.rpc('admin_new_inquiry', { p_chalet: f.ch.value, p_in: f.a.value, p_out: f.b.value, p_guests: nOrNull(f.g.value), p_name: sOrNull(f.n.value), p_phone: sOrNull(f.p.value) });
+    if (error || !data) { fail(error || new Error('empty'), String(error?.message).includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة' : 'حصلت مشكلة، جرّب تاني'); return; }
+    location.href = `b?o=${data}`;
   };
   const inqEdit = async (r) => {
     const v = await formBox(`<b>تعديل الاستفسار</b><p>السعر بيتحسب لوحده لما تغيّر الشاليه أو التواريخ.</p>
@@ -1371,10 +1391,11 @@ async function requestsView(open, ref) {
     main.innerHTML = `
       <div class="admin-top"><div><h1>طلبات الحجز</h1><p>لما تقبل طلب إيجار، أيامه بتتقفل في التقويم تلقائي</p></div></div>
       <div class="tabs" role="tablist" style="margin-bottom:16px;max-width:560px">
-        ${[['inq', 'استفسارات'], ['pending', 'جديدة'], ['accepted', 'مقبولة'], ['rejected', 'مرفوضة'], ['all', 'الكل']].map(([k, t]) => `<button role="tab" type="button" data-f="${k}" aria-selected="${filter === k}">${t} (${num(c(k))})</button>`).join('')}
+        ${[['inq', 'طلبات واتساب'], ['pending', 'جديدة'], ['accepted', 'مقبولة'], ['rejected', 'مرفوضة'], ['all', 'الكل']].map(([k, t]) => `<button role="tab" type="button" data-f="${k}" aria-selected="${filter === k}">${t} (${num(c(k))})</button>`).join('')}
       </div>
       ${filter === 'rejected' && list.length ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><small class="muted">الحجز اللي كان متأكد بيرجع متأكد على طول ويرجع في الشيت، والطلب اللي ما اتأكدش بيرجع «جديد».</small><button class="btn btn-outline btn-sm" style="color:#8A3B2E;border-color:#D9B8B0" type="button" data-purge-all>حذف كل المرفوضة نهائي</button></div>` : ''}
-      ${filter === 'inq' ? `<p class="hint" style="margin:0 0 14px">دوس «متاح» والأيام تتحجز للعميل ساعة، ويكمّل بياناته من اللينك اللي في رسالته، والحجز يتسجل في الشيت لوحده.</p>` : ''}
+      ${filter === 'inq' ? `<p class="hint" style="margin:0 0 14px">دوس «متاح» والأيام تتحجز للعميل ساعة، وابعتله الرد. لما العربون يوصل، سجّله والحجز ينزل في الشيت لوحده.</p>
+        <button class="btn btn-outline" style="margin:0 0 14px;width:100%" type="button" data-inew>${icon('whatsapp')} حجز من واتساب</button>` : ''}
       <div class="req-grid">${filter === 'inq' ? (inqs.map(inqCard).join('') || '<div class="empty">مفيش استفسارات جديدة</div>') : list.length ? list.map((r) => {
         const [lbl, cls] = RS[r.status];
         const n = r.check_in ? nights(r.check_in, r.check_out) : 0;
@@ -1412,6 +1433,7 @@ async function requestsView(open, ref) {
       if (error) return fail(error);
       toast('اتمسحوا نهائي'); rows = await load(); draw(); return;
     }
+    if (e.target.closest('[data-inew]')) { await inqNew(); return; }
     const ic = e.target.closest('[data-inq]');
     if (ic) {
       const r = inqs.find((x) => x.id === Number(ic.dataset.inq)); if (!r) return;
@@ -1420,6 +1442,7 @@ async function requestsView(open, ref) {
         ic.classList.add('busy');
         const { error } = await sb.rpc('offer_inquiry', { p_id: r.id });
         if (error) { ic.classList.remove('busy'); return fail(error, error.message.includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة. عدّل التواريخ الأول' : 'حصلت مشكلة'); }
+        if (r.token) { location.href = `b?o=${r.owner_key}`; return; }
         toast('الأيام اتحجزت للعميل ساعة. قوله إنه متاح');
       } else if (e.target.closest('[data-iok]')) {
         const v = await depositBox(nightDeposit(r.chalets, r.check_in, r.check_out), `${esc(r.chalets?.code || '')} · ${dstr(r.check_in)} ← ${dstr(r.check_out)}. الحجز هيتأكد في الحالتين.`);
@@ -1430,7 +1453,7 @@ async function requestsView(open, ref) {
         if (error) { ic.classList.remove('busy'); return fail(error, error.message.includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة. عدّل التواريخ الأول' : 'حصلت مشكلة'); }
         toast('الحجز اتأكد واتسجل في الشيت، والأيام اتقفلت'); filter = 'accepted';
       } else if (e.target.closest('[data-ino]')) {
-        if (!(await confirmBox('تشيل الاستفسار؟', held(r) ? 'الأيام هتتفتح تاني، ولينك العميل هيتقفل.' : 'هيتشال من القائمة، ولينك العميل هيتقفل.', 'شيله'))) return;
+        if (!(await confirmBox('تشيل الاستفسار؟', held(r) ? 'الأيام هتتفتح تاني.' : 'هيتشال من القائمة.', 'شيله'))) return;
         const { error } = await sb.from('inquiries').update({ status: 'dismissed' }).eq('id', r.id);
         if (error) return fail(error);
         toast('اتشال من القائمة');
