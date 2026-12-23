@@ -1,8 +1,8 @@
-import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=39';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=66';
+import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=40';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=67';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=18';
-import { placeSheet, mark } from './place.js?v=39';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=19';
+import { placeSheet, mark } from './place.js?v=40';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -223,7 +223,7 @@ if (!c) {
   }
   function logAsk(r) {
     try {
-      const body = { p_chalet: c.id, p_in: r.from, p_out: r.to, p_guests: r.guests, p_ref: askRef(r), p_key: askKey, p_token: askTok(r), p_phone: me().phone || '', p_name: me().name || '' };
+      const body = { p_chalet: c.id, p_in: r.from, p_out: r.to, p_guests: r.guests, p_ref: askRef(r), p_key: askKey, p_token: askTok(r), p_phone: me().phone || '', p_name: me().name || '', p_lang: EN ? 'en' : 'ar' };
       // keepalive: التسجيل بيكمل حتى لو الموبايل فتح واتساب
       fetch(`${SUPABASE_URL}/rest/v1/rpc/ask_booking`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
     } catch { /* التسجيل ما يعطلش واتساب أبدًا */ }
@@ -425,7 +425,7 @@ ${tr('رقم الحجز', 'Booking no.')}: ${askRef(r)}`;
       go.disabled = true; go.textContent = tr('بيتبعت...', 'Sending');
       const { data: id, error } = await sb.rpc('request_booking', {
         p_chalet: c.id, p_kind: rent ? 'rent' : 'viewing', p_name: name, p_phone: phone,
-        p_in: stay?.from || null, p_out: stay?.to || null, p_guests: stay?.guests || null, p_notes: f.notes.value, p_email: email || null,
+        p_in: stay?.from || null, p_out: stay?.to || null, p_guests: stay?.guests || null, p_notes: f.notes.value, p_email: email || null, p_lang: EN ? 'en' : 'ar',
       });
       if (error) {
         go.disabled = false; go.textContent = sendLabel;

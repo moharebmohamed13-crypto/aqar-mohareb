@@ -46,6 +46,7 @@ export const LANG = (() => {
   try {
     const q = new URLSearchParams(location.search);
     if (!LUX) return 'ar';
+    if (/\/b(\.html)?$/.test(location.pathname) && (q.get('o') || q.get('s'))) return 'ar'; // صفحات محارب عربي دايمًا، حتى لو جرّب الويب سايت بالإنجليزي
     const ql = q.get('lang');
     if (ql === 'en' || ql === 'ar') localStorage.setItem('aqar-lang', ql);
     const saved = localStorage.getItem('aqar-lang');

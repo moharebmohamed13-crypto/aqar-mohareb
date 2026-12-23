@@ -18,6 +18,7 @@
   body { margin: 0; background: #F8F6F0; color: #30312D; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; font-size: 16px; line-height: 1.85; }
   main { max-width: 680px; margin: 0 auto; padding: 24px 18px calc(48px + env(safe-area-inset-bottom)); }
   a.home { display: inline-flex; align-items: center; gap: 10px; color: #535F49; text-decoration: none; font-weight: 700; white-space: nowrap; }
+  #en { scroll-margin-top: 76px; }
   .top { position: sticky; top: 0; z-index: 5; background: #F8F6F0; border-bottom: 1px solid #E8DDCC; }
   .top div { max-width: 680px; margin: 0 auto; box-sizing: border-box; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; background: #535F49; color: #fff; text-decoration: none; font-size: 16px; font-weight: 600; line-height: 1.4; border-radius: 2px; white-space: nowrap; }
@@ -75,7 +76,7 @@
   <h2>صورة الورقة</h2>
   <a class="paper" href="eqrar.jpg"><img src="eqrar.jpg" width="960" height="1280" alt="صورة إقرار مستأجرين من إدارة القرية" loading="lazy"></a>
   <hr>
-  <section lang="en">
+  <section lang="en" id="en">
     <h1>Stay rules</h1>
     <h2>Chalet rules</h2>
     <ol>
@@ -107,6 +108,7 @@
   </section>
 </main>
 <script>
+if (location.hash === '#en') document.querySelector('#back span').textContent = 'Back to WhatsApp';
 // لو جاي من صفحة في الويب سايت يرجع لها، ولو جاي من رسالة واتساب يرجع للمحادثة
 if (document.referrer.indexOf(location.origin + '/') === 0 && history.length > 1) { var bk = document.getElementById('back'); bk.querySelector('span').textContent = 'رجوع'; bk.onclick = function (e) { e.preventDefault(); history.back(); }; }
 // تعليمات الشاليه بتتعدل من اللوحة: الويب سايت ← رسايل الواتساب ← تعليمات الشاليه. ولو النت وقع، النسخة المكتوبة فوق بتفضل

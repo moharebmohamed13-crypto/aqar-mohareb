@@ -1,5 +1,6 @@
-import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=39';
-import { chaletLines, commBox, commHint, ownerText, ownerMsgBox, summaryText } from './comm.js?v=10';
+import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=40';
+import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, summaryText } from './comm.js?v=11';
+import { enMsgs, langPick } from './msg.js?v=1';
 
 const app = document.getElementById('app');
 let session = null;
@@ -1013,6 +1014,7 @@ function askRv(b) {
   let d = String(b.phone).replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`;
   const link = new URL(b.chalet_id ? `index.html?chalet=${b.chalet_id}#review` : 'index.html#review', ROOT).href;
   const msg = `${String(b.tenant || '').startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا ${b.tenant || ''}`}،\nنتمنى تكون استمتعت بإقامتك في لا هاسياندا.\nيسعدنا جدًا تشاركنا رأيك في دقيقة:\n${link}\n\nعقار مُحارب`;
+  if (b.lang === 'en') return `<a class="ask-rv" data-askrv href="https://wa.me/${d}?text=${encodeURIComponent(`Hello${String(b.tenant || '').startsWith('عميل واتساب') ? '' : ` ${b.tenant || ''}`},\nWe hope you enjoyed your stay in La Hacienda.\nWe would love to hear your opinion, it takes one minute:\n${link}\n\nAqar Mohareb`)}" target="_blank" rel="noopener">${icon('star')} اطلب رأيه</a>`;
   return `<a class="ask-rv" data-askrv href="https://wa.me/${d}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${icon('star')} اطلب رأيه</a>`;
 }
 
@@ -1467,7 +1469,7 @@ async function requestsView(open, ref) {
   const loadInq = async () => {
     const t0 = todayISO();
     const [{ data, error }, { data: bd }, { data: cs }] = await Promise.all([
-      sb.from('inquiries').select('*, chalets(id, code, title, price_night, weekend_price, cover_image)').eq('status', 'new').gte('check_in', t0).order('created_at', { ascending: false }).limit(200),
+      sb.from('inquiries').select('*, chalets(id, code, title, title_en, price_night, weekend_price, cover_image)').eq('status', 'new').gte('check_in', t0).order('created_at', { ascending: false }).limit(200),
       sb.from('blocked_dates').select('chalet_id, day, inquiry_id').gte('day', t0).limit(5000),
       sb.from('chalets').select('id, code, title').eq('offer_type', 'rent').order('code'),
     ]);
@@ -1477,11 +1479,11 @@ async function requestsView(open, ref) {
   };
   const shutDays = (r) => { const o = []; for (let d = r.check_in; d < r.check_out; d = addDays(d, 1)) { const h = shut.get(`${r.chalet_id}|${d}`); if (h !== undefined && h !== r.id) o.push(d); } return o; };
   const load = async () => {
-    const [, { data, error }] = await Promise.all([loadInq(), sb.from('booking_requests').select('*, chalets(id, code, title, price_night, weekend_price, villages(name, map_url)), bookings(id, arboun, status, stay_key, done_sent_at, owner_sent_at, arrive_sent_at, leave_sent_at, review_sent_at), inquiries(done_sent_at)').order('created_at', { ascending: false }).limit(300)]);
+    const [, { data, error }] = await Promise.all([loadInq(), sb.from('booking_requests').select('*, chalets(id, code, title, title_en, price_night, weekend_price, villages(name, map_url)), bookings(id, arboun, status, stay_key, done_sent_at, owner_sent_at, arrive_sent_at, leave_sent_at, review_sent_at), inquiries(done_sent_at)').order('created_at', { ascending: false }).limit(300)]);
     if (error) { fail(error); return []; }
     return data;
   };
-  let [rows, { data: MSG }] = await Promise.all([load(), sb.from('bot_config').select('confirm_msg, booked_msg').eq('id', 1).maybeSingle()]);
+  let [rows, { data: MSG }] = await Promise.all([load(), sb.from('bot_config').select('confirm_msg, booked_msg, confirm_msg_en, booked_msg_en').eq('id', 1).maybeSingle()]);
   // رسايل الواتساب الجاهزة (من «إعدادات البوت»)
   // الطلب ده كان متأكد قبل كده (ليه حجز في الشيت)؟
   const wasOk = (r) => (Array.isArray(r.bookings) ? r.bookings.length > 0 : !!r.bookings);
@@ -1506,8 +1508,9 @@ async function requestsView(open, ref) {
     ];
   };
   const stayL = (r) => `${chaletLines(r.chalets)}\nالوصول: ${dstr(r.check_in)}\nالمغادرة: ${dstr(r.check_out)}\nالليالي: ${num(nightsN(r))}`;
-  const askMsg = (r) => `${helloTo(r.name)}، الشاليه متاح\n\n${stayL(r)}\n\n${payLines(r).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${fill(MSG?.confirm_msg, r)}`;
-  const doneMsg = (r) => { const tot = Number(r.total) || 0, dep = Number(r.deposit) || 0, arb = Number(bk(r)?.arboun) || 0; const body = fill(MSG?.booked_msg, r);
+  const em = (r) => enMsgs({ ...r, chalet: r.chalets, arboun: bk(r)?.arboun, map_url: r.chalets?.villages?.map_url });
+  const askMsg = (r) => r.lang === 'en' ? em(r).reply(MSG?.confirm_msg_en) : `${helloTo(r.name)}، الشاليه متاح\n\n${stayL(r)}\n\n${payLines(r).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${fill(MSG?.confirm_msg, r)}`;
+  const doneMsg = (r) => { if (r.lang === 'en') return em(r).done(MSG?.booked_msg_en); const tot = Number(r.total) || 0, dep = Number(r.deposit) || 0, arb = Number(bk(r)?.arboun) || 0; const body = fill(MSG?.booked_msg, r);
     const m = [`إجمالي الإيجار: ${money(tot)}`, ...(dep ? [`تأمين بيرجعلك عند الخروج: ${money(dep)}`, `الإجمالي: ${money(tot + dep)}`] : []), ...(arb ? [`العربون (وصل): ${money(arb)}`] : []), `الباقي عند الوصول: ${money(tot + dep - arb)}`].join('\n');
     return `${helloTo(r.name)}\n\n${body.includes('\n\nالاستلام') ? body.replace('\n\nالاستلام', () => `\n\n${m}\n\nالاستلام`) : `${body}\n\n${m}`}`; };
   const waBtn = (r, text, label, dark) => `<a class="btn ${dark ? 'btn-dark' : 'btn-outline'}" style="min-height:40px;padding:0 12px;font-size:14px" href="https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${icon('whatsapp')} ${label}</a>`;
@@ -1586,8 +1589,8 @@ async function requestsView(open, ref) {
             <a class="btn btn-outline" style="min-height:40px;padding:0 12px;font-size:14px" href="https://wa.me/${waNum(r.phone)}" target="_blank" rel="noopener">${icon('whatsapp')} واتساب</a>` : ''}
             ${r.email ? `<a class="btn btn-outline" style="min-height:40px;padding:0 12px;font-size:14px" href="mailto:${esc(r.email)}" dir="ltr">${esc(r.email)}</a>` : ''}
           </div>
-          ${r.kind === 'rent' && r.status === 'pending' ? `<div class="req-wa">${waBtn(r, askMsg(r), 'ابعتله المطلوب للتأكيد', true)}<small>الأيام متاحة + صور البطايق + الديبوزيت (تقدر تعدل الكلام من «رسالة تأكيد الحجز»)</small></div>` : ''}
-          ${r.kind === 'rent' && r.status === 'accepted' ? stepsBox(r) : ''}
+          ${r.kind === 'rent' && r.status === 'pending' ? `${langPick(r.lang)}<div class="req-wa">${waBtn(r, askMsg(r), 'ابعتله المطلوب للتأكيد', true)}<small>الأيام متاحة + صور البطايق + الديبوزيت (تقدر تعدل الكلام من «رسالة تأكيد الحجز»)</small></div>` : ''}
+          ${r.kind === 'rent' && r.status === 'accepted' ? `${langPick(r.lang)}${stepsBox(r)}` : ''}
           <div class="rows-mini">
             <div><span>الشاليه</span><b>${esc(r.chalets?.code || '')} · ${esc(r.chalets?.villages?.name || '')}</b></div>
             <div><span>النوع</span><b>${r.kind === 'rent' ? 'حجز إيجار' : 'طلب معاينة (بيع)'}</b></div>
@@ -1642,6 +1645,9 @@ async function requestsView(open, ref) {
     const card = e.target.closest('[data-id]');
     if (!card) return;
     const id = Number(card.dataset.id);
+    const lp = e.target.closest('[data-lgp]'); if (lp) { const r0 = rows.find((x) => x.id === id); const lang = lp.dataset.lgp; const old = r0.lang; if (lang === (old || 'ar')) return; r0.lang = lang; draw(); // لغة رسايل الحجز ده
+      const rs = await Promise.all([sb.from('booking_requests').update({ lang }).eq('id', id), sb.from('bookings').update({ lang }).eq('request_id', id), r0.inquiry_id ? sb.from('inquiries').update({ lang }).eq('id', r0.inquiry_id) : {}]);
+      const bad = rs.find((x) => x.error); if (bad) { r0.lang = old; draw(); fail(bad.error); } return; }
     const mk = e.target.closest('[data-mark]'); if (mk) { const r0 = rows.find((x) => x.id === id); const now = new Date().toISOString(); // بيفتح واتساب، والخطوة تتعلّم
       Promise.all([sb.from('bookings').update({ done_sent_at: now }).eq('id', bk(r0).id), r0.inquiry_id ? sb.from('inquiries').update({ done_sent_at: now }).eq('id', r0.inquiry_id) : null]).then(([x]) => { if (!x.error) { bk(r0).done_sent_at = now; draw(); } }); return; }
     if (e.target.closest('[data-omsg]')) { e.preventDefault(); const r0 = rows.find((x) => x.id === id); return void sendOwner(bk(r0).id, undefined, () => { bk(r0).owner_sent_at = new Date().toISOString(); draw(); }); }
@@ -1818,7 +1824,7 @@ async function reviewsView() {
 // ============ رسايل الواتساب الجاهزة ============
 const MSGS = [
   ['مع الحجز', [
-    ['confirm_msg', 'بيانات التحويل', 'بتنزل في آخر رد «الشاليه متاح»، بعد الحساب'],
+    ['confirm_msg', 'بيانات التحويل', 'بتنزل في آخر رد «الشاليه متاح»، بعد الحساب. سطر «ابعتلي صور البطايق» بيتبدل لوحده بلينك الرفع. لو غيّرت رقم InstaPay، غيّره في العربي والإنجليزي'],
     ['booked_msg', 'تم الحجز', 'الكلمات {الشاليه} {الوصول} {المغادرة} {الليالي} {اللينك} {اللوكيشن} بتتبدل لوحدها'],
     ['arrive_msg', 'مستنينك بكره', 'الكلمات {الشاليه} {الوصول} {الباقي} {التأمين} {اللوكيشن} بتتبدل لوحدها'],
     ['house_rules_msg', 'تعليمات الشاليه', 'بتظهر للعميل في صفحة aqarmohareb.com/rules، ولينكها في آخر رسالة «تم الحجز». كل تعليمة في سطر لوحدها'],
@@ -1838,11 +1844,11 @@ async function messagesView() {
   if (error) return fail(error);
   main.innerHTML = `<div class="admin-top"><div><h1>رسايل الواتساب</h1><p>دوس على الرسالة، عدّلها، واحفظ.</p></div></div>
     ${MSGS.map(([g, l]) => `<div class="sec-h"><h2>${g}</h2></div><div class="msgs">${l.map(([k, t, n]) => `<section class="box"><h2>${t}</h2><p class="hint" style="margin:0">${n}</p>
-      <textarea data-m="${k}" rows="${Math.min(16, Math.max(5, String(C[k] || '').split('\n').length + 1))}" maxlength="3000" aria-label="${t}">${esc(C[k] || '')}</textarea>
-      <div style="display:flex;gap:8px"><button class="btn btn-dark" style="flex:1" type="button" data-msave>حفظ</button><button class="btn btn-outline" style="flex:1" type="button" data-mcopy>نسخ</button></div></section>`).join('')}</div>`).join('')}`;
+      ${[[k, 'عربي'], ...(k === 'house_rules_msg' ? [] : [[`${k}_en`, 'English']])].map(([f, l]) => `<div class="mg"><b>${l}</b><textarea data-m="${f}" ${f === k ? '' : 'dir="ltr" lang="en"'} rows="${Math.min(16, Math.max(5, String(C[f] || '').split('\n').length + 1))}" maxlength="3000" aria-label="${t} ${l}">${esc(C[f] || '')}</textarea>
+      <div style="display:flex;gap:8px"><button class="btn btn-dark" style="flex:1" type="button" data-msave>حفظ</button><button class="btn btn-outline" style="flex:1" type="button" data-mcopy>نسخ</button></div></div>`).join('')}</section>`).join('')}</div>`).join('')}`;
   foldBoxes(main, -1);
   main.addEventListener('click', async (e) => {
-    const s = e.target.closest('section.box'); if (!s) return; const a = $('textarea', s);
+    const s = e.target.closest('.mg'); if (!s) return; const a = $('textarea', s);
     if (e.target.closest('[data-mcopy]')) { try { await navigator.clipboard.writeText(a.value); toast('الرسالة اتنسخت'); } catch { a.select(); toast('انسخها من المربع', true); } }
     if (e.target.closest('[data-msave]')) {
       const b = e.target.closest('button'); b.disabled = true;
@@ -1866,7 +1872,7 @@ async function botView() {
     if (q.error || a.error || c.error) fail(q.error || a.error || c.error);
     Q = q.data || []; A = a.data || []; C = c.data;
     const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-    const { data: o } = await sb.from('booking_requests').select('id, name, phone, chalet_id, chalets(code, title)').eq('status', 'accepted').eq('kind', 'rent').eq('check_out', today);
+    const { data: o } = await sb.from('booking_requests').select('id, name, phone, chalet_id, lang, chalets(code, title)').eq('status', 'accepted').eq('kind', 'rent').eq('check_out', today);
     OUT = o || [];
   };
   await load();
@@ -1900,7 +1906,7 @@ async function botView() {
       <p class="hint" style="margin:0 0 10px">ابعتلهم رسالة التقييم بضغطة. (المساعد بيبعتها لوحده لو العميل كلمه النهارده)</p>
       ${OUT.map((b) => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid #EEE">
         <span><b>${esc(b.name)}</b> · ${esc(b.chalets?.code || '')}</span>
-        <a class="btn btn-dark" style="min-height:38px" target="_blank" rel="noopener" href="https://wa.me/${waNum(b.phone)}?text=${encodeURIComponent(String(C?.review_msg || '').split('{اللينك}').join(revLink(b)))}">${icon('whatsapp')} ابعت رسالة التقييم</a>
+        <a class="btn btn-dark" style="min-height:38px" target="_blank" rel="noopener" href="https://wa.me/${waNum(b.phone)}?text=${encodeURIComponent(b.lang === 'en' ? String(C?.review_msg_en || '').split('{link}').join(revLink(b)) : String(C?.review_msg || '').split('{اللينك}').join(revLink(b)))}">${icon('whatsapp')} ابعت رسالة التقييم</a>
       </div>`).join('')}
     </section>` : '';
   const qHtml = () => outHtml() + `<div class="req-grid">${Q.length ? Q.map((q) => `
@@ -2299,7 +2305,8 @@ const sendOwner = async (id, saved = () => {}, sent = () => {}) => {
   let { data: b, error } = await sb.from('bookings').select('*').eq('id', id).single(); if (error || !b) return fail(error || new Error('booking'));
   if (!hasCm(b)) { b = await askCm(b, 'حدد عمولتك الأول'); if (!b) return; saved(b); }
   const { data: o } = b.chalet_id ? await sb.from('owner_links').select('owner_name, owner_title, owner_phone').eq('chalet_id', b.chalet_id).maybeSingle() : { data: null };
-  ownerMsgBox(ownerText({ code: (b.chalet_label || '').split(' · ')[0], check_in: b.check_in, check_out: b.check_out, guests: b.guests, rent: b.rent_total, commission: b.my_commission, housekeeping: b.housekeeping, wk: b.weekday_nights, wkP: b.weekday_price, we: b.weekend_nights, weP: b.weekend_price }), o?.owner_phone, undefined, undefined, async () => { const { error: e } = await sb.from('bookings').update({ owner_sent_at: new Date().toISOString() }).eq('id', id); if (!e) sent(); });
+  const { data: z } = b.request_id ? await sb.from('booking_requests').select('inquiries(ids_key, id_docs(id))').eq('id', b.request_id).maybeSingle() : { data: null }; const iq = [z?.inquiries].flat()[0]; const ids = iq?.id_docs?.length ? iq.ids_key : '';
+  ownerMsgBox(ownerText({ ids, code: (b.chalet_label || '').split(' · ')[0], check_in: b.check_in, check_out: b.check_out, guests: b.guests, rent: b.rent_total, commission: b.my_commission, housekeeping: b.housekeeping, wk: b.weekday_nights, wkP: b.weekday_price, we: b.weekend_nights, weP: b.weekend_price }), o?.owner_phone, undefined, iq && !ids ? NO_IDS : undefined, async () => { const { error: e } = await sb.from('bookings').update({ owner_sent_at: new Date().toISOString() }).eq('id', id); if (!e) sent(); });
 };
 // ملخص فترة لصاحب الشاليه: من الجرد، ومن تذكير أول الشهر في «النهارده»
 const chLbl = (g) => (g[0].chalet_label || 'غير محدد').split(' · ')[0]; const sumKey = (b) => plain((b.chalet_label || '').split(' · ')[0]);
