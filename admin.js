@@ -72,7 +72,13 @@ async function upload(file, folder) {
 async function lightenAll(btn) {
   const [{ data: cs }, { data: vs }] = await Promise.all([sb.from('chalets').select('id, cover_image, gallery'), sb.from('villages').select('id, cover_image, gallery')]);
   const rows = [...(cs || []).map((r) => ['chalets', r]), ...(vs || []).map((r) => ['villages', r])];
-  const urls = [...new Set(rows.flatMap(([, r]) => [r.cover_image, ...(r.gallery || [])]).filter((u) => u && !/\/v2\//.test(u)))];
+  const every = [...new Set(rows.flatMap(([, r]) => [r.cover_image, ...(r.gallery || [])]).filter(Boolean))];
+  const urls = every.filter((u) => !/\/v2\//.test(u));
+  // صور اترفعت من الآيفون قبل كده بصيغة PNG التقيلة: تتخفف هي كمان
+  { const lbl0 = btn.textContent; btn.disabled = true; btn.textContent = 'بيدوّر على الصور التقيلة…';
+    const q0 = every.filter((u) => /\/v2\//.test(u));
+    await Promise.all(Array.from({ length: 8 }, async () => { while (q0.length) { const u = q0.shift(); try { const r = await fetch(img(u), { method: 'HEAD' }); if (r.ok && /png/i.test(r.headers.get('content-type') || '')) urls.push(u); } catch { /* نعدّيها */ } } }));
+    btn.disabled = false; btn.textContent = lbl0; }
   if (!urls.length) return toast('كل الصور متخففة خلاص');
   if (!(await confirmBox('تخفيف الصور', `هيتخفف ${num(urls.length)} صورة. سيب الصفحة مفتوحة لحد ما يخلص.`, 'ابدأ'))) return;
   const map = new Map(); let done = 0, bad = 0; const lbl = btn.textContent; btn.disabled = true;
