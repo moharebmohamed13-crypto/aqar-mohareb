@@ -1,7 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { commBox, ownerText, ownerMsgBox } from './comm.js?v=4';
+import { commBox, ownerText, ownerMsgBox } from './comm.js?v=5';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=36';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=62';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
@@ -220,9 +220,9 @@ async function act(a, el) {
   let cm = null;
   if (a === 'omsg') { // لو العمولة ناقصة يحددها الأول
     if (MSG.commission == null) { const v = await askComm(false); if (v === null) return; const { error: e } = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: v }); if (e) return void await load('العمولة ما اتحفظتش، جرّب تاني.'); MSG.commission = v; drawAdmin(); }
-    const { data: z } = await sb.from('booking_requests').select('inquiries!inner(ref), bookings(weekday_nights, weekday_price, weekend_nights, weekend_price, status)').eq('inquiries.ref', q.ref).eq('check_in', q.check_in).limit(1); const B = [z?.[0]?.bookings].flat().filter(Boolean)[0]; // تفاصيل الليالي لو محارب داخل بحسابه
+    const { data: z } = await sb.from('booking_requests').select('inquiries!inner(ref), bookings(id, weekday_nights, weekday_price, weekend_nights, weekend_price, status)').eq('inquiries.ref', q.ref).eq('check_in', q.check_in).limit(1); const B = [z?.[0]?.bookings].flat().filter(Boolean)[0]; // تفاصيل الليالي لو محارب داخل بحسابه
     const { data: o } = await sb.from('owner_links').select('owner_name, owner_title, owner_phone').eq('chalet_id', q.chalet.id).maybeSingle(); const hk = Number(q.housekeeping) || 0;
-    return ownerMsgBox(ownerText({ code: q.chalet.code, check_in: q.check_in, check_out: q.check_out, guests: q.guests, rent: Math.max((Number(q.total) || 0) - hk, 0), commission: MSG.commission, housekeeping: hk, wk: B?.weekday_nights, wkP: B?.weekday_price, we: B?.weekend_nights, weP: B?.weekend_price }), o?.owner_phone);
+    return ownerMsgBox(ownerText({ code: q.chalet.code, check_in: q.check_in, check_out: q.check_out, guests: q.guests, rent: Math.max((Number(q.total) || 0) - hk, 0), commission: MSG.commission, housekeeping: hk, wk: B?.weekday_nights, wkP: B?.weekday_price, we: B?.weekend_nights, weP: B?.weekend_price }), o?.owner_phone, undefined, undefined, () => { if (B?.id) sb.from('bookings').update({ owner_sent_at: new Date().toISOString() }).eq('id', B.id).then(() => {}, () => {}); });
   }
   if (a === 'paid' || a === 'comm') { cm = await askComm(a === 'paid'); if (cm === null) return; }
   if (a === 'comm') { const { error: e } = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: cm }); await load(e ? 'العمولة ما اتحفظتش، جرّب تاني.' : ''); return; }

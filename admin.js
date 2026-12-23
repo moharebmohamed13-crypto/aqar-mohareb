@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=36';
-import { commBox, ownerText, ownerMsgBox, summaryText } from './comm.js?v=4';
+import { commBox, ownerText, ownerMsgBox, summaryText } from './comm.js?v=5';
 
 const app = document.getElementById('app');
 let session = null;
@@ -1374,7 +1374,7 @@ async function requestsView(open, ref) {
   const shutDays = (r) => { const o = []; for (let d = r.check_in; d < r.check_out; d = addDays(d, 1)) { const h = shut.get(`${r.chalet_id}|${d}`); if (h !== undefined && h !== r.id) o.push(d); } return o; };
   const load = async () => {
     await loadInq();
-    const { data, error } = await sb.from('booking_requests').select('*, chalets(id, code, title, price_night, weekend_price, villages(name, map_url)), bookings(id, arboun, status)').order('created_at', { ascending: false }).limit(300);
+    const { data, error } = await sb.from('booking_requests').select('*, chalets(id, code, title, price_night, weekend_price, villages(name, map_url)), bookings(id, arboun, status, stay_key, done_sent_at, owner_sent_at, arrive_sent_at, leave_sent_at, review_sent_at), inquiries(done_sent_at)').order('created_at', { ascending: false }).limit(300);
     if (error) { fail(error); return []; }
     return data;
   };
@@ -1409,6 +1409,14 @@ async function requestsView(open, ref) {
     const m = [`إجمالي الإيجار: ${money(tot)}`, ...(dep ? [`تأمين بيرجعلك عند الخروج: ${money(dep)}`, `الإجمالي: ${money(tot + dep)}`] : []), ...(arb ? [`العربون (وصل): ${money(arb)}`] : []), `الباقي عند الوصول: ${money(tot + dep - arb)}`].join('\n');
     return `${helloTo(r.name)}\n\n${body.includes('\n\nالاستلام') ? body.replace('\n\nالاستلام', () => `\n\n${m}\n\nالاستلام`) : `${body}\n\n${m}`}`; };
   const waBtn = (r, text, label, dark) => `<a class="btn ${dark ? 'btn-dark' : 'btn-outline'}" style="min-height:40px;padding:0 12px;font-size:14px" href="https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(text)}" target="_blank" rel="noopener">${icon('whatsapp')} ${label}</a>`;
+  // الحجز المؤكد: زرار واحد للخطوة اللي عليها الدور، واللي خلص ينزل تحت بعلامة صح (ودوسة عليه تبعته تاني)
+  const stepsBox = (r) => { const b = bk(r); if (!b) return `<div class="req-wa">${waBtn(r, doneMsg(r), 'ابعتله «تم الحجز»', true)}</div>`;
+    const t = todayISO(); const on = r.check_out >= t; const inq = Array.isArray(r.inquiries) ? r.inquiries[0] : r.inquiries; const pg = (k) => `href="b?s=${b.stay_key}&t=${k}"`; const wa = `data-mark="done" href="https://wa.me/${waNum(r.phone)}?text=${encodeURIComponent(doneMsg(r))}" target="_blank" rel="noopener"`;
+    const S = [['تم الحجز', 'ابعتله «تم الحجز»', b.done_sent_at || inq?.done_sent_at, on, wa], ['صاحب الشاليه', 'ابعت لصاحب الشاليه', b.owner_sent_at, on, 'href="#" data-omsg'],
+      ['الوصول', 'ابعتله رسالة الوصول', b.arrive_sent_at, on && addDays(r.check_in, -1) <= t, pg('arrive')], ['الخروج', 'ابعتله رسالة الخروج', b.leave_sent_at, r.check_out === t, pg('leave')], ['رأيه', 'اطلب رأيه', b.review_sent_at, r.check_out < t, pg('review')]];
+    const next = S.find((x) => !x[2] && x[3]); const done = S.filter((x) => x[2]);
+    return `<div class="req-st">${next ? `<a class="btn btn-dark btn-block" ${next[4]}>${icon('whatsapp')} ${next[1]}</a>` : `<p>${r.check_in > t ? `كله تمام. رسالة الوصول هتظهر يوم ${dstr(addDays(r.check_in, -1))}.` : r.check_out > t ? `العميل في الشاليه. رسالة الخروج هتظهر يوم ${dstr(r.check_out)}.` : 'كل الرسايل اتبعتت.'}</p>`}
+      ${done.length ? `<div class="req-dn"><small>اتبعت</small>${done.map((x) => `<a ${x[4]}>${icon('check')}${x[0]}</a>`).join('')}</div>` : ''}</div>`; };
   const held = (r) => !!r.hold_until && new Date(r.hold_until) > new Date();
   const leftTxt = (r) => { const m = Math.max(1, Math.round((new Date(r.hold_until) - Date.now()) / 6e4)); return m < 60 ? `${num(m)} دقيقة` : `${num(Math.round(m / 60))} ساعة`; };
   const okMsg = (r) => `${askMsg(r)}`;
@@ -1477,7 +1485,7 @@ async function requestsView(open, ref) {
             ${r.email ? `<a class="btn btn-outline" style="min-height:40px;padding:0 12px;font-size:14px" href="mailto:${esc(r.email)}" dir="ltr">${esc(r.email)}</a>` : ''}
           </div>
           ${r.kind === 'rent' && r.status === 'pending' ? `<div class="req-wa">${waBtn(r, askMsg(r), 'ابعتله المطلوب للتأكيد', true)}<small>الأيام متاحة + صور البطايق + الديبوزيت (تقدر تعدل الكلام من «رسالة تأكيد الحجز»)</small></div>` : ''}
-          ${r.kind === 'rent' && r.status === 'accepted' ? `<div class="req-wa">${waBtn(r, doneMsg(r), 'ابعتله «تم الحجز»', true)}<small>التواريخ ومواعيد الاستلام واللوكيشن (تقدر تعدل الكلام من «رسالة تم الحجز»)</small></div>${bk(r) ? '<button class="btn btn-outline btn-block" type="button" data-omsg>رسالة صاحب الشاليه</button>' : ''}` : ''}
+          ${r.kind === 'rent' && r.status === 'accepted' ? stepsBox(r) : ''}
           <div class="rows-mini">
             <div><span>الشاليه</span><b>${esc(r.chalets?.code || '')} · ${esc(r.chalets?.villages?.name || '')}</b></div>
             <div><span>النوع</span><b>${r.kind === 'rent' ? 'حجز إيجار' : 'طلب معاينة (بيع)'}</b></div>
@@ -1532,7 +1540,9 @@ async function requestsView(open, ref) {
     const card = e.target.closest('[data-id]');
     if (!card) return;
     const id = Number(card.dataset.id);
-    if (e.target.closest('[data-omsg]')) { const r0 = rows.find((x) => x.id === id); return void sendOwner(bk(r0).id); }
+    const mk = e.target.closest('[data-mark]'); if (mk) { const r0 = rows.find((x) => x.id === id); const now = new Date().toISOString(); // بيفتح واتساب، والخطوة تتعلّم
+      Promise.all([sb.from('bookings').update({ done_sent_at: now }).eq('id', bk(r0).id), r0.inquiry_id ? sb.from('inquiries').update({ done_sent_at: now }).eq('id', r0.inquiry_id) : null]).then(([x]) => { if (!x.error) { bk(r0).done_sent_at = now; draw(); } }); return; }
+    if (e.target.closest('[data-omsg]')) { e.preventDefault(); const r0 = rows.find((x) => x.id === id); return void sendOwner(bk(r0).id, undefined, () => { bk(r0).owner_sent_at = new Date().toISOString(); draw(); }); }
     if (e.target.closest('[data-arb]')) {
       const r0 = rows.find((x) => x.id === id);
       const v = await depositBox(nightDeposit(r0.chalets, r0.check_in, r0.check_out), `${esc(r0.name)} · ${esc(r0.chalets?.code || '')}`);
@@ -2211,12 +2221,21 @@ const askCm = (b, title = 'عمولتك كام؟') => new Promise((res) => {
   d.showModal(); cx.focus();
 });
 // رسالة صاحب الشاليه: لو العمولة لسه ما اتحددتش يسأله عليها الأول، عشان الحساب يطلع صح
-const sendOwner = async (id, saved = () => {}) => {
+const sendOwner = async (id, saved = () => {}, sent = () => {}) => {
   let { data: b, error } = await sb.from('bookings').select('*').eq('id', id).single(); if (error || !b) return fail(error || new Error('booking'));
   if (!hasCm(b)) { b = await askCm(b, 'حدد عمولتك الأول'); if (!b) return; saved(b); }
   const { data: o } = b.chalet_id ? await sb.from('owner_links').select('owner_name, owner_title, owner_phone').eq('chalet_id', b.chalet_id).maybeSingle() : { data: null };
-  ownerMsgBox(ownerText({ code: (b.chalet_label || '').split(' · ')[0], check_in: b.check_in, check_out: b.check_out, guests: b.guests, rent: b.rent_total, commission: b.my_commission, housekeeping: b.housekeeping, wk: b.weekday_nights, wkP: b.weekday_price, we: b.weekend_nights, weP: b.weekend_price }), o?.owner_phone);
+  ownerMsgBox(ownerText({ code: (b.chalet_label || '').split(' · ')[0], check_in: b.check_in, check_out: b.check_out, guests: b.guests, rent: b.rent_total, commission: b.my_commission, housekeeping: b.housekeeping, wk: b.weekday_nights, wkP: b.weekday_price, we: b.weekend_nights, weP: b.weekend_price }), o?.owner_phone, undefined, undefined, async () => { const { error: e } = await sb.from('bookings').update({ owner_sent_at: new Date().toISOString() }).eq('id', id); if (!e) sent(); });
 };
+// ملخص فترة لصاحب الشاليه: من الجرد، ومن تذكير أول الشهر في «النهارده»
+const chLbl = (g) => (g[0].chalet_label || 'غير محدد').split(' · ')[0]; const sumKey = (b) => plain((b.chalet_label || '').split(' · ')[0]);
+const openSum = async (k, list, period, sent) => { const un = noCm(list);
+  const { data: os } = await sb.from('owner_links').select('owner_phone, chalets(code)'); const o = (os || []).find((x) => plain(x.chalets?.code) === k);
+  ownerMsgBox(summaryText({ code: chLbl(list), period, list }), o?.owner_phone, 'ملخص لصاحب الشاليه', un ? `${num(un)} حجز من غير عمولة، فالملخص طالع من غير فلوس عشان سعر العميل ما يبانش. حدد عمولتك في الشيت، والحساب يظهر لوحده.` : undefined, sent); };
+// أول ١٠ أيام في الشهر: ملخص الشهر اللي فات لكل شاليه اشتغل فيه، وفي نوفمبر ملخص الصيف كمان. اللي اتبعت ما بيرجعش
+const sumDue = (act, t, done) => { if (Number(t.slice(8)) > 10) return []; const y = Number(t.slice(0, 4)); const m = Number(t.slice(5, 7)); const p = m === 1 ? [y - 1, 12] : [y, m - 1]; const ym = `${p[0]}-${String(p[1]).padStart(2, '0')}`;
+  const P = [[ym, `${MONTHS_AR[p[1] - 1]} ${yr(p[0])}`, (b) => b.check_in.slice(0, 7) === ym]]; if (m === 11) P.push([`summer-${y}`, `صيف ${yr(y)}`, (b) => b.check_in >= `${y}-06-01` && b.check_in <= `${y}-10-31`]);
+  return P.flatMap(([id, name, f]) => { const g = new Map(); act.filter((b) => b.source !== 'أرشيف' && f(b)).forEach((b) => { const k = sumKey(b); g.set(k, [...(g.get(k) || []), b]); }); return [...g].filter(([k]) => !done.has(`${k}|${id}`)).map(([k, list]) => ({ k, id, name, list })); }); };
 // بعد تأكيد حجز من الطلبات: اسأله على العمولة فورًا
 const askCmFor = async (col, val) => { const { data } = await sb.from('bookings').select('*').eq(col, val).eq('status', 'active').limit(1); const b = (data || [])[0]; if (b && !hasCm(b)) await askCm(b, 'الحجز اتأكد. عمولتك كام؟'); };
 const SOURCES = ['الموقع', 'واتساب', 'فيسبوك', 'انستجرام', 'تيك توك', 'بروكر', 'عميل قديم', 'تاني'];
@@ -2234,7 +2253,7 @@ async function todayView() {
   const main = shell('today', '<div class="skeleton" style="min-height:300px"></div>');
   const t = todayISO(); const tmr = addDays(t, 1); const now = Date.now();
   const CHC = 'chalets(code, title, cover_image)';
-  const [books, { data: iq }, { data: cf }, { data: reqs }, { data: rv }, { data: op }, { data: oo }, { data: nh }, { data: chs }] = await Promise.all([
+  const [books, { data: iq }, { data: cf }, { data: reqs }, { data: rv }, { data: op }, { data: oo }, { data: nh }, { data: chs }, { data: ss }] = await Promise.all([
     loadBookings(),
     sb.from('inquiries').select(`id, ref, name, check_in, check_out, offered_at, hold_until, replied_at, owner_key, token, ${CHC}`).eq('status', 'new').gte('check_in', t).order('created_at', { ascending: false }).limit(30),
     sb.from('inquiries').select(`id, ref, name, check_in, check_out, owner_key, done_sent_at, ${CHC}`).eq('status', 'confirmed').gte('check_out', t).order('created_at', { ascending: false }).limit(60),
@@ -2244,6 +2263,7 @@ async function todayView() {
     sb.from('price_offers').select('id').eq('kind', 'offer').eq('status', 'pending'),
     sb.rpc('notify_health'),
     sb.from('chalets').select('id, code, title, cover_image'),
+    sb.from('owner_summary_sent').select('chalet_key, period').order('sent_at', { ascending: false }).limit(300),
   ]);
   const CH = new Map((chs || []).map((c) => [c.id, c]));
   const act = books.filter((b) => b.status === 'active');
@@ -2268,6 +2288,8 @@ async function todayView() {
     if (b.check_out === t && !b.leave_sent_at) add({ ...o, p: 3, k: 'g', chip: 'خارج النهارده', sub: `${code}${Number(b.security) ? ` · تأمين ${LM(b.security)}` : ''}`, btn: 'رسالة', wa: 1, href: `${o.href}leave` });
     if (b.check_in === tmr && !b.arrive_sent_at) add({ ...o, p: 4, k: 'g', chip: 'واصل بكره', sub: `${code} · ${nW(b.check_in, b.check_out)}`, btn: 'فكّره', wa: 1, href: `${o.href}arrive` });
     if (b.check_out < t && b.check_out >= addDays(t, -3) && !b.review_sent_at) add({ ...o, p: 5, k: 'n', chip: b.check_out === addDays(t, -1) ? 'خرج امبارح' : `خرج ${dstr(b.check_out)}`, sub: code, btn: 'خد رأيه', wa: 1, href: `${o.href}review` }); });
+  const due = sumDue(act, t, new Set((ss || []).map((x) => `${x.chalet_key}|${x.period}`)));
+  due.forEach((x, i) => { const n = x.list.reduce((s, b) => s + Number(b.nights || 0), 0); const un = noCm(x.list); add({ p: 4, k: 's', chip: `ملخص ${x.name}`, img: CH.get(x.list[0].chalet_id)?.cover_image, name: chLbl(x.list), sub: `${num(x.list.length)} حجز · ${num(n)} ليلة${un ? ' · العمولة ناقصة' : ''}`, btn: 'ابعته', href: '#/report', sm: i + 1, ic: 'key' }); });
   (rv || []).forEach((r) => add({ p: 5, k: 'n', chip: 'رأي جديد', name: r.name, sub: 'مستني موافقتك عشان يظهر', btn: 'شوفه', href: '#/reviews', ic: 'star' }));
   const own = (op || []).length + (oo || []).length; if (own) add({ p: 5, k: 'n', chip: 'سعر أو عرض من مالك', name: `${num(own)} ${own === 1 ? 'طلب' : 'طلبات'}`, sub: 'مستني موافقتك', btn: 'شوفه', href: '#/owners', ic: 'key' });
   T.sort((a, b) => a.p - b.p);
@@ -2281,12 +2303,14 @@ async function todayView() {
     <button class="btn btn-dark t-new" type="button" data-newbk>${PLUS} حجز جديد</button>
     ${nh && nh.bad ? `<div class="nh-warn"><b>تنبيهات الواتساب فيها مشكلة</b><span>${num(nh.bad)} تنبيه ما وصلكش آخر ٧ أيام${nh.last_bad?.detail ? `. آخر سبب: ${esc(nh.last_bad.detail)}` : ''}. اللي مستني ردك كله هنا، وراجع إعداد CallMeBot من «الويب سايت».</span></div>` : ''}
     <h2 class="t-h">عليك دلوقتي ${T.length ? `<em>${num(T.length)}</em>` : ''}</h2>
-    <div class="t-c">${T.map((x) => `<a class="tk" href="${x.href}"${x.cm ? ` data-cm="${x.cm}"` : ''}>${x.img ? `<img src="${esc(thumb(x.img))}" alt="" loading="lazy">` : `<span class="tk-i">${icon(x.ic || 'users')}</span>`}<span class="tk-x"><span class="ch ${x.k}">${x.chip}</span><b>${esc(x.name)}</b><small>${x.sub}</small></span><span class="tk-b ${x.main ? 'p' : ''}">${x.wa ? icon('whatsapp') : ''}${x.btn}</span></a>`).join('') || `<div class="t-ok">${icon('check')}<b>خلصت كل اللي عليك</b><small>أي طلب جديد هيظهر هنا، ويوصلك على الواتساب.</small></div>`}</div>
+    <div class="t-c">${T.map((x) => `<a class="tk" href="${x.href}"${x.cm ? ` data-cm="${x.cm}"` : ''}${x.sm ? ` data-sm="${x.sm - 1}"` : ''}>${x.img ? `<img src="${esc(thumb(x.img))}" alt="" loading="lazy">` : `<span class="tk-i">${icon(x.ic || 'users')}</span>`}<span class="tk-x"><span class="ch ${x.k}">${x.chip}</span><b>${esc(x.name)}</b><small>${x.sub}</small></span><span class="tk-b ${x.main ? 'p' : ''}">${x.wa ? icon('whatsapp') : ''}${x.btn}</span></a>`).join('') || `<div class="t-ok">${icon('check')}<b>خلصت كل اللي عليك</b><small>أي طلب جديد هيظهر هنا، ويوصلك على الواتساب.</small></div>`}</div>
     <h2 class="t-h">الأسبوع ده <a href="#/calendar">التقويم</a></h2>
     <div class="t-c"><div class="wk">${week.map((d, i) => `<button type="button" data-d="${d}" aria-pressed="${!i}"><span>${['حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'][new Date(`${d}T00:00:00`).getDay()]}</span><b>${num(Number(d.slice(8)))}</b><u>${inn(d).map(() => '<s></s>').join('')}${out(d).map(() => '<s class="o"></s>').join('')}</u></button>`).join('')}</div>
       <div class="wk-l" id="wk-l">${dayList(t)}</div><div class="wk-k"><span><s></s>واصل</span><span><s class="o"></s>خارج</span></div></div>
     <h2 class="t-h">فلوسك الشهر ده <a href="#/ledger">الشيت</a></h2>
     <a class="t-c t-m" href="#/report"><small>عمولتك من ${num(month.length - noCm(month))} حجز${noCm(month) ? `، و${num(noCm(month))} لسه ما حددتش عمولته` : ''}</small><b>${LM(month.reduce((s, b) => s + netOf(b), 0))}</b><span><i><small>هتستلمه من الجايين</small>${LM(next.reduce((s, b) => s + dueOf(b), 0))}</i><i><small>تأمينات هترجّعها</small>${LM(hold.reduce((s, b) => s + Number(b.security), 0))}</i></span></a>`;
+  $$('[data-sm]', main).forEach((a) => { a.onclick = (e) => { e.preventDefault(); const x = due[Number(a.dataset.sm)]; let ok = false;
+    openSum(x.k, x.list, x.name, async () => { const { error } = await sb.from('owner_summary_sent').upsert({ chalet_key: x.k, period: x.id }); if (error) return fail(error); ok = true; }).then(() => { const d = $('.omx'); if (d) d.addEventListener('close', () => setTimeout(async () => { if (!ok) return; const y = scrollY; await todayView(); scrollTo(0, y); }, 250)); }); }; });
   $$('[data-cm]', main).forEach((a) => { a.onclick = async (e) => { e.preventDefault(); const b = act.find((r) => r.id === Number(a.dataset.cm)); if (!(await askCm(b))) return; const y = scrollY; await todayView(); scrollTo(0, y); }; });
   $$('[data-d]', main).forEach((b) => { b.onclick = () => { $$('[data-d]', main).forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#wk-l', main).innerHTML = dayList(b.dataset.d); }; });
 }
@@ -2737,11 +2761,9 @@ async function reportView() {
   };
   let key = 'month', from = P.month[1], to = P.month[2];
   // نفس الشاليه ممكن يكون متسجل «Pilot studio» أو «Pilot studio · لا هاسياندا»
-  const nm = (g) => (g[0].chalet_label || 'غير محدد').split(' · ')[0]; const chKey = (b) => plain((b.chalet_label || '').split(' · ')[0]);
+  const nm = chLbl; const chKey = sumKey;
   const fullD = (s) => `${dstr(s)} ${yr(Number(s.slice(0, 4)))}`; const perName = () => (key === 'month' || key === 'prev' ? `${MONTHS_AR[Number(from.slice(5, 7)) - 1]} ${yr(Number(from.slice(0, 4)))}` : key === 'all' ? 'كل الحجوزات' : key === 'custom' ? `من ${fullD(from)} لـ ${fullD(to)}` : P[key][0]);
-  const sendSum = async (k) => { const list = all.filter((b) => b.check_in >= from && b.check_in <= to && chKey(b) === k); if (!list.length) return; const un = noCm(list);
-    const { data: os } = await sb.from('owner_links').select('owner_phone, chalets(code)'); const o = (os || []).find((x) => plain(x.chalets?.code) === k);
-    ownerMsgBox(summaryText({ code: nm(list), period: perName(), list }), o?.owner_phone, 'ملخص لصاحب الشاليه', un ? `${num(un)} حجز من غير عمولة، فالملخص طالع من غير فلوس عشان سعر العميل ما يبانش. حدد عمولتك في الشيت، والحساب يظهر لوحده.` : undefined); };
+  const sendSum = async (k) => { const list = all.filter((b) => b.check_in >= from && b.check_in <= to && chKey(b) === k); if (list.length) await openSum(k, list, perName()); };
   const draw = () => {
     const L = all.filter((b) => b.check_in >= from && b.check_in <= to);
     const S = (f) => L.reduce((s, b) => s + f(b), 0);
