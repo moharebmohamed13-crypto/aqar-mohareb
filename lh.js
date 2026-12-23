@@ -108,6 +108,7 @@ function card(c) {
 
 function drawTypes() {
   $$('.x-tabs [data-o]').forEach((b) => b.setAttribute('aria-selected', b.dataset.o === st.o));
+  const h1 = $('#h'); if (h1) h1.textContent = st.o === 'sale' ? tr('اختر شاليهك', 'Choose your chalet') : tr('إقامة تبقى في الذاكرة', 'A stay to remember');
   const pool = ALL.filter((c) => c.offer_type === st.o);
   $('#types').innerHTML = ROOM_CH.map(([k, l]) => {
     const n = pool.filter((c) => fits(c, k)).length;
