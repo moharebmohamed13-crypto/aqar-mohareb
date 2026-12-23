@@ -1,59 +1,37 @@
-// قياس سرعة الرئيسية على نت موبايل بطيء (٤G بطيء + معالج أبطأ ٤ مرات)، ٣ مرات وناخد الوسط
+// قياس السرعة وثبات الصفحة على الويب سايت الحقيقي: نت موبايل بطيء (٤G بطيء + معالج أبطأ ٤ مرات). ٣ مرات وناخد الوسط
 import { chromium } from 'playwright';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 const BASE = process.env.BASE || 'https://aqarmohareb.com/';
 mkdirSync('out', { recursive: true });
-const browser = await chromium.launch();
-const runs = [];
-for (let i = 0; i < 3; i++) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-  const pg = await ctx.newPage();
-  const cdp = await ctx.newCDPSession(pg);
-  await cdp.send('Network.enable');
-  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  await pg.goto(BASE + 'index.html?nocache=' + Date.now(), { waitUntil: 'load', timeout: 60000 });
-  await pg.waitForTimeout(1500);
-  const m = await pg.evaluate(() => {
-    const fcp = performance.getEntriesByName('first-contentful-paint')[0]?.startTime;
-    const hero = document.querySelector('#hero-bg');
-    const src = hero?.currentSrc || '';
-    const r = performance.getEntriesByType('resource').find((e) => e.name === src);
-    const lcp = window.__lcp || null;
-    const cards = performance.getEntriesByType('mark');
-    return { fcp: Math.round(fcp), hero: src.split('/').pop().slice(0, 60), heroEnd: r ? Math.round(r.responseEnd) : null, heroKB: r ? Math.round((r.transferSize || r.encodedBodySize) / 1024) : null, load: Math.round(performance.getEntriesByType('navigation')[0].loadEventEnd) };
-  });
-  runs.push(m); await ctx.close();
+const chs = JSON.parse(readFileSync('data/chalets.json', 'utf8'));
+const id = chs.find((c) => c.code === 'La_04').id;
+const PAGES = { home: ['index.html?me=1', '#list article h3'], chalet: [`chalet.html?id=${id}&me=1`, '#page h1, #page h2'], village: ['village.html?v=la-hacienda&me=1', '.rcard'], admin: ['admin.html', '#app input, .login'] };
+const INIT = () => {
+  window.__cls = 0; window.__sh = []; window.__lcp = 0;
+  new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) { window.__cls += e.value; window.__sh.push([Math.round(e.startTime), +e.value.toFixed(3), (e.sources || []).slice(0, 3).map((s) => { const n = s.node; return n && n.nodeType === 1 ? `${n.tagName}.${String(n.className).slice(0, 30)}#${n.id}` : ''; }).join(' , ')]); } })).observe({ type: 'layout-shift', buffered: true });
+  new PerformanceObserver((l) => { const e = l.getEntries().pop(); window.__lcp = Math.round(e.startTime); }).observe({ type: 'largest-contentful-paint', buffered: true });
+};
+const browser = await chromium.launch(); const res = { at: new Date().toISOString() };
+const med = (a) => a.filter((x) => x != null).sort((x, y) => x - y)[Math.floor(a.length / 2)];
+for (const [name, [path, ready]] of Object.entries(PAGES)) {
+  const runs = [];
+  for (let i = 0; i < 3; i++) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'ar-EG', timezoneId: 'Africa/Cairo' });
+    const pg = await ctx.newPage(); await pg.addInitScript(INIT);
+    const cdp = await ctx.newCDPSession(pg); await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    const go = async (tag) => {
+      const t0 = Date.now(); await pg.goto(BASE + path, { waitUntil: 'commit', timeout: 60000 });
+      let r = null; try { await pg.waitForSelector(ready, { state: 'visible', timeout: 30000 }); r = Date.now() - t0; } catch { /* */ }
+      await pg.waitForTimeout(4000);
+      const m = await pg.evaluate(() => { const rs = performance.getEntriesByType('resource'); return { fcp: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime || 0), lcp: window.__lcp, cls: +window.__cls.toFixed(3), sh: window.__sh, reqs: rs.length, kb: Math.round(rs.reduce((a, e) => a + (e.transferSize || 0), 0) / 1024) }; });
+      return { [`${tag}ready`]: r, ...Object.fromEntries(Object.entries(m).map(([k, v]) => [tag + k, v])) };
+    };
+    runs.push({ ...(await go('')), ...(await go('again_')) }); await ctx.close();
+  }
+  const o = {}; for (const k of Object.keys(runs[0])) if (!k.endsWith('sh')) o[k] = med(runs.map((r) => r[k]));
+  o.shifts = runs[1].sh; res[name] = o; console.log(name, JSON.stringify(o));
 }
-// فحص التقويم على L_H.01 (قراءة بس): ٢٠ ← ٢١ لازم ينفع، ٢٠ ← ٢٤ لازم يترفض
-const cal = {};
-try {
-  const chs = JSON.parse((await import('node:fs')).readFileSync('data/chalets.json', 'utf8'));
-  const ch = chs.find((c) => c.code === 'La_01');
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  const pg = await ctx.newPage();
-  await pg.goto(BASE + `chalet.html?id=${ch.id}`, { waitUntil: 'networkidle' }); await pg.waitForTimeout(1000);
-  await pg.locator('[data-req]').first().click(); await pg.waitForTimeout(1500);
-  const D = (d) => `2026-12-${d}`; const cl = (d) => pg.locator(`[data-day="${D(d)}"]`).click({ force: true });
-  const st = () => pg.evaluate(() => [document.querySelector('[data-go]').disabled, document.querySelector('[data-title]').textContent, document.querySelector('[data-total]').textContent, (document.querySelector('[data-msg]:not([hidden])') || {}).textContent || '']);
-  cal.booked = await pg.$$eval('.ab-d.booked', (b) => b.map((x) => x.dataset.day).filter((d) => d.startsWith('2026-12')));
-  await cl(20); await pg.waitForTimeout(200); await cl(21); await pg.waitForTimeout(300); cal.d20_21 = await st();
-  for (const d of [24, 22, 23]) { await pg.locator('[data-reset]').click(); await cl(20); await pg.waitForTimeout(150); await cl(d); await pg.waitForTimeout(300); cal[`d20_${d}`] = await st(); }
-  await pg.locator('[data-reset]').click(); await cl(19); await cl(20); await pg.waitForTimeout(300); cal.d19_20 = await st();
-  await pg.locator('[data-reset]').click(); await cl(20); await cl(21); await pg.locator('[data-go]').click(); await pg.waitForTimeout(2000);
-  await pg.locator('[data-close]').last().click().catch(() => {}); await pg.waitForTimeout(800);
-  cal.badge = await pg.locator('.badge').first().innerText().catch(() => '-');
-  cal.payRows = await pg.$$eval('.rows .arb span', (x) => x.map((e) => e.textContent));
-  await ctx.close();
-  // صف «مختارة لك» في الرئيسية زي ما بيظهر فعلًا
-  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
-  const p2 = await c2.newPage();
-  await p2.goto(BASE + 'index.html?r=' + Date.now(), { waitUntil: 'networkidle' }); await p2.waitForTimeout(2500);
-  cal.quickLabel = await p2.locator('.x-qk').innerText().catch(() => '-');
-  cal.quick = await p2.$$eval('.x-q .x-qc span', (x) => x.map((e) => e.textContent));
-  await c2.close();
-} catch (e) { cal.err = e.message.split('\n')[0]; }
 await browser.close();
-const mid = (k) => runs.map((r) => r[k]).filter((x) => x != null).sort((a, b) => a - b)[1];
-const res = { at: new Date().toISOString(), fcp: mid('fcp'), heroEnd: mid('heroEnd'), load: mid('load'), runs, cal };
-writeFileSync('out/perf.json', JSON.stringify(res, null, 1)); console.log(JSON.stringify(res));
+writeFileSync('out/perf.json', JSON.stringify(res, null, 1));
