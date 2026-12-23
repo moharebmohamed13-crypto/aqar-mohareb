@@ -639,3 +639,8 @@ input[type="date"], input[type="time"], input[type="month"] { -webkit-appearance
 
 /* شكل الصفحة المحفوظ لحد ما الجديد يوصل: يتشاف بس ما يتداسش عليه */
 #main.snap button, #main.snap input, #main.snap select, #main.snap textarea { pointer-events: none; }
+
+/* الكود التاني */
+.code-box { margin-top: 20px; min-height: 150px; } .code-in { letter-spacing: .35em; text-align: center; font-size: 20px !important; direction: ltr; }
+.code-steps { margin: 0; padding-inline-start: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; line-height: 1.9; } .code-steps small { display: block; color: #6E6458; font-size: 13px; }
+.code-steps form { display: flex; gap: 10px; margin-top: 8px; } .code-steps form .code-in { flex: 1 1 0; width: 0; min-width: 0; }

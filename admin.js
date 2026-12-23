@@ -378,6 +378,62 @@ function loginView(msg = '') {
   };
 }
 
+// ---------- الكود التاني ----------
+// الباسوورد لوحده ما يفتحش البيانات بعد ما الكود يتفعّل (الشرط نفسه جوه is_admin في قاعدة البيانات). مرة واحدة على كل جهاز
+const CODE_IN = '<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9٠-٩۰-۹ ]{6,7}" maxlength="7" required dir="ltr" class="code-in" placeholder="000000">';
+const codeOf = (f) => f.code.value.replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 0x660).replace(/[۰-۹]/g, (d) => d.charCodeAt(0) - 0x6F0).replace(/\D/g, '');
+const codeErr = (e) => (/invalid|expired/i.test(e.message || '') ? 'الكود غلط أو وقته خلص. اكتب الكود اللي ظاهر دلوقتي.' : 'حصلت مشكلة، جرّب تاني.');
+const factors = async () => { const { data, error } = await sb.auth.mfa.listFactors(); return { error, all: data?.all || [], on: (data?.all || []).find((x) => x.factor_type === 'totp' && x.status === 'verified') }; };
+async function needCode() {
+  try { const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); if (data?.currentLevel === 'aal2') return false; return !!(await factors()).on; } catch { return false; }
+}
+function codeView(msg = '') {
+  app.innerHTML = `
+  <div class="login">
+    <form id="code">
+      <div class="brand" style="justify-content:center"><img src="${ROOT}logo-icon.png" alt="" style="filter:none"><span><span class="brand-name">عقار محارب</span><span class="brand-latin" style="color:var(--gold-dark)">كود الدخول</span></span></div>
+      ${msg ? `<div class="error-box">${esc(msg)}</div>` : ''}
+      <label class="field">الكود من تطبيق كلمات السر (٦ أرقام)${CODE_IN}</label>
+      <button class="btn btn-gold btn-block" type="submit">دخول</button>
+      <button class="btn ghost btn-block" type="button" id="c-out">تسجيل الخروج</button>
+    </form>
+  </div>`;
+  $('#c-out').onclick = logOut;
+  $('#code').onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target; f.classList.add('busy');
+    const { on } = await factors(); const { error } = on ? await sb.auth.mfa.challengeAndVerify({ factorId: on.id, code: codeOf(f) }) : { error: new Error('none') };
+    if (error) return codeView(codeErr(error));
+    const { data } = await sb.auth.getSession(); setSession(data.session);
+  };
+}
+async function codeBox(box) {
+  const { on, all, error } = await factors();
+  if (error) { box.innerHTML = '<h2>كود الدخول للوحة</h2><p class="hint" style="margin:0">مش قادر أقرا حالة الكود دلوقتي. افتح الصفحة تاني.</p>'; return; }
+  if (on) {
+    box.innerHTML = '<h2>كود الدخول للوحة</h2><p class="hint" style="margin:0">شغال. أي جهاز جديد محتاج الباسوورد والكود مع بعض.</p><div class="own-act"><button class="btn ghost" type="button" data-c-off>إيقاف الكود</button></div>';
+    $('[data-c-off]', box).onclick = async () => { if (!confirm('اللوحة هترجع تفتح بالباسوورد بس. متأكد؟')) return; const { error: er } = await sb.auth.mfa.unenroll({ factorId: on.id }); if (er) return fail(er); toast('الكود اتوقف'); codeBox(box); };
+    return;
+  }
+  box.innerHTML = '<h2>كود الدخول للوحة</h2><p class="hint" style="margin:0">لو حد عرف الباسوورد مش هيقدر يدخل من غير كود من موبايلك. بيتطلب مرة واحدة على كل جهاز.</p><div class="own-act"><button class="btn btn-dark" type="button" data-c-on>تفعيل الكود</button></div>';
+  $('[data-c-on]', box).onclick = async (ev) => {
+    ev.target.disabled = true;
+    for (const x of all.filter((y) => y.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: x.id });
+    const { data, error: er } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'admin', issuer: 'aqarmohareb.com' });
+    if (er) { ev.target.disabled = false; return fail(er); }
+    box.innerHTML = `<h2>كود الدخول للوحة</h2>
+      <ol class="code-steps"><li>دوس «افتح في كلمات السر» واحفظ الكود على موبايلك.<div class="own-act"><a class="btn btn-dark" href="${esc(data.totp.uri)}">افتح في كلمات السر</a><button class="btn ghost" type="button" data-c-copy>نسخ المفتاح</button></div><small>لو ما فتحش، انسخ المفتاح وحطه في تطبيق كلمات السر أو Google Authenticator. ما تبعتوش لحد.</small></li>
+      <li>اكتب الـ ٦ أرقام اللي ظهرت.<form data-c-form>${CODE_IN}<button class="btn btn-dark" type="submit">تأكيد</button></form><p class="error-box" hidden></p></li></ol>`;
+    $('[data-c-copy]', box).onclick = () => navigator.clipboard.writeText(data.totp.secret).then(() => toast('المفتاح اتنسخ'), () => prompt('انسخ المفتاح', data.totp.secret));
+    $('[data-c-form]', box).onsubmit = async (e) => {
+      e.preventDefault(); const f = e.target; f.classList.add('busy');
+      const { error: e2 } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code: codeOf(f) });
+      f.classList.remove('busy');
+      if (e2) { const m = $('.error-box', box); m.hidden = false; m.textContent = codeErr(e2); return; }
+      toast('الكود اشتغل'); codeBox(box);
+    };
+  };
+}
+
 // ============ الشاليهات ============
 // لينك المالك: فيه رقم الشاليه عشان يبان، والجزء السري هو اللي بيفتح
 const ownerHref = (code, k) => new URL(`owner.html?chalet=${encodeURIComponent(code || '')}&k=${k}`, ROOT).href;
@@ -1296,6 +1352,7 @@ async function settingsView() {
     </div>
     <div class="save-bar"><button class="btn btn-dark" type="submit">حفظ التغييرات</button></div>
   </form>`;
+  { const cb = document.createElement('div'); cb.className = 'box code-box'; cb.innerHTML = '<h2>كود الدخول للوحة</h2><p class="hint" style="margin:0">لحظة واحدة</p>'; main.append(cb); codeBox(cb); }
   const heroList = [...new Set([s.hero_image, ...(s.hero_images || [])].filter(Boolean))];
   const imgs = imageManager($('#imgs', main), { images: heroList, folder: 'hero', current: s.hero_image, currentLabel: 'ظاهرة الآن', pickMode: true });
   const aboutImg = imageManager($('#about-img', main), { images: s.about_photo ? [s.about_photo] : [], folder: 'about' });
@@ -2025,13 +2082,14 @@ async function calendarView() {
 let OWN_MONTH = new Date().toISOString().slice(0, 7);
 async function ownersView() {
   const main = shell('owners', '<div class="skeleton"></div>');
-  const [{ data: chalets, error }, { data: links }, { data: reqs }, { data: offers }, books] = await Promise.all([
+  const [{ data: chalets, error }, { data: links }, { data: reqs }, { data: offers }, books, oPr] = await Promise.all([
     sb.from('chalets').select('id, code, title, price_night, weekend_price, price_week').eq('offer_type', 'rent').order('code').then(((pv) => async (r) => { if (r.data) await withPriv(r.data, pv); return r; })(privAll())),
     sb.from('owner_links').select('chalet_id, token, owner_name, owner_title, owner_phone'),
     sb.from('owner_price_requests').select('*').eq('status', 'pending'),
-    sb.from('price_offers').select('id, chalet_id, start_day, end_day, owner_price, price, status, by_owner, promote').eq('kind', 'offer').neq('status', 'rejected').gte('end_day', new Date().toISOString().slice(0, 10)).order('start_day'),
-    loadBookings(),
+    sb.from('price_offers').select('id, chalet_id, start_day, end_day, price, status, by_owner, promote').eq('kind', 'offer').neq('status', 'rejected').gte('end_day', new Date().toISOString().slice(0, 10)).order('start_day'),
+    loadBookings(), sb.rpc('offer_owner_prices').then((r) => r),
   ]);
+  { const M = new Map((oPr?.data || []).map((x) => [x.id, x.owner_price])); (offers || []).forEach((o) => { o.owner_price = M.get(o.id) ?? null; }); }
   if (error) return fail(error);
   // تقرير الشهر لكل مالك: حقه = الإيجار ناقص عمولتك
   const [ry, rmn] = OWN_MONTH.split('-').map(Number);
@@ -2810,6 +2868,7 @@ async function route() {
   UPLOADING = 0; lastHash = location.hash;
   if (!session) return loginView();
   if (!isAdmin) {
+    if (await needCode()) return codeView();
     app.innerHTML = `<div class="login"><div class="box" style="max-width:420px"><h2>الحساب ده مش أدمن</h2><p class="muted">${esc(session.user.email)} مالوش صلاحية على لوحة التحكم.</p><button class="btn btn-dark" id="out">تسجيل الخروج</button></div></div>`;
     $('#out').onclick = () => sb.auth.signOut();
     return;
