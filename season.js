@@ -21,7 +21,7 @@ function run() {
   const num = (n) => (en ? String(n) : String(n).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x]));
   const after = Date.now() >= NY.getTime();
 
-  if (!document.documentElement.classList.contains('ssn-on')) { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=14'; document.head.appendChild(css); }
+  if (!document.documentElement.classList.contains('ssn-on')) { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=15'; document.head.appendChild(css); }
   document.documentElement.classList.add('ssn-on');
 
   // الشريط
@@ -43,6 +43,12 @@ function run() {
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('ssn-off', !e.isIntersecting)));
     [hero].filter(Boolean).forEach((e) => io.observe(e));
+    // لون الجزء اللي ورا ساعة الموبايل: غامق والواجهة ظاهرة، وفاتح بعدها
+    const tc = document.querySelector('meta[name="theme-color"]');
+    if (hero && tc) new IntersectionObserver(([e]) => {
+      document.documentElement.classList.toggle('ssn-dn', !e.isIntersecting);
+      tc.content = e.isIntersecting ? '#1F291E' : '#FBF8F3';
+    }, { rootMargin: '-60px 0px 0px 0px' }).observe(hero);
   }
 
   // بادج الكروت: شاليه فيه ليلة فاضية بين ٢٤ ديسمبر و٧ يناير
