@@ -1,7 +1,7 @@
-import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=37';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs } from './ui.js?v=64';
-import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=16';
-import { placeSheet, mark } from './place.js?v=37';
+import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged, startSb } from './lib.js?v=38';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs } from './ui.js?v=65';
+import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=17';
+import { placeSheet, mark } from './place.js?v=38';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -384,6 +384,7 @@ function drawOffers() {
 }
 drawTypes();
 drawOffers(); drawList(); drawQuick();
+requestAnimationFrame(() => setTimeout(startSb, 0));
 // العروض من قاعدة البيانات: نعيد الرسم بس لو اتغيرت عن الملف
 const offKey = () => ALL.filter((c) => c._offer).map((c) => `${c.id}|${c._offer.start_day}|${c._offer.end_day}|${Number(c._offer.price)}`).sort().join();
 offersP.then(({ data }) => { if (!data) return; const k0 = offKey(); ALL.forEach((c) => { delete c._offer; }); applyOffers(data); if (offKey() !== k0) { drawOffers(); drawList(); drawQuick(); } }, () => {});

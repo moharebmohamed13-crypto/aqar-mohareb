@@ -1,7 +1,33 @@
-import { createClient } from './vendor/supabase-2.121.0.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 
-export const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+// مكتبة قاعدة البيانات. في الرئيسية بس بتتحمّل بعد ما الشاليهات تظهر (الصفحة بتترسم من الملفات الثابتة)،
+// واللي يتطلب قبلها بيتسجل ويتنفذ أول ما توصل
+const loadSb = () => import('./vendor/supabase-2.121.0.js').then((m) => m.createClient(SUPABASE_URL, SUPABASE_KEY));
+const HOME = /\/(index\.html)?$/.test(location.pathname) && !/[?&]live\b|code=|access_token/.test(location.search + location.hash);
+let goSb; const sbReady = new Promise((ok) => { goSb = ok; });
+export const startSb = () => goSb();
+function later() {
+  let p = null; const get = () => (p ||= sbReady.then(loadSb));
+  setTimeout(goSb, 3500); addEventListener('pointerdown', goSb, { once: true, passive: true });
+  const rec = (path) => {
+    const run = () => get().then((c) => path.reduce((o, [k, a]) => (a ? o[k](...a) : o[k]), c));
+    return new Proxy(function () {}, {
+      get(_, k) {
+        if (typeof k === 'symbol') return undefined;
+        if (k === 'then') return path.length ? (r, j) => run().then(r, j) : undefined;
+        if (k === 'catch' || k === 'finally') return (...a) => run()[k](...a);
+        return rec([...path, [k]]);
+      },
+      apply(_, __, args) {
+        const q = [...path.slice(0, -1), [path[path.length - 1][0], args]]; const o = rec(q);
+        if (q[q.length - 1][0] === 'onAuthStateChange') o.then(() => {}, () => {});
+        return o;
+      },
+    });
+  };
+  return rec([]);
+}
+export const sb = HOME ? later() : await loadSb();
 
 // جذر الموقع (عشان مسارات الصور تشتغل من أي صفحة)
 export const ROOT = new URL('./', import.meta.url).href;
@@ -424,9 +450,5 @@ export function lightbox() {
     tm = setInterval(() => { if (!document.hidden && ++sec >= 10) go(); }, 1000);
   } catch { /* */ }
 })();
-
-// ملفات الويب سايت (اللي ليها رقم نسخة) تتحفظ على الموبايل، فالمرة الجاية تفتح على طول
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  const reg = () => navigator.serviceWorker.register(`${ROOT}sw.js`).catch(() => {});
-  if (document.readyState === 'complete') setTimeout(reg, 1500); else window.addEventListener('load', () => setTimeout(reg, 1500));
-}
+// نسخة قديمة كانت بتحفظ الملفات على الموبايل: نشيلها
+if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations?.().then((r) => r.forEach((x) => x.unregister())).catch(() => {});

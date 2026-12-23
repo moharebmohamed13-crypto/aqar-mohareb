@@ -1680,3 +1680,4 @@ body.lux .btn { border-radius: 2px !important; } .bar-lng { border-radius: 2px !
 /* عنوان الواجهة سطر واحد على أي موبايل */
 .x-hero .x-in h1 { white-space: nowrap; }
 @media (max-width: 899px) { .x-hero .x-in h1 { font-size: clamp(30px, 9.6vw, 46px) !important; } html[lang="en"] .x-hero .x-in h1 { font-size: clamp(32px, 11vw, 46px) !important; } }
+#res:has(.x-skel) { visibility: hidden; }
