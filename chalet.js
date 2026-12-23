@@ -1,8 +1,8 @@
-import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=34';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=60';
+import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=35';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=61';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=13';
-import { placeSheet, mark } from './place.js?v=33';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=14';
+import { placeSheet, mark } from './place.js?v=34';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');

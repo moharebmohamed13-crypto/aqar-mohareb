@@ -1,7 +1,7 @@
-import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=34';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline } from './ui.js?v=60';
-import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=13';
-import { placeSheet, mark } from './place.js?v=33';
+import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=35';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline } from './ui.js?v=61';
+import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=14';
+import { placeSheet, mark } from './place.js?v=34';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة

@@ -73,7 +73,7 @@ ${MARK}
 <link rel="canonical" href="${url}">
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0;url=${target}">
-<script>location.replace("${target}" + location.search.replace(/^\\?/, '&') + location.hash);</script>
+<script>try{if(document.referrer.indexOf(location.origin)!==0)sessionStorage.setItem('aqar-ref',document.referrer)}catch(e){}location.replace("${target}" + location.search.replace(/^\\?/, '&') + location.hash);</script>
 </head><body><a href="${target}">${esc(title)}</a></body></html>
 `;
   // الصفحة القديمة c/<id>.html بتفضل شغالة عشان اللينكات اللي اتبعتت قبل كده

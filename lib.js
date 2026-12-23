@@ -388,27 +388,37 @@ export function lightbox() {
 }
 
 // ---------- إحصائيات الزيارات (من غير أي خدمة برا) ----------
+// زيارة صادقة بس: حد لمس الصفحة أو فضل فاتحها ١٠ ثواني، ومش محارب، ومش برنامج
 (function trackView() {
   try {
-    const p = location.pathname.split('/').pop() || 'index.html';
-    if (/^(admin|owner|preview)/.test(p) || window.self !== window.top || /bot|crawl|spider/i.test(navigator.userAgent)) return;
-    if (navigator.webdriver) return; // فحص الموقع الآلي ما يتحسبش زيارة
+    const p = location.pathname.split('/').pop() || 'index.html'; const q = new URLSearchParams(location.search);
+    if (q.has('me')) localStorage.setItem('aqar-own', '1'); // جهاز محارب: ما يتحسبش
+    if (/^(admin|owner|preview|b|r)(\.html)?$/.test(p) || window.self !== window.top || localStorage.getItem('aqar-own') === '1' || navigator.webdriver) return;
+    const ua = navigator.userAgent; if (/bot|crawl|spider|externalhit|preview|headless|lighthouse|prerender|gptbot|slurp/i.test(ua)) return;
     const page = p.replace(/\.html$/, '') || 'index';
-    const q = new URLSearchParams(location.search);
     let vid = localStorage.getItem('aqar-vid');
-    if (!vid) { vid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).slice(0, 36); localStorage.setItem('aqar-vid', vid); }
-    const r = document.referrer; const own = r && new URL(r).host === location.host;
-    const SHORT = { fb: 'facebook', ig: 'instagram', tt: 'tiktok', wa: 'whatsapp', g: 'google' };
-    const s0 = (q.get('s') || q.get('utm_source') || '').toLowerCase();
-    const src = SHORT[s0] || s0
-      || (q.has('fbclid') || /facebook\.|fb\.com|fb\.me/.test(r) ? 'facebook'
-        : /instagram\./.test(r) ? 'instagram' : /google\./.test(r) ? 'google' : /tiktok\./.test(r) ? 'tiktok'
-          : /whatsapp|wa\.me/.test(r) ? 'whatsapp' : own ? 'site' : r ? 'other' : 'direct');
-    const cid = page === 'chalet' && /^[0-9a-f-]{36}$/i.test(q.get('id') || '') ? q.get('id') : null;
-    const send = (id) => sb.rpc('log_view', { p_page: page, p_chalet: id, p_source: String(src).slice(0, 20), p_vid: vid }).then(() => {}, () => {});
-    if (cid || page !== 'chalet') return void setTimeout(() => send(cid), 1500);
-    // لينك قصير ?c=9: نستنى صفحة الشاليه تحط الـ id في اللينك
-    setTimeout(() => send(window.__cid || null), 2500);
+    if (!vid) { vid = (crypto.randomUUID ? crypto.randomUUID() : `v${String(Math.random()).slice(2)}00000000`).slice(0, 36); localStorage.setItem('aqar-vid', vid); }
+    // المصدر بدليل: اللينك جاي منه فعلًا، أو الصفحة مفتوحة جوه التطبيق نفسه. غير كده «مش معروف»
+    let r = document.referrer; const host = (u) => { try { return new URL(u).host; } catch { return ''; } };
+    const kept = sessionStorage.getItem('aqar-ref'); if (kept !== null) { sessionStorage.removeItem('aqar-ref'); if (host(r) === location.host) r = kept; } // اللينك القصير بيسجل المصدر قبل ما يحوّل
+    const h = host(r); const tag = (q.get('s') || q.get('utm_source') || '').toLowerCase();
+    const src = /instagram/i.test(ua) || /(^|\.)instagram\.com$/.test(h) ? 'instagram'
+      : /FBAN|FBAV|FB_IAB/.test(ua) || /(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(h) || q.has('fbclid') ? 'facebook'
+        : /tiktok|musical_ly|bytedance/i.test(ua) || /(^|\.)tiktok\.com$/.test(h) || q.has('ttclid') ? 'tiktok'
+          : /(^|\.)google\.[a-z.]+$/.test(h) || q.has('gclid') ? 'google'
+            : /(^|\.)(whatsapp\.com|wa\.me)$/.test(h) || /^(wa|whatsapp)$/.test(tag) ? 'whatsapp'
+              : h === location.host ? 'site' : h ? 'other' : 'direct';
+    let done = false; let sec = 0; let tm = 0; const EV = ['pointerdown', 'touchmove', 'wheel', 'keydown'];
+    const go = () => {
+      if (done || document.hidden) return;
+      const id = page === 'chalet' ? (/^[0-9a-f-]{36}$/i.test(q.get('id') || '') ? q.get('id') : window.__cid || null) : null;
+      if (page === 'chalet' && !id) return; // لسه الشاليه ما ظهرش
+      done = true; clearInterval(tm); EV.forEach((e) => removeEventListener(e, touch, true));
+      sb.rpc('log_visit', { p_page: page, p_chalet: id, p_source: src, p_vid: vid }).then(() => {}, () => {});
+    };
+    const touch = (e) => { if (e.isTrusted) setTimeout(go, 800); };
+    EV.forEach((e) => addEventListener(e, touch, { capture: true, passive: true }));
+    tm = setInterval(() => { if (!document.hidden && ++sec >= 10) go(); }, 1000);
   } catch { /* */ }
 })();
 
