@@ -367,9 +367,9 @@ const ownerHref = (code, k) => new URL(`owner.html?chalet=${encodeURIComponent(c
 async function withPriv(list) {
   const arr = Array.isArray(list) ? list : list ? [list] : [];
   if (!arr.length) return list;
-  const { data } = await sb.from('chalet_private').select('chalet_id, owner_name, commission_pct').in('chalet_id', arr.map((c) => c.id));
+  const { data } = await sb.from('chalet_private').select('chalet_id, owner_name, commission_pct, owner_night, owner_weekend').in('chalet_id', arr.map((c) => c.id));
   const m = new Map((data || []).map((r) => [r.chalet_id, r]));
-  arr.forEach((c) => { const r = m.get(c.id); c.owner_name = r ? r.owner_name : null; c.commission_pct = r ? r.commission_pct : null; });
+  arr.forEach((c) => { const r = m.get(c.id); c.owner_name = r ? r.owner_name : null; c.commission_pct = r ? r.commission_pct : null; c.owner_night = r ? r.owner_night : null; c.owner_weekend = r ? r.owner_weekend : null; });
   return list;
 }
 const savePriv = (cid, patch) => sb.from('chalet_private').upsert({ chalet_id: cid, ...patch, updated_at: new Date().toISOString() });
@@ -2027,11 +2027,10 @@ async function ownersView() {
   const repMsg = (o, c, r) => (r.list.length ? summaryText({ code: c.code, period: mName, list: r.list }) : `ملخص حجوزات شاليه ${c.code}\nالفترة: ${mName}\n\nمفيش حجوزات عن طريقي الشهر ده.`);
   const L = new Map((links || []).map((x) => [x.chalet_id, x.token]));
   const LN = new Map((links || []).map((x) => [x.chalet_id, x]));
-  const wc = (c, v) => (v == null ? null : Math.round((Number(v) * (1 + (Number(c.commission_pct) || 0) / 100)) / 50) * 50);
   const m = (v) => (v == null ? '—' : money(v));
   const dd = (s) => new Date(s).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
   main.innerHTML = `
-    <div class="admin-top"><div><h1>الملاك</h1><p>ابعت لكل صاحب شاليه لينك يقفل منه الأيام اللي أجّرها، ويبعت أسعاره وعروضه. أي سعر أو عرض بيوصلك هنا الأول. اكتب السعر اللي هيظهر على الويب سايت بنفسك، ودوس «موافق».</p></div></div>
+    <div class="admin-top"><div><h1>الملاك</h1><p>ابعت لكل صاحب شاليه لينك يقفل منه الأيام اللي أجّرها، ويبعت أسعاره وعروضه. أي سعر أو عرض بيوصلك هنا الأول. اكتب سعرك جنب سعره، ودوس «موافق».</p></div></div>
     <div class="own-month"><label>تقرير شهر <select id="own-m">${monthOpts}</select></label><small>حق المالك = الإيجار ناقص عمولتك، من حجوزات الشيت</small></div>
     <div class="own-list">${chalets.map((c) => {
       const tok = L.get(c.id); const rq = (reqs || []).find((r) => r.chalet_id === c.id); const of = (offers || []).filter((o) => o.chalet_id === c.id);
@@ -2043,16 +2042,19 @@ async function ownersView() {
             <div class="own-act"><button class="btn" type="button" data-copy>نسخ اللينك</button><a class="btn btn-dark" target="_blank" rel="noopener" href="${ownerWa(LN.get(c.id), ownerMsg(LN.get(c.id), c.code, ownerHref(c.code, tok)))}">ابعته واتساب</a><button class="btn ghost" type="button" data-new>تغيير اللينك</button><button class="btn ghost" type="button" data-off>إلغاء اللينك</button></div></div>`
           : '<div class="own-link"><button class="btn btn-dark" type="button" data-new>اعمل لينك للمالك</button></div>'}
         ${tok ? repLine : ''}
-        <label class="own-comm"><span>زيادة على سعر المالك<small>بتقترح عليك سعر الويب سايت لما المالك يبعت سعر جديد</small></span><i><input type="number" inputmode="numeric" min="0" max="100" step="1" value="${c.commission_pct ?? ''}" data-comm placeholder="0">٪</i></label>
+        <div class="own-pr"><b></b><b>سعر المالك</b><b>سعرك</b>
+          ${[['الليلة', 'night', c.owner_night, c.price_night], ['خميس وجمعة', 'weekend', c.owner_weekend, c.weekend_price]].map(([l, k, a, b]) => `<span>${l}</span><input type="number" inputmode="numeric" min="0" step="50" data-ow="${k}" value="${a ?? ''}" placeholder="اكتبه" aria-label="سعر المالك، ${l}"><input type="number" inputmode="numeric" min="0" step="50" data-my="${k}" value="${b ?? ''}" placeholder="اكتبه" aria-label="سعرك، ${l}">`).join('')}
+          <button class="btn btn-dark" type="button" data-psave hidden>احفظ الأسعار</button></div>
         ${rq ? `<div class="own-req"><b>أسعار جديدة من المالك</b>
             <table><tr><th></th><th>سعر المالك</th><th>الويب سايت</th><th>الحالي</th></tr>
-            <tr><td>الليلة</td><td>${m(rq.night)}</td><td><input class="own-price" type="number" min="0" step="50" data-sp="night" value="${wc(c, rq.night) ?? ''}"></td><td>${m(c.price_night)}</td></tr>
-            <tr><td>خميس وجمعة</td><td>${m(rq.weekend)}</td><td>${rq.weekend != null ? `<input class="own-price" type="number" min="0" step="50" data-sp="weekend" value="${wc(c, rq.weekend) ?? ''}">` : '—'}</td><td>${m(c.weekend_price)}</td></tr>
-            <tr><td>الأسبوع</td><td>${m(rq.week)}</td><td>${rq.week != null ? `<input class="own-price" type="number" min="0" step="50" data-sp="week" value="${wc(c, rq.week) ?? ''}">` : '—'}</td><td>${m(c.price_week)}</td></tr></table>
+            <tr><td>الليلة</td><td>${m(rq.night)}</td><td><input class="own-price" type="number" min="0" step="50" data-sp="night" placeholder="سعرك"></td><td>${m(c.price_night)}</td></tr>
+            <tr><td>خميس وجمعة</td><td>${m(rq.weekend)}</td><td>${rq.weekend != null ? `<input class="own-price" type="number" min="0" step="50" data-sp="weekend" placeholder="سعرك">` : '—'}</td><td>${m(c.weekend_price)}</td></tr>
+            <tr><td>الأسبوع</td><td>${m(rq.week)}</td><td>${rq.week != null ? `<input class="own-price" type="number" min="0" step="50" data-sp="week" placeholder="سعرك">` : '—'}</td><td>${m(c.price_week)}</td></tr></table>
             <div class="own-act"><button class="btn btn-dark" type="button" data-ok-req="${rq.id}">موافق</button><button class="btn ghost" type="button" data-no-req="${rq.id}">رفض</button></div></div>` : ''}
-        ${of.length ? `<div class="own-offs"><b>العروض</b>${of.map((o) => `<div class="own-off"><div class="own-ot"><b>${dd(o.start_day)} – ${dd(o.end_day)}</b>${o.status === 'pending' ? '<span class="ch d">مستني موافقتك</span>' : '<span class="ch g">شغال</span>'}</div><div class="own-op"><span><small>سعر المالك</small>${m(o.owner_price)}</span><span><small>الويب سايت</small>${o.status === 'pending' ? `<input class="own-price" type="number" inputmode="numeric" min="0" step="50" data-op="${o.id}" value="${o.price ?? ''}">` : m(o.price)}</span></div>${o.promote ? '<small>عايزه يظهر في «مختارة لك»</small>' : ''}${o.status === 'pending' ? `<div class="own-act"><button class="btn btn-dark" type="button" data-ok-off="${o.id}">موافق</button><button class="btn ghost" type="button" data-no-off="${o.id}">رفض</button></div>` : ''}</div>`).join('')}</div>` : ''}
+        ${of.length ? `<div class="own-offs"><b>العروض</b>${of.map((o) => `<div class="own-off"><div class="own-ot"><b>${dd(o.start_day)} – ${dd(o.end_day)}</b>${o.status === 'pending' ? '<span class="ch d">مستني موافقتك</span>' : '<span class="ch g">شغال</span>'}</div><div class="own-op"><span><small>سعر المالك</small>${m(o.owner_price)}</span><span><small>الويب سايت</small>${o.status === 'pending' ? `<input class="own-price" type="number" inputmode="numeric" min="0" step="50" data-op="${o.id}" placeholder="سعرك">` : m(o.price)}</span></div>${o.promote ? '<small>عايزه يظهر في «مختارة لك»</small>' : ''}${o.status === 'pending' ? `<div class="own-act"><button class="btn btn-dark" type="button" data-ok-off="${o.id}">موافق</button><button class="btn ghost" type="button" data-no-off="${o.id}">رفض</button></div>` : ''}</div>`).join('')}</div>` : ''}
       </div>`;
     }).join('')}</div>`;
+  main.oninput = (e) => { if (e.target.matches('[data-ow], [data-my]')) e.target.closest('.own-pr').querySelector('[data-psave]').hidden = false; };
   main.onchange = async (e) => {
     if (e.target.id === 'own-m') { OWN_MONTH = e.target.value; return ownersView(); }
     if (e.target.dataset.ofield) {
@@ -2060,16 +2062,21 @@ async function ownersView() {
       const { error: er } = await sb.from('owner_links').update({ [e.target.dataset.ofield]: e.target.value.trim() || null }).eq('chalet_id', cid);
       if (er) return fail(er); toast('اتحفظ'); return ownersView();
     }
-    if (!e.target.matches('[data-comm]')) return;
-    const cid = e.target.closest('[data-cid]').dataset.cid;
-    const v = e.target.value === '' ? null : Number(e.target.value);
-    const { error: er } = await savePriv(cid, { commission_pct: v });
-    if (er) return fail(er); toast('النسبة اتحفظت');
   };
   main.onclick = async (e) => {
     const card = e.target.closest('[data-cid]'); if (!card) return;
     const cid = card.dataset.cid; const b = e.target.closest('button'); if (!b) return;
     let er = null;
+    if (b.matches('[data-psave]')) {
+      const g = (a, k) => { const x = card.querySelector(`[data-${a}="${k}"]`).value; return x === '' ? null : Number(x); }; const c = chalets.find((x) => x.id === cid);
+      const on = g('ow', 'night'); const ow = g('ow', 'weekend'); const mn = g('my', 'night'); const mw = g('my', 'weekend');
+      if (c.price_night != null && !(mn > 0)) return toast('اكتب سعرك في الليلة', true);
+      if (((on && mn && mn < on) || (ow && (mw ?? mn) && (mw ?? mn) < ow)) && !(await confirmBox('سعرك أقل من سعر المالك', 'كده هتأجّر بأقل من اللي المالك طالبه. تحفظ برضه؟', 'احفظ'))) return;
+      b.disabled = true; const { error: e1 } = await savePriv(cid, { owner_night: on, owner_weekend: ow }); const chg = mn !== c.price_night || mw !== c.weekend_price;
+      const { error: e2 } = e1 || !chg ? { error: e1 } : await sb.from('chalets').update({ price_night: mn, weekend_price: mw }).eq('id', cid); b.disabled = false; if (e2) return fail(e2);
+      Object.assign(c, { owner_night: on, owner_weekend: ow, price_night: mn, weekend_price: mw }); b.hidden = true; return toast(chg ? 'اتحفظ، وسعرك هينزل على الويب سايت خلال دقايق' : 'سعر المالك اتحفظ');
+    }
+    if (b.dataset.okReq || b.dataset.okOff) { const box = b.closest('.own-req, .own-off'); const miss = $$('.own-price', box).find((x) => !(Number(x.value) > 0)); if (miss) { miss.focus(); return toast('اكتب سعرك الأول', true); } }
     if (b.matches('[data-copy]')) { const u = card.querySelector('.own-url'); u.select(); try { await navigator.clipboard.writeText(u.value); } catch { document.execCommand('copy'); } b.textContent = 'اتنسخ'; return; }
     if (b.matches('[data-new]')) { if (L.has(cid) && !confirm('هيتعمل لينك جديد، والقديم هيبطل يشتغل. متأكد؟')) return; ({ error: er } = await sb.from('owner_links').upsert({ chalet_id: cid, token: (crypto.randomUUID() + crypto.randomUUID()).replace(/-/g, '') })); }
     else if (b.matches('[data-off]')) { if (!confirm('اللينك هيبطل يشتغل. متأكد؟')) return; ({ error: er } = await sb.from('owner_links').delete().eq('chalet_id', cid)); }
