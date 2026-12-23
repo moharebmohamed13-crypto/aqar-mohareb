@@ -64,3 +64,9 @@ export function ownerMsgBox(text, phone = '', head = 'رسالة صاحب الش
   c.onclick = async () => { tell(); try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand('copy'); } c.textContent = 'اتنسخت'; setTimeout(() => { c.textContent = 'انسخ الرسالة'; }, 1800); };
   d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }; d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
+
+// الشاليه في رسالة العميل: الكود واسمه ولينك صفحته (واتساب بيطلّع صورته مع اللينك)
+export const chaletLines = (c) => {
+  const code = String(c?.code || ''); const slug = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); const t = String(c?.title || '').trim();
+  return [`الشاليه: ${code}`, ...(t && t !== code ? [t] : []), ...(slug ? ['صور الشاليه:', `https://aqarmohareb.com/${slug}`, ''] : [])].join('\n');
+};

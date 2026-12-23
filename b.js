@@ -1,7 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { commBox, commHint, ownerText, ownerMsgBox } from './comm.js?v=9';
+import { chaletLines, commBox, commHint, ownerText, ownerMsgBox } from './comm.js?v=10';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=39';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=66';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
@@ -105,7 +105,7 @@ const hello = () => { const w = String(row?.name || '').trim(); return !w || w.s
 const sums = (got) => { const tot = Number(q.total) || 0; const dep = Number(q.deposit) || 0; const arb = Number(q.arboun) || 0;
   return [`إجمالي الإيجار: ${money(tot)}`, ...(dep ? [`تأمين بيرجعلك عند الخروج: ${money(dep)}`, `الإجمالي: ${money(tot + dep)}`] : []), `${got ? 'العربون (وصل)' : 'العربون'}: ${money(arb)}`, `الباقي عند الوصول: ${money(tot + dep - arb)}`].join('\n'); };
 const bill = () => `رقم الحجز: ${q.ref}
-${dates()}${q.guests ? `\nالأفراد: ${num(q.guests)}` : ''}
+${dates().replace(/^.*$/m, () => chaletLines(q.chalet))}${q.guests ? `\nالأفراد: ${num(q.guests)}` : ''}
 
 ${sums(false)}`;
 // «متاح» + الحساب + بيانات التحويل، كله في رسالة واحدة

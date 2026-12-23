@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=39';
-import { commBox, commHint, ownerText, ownerMsgBox, summaryText } from './comm.js?v=9';
+import { chaletLines, commBox, commHint, ownerText, ownerMsgBox, summaryText } from './comm.js?v=10';
 
 const app = document.getElementById('app');
 let session = null;
@@ -1505,7 +1505,7 @@ async function requestsView(open, ref) {
       ...(dep ? [['منهم بيرجعلك عند الخروج', money(dep)]] : []),
     ];
   };
-  const stayL = (r) => `الشاليه: ${r.chalets?.code || ''}\nالوصول: ${dstr(r.check_in)}\nالمغادرة: ${dstr(r.check_out)}\nالليالي: ${num(nightsN(r))}`;
+  const stayL = (r) => `${chaletLines(r.chalets)}\nالوصول: ${dstr(r.check_in)}\nالمغادرة: ${dstr(r.check_out)}\nالليالي: ${num(nightsN(r))}`;
   const askMsg = (r) => `${helloTo(r.name)}، الشاليه متاح\n\n${stayL(r)}\n\n${payLines(r).map(([k, v]) => `${k}: ${v}`).join('\n')}\n\n${fill(MSG?.confirm_msg, r)}`;
   const doneMsg = (r) => { const tot = Number(r.total) || 0, dep = Number(r.deposit) || 0, arb = Number(bk(r)?.arboun) || 0; const body = fill(MSG?.booked_msg, r);
     const m = [`إجمالي الإيجار: ${money(tot)}`, ...(dep ? [`تأمين بيرجعلك عند الخروج: ${money(dep)}`, `الإجمالي: ${money(tot + dep)}`] : []), ...(arb ? [`العربون (وصل): ${money(arb)}`] : []), `الباقي عند الوصول: ${money(tot + dep - arb)}`].join('\n');
