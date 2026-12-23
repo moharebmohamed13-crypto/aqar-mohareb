@@ -302,7 +302,7 @@ ${tabsH}
   if (!same) window.scrollTo(0, 0);
   return $('#main');
 }
-const logOut = async () => { await sb.auth.signOut(); };
+const logOut = async () => { PEND.set(null); await sb.auth.signOut(); };
 // جهاز محارب ما يتحسبش في الزيارات
 const markOwn = () => { if (markOwn.d) return; markOwn.d = 1; try { let v = localStorage.getItem('aqar-vid'); if (!v) { v = crypto.randomUUID(); localStorage.setItem('aqar-vid', v); } localStorage.setItem('aqar-own', '1'); sb.rpc('log_view', { p_page: 'admin', p_chalet: null, p_source: 'own', p_vid: v }).then(() => {}, () => {}); } catch { /* */ } };
 // كل جزء في الصفحة بيتفتح ويتقفل، عشان الصفحة الطويلة تبقى سطور قصيرة
@@ -414,23 +414,48 @@ async function codeBox(box) {
     $('[data-c-off]', box).onclick = async () => { if (!confirm('اللوحة هترجع تفتح بالباسوورد بس. متأكد؟')) return; const { error: er } = await sb.auth.mfa.unenroll({ factorId: on.id }); if (er) return fail(er); toast('الكود اتوقف'); codeBox(box); };
     return;
   }
+  // المفتاح بيفضل هو هو لحد ما يتأكد، حتى لو الصفحة اتحدّثت وهو في تطبيق كلمات السر. (كان كل فتحة بتعمل مفتاح جديد فالأرقام القديمة ترفض)
+  const pend = PEND.get();
+  if (pend && all.some((x) => x.id === pend.id)) return codeStep(box, pend);
+  PEND.set(null);
   box.innerHTML = '<h2>كود الدخول للوحة</h2><p class="hint" style="margin:0">لو حد عرف الباسوورد مش هيقدر يدخل من غير كود من موبايلك. بيتطلب مرة واحدة على كل جهاز.</p><div class="own-act"><button class="btn btn-dark" type="button" data-c-on>تفعيل الكود</button></div>';
-  $('[data-c-on]', box).onclick = async (ev) => {
-    ev.target.disabled = true;
-    for (const x of all.filter((y) => y.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: x.id });
-    const { data, error: er } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'admin', issuer: 'aqarmohareb.com' });
-    if (er) { ev.target.disabled = false; return fail(er); }
-    box.innerHTML = `<h2>كود الدخول للوحة</h2>
-      <ol class="code-steps"><li>دوس «افتح في كلمات السر» واحفظ الكود على موبايلك.<div class="own-act"><a class="btn btn-dark" href="${esc(data.totp.uri)}">افتح في كلمات السر</a><button class="btn ghost" type="button" data-c-copy>نسخ المفتاح</button></div><small>لو ما فتحش، انسخ المفتاح وحطه في تطبيق كلمات السر أو Google Authenticator. ما تبعتوش لحد.</small></li>
-      <li>اكتب الـ ٦ أرقام اللي ظهرت.<form data-c-form>${CODE_IN}<button class="btn btn-dark" type="submit">تأكيد</button></form><p class="error-box" hidden></p></li></ol>`;
-    $('[data-c-copy]', box).onclick = () => navigator.clipboard.writeText(data.totp.secret).then(() => toast('المفتاح اتنسخ'), () => prompt('انسخ المفتاح', data.totp.secret));
-    $('[data-c-form]', box).onsubmit = async (e) => {
-      e.preventDefault(); const f = e.target; f.classList.add('busy');
-      const { error: e2 } = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code: codeOf(f) });
-      f.classList.remove('busy');
-      if (e2) { const m = $('.error-box', box); m.hidden = false; m.textContent = codeErr(e2); return; }
-      toast('الكود اشتغل'); codeBox(box);
-    };
+  $('[data-c-on]', box).onclick = (ev) => { ev.target.disabled = true; newCode(box); };
+}
+const PEND = {
+  get() { try { const p = JSON.parse(localStorage.getItem('aqar-code')); return p && Date.now() - p.at < 864e5 ? p : null; } catch { return null; } },
+  set(p) { try { if (p) localStorage.setItem('aqar-code', JSON.stringify(p)); else localStorage.removeItem('aqar-code'); } catch { /* */ } },
+};
+async function newCode(box) {
+  PEND.set(null);
+  const { all } = await factors();
+  for (const x of all.filter((y) => y.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: x.id });
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'admin', issuer: 'aqarmohareb.com' });
+  if (error) { fail(error); return codeBox(box); }
+  const p = { id: data.id, uri: data.totp.uri, key: data.totp.secret, step: 1, at: Date.now() }; PEND.set(p); codeStep(box, p);
+}
+function codeStep(box, p, msg = '') {
+  const go = (n) => { p.step = n; PEND.set(p); codeStep(box, p); };
+  box.innerHTML = p.step === 1 ? `<h2>كود الدخول: خطوة ١ من ٢</h2>
+      <p class="code-p">احفظ الكود في تطبيق كلمات السر.</p>
+      <a class="btn btn-dark btn-block" href="${esc(p.uri)}" data-c-open>افتح في كلمات السر</a>
+      <button class="btn btn-gold btn-block" type="button" data-c-next>حفظته، كمّل</button>
+      <button class="btn ghost btn-block" type="button" data-c-copy>ما فتحش؟ انسخ المفتاح</button>`
+    : `<h2>كود الدخول: خطوة ٢ من ٢</h2>
+      <p class="code-p">اكتب الـ ٦ أرقام اللي في تطبيق كلمات السر دلوقتي.</p>
+      ${msg ? `<p class="error-box">${esc(msg)}</p>` : ''}
+      <form data-c-form>${CODE_IN}<button class="btn btn-dark btn-block" type="submit">تأكيد</button></form>
+      <button class="btn ghost btn-block" type="button" data-c-back>ارجع للخطوة ١</button>
+      <button class="btn ghost btn-block" type="button" data-c-new>ابدأ من الأول</button>`;
+  const on = (k, f) => { const b = $(`[data-c-${k}]`, box); if (b) b.onclick = f; };
+  on('open', () => setTimeout(() => go(2), 700)); on('next', () => go(2)); on('back', () => go(1));
+  on('copy', () => navigator.clipboard.writeText(p.key).then(() => toast('المفتاح اتنسخ'), () => prompt('انسخ المفتاح', p.key)));
+  on('new', () => { if (confirm('هيتعمل كود جديد، والقديم مش هينفع. امسح القديم من كلمات السر الأول. تكمّل؟')) newCode(box); });
+  const f = $('[data-c-form]', box); if (!f) return;
+  f.onsubmit = async (e) => {
+    e.preventDefault(); f.classList.add('busy');
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: p.id, code: codeOf(f) });
+    if (error) return codeStep(box, p, /invalid|expired/i.test(error.message || '') ? 'الأرقام دي مش مظبوطة. لو عندك أكتر من كود باسم aqarmohareb.com، امسحهم ودوس «ابدأ من الأول».' : 'حصلت مشكلة، جرّب تاني.');
+    PEND.set(null); toast('الكود اشتغل'); codeBox(box);
   };
 }
 

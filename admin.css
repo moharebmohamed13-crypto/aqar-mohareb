@@ -642,5 +642,4 @@ input[type="date"], input[type="time"], input[type="month"] { -webkit-appearance
 
 /* الكود التاني */
 .code-box { margin-top: 20px; min-height: 150px; } .code-in { letter-spacing: .35em; text-align: center; font-size: 20px !important; direction: ltr; }
-.code-steps { margin: 0; padding-inline-start: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; line-height: 1.9; } .code-steps small { display: block; color: #6E6458; font-size: 13px; }
-.code-steps form { display: flex; gap: 10px; margin-top: 8px; } .code-steps form .code-in { flex: 1 1 0; width: 0; min-width: 0; }
+.code-box .btn-block { margin-top: 10px; } .code-p { margin: 0 0 6px; line-height: 1.9; } .code-box .code-in { width: 100%; box-sizing: border-box; height: 48px; border: 1px solid #DDD5C5; border-radius: 12px; background: #FBF9F5; } .code-box .error-box { margin: 0 0 10px; line-height: 1.8; }
