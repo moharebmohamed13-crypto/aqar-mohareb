@@ -55,12 +55,14 @@ async function compress(file, max = 1600, q = 0.8) {
   c.width = Math.round(bmp.width * scale);
   c.height = Math.round(bmp.height * scale);
   c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  return new Promise((r) => c.toBlob(r, 'image/webp', q));
+  const out = await new Promise((r) => c.toBlob(r, 'image/webp', q));
+  // سفاري ما بيعملش webp وبيرجّع PNG تقيلة، فبنعملها JPG
+  return out && out.type === 'image/webp' ? out : new Promise((r) => c.toBlob(r, 'image/jpeg', q));
 }
 async function upload(file, folder) {
   const [big, med] = await Promise.all([compress(file), compress(file, 900, 0.78)]);
   const base = `${folder}/v2/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  const opt = { contentType: 'image/webp', cacheControl: '31536000' };
+  const opt = { contentType: big.type || 'image/webp', cacheControl: '31536000' };
   const [r1, r2] = await Promise.all([sb.storage.from('images').upload(`${base}.webp`, big, opt), sb.storage.from('images').upload(`${base}-m.webp`, med, opt)]);
   if (r1.error) throw r1.error;
   if (r2.error) throw r2.error;
@@ -427,13 +429,17 @@ async function postBox(c, all = []) {
   const L = (arr) => arr.filter(Boolean).join('\n');
   const descAr = String(c.description || '').trim(); const descEn = String(c.description_en || '').trim();
   const phone = st?.phone || ''; const wa = st?.whatsapp || '';
+  // اللي مكتوب في الوصف ما يتكررش تحته
+  const inAr = { r: /غرف/, b: /حمام(?!\s*(ال)?سباح)|حمامين|حمامات/, m: /\d\s*(م(?![\u0621-\u064A])|م²|متر)/, g: /أفراد|افراد|أشخاص|اشخاص|\bفرد/, a: /مكيف|تكييف/ };
+  const inEn = { r: /bedroom|with a room/i, b: /bathroom/i, m: /\d\s*(m²|m2|sqm)/i, g: /guests?|sleeps|people|persons/i, a: /air.?condition/i };
+  const nA = (k) => !inAr[k].test(descAr); const nE = (k) => !inEn[k].test(descEn);
   const ar = [[`${kindAr} ${sale ? 'للبيع' : 'للإيجار'} في لا هاسياندا`, descAr,
-    L([roomsAr, bathAr, n(c.area_m2) && `المساحة ${c.area_m2} م²`, n(c.max_guests) && `يستوعب لحد ${c.max_guests} أفراد`, ac && 'مكيف بالكامل'])].filter(Boolean).join('\n'),
-    ['للحجز والاستفسار:', phone && `📞 موبايل: ${phone}`, wa && `💬 واتساب: ${wa}`, '•محارب محمد'].filter(Boolean).join('\n'),
+    L([nA('r') && roomsAr, nA('b') && bathAr, nA('m') && n(c.area_m2) && `المساحة ${c.area_m2} م²`, nA('g') && n(c.max_guests) && `يستوعب لحد ${c.max_guests} أفراد`, nA('a') && ac && 'مكيف بالكامل'])].filter(Boolean).join('\n'),
+    ['للحجز والاستفسار:', phone && `📞 موبايل: ${phone}`, wa && `💬 واتساب: ${wa}`, 'محارب محمد'].filter(Boolean).join('\n'),
     `🌐 أو احجز من الويب سايت:\n${link}`].filter(Boolean).join('\n\n');
   const en = [`${kindEn} for ${sale ? 'Sale' : 'Rent'} in La Hacienda, Ras Sudr`, [descEn,
-    L([n(r) && `${r} bedroom${r == 1 ? '' : 's'}`, n(c.bathrooms) && `${c.bathrooms} bathroom${c.bathrooms == 1 ? '' : 's'}`, n(c.area_m2) && `Area ${c.area_m2} m²`, n(c.max_guests) && `Up to ${c.max_guests} guests`, ac && 'Fully air-conditioned'])].filter(Boolean).join('\n'),
-    ['For Booking:', phone && `📞 Mobile: ${phone}`, wa && `💬 WhatsApp: ${wa}`, '•Mohareb Mohamed'].filter(Boolean).join('\n'),
+    L([nE('r') && n(r) && `${r} bedroom${r == 1 ? '' : 's'}`, nE('b') && n(c.bathrooms) && `${c.bathrooms} bathroom${c.bathrooms == 1 ? '' : 's'}`, nE('m') && n(c.area_m2) && `Area ${c.area_m2} m²`, nE('g') && n(c.max_guests) && `Up to ${c.max_guests} guests`, nE('a') && ac && 'Fully air-conditioned'])].filter(Boolean).join('\n'),
+    ['For Booking:', phone && `📞 Mobile: ${phone}`, wa && `💬 WhatsApp: ${wa}`, 'Mohareb Mohamed'].filter(Boolean).join('\n'),
     `🌐 Or you can book from the website\n${link}`].filter(Boolean).join('\n\n');
   const d = document.createElement('dialog'); d.className = 'olink-dlg post-dlg';
   d.innerHTML = `<div class="post-h"><b>بوست جاهز</b><button class="btn" type="button" data-x>إغلاق</button></div><p>${esc(c.code)} · ${esc(c.title)}</p>
@@ -757,7 +763,6 @@ async function chaletForm(id) {
       const { error: d } = await sb.from('chalet_features').delete().eq('chalet_id', cid); if (d) throw d;
       if (chosen.length) { const { error: i } = await sb.from('chalet_features').insert(chosen.map((f) => ({ chalet_id: cid, feature_id: f }))); if (i) throw i; }
       toast(trBad ? 'اتحفظ. الترجمة الإنجليزي ما اتعملتش، احفظ تاني كمان شوية' : 'اتحفظ الشاليه');
-      sb.from('chalets').select('id, cover_image').eq('id', cid).maybeSingle().then(({ data }) => data && makeShareImage(data).catch(() => {}));
       location.hash = '#/chalets';
     } catch (err) { fail(err); } finally { form.classList.remove('busy'); }
   };
@@ -2160,42 +2165,6 @@ async function seasonsView() {
 
 // ============ التوجيه ============
 
-// ============ صور المشاركة (JPG) ============
-// واتساب ساعات ما بيعرضش صور webp، فبنعمل لكل شاليه صورة JPG مقاس 1200×630 في og/<id>.jpg
-async function makeShareImage(c) {
-  if (!c?.id || !c.cover_image) return false;
-  const im = new Image();
-  im.crossOrigin = 'anonymous';
-  await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = img(c.cover_image) + (img(c.cover_image).includes('?') ? '&' : '?') + 'og=1'; });
-  const W = 1200, H = 630, cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const g = cv.getContext('2d');
-  const r = Math.max(W / im.naturalWidth, H / im.naturalHeight);
-  const w = im.naturalWidth * r, h = im.naturalHeight * r;
-  g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
-  const blob = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.86));
-  const { error } = await sb.storage.from('images').upload(`og/${c.id}.jpg`, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '600' });
-  if (error) throw error;
-  return true;
-}
-// بيعمل الصور الناقصة لوحده في الخلفية أول ما تفتح لوحة التحكم
-let _ogChecked = false;
-async function ensureShareImages(force = false) {
-  if (_ogChecked && !force) return 0;
-  _ogChecked = true;
-  const [{ data: cs }, { data: have }] = await Promise.all([
-    sb.from('chalets').select('id, cover_image, updated_at').eq('is_visible', true),
-    sb.storage.from('images').list('og', { limit: 1000 }),
-  ]);
-  const got = new Map((have || []).map((f) => [f.name, f.updated_at || f.created_at]));
-  let n = 0;
-  for (const c of cs || []) {
-    const t = got.get(`${c.id}.jpg`);
-    if (!force && t && new Date(t) >= new Date(c.updated_at)) continue;
-    try { if (await makeShareImage(c)) n++; } catch (e) { console.warn('og', c.id, e); }
-  }
-  return n;
-}
 // ============ النهارده + سجل الحجوزات + الجرد ============
 const LM = (n) => `${nf0(n)} ج`;
 const yr = (y) => String(y).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -2847,7 +2816,6 @@ async function route() {
   if (h === '#/requests') return requestsView();
   if (h === '#/requests/inq') return requestsView('inq');
   if ((m = h.match(/^#\/requests\/inq\/(\d{4,6})$/))) return requestsView('inq', m[1]);
-  setTimeout(() => ensureShareImages().catch(() => {}), 1500);
   markOwn();
   if (h === '#/today') return todayView();
   if (h === '#/ledger') return ledgerView();

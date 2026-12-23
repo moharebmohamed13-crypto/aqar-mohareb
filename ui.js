@@ -596,7 +596,7 @@ export function chaletCardHtml(c, { rate, village = true } = {}) {
   const sub = chaletSubline(c);
   return `<article class="rcard">
     <div class="media">
-      <div class="mslides" dir="ltr">${(ps.length ? ps : ['']).map((u, i) => `<img src="${esc(thumb(u))}" alt="${esc(chaletHeadline(c))} – ${tr('صورة', 'photo')} ${i + 1}" loading="lazy" draggable="false">`).join('')}</div>
+      <div class="mslides" dir="ltr">${cardImgs(ps, chaletHeadline(c))}</div>
       ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="الصورة اللي قبلها">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="الصورة اللي بعدها">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
       <a class="peek" href="chalet.html?id=${c.id}" aria-label="تفاصيل شاليه ${esc(c.code)}">${icon('eye')}التفاصيل</a>
     </div>
@@ -613,8 +613,20 @@ export function chaletCardHtml(c, { rate, village = true } = {}) {
     </a>
   </article>`;
 }
+// صور الكارت: الأولى بس بتتحمل، والباقي (data-src) لما العميل يقرّب يسحب
+export const cardImgs = (ps, name, eager = false) => (ps.length ? ps : ['']).map((u, i) => `<img ${i ? 'data-src' : 'src'}="${esc(thumb(u))}" alt="${i ? '' : `${esc(name)} – ${tr('صورة', 'photo')} 1`}"${i ? '' : eager ? ' fetchpriority="high"' : ' loading="lazy"'} draggable="false">`).join('');
+const fillTo = (tr, k) => { for (let i = 0; i <= Math.min(k, tr.children.length - 1); i++) { const m = tr.children[i]; if (m.dataset.src) { m.src = m.dataset.src; m.removeAttribute('data-src'); } } };
+// الكارت اللي العميل واقف عنده ثانية: نجهز صورته التانية بس، عشان السحب يبقى ناعم
+const seen2 = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => {
+  const m = e.target; clearTimeout(m._t);
+  if (e.isIntersecting) m._t = setTimeout(() => { fillTo(m, 1); seen2.unobserve(m); }, 900);
+}), { threshold: 0.6 }) : null;
 // أسهم ونقط صور الكروت
 export function wireCards(list) {
+  const watch = () => { if (seen2) list.querySelectorAll('.mslides').forEach((m) => { if (!m._w) { m._w = 1; seen2.observe(m); } }); };
+  watch(); new MutationObserver(watch).observe(list, { childList: true, subtree: true });
+  const near = (e) => { const m = e.target.closest && e.target.closest('.media'); const sl = m && m.querySelector('.mslides'); if (sl) fillTo(sl, Math.round(sl.scrollLeft / (sl.clientWidth || 1)) + 2); };
+  list.addEventListener('touchstart', near, { passive: true }); list.addEventListener('pointerover', near, { passive: true });
   list.addEventListener('click', (e) => {
     const mv = e.target.closest('[data-mv]');
     if (!mv) return;
@@ -622,12 +634,12 @@ export function wireCards(list) {
     const tr = mv.parentElement.querySelector('.mslides');
     const w = tr.clientWidth || 1;
     const k = Math.min(tr.children.length - 1, Math.max(0, Math.round(tr.scrollLeft / w) + Number(mv.dataset.mv)));
-    tr.scrollTo({ left: k * w, behavior: 'smooth' });
+    fillTo(tr, k + 1); tr.scrollTo({ left: k * w, behavior: 'smooth' });
   }, true);
   list.addEventListener('scroll', (e) => {
     const tr = e.target;
     if (!tr.classList || !tr.classList.contains('mslides')) return;
-    const i = Math.round(tr.scrollLeft / (tr.clientWidth || 1));
+    const i = Math.round(tr.scrollLeft / (tr.clientWidth || 1)); fillTo(tr, i + 2);
     tr.parentElement.querySelectorAll('.mdots i').forEach((d, j) => d.classList.toggle('on', j === i));
   }, true);
 }

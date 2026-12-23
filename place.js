@@ -1,10 +1,12 @@
 // صفحة مكان من دليل القرية (بتفتح فوق أي صفحة من غير ما تسيبها)
 import { img, esc, tr, L } from './lib.js?v=36';
-import { sheet } from './ui.js?v=62';
+import { sheet } from './ui.js?v=63';
 
 const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PIN = '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>';
 const closeBtn = () => `<button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+// موقع القرية نفسها: للأماكن اللي جواها ومالهاش علامة لوحدها على الخريطة
+const VILLAGE_MAP = 'https://maps.app.goo.gl/jPfZiMgT4HpmfU8KA?g_st=iwb';
 const telOf = (n) => `tel:${String(n).replace(/[^\d+]/g, '')}`;
 const waOf = (n, text = '') => { let d = String(n).replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`; return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ''}`; };
 
@@ -39,7 +41,7 @@ export function placeSheet(g, { onBack, backLabel } = {}) {
   const lines = String(L(g, 'description') || '').split('\n').map((x) => x.trim()).filter(Boolean);
   const acts = [
     g.phone && `<a class="xb" href="${esc(telOf(g.phone))}">${tr('اتصال', 'Call')}</a>`,
-    g.whatsapp && `<a class="xb line" href="${esc(waOf(g.whatsapp, tr('مرحبًا، وصلت لرقمكم من موقع عقار مُحارب', 'Hello, I found your number on Aqar Mohareb')))}" target="_blank" rel="noopener">${tr('واتساب', 'WhatsApp')}</a>`,
+    g.whatsapp && `<a class="xb line" href="${esc(waOf(g.whatsapp, tr('مرحبًا، وصلت لرقمكم من ويب سايت عقار مُحارب', 'Hello, I found your number on Aqar Mohareb')))}" target="_blank" rel="noopener">${tr('واتساب', 'WhatsApp')}</a>`,
   ].filter(Boolean).join('');
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${esc(L(g, 'name'))}</h2>${L(g, 'subtitle') ? `<div class="sub">${esc(L(g, 'subtitle'))}</div>` : ''}</div>${closeBtn()}</div>
@@ -51,7 +53,7 @@ export function placeSheet(g, { onBack, backLabel } = {}) {
       ${menu.length ? `<div class="x-place-sec"><h3>${tr('المنيو', 'Menu')}</h3><div class="x-strip-img menu">${menu.map((u) => `<a href="${esc(img(u))}" target="_blank" rel="noopener"><img src="${esc(img(u))}" alt="${tr('المنيو', 'Menu')}" loading="lazy"></a>`).join('')}</div></div>` : ''}
       ${acts ? `<div class="x-place-acts">${acts}</div>` : ''}
       ${g.link ? `<a class="xb line" href="${esc(g.link)}" target="_blank" rel="noopener">${tr('زيارة الصفحة', 'Visit page')}</a>` : ''}
-      ${g.map_url ? `<a class="x-map" href="${esc(g.map_url)}" target="_blank" rel="noopener">${SV(PIN)}${tr('الموقع على الخريطة', 'View on map')}</a>` : ''}
+      ${g.map_url ? `<a class="x-map" href="${esc(g.map_url)}" target="_blank" rel="noopener">${SV(PIN)}${tr('الموقع على الخريطة', 'View on map')}</a>` : g.dist_by === 'walk' && g.dist_min ? `<a class="x-map" href="${VILLAGE_MAP}" target="_blank" rel="noopener">${SV(PIN)}${tr('جوه لا هاسياندا، افتح القرية على الخريطة', 'Inside La Hacienda, open the village on the map')}</a>` : ''}
       ${!g.logo && !g.link && !pics.length && !lines.length && !menuAll.length && !acts ? `<p class="x-rvf-lead">${tr('التفاصيل تُضاف قريبًا.', 'Details coming soon.')}</p>` : ''}
       ${onBack ? `<button type="button" class="x-back" data-back>${backLabel || tr('الرجوع للدليل', 'Back to guide')}</button>` : ''}
     </div>`, { label: L(g, 'name') });

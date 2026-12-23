@@ -85,3 +85,5 @@ html.ssn-on body.lux .sheet .sheet-handle { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .ssn-snow { display: none; } .ssn-gar i, .ssn-ball { animation: none; } }
 
+/* كارت العرض: كلمة «عرض خاص» لوحدها من غير الفرع فوقها */
+html.ssn-on .rcard .media:has(.x-offtag)::after { display: none; }

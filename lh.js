@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged } from './lib.js?v=36';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline } from './ui.js?v=62';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs } from './ui.js?v=63';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=15';
-import { placeSheet, mark } from './place.js?v=35';
+import { placeSheet, mark } from './place.js?v=36';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -85,7 +85,7 @@ function card(c) {
   if (c.offer_type === 'rent' && c._offer) price = `<span class="x-offd">${fmtRange(c._offer.start_day, c._offer.end_day)}</span><b>${money(c._offer.price)}</b><span>${tr('لليلة', '/ night')}</span>${Number(c.price_night) > Number(c._offer.price) ? `<s>${money(c.price_night)}</s>` : ''}`;
   return `<article class="rcard x-card"${isAsk(c) ? ' data-ask' : ''}>
     <div class="media">
-      <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${(ps.length ? ps : ['']).map((u, i) => `<img src="${esc(thumb(u))}" alt="${esc(nameOf(c))} – ${tr('صورة', 'photo')} ${i + 1}" loading="lazy" draggable="false">`).join('')}</a>
+      <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${cardImgs(ps, nameOf(c))}</a>
       ${c.offer_type === 'rent' && c._offer ? `<span class="x-offtag">${tr('عرض خاص', 'Special offer')}</span>` : ''}
       <button type="button" class="x-fav" data-fav="${c.id}" aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save to favourites')}">${heartSvg}</button>
       ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
@@ -143,10 +143,16 @@ function drawList() {
 
 // أول شاشة: شاليهات بصورتها وسعرها وأقرب يوم فاضي، جنب بعض والعميل يسحبهم يمين وشمال.
 // المميزة (featured) الأول، وبعدها الأقرب فاضي، وبعدها الأرخص
+// نسخة صغيرة جدًا من الغلاف (بتتعمل في build-share). اسمها من اسم الغلاف، فلو الغلاف اتغير ولسه ما اتعملتش بنرجع للعادية
+const tiny = (c) => { const m = /\/v2\/([^/]+)\.webp$/.exec(c.cover_image || ''); return m ? `c/t/${m[1]}.webp` : thumb(c.cover_image); };
 function drawQuick() {
   const box = $('#quick'); if (!box) return;
   const t = (k) => (k ? Date.parse(k) : 9e15);
-  const pick = ALL.filter((c) => c.offer_type === 'rent' && c.status !== 'reserved' && Number(c.price_night) > 0)
+  const rents = ALL.filter((c) => c.offer_type === 'rent' && c.status !== 'reserved' && Number(c.price_night) > 0);
+  // «مختارة لك» = الشاليهات المتعلّم عليها بالنجمة بس. لو مفيش، بنعرض الأقرب
+  const stars = rents.filter((c) => c.featured);
+  const low = (c) => (c._offer && Number(c._offer.price) > 0 ? Math.min(Number(c._offer.price), Number(c.price_night)) : Number(c.price_night));
+  const pick = (stars.length ? stars : rents)
     .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || t(nextFree(a)) - t(nextFree(b)) || Number(a.price_night) - Number(b.price_night))
     .slice(0, 8);
   if (!pick.length) { box.hidden = true; return; }
@@ -155,9 +161,9 @@ function drawQuick() {
     <div class="x-qrow">${pick.map((c, i) => {
     const f = nextFree(c);
     return `<a class="x-q" href="chalet.html?id=${c.id}">
-      <img src="${esc(thumb(c.cover_image))}" alt="${esc(nameOf(c))}" width="104" height="78" ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'}>
+      <img src="${esc(tiny(c))}" data-full="${esc(thumb(c.cover_image))}" onerror="this.onerror=null;this.src=this.dataset.full" alt="${esc(nameOf(c))}" width="104" height="78" ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'}>
       <span class="x-qt"><b>${esc(nameOf(c))}</b>${c.code ? `<small class="x-qc">${tr('رقم', 'No.')} <span dir="ltr">${esc(c.code)}</span></small>` : ''}
-        <span class="x-qp">${tr('تبدأ من', 'From')} <b>${money(c.price_night)}</b> ${tr('لليلة', '/ night')}</span>
+        <span class="x-qp">${tr('تبدأ من', 'From')} <b>${money(low(c))}</b> ${tr('لليلة', '/ night')}</span>
         ${f ? `<span class="x-qf">${esc(freeLabel(f))}</span>` : ''}</span></a>`;
   }).join('')}</div>`;
   box.hidden = false;
@@ -375,7 +381,7 @@ function drawOffers() {
 }
 drawTypes();
 drawList(); drawQuick();
-offersP.then(({ data }) => { if (data && data.length) { applyOffers(data); drawOffers(); drawList(); } }, () => {});
+offersP.then(({ data }) => { if (data && data.length) { applyOffers(data); drawOffers(); drawList(); drawQuick(); } }, () => {});
 // لو الملف الثابت أقدم من قاعدة البيانات (شاليه اتعدل من شوية)، نحدّث الصفحة من قاعدة البيانات
 if (chRes.fromFile) {
   chaletsChanged(ALL).then(async (changed) => {

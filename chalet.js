@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=36';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=62';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=63';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=15';
-import { placeSheet, mark } from './place.js?v=35';
+import { placeSheet, mark } from './place.js?v=36';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -61,6 +61,13 @@ if (!c) {
   let ready = false;
   staticData('avail').then((a) => { setAvail(a); if (ready && !stay && rent) render(); });
   document.title = `${chaletHeadline(c)} – ${v.name || ''} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
+  // لجوجل: وصف الشاليه واللينك الرسمي (صورة ونص المشاركة على فيسبوك وواتساب بييجوا من اللينك القصير)
+  { const put = (sel, tag, at, k) => { let m = document.head.querySelector(sel); if (!m) { m = document.createElement(tag); Object.entries(at).forEach(([a, b]) => m.setAttribute(a, b)); document.head.append(m); } m.setAttribute(k[0], k[1]); };
+    const txt = String(L(c, 'description') || '').replace(/\s+/g, ' ').trim(); const cut = txt.length > 150 ? `${txt.slice(0, 150).replace(/\s+\S*$/, '')}…` : txt;
+    const pr = rent ? (Number(c.price_night) > 0 ? tr(`تبدأ من ${money(c.price_night)} لليلة`, `From ${money(c.price_night)} / night`) : '') : (Number(c.price_total) > 0 ? money(c.price_total) : '');
+    put('meta[name="description"]', 'meta', { name: 'description' }, ['content', [cut || chaletHeadline(c), v.name, pr].filter(Boolean).join(' · ')]);
+    put('link[rel="canonical"]', 'link', { rel: 'canonical' }, ['href', `https://aqarmohareb.com/chalet.html?id=${c.id}`]);
+    if (c.cover_image) put('meta[property="og:image"]', 'meta', { property: 'og:image' }, ['content', `https://aqarmohareb.com/c/img/${c.id}.jpg`]); }
 
   // سياسة الإلغاء: في المعاينة دايمًا، وفي الموقع الحالي بس لو اتكتبت من لوحة التحكم
   const showCancel = document.body.classList.contains('lux') || !!(s.theme && s.theme.texts && String(s.theme.texts.cancelPolicy || '').trim());
