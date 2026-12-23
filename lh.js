@@ -1,5 +1,5 @@
-import { sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged, startSb } from './lib.js?v=40';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs } from './ui.js?v=67';
+import { SHOW, sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged, startSb } from './lib.js?v=40';
+import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=67';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=19';
 import { placeSheet, mark } from './place.js?v=40';
 
@@ -79,6 +79,7 @@ function card(c) {
       <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${cardImgs(ps, nameOf(c))}</a>
       ${c.offer_type === 'rent' && c._offer ? `<span class="x-offtag">${tr('عرض خاص', 'Special offer')}</span>` : ''}
       <button type="button" class="x-fav" data-fav="${c.id}" aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save to favourites')}">${heartSvg}</button>
+      ${SHOW('share') ? `<button type="button" class="x-fav x-share" data-sharec="${c.id}" aria-label="${tr('مشاركة الشاليه', 'Share this chalet')}">${shareIcon()}</button>` : ''}
       ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
     </div>
     <a class="x-txt" href="${href}">
@@ -380,6 +381,8 @@ async function appAdd() {
 addEventListener('appinstalled', () => { const b = $('#x-app'); if (b) b.style.visibility = 'hidden'; });
 
 document.addEventListener('click', (e) => {
+  const sc = e.target.closest('[data-sharec]');
+  if (sc) { e.preventDefault(); e.stopPropagation(); const c = ALL.find((x) => x.id === sc.dataset.sharec); if (c) shareChalet({ ...c, title: nameOf(c) }, v?.name); return; }
   const fv = e.target.closest('[data-fav]');
   if (fv) { e.preventDefault(); e.stopPropagation(); const on = toggleFav(fv.dataset.fav); fv.setAttribute('aria-pressed', on); note(on ? tr('اتحفظ في مفضلتك · تلاقيها في «تواصل»', 'Saved · find it under Contact') : tr('اتشال من المفضلة', 'Removed from favourites')); return; }
   if (e.target.closest('[data-favs]')) { favsSheet(); return; }

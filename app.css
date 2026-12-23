@@ -1706,3 +1706,5 @@ body.lux .btn { border-radius: 2px !important; } .bar-lng { border-radius: 2px !
 /* لغة رسالة العميل، وصف صور البطايق */
 .lgp { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 0 8px; color: #6E6458; font-size: 15px; } .lgp div { display: grid; grid-template-columns: 1fr 1fr; width: 190px; border: 1px solid #CFC7B6; background: #fff; } .lgp button { min-height: 42px; padding: 0; border: 0; border-radius: 0; background: none; color: #3F4937; font: inherit; font-weight: 600; cursor: pointer; } .lgp [aria-pressed="true"] { background: #535F49; color: #fff; }
 .ow-id { display: flex; justify-content: space-between; align-items: center; min-height: 52px; font-size: 15px; color: #6E6458; text-decoration: none; } .ow-id b { font-weight: 600; color: #3F4937; text-decoration: underline; text-underline-offset: 3px; } body.own-v .ow { padding-bottom: 210px; } body.own-v .ow-bar { background: #fff; }
+/* زرار المشاركة على كارت الشاليه، جنب القلب */
+.x-share { inset-inline-end: 56px; }
