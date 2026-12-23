@@ -24,8 +24,6 @@ html.ssn-on .x-hero .x-top { top: 96px; }
 .ssn-ball.o3 { right: 0; animation-delay: -2s; } .ssn-ball.o3 i { height: 194px; } .ssn-ball.o3 img { width: 20px; }
 .ssn-ball.o4 { right: 57px; animation-delay: -5s; } .ssn-ball.o4 i { height: 222px; } .ssn-ball.o4 img { width: 22px; }
 .ssn-ball.o5, .ssn-ball.o6 { display: none; }
-.ssn-spray { position: absolute; top: -30px; width: 92px; aspect-ratio: 520 / 420; background: url(../img/season/spray2.webp) 100% 0 / 100% 100% no-repeat; pointer-events: none; }
-.ssn-spray.r { right: -18px; } .ssn-spray.l { left: -18px; transform: scaleX(-1); }
 
 /* تلج خفيف على الأجزاء الغامقة بس */
 .ssn-snow { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
@@ -69,7 +67,7 @@ html.ssn-on body.lux .sheet { border-top: 2px solid var(--sg); }
 html.ssn-on body.lux .sheet::before { content: ''; display: block; flex-shrink: 0; height: 44px; background: url(../img/season/garland2.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
 html.ssn-on body.lux .sheet .sheet-handle { display: none; }
 
-@media (max-width: 899px) { html.ssn-on .x-hero { height: calc(66vh + 62px) !important; min-height: 602px !important; max-height: 662px !important; } }
+@media (max-width: 899px) { html.ssn-on .x-hero { height: calc(66vh + 62px) !important; min-height: 646px !important; max-height: 668px !important; } .ssn-ball.o3, .ssn-ball.o4 { display: none; } }
 @media (max-width: 359px) { .ssn-strip { font-size: 12px; gap: 6px; } .ssn-ball.o2, .ssn-ball.o4 { display: none; } }
 @media (min-width: 900px) {
   .ssn-gar, .ssn-gar i { height: 150px; }
@@ -78,7 +76,6 @@ html.ssn-on body.lux .sheet .sheet-handle { display: none; }
   .ssn-ball img { width: 46px !important; } .ssn-ball.o2 img, .ssn-ball.o4 img { width: 36px !important; } .ssn-ball.o5, .ssn-ball.o6 { display: flex; }
   .ssn-ball.o1 { left: 13%; } .ssn-ball.o1 i { height: 250px; } .ssn-ball.o2 { left: 19%; } .ssn-ball.o2 i { height: 330px; } .ssn-ball.o5 { left: 25%; } .ssn-ball.o5 i { height: 220px; }
   .ssn-ball.o3 { right: 13%; } .ssn-ball.o3 i { height: 300px; } .ssn-ball.o4 { right: 19%; } .ssn-ball.o4 i { height: 220px; } .ssn-ball.o6 { right: 25%; } .ssn-ball.o6 i { height: 280px; }
-  .ssn-spray { width: 190px; top: -56px; } .ssn-spray.r { right: -34px; } .ssn-spray.l { left: -34px; }
   html.ssn-on .rcard .media::after { width: 190px; }
   html.ssn-on main#page::before, html.ssn-on header.top + .hero::before { height: 110px; }
   html.ssn-on body.lux main + .foot { padding-top: 160px !important; } html.ssn-on body.lux main + .foot::before { height: 130px; }

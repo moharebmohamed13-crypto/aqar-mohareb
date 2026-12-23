@@ -11,16 +11,6 @@ if (EN) {
 }
 $$('.x-lng2 [data-lang]').forEach((b) => { b.setAttribute('aria-pressed', (b.dataset.lang === 'en') === EN); b.addEventListener('click', () => { if ((b.dataset.lang === 'en') !== EN) setLang(b.dataset.lang); }); });
 
-// فقاعة تعريف بالدليل: أول زيارة بس، ٥ ثواني
-try {
-  if (!localStorage.getItem('aqar-guide-tip')) {
-    const tip = $('#x-tip');
-    setTimeout(() => { tip.hidden = false; tip.classList.add('on'); }, 1200);
-    setTimeout(() => { tip.classList.remove('on'); setTimeout(() => { tip.hidden = true; }, 400); }, 6200);
-    localStorage.setItem('aqar-guide-tip', '1');
-  }
-} catch { /* */ }
-
 // كل الطلبات مع بعض في نفس الوقت (بدل واحد ورا التاني) عشان الصفحة تفتح أسرع
 const DEF_F = '8f4519ca-b17a-41e9-abd7-86f532bf448f';
 const td0 = new Date(); const today0 = `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`;

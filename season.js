@@ -21,7 +21,7 @@ function run() {
   const num = (n) => (en ? String(n) : String(n).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x]));
   const after = Date.now() >= NY.getTime();
 
-  if (!document.documentElement.classList.contains('ssn-on')) { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=12'; document.head.appendChild(css); }
+  if (!document.documentElement.classList.contains('ssn-on')) { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=13'; document.head.appendChild(css); }
   document.documentElement.classList.add('ssn-on');
 
   // الشريط
@@ -37,8 +37,6 @@ function run() {
     deco.innerHTML = GARLAND + ball('gold', 'o1') + ball('ivory', 'o2') + ball('ivory', 'o3') + ball('gold', 'o4') + ball('pine', 'o5') + ball('pine', 'o6');
     hero.appendChild(deco);
     hero.insertAdjacentHTML('beforeend', snowHtml(14));
-    const xs = hero.querySelector('.x-search');
-    if (xs) xs.insertAdjacentHTML('beforeend', '<span class="ssn-spray r" aria-hidden="true"></span><span class="ssn-spray l" aria-hidden="true"></span>');
   }
 
   // الحركة تشتغل بس وهي ظاهرة على الشاشة (توفير للبطارية)
