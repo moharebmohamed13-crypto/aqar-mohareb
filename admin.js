@@ -2708,9 +2708,9 @@ async function reportView() {
     month: ['الشهر ده', iso(y, m, 1), iso(y, m, lastDay(y, m))],
     prev: ['الشهر اللي فات', iso(pm[0], pm[1], 1), iso(pm[0], pm[1], lastDay(pm[0], pm[1]))],
     season: [`صيف ${yr(y)}`, iso(y, 6, 1), iso(y, 9, 30)],
-    lastseason: [`صيف ${yr(y - 1)}`, iso(y - 1, 6, 1), iso(y - 1, 9, 30)],
+    ...(y > 2026 ? { lastseason: [`صيف ${yr(y - 1)}`, iso(y - 1, 6, 1), iso(y - 1, 9, 30)] } : {}), // محارب بدأ في ٢٠٢٦
     year: [`سنة ${yr(y)}`, iso(y, 1, 1), iso(y, 12, 31)],
-    all: ['من الأول', '2000-01-01', '2100-12-31'],
+    all: ['كل الحجوزات', '2000-01-01', '2100-12-31'],
   };
   let key = 'month', from = P.month[1], to = P.month[2];
   const draw = () => {
