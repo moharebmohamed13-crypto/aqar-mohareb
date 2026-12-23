@@ -68,7 +68,8 @@ if (!c) {
   // لجوجل: وصف الشاليه واللينك الرسمي (صورة ونص المشاركة على فيسبوك وواتساب بييجوا من اللينك القصير)
   { const put = (sel, tag, at, k) => { let m = document.head.querySelector(sel); if (!m) { m = document.createElement(tag); Object.entries(at).forEach(([a, b]) => m.setAttribute(a, b)); document.head.append(m); } m.setAttribute(k[0], k[1]); };
     const txt = String(L(c, 'description') || '').replace(/\s+/g, ' ').trim(); const cut = txt.length > 150 ? `${txt.slice(0, 150).replace(/\s+\S*$/, '')}…` : txt;
-    const pr = rent ? (Number(c.price_night) > 0 ? tr(`تبدأ من ${money(c.price_night)} لليلة`, `From ${money(c.price_night)} / night`) : '') : (Number(c.price_total) > 0 ? money(c.price_total) : '');
+    // الإيجار من غير سعر: جوجل بيحتفظ بالوصف القديم والأسعار بتتغير مع العروض
+    const pr = !rent && Number(c.price_total) > 0 ? money(c.price_total) : '';
     put('meta[name="description"]', 'meta', { name: 'description' }, ['content', [cut || chaletHeadline(c), v.name, pr].filter(Boolean).join(' · ')]);
     put('link[rel="canonical"]', 'link', { rel: 'canonical' }, ['href', `https://aqarmohareb.com/chalet.html?id=${c.id}`]);
     if (c.cover_image) put('meta[property="og:image"]', 'meta', { property: 'og:image' }, ['content', `https://aqarmohareb.com/c/img/${c.id}.jpg`]); }
