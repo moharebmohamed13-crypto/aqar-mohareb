@@ -189,16 +189,17 @@ const commHtml = () => `<section class="ow-c"><div class="ow-r"><span>عمولت
 const stepsHtml = (at) => `<ol class="ow-s">${['متاح', 'الرد', 'العربون', 'تم الحجز'].map((x, i) => `<li class="${i < at ? 'ok' : i === at ? 'now' : ''}"><i>${i < at ? sv(CK) : num(i + 1)}</i>${x}</li>`).join('')}</ol>`;
 const noteHtml = (a, b = '') => `<div class="ow-n"><span>${a}</span>${b ? `<b>${b}</b>` : ''}</div>`;
 function drawAdmin(msg = '') {
+  // البطايق وصلت: الرد وصله واتنفذ، فمفيش «ابعت الرد تاني». الرسالة الجاية هي «تم الحجز»
   const st = q.state; const o = { title: `حجز ${q.ref}`, msg }; const left = Math.max(1, Math.round((new Date(q.hold_until) - Date.now()) / 6e4));
-  const arb = money(q.arboun); const re = MSG.replied; const S = (x, y) => btn(x, y, 'btn-soft');
+  const arb = money(q.arboun); const re = MSG.replied; const got = Number(MSG.ids_count) > 0; const S = (x, y) => btn(x, y, 'btn-soft');
   if (st === 'open') {
-    Object.assign(o, { steps: stepsHtml(re ? 2 : 1), note: noteHtml(`محجوز لحد الساعة ${till()}`, left > 60 ? `${num(Math.floor(left / 60))} س ${num(left % 60)} د` : `${num(left)} دقيقة`), bill: billHtml() });
-    o.main = re ? btn('paid', `العربون وصل (${arb})`) : waOut(reply(), 'ابعت الرد للعميل', 'btn-dark', 'reply');
-    o.more = (re ? waOut(reply(), 'ابعت الرد تاني', 'btn-soft', 'reply') : S('paid', 'العربون وصل')) + S('more', 'زوّدله ساعة') + (row?.phone ? '' : S('copy', 'انسخ الرد')) + S('no', 'إلغاء');
+    Object.assign(o, { steps: stepsHtml(re || got ? 2 : 1), note: noteHtml(got ? `البطايق وصلت، فاضل العربون. محجوز لحد ${till()}` : `محجوز لحد الساعة ${till()}`, left > 60 ? `${num(Math.floor(left / 60))} س ${num(left % 60)} د` : `${num(left)} دقيقة`), bill: billHtml() });
+    o.main = re || got ? btn('paid', `العربون وصل (${arb})، أكّد الحجز`) : waOut(reply(), 'ابعت الرد للعميل', 'btn-dark', 'reply');
+    o.more = (got ? '' : re ? waOut(reply(), 'ابعت الرد تاني', 'btn-soft', 'reply') : S('paid', 'العربون وصل')) + S('more', 'زوّدله ساعة') + (row?.phone ? '' : S('copy', 'انسخ الرد')) + S('no', 'إلغاء');
   } else if (st === 'done' && bk && !paid) {
     Object.assign(o, { steps: stepsHtml(2), note: noteHtml('الأيام مقفولة ومستنيين العربون'), bill: billHtml(), main: btn('paid', `العربون وصل (${arb})`), more: waOut(payMsg(), 'ابعت بيانات التحويل', 'btn-soft', 'reply') + S('cancel', 'إلغاء الحجز') });
   } else if (st === 'done') {
-    Object.assign(o, { steps: stepsHtml(MSG.done_sent ? 4 : 3), note: noteHtml(MSG.done_sent ? 'كله تمام، والحجز في الشيت' : 'اتسجل في الشيت، فاضل تبعتله التأكيد'), bill: billHtml() + commHtml(), main: MSG.done_sent ? '' : waOut(doneMsg(), 'ابعتله «تم الحجز»', 'btn-dark', 'done'), more: (MSG.done_sent ? waOut(doneMsg(), 'ابعت التأكيد تاني', 'btn-soft', 'done') : '') + S('comm', MSG.commission == null ? 'حدد عمولتك' : 'تعديل عمولتك') + S('omsg', 'رسالة صاحب الشاليه') + S('unpaid', 'العربون لسه ما وصلش') });
+    Object.assign(o, { steps: stepsHtml(MSG.done_sent ? 4 : 3), note: noteHtml(MSG.done_sent ? 'العميل اتبعتله التأكيد، والحجز في الشيت' : 'اتسجل في الشيت، فاضل تبعتله التأكيد'), bill: billHtml() + commHtml(), main: MSG.done_sent ? btn('omsg', 'ابعت لصاحب الشاليه') : waOut(doneMsg(), 'ابعتله «تم الحجز»', 'btn-dark', 'done'), more: (MSG.done_sent ? waOut(doneMsg(), 'ابعت التأكيد تاني', 'btn-soft', 'done') : '') + S('comm', MSG.commission == null ? 'حدد عمولتك' : 'تعديل عمولتك') + (MSG.done_sent ? '' : S('omsg', 'ابعت لصاحب الشاليه')) + S('unpaid', 'العربون لسه ما وصلش') });
   } else if (st === 'closed') {
     const no = row?.status === 'dismissed';
     Object.assign(o, { note: noteHtml(no ? 'قلت إنه مش متاح' : 'الحجز اتلغى والأيام اتفتحت'), main: no ? waOut(noMsg(), 'بلّغ العميل') : waOut(gone(), 'بلّغ العميل إنه اتلغى'), more: no ? S('yes', 'لأ، متاح') : '' });
