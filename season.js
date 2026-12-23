@@ -21,7 +21,7 @@ function run() {
   const num = (n) => (en ? String(n) : String(n).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x]));
   const after = Date.now() >= NY.getTime();
 
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=7';
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=8';
   document.head.appendChild(css);
   document.documentElement.classList.add('ssn-on');
 
@@ -45,24 +45,16 @@ function run() {
   // التهنئة: في الرئيسية بعد «مختارة لك»، وفي باقي الصفحات قبل آخر الصفحة
   const g = document.createElement('section');
   g.className = `ssn-greet${hero ? '' : ' end'}`; g.setAttribute('aria-label', t('تهنئة بالعام الجديد', 'New Year greeting'));
-  g.innerHTML = `${GARLAND}${snowHtml(10)}<div class="ssn-in">
-    <p class="ssn-k">${t('من عقار مُحارب', 'From Aqar Mohareb')}</p>
-    <h2>${t('كل سنة وأنتم طيبين', 'Happy New Year')}</h2>
-    <div class="ssn-orn" aria-hidden="true"><i></i>${STAR}<i></i></div>
-    <p class="ssn-msg">${t('عام جديد سعيد عليكم وعلى أهلكم. نتمنى لكم سنة ٢٠٢٧ كلها خير وراحة بال ولمّة حلوة.', 'Wishing you and your family a 2027 full of joy, peace of mind and good company.')}</p>
-    ${hero && !after ? `<div class="ssn-count" role="timer" aria-label="${t('باقي على السنة الجديدة', 'Time left until the New Year')}"><div><b data-cd="d"></b><small>${t('يوم', 'Days')}</small></div><div><b data-cd="h"></b><small>${t('ساعة', 'Hours')}</small></div><div><b data-cd="m"></b><small>${t('دقيقة', 'Minutes')}</small></div></div>` : ''}
-    <a class="ssn-cta" href="index.html#res">${after ? t('اختار شاليه إجازتك', 'Find your chalet') : t('احجز إجازة رأس السنة', 'Book your New Year stay')}</a>
+  // شريط صغير: التهنئة + باقي كام يوم + زرار
+  const left = Math.max(1, Math.ceil((NY - Date.now()) / 864e5));
+  const leftAr = left === 1 ? 'باقي يوم واحد' : left === 2 ? 'باقي يومين' : `باقي ${num(left)} ${left <= 10 ? 'أيام' : 'يوم'}`;
+  g.innerHTML = `${GARLAND}<div class="ssn-in">
+    <div class="ssn-tx"><h2>${t('كل سنة وأنتم طيبين', 'Happy New Year')}</h2>
+    <p>${after ? t('عام جديد سعيد عليكم', 'From Aqar Mohareb') : t(`${leftAr} على السنة الجديدة`, `${left} ${left === 1 ? 'day' : 'days'} to New Year`)}</p></div>
+    <a class="ssn-cta" href="index.html#res">${after ? t('اختار شاليه', 'Find a chalet') : t('احجز إجازتك', 'Book now')}</a>
   </div>`;
   const quick = document.getElementById('quick'), foot = document.querySelector('footer');
   if (hero && quick) quick.after(g); else if (foot) foot.before(g);
-  if (hero && !after) {
-    const tick = () => {
-      const m = Math.max(0, Math.ceil((NY - Date.now()) / 60000));
-      const v = { d: Math.floor(m / 1440), h: Math.floor((m % 1440) / 60), m: m % 60 };
-      g.querySelectorAll('[data-cd]').forEach((b) => { b.textContent = num(v[b.dataset.cd]); });
-    };
-    tick(); setInterval(tick, 15000);
-  }
   // الحركة تشتغل بس وهي ظاهرة على الشاشة (توفير للبطارية)
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('ssn-off', !e.isIntersecting)));
