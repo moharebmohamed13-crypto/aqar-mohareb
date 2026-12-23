@@ -1904,6 +1904,17 @@ async function botView() {
 }
 
 // ============ تقويم الحجوزات ============
+// اختيار شاليه من قايمة فيها بحث: بيتجاهل الشرطة والنقطة والمسافة والحروف الكبيرة، وبيفهم الأرقام العربي
+const plain = (x) => String(x || '').toLowerCase().replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ڤ/g, 'ف').replace(/[\s_.\-·]/g, '');
+const pickChalet = (list, cur) => new Promise((res) => {
+  const d = document.createElement('dialog'); d.className = 'olink-dlg pk'; let out = null;
+  d.innerHTML = `<div class="post-h"><b>اختار الشاليه</b><button class="btn" type="button" data-x>إغلاق</button></div><input type="search" class="sh-q" placeholder="دور بالكود أو الاسم" aria-label="دور على شاليه" autocomplete="off" enterkeyhint="search"><div class="pk-l"></div>`;
+  const q = d.querySelector('input'); const box = d.querySelector('.pk-l'); let hits = list;
+  const draw = () => { const k = plain(q.value); hits = list.filter((c) => !k || plain(c.code).includes(k) || plain(c.title).includes(k)); box.innerHTML = hits.map((c) => `<button type="button" data-c="${c.id}" ${c.id === cur ? 'aria-current="true"' : ''}><b><bdi dir="ltr">${esc(c.code)}</bdi></b>${c.title && c.title !== c.code ? `<small>${esc(c.title)}</small>` : ''}</button>`).join('') || '<p class="xs-empty">مفيش شاليه بالاسم ده</p>'; };
+  q.oninput = () => { draw(); box.scrollTop = 0; }; q.onkeydown = (e) => { if (e.key === 'Enter' && hits.length === 1) { out = hits[0].id; d.close(); } };
+  d.onclick = (e) => { const b = e.target.closest('[data-c]'); if (b) out = b.dataset.c; if (b || e.target === d || e.target.closest('[data-x]')) d.close(); };
+  d.onclose = () => { d.remove(); res(out); }; draw(); document.body.append(d); d.showModal(); const on = box.querySelector('[aria-current]'); if (on) box.scrollTop = on.offsetTop - box.offsetTop - 60;
+});
 // دوسة على يوم محجوز في التقويم: مين، ومن إمتى لإمتى، و«اطلب رأيه» لو الإقامة خلصت
 async function dayBooking(r) {
   const { data } = await sb.from('bookings').select('*').eq(r.booking_id ? 'id' : 'request_id', r.booking_id || r.request_id).limit(1); const b = (data || [])[0]; if (!b) return false;
@@ -1953,13 +1964,14 @@ async function calendarView() {
     return `<section class="cal-m" data-n="${n}"><h2>${MONTHS_AR[m.getMonth()]} ${yr(m.getFullYear())}</h2><div class="ab-w">${['سبت', 'أحد', 'إتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map((w) => `<span>${w}</span>`).join('')}</div><div class="ab-g">${ks.map(cell).join('')}${bars(ks)}</div></section>`; };
   const months = () => { $('#cal-ms', main).innerHTML = Array.from({ length: 12 - from }, (_, i) => month(from + i)).join(''); };
   main.innerHTML = `
-    <div class="cal-bar"><div class="cal-pick"><select id="ch" aria-label="الشاليه">${chalets.map((c) => `<option value="${c.id}" ${c.id === cid ? 'selected' : ''}>${esc(c.code)}${c.title && c.title !== c.code ? ` · ${esc(c.title)}` : ''}</option>`).join('')}</select><button class="btn btn-outline" type="button" data-olink>لينك المالك</button></div></div>
+    <div class="cal-bar"><div class="cal-pick"><button type="button" id="ch" class="ch-b" aria-haspopup="dialog"><span></span>${icon('search')}</button><button class="btn btn-outline" type="button" data-olink>لينك المالك</button></div></div>
     <p class="hint">دوس على يوم فاضي يتقفل، ودوس تاني يتفتح. دوس على الحجز تشوف العميل، ولو خلص إقامته تطلب رأيه.</p>
     <button class="linklike cal-prev" type="button" data-prev>الشهور اللي فاتت</button>
     <div id="cal-ms"></div>`;
   $('.cal-bar', main).style.top = `${$('.a-top')?.offsetHeight || 0}px`;
   const reload = async () => { await load(); months(); };
-  $('#ch', main).onchange = async (e) => { cid = e.target.value; await reload(); };
+  const chName = () => { const c = chalets.find((x) => x.id === cid); $('#ch span', main).innerHTML = `<bdi dir="ltr">${esc(c.code)}</bdi>${c.title && c.title !== c.code ? ` · ${esc(c.title)}` : ''}`; }; chName();
+  $('#ch', main).onclick = async () => { const id = await pickChalet(chalets, cid); if (!id || id === cid) return; cid = id; chName(); await reload(); };
   main.addEventListener('click', async (e) => {
     if (e.target.closest('[data-olink]')) return ownerLinkBox(chalets.find((x) => x.id === cid), OL);
     if (e.target.closest('[data-prev]')) { const first = $('.cal-m', main); const y = first.getBoundingClientRect().top; const n = first.dataset.n; from -= 3; await reload(); scrollBy(0, $(`.cal-m[data-n="${n}"]`, main).getBoundingClientRect().top - y); return; }
