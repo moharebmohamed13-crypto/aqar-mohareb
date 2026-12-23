@@ -274,7 +274,7 @@ td { border-top-color: #F1ECE3; }
 .admin .tabs { max-width: 100% !important; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; background: none; padding: 0; }
 .admin .tabs button { flex: 0 0 auto; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid #E6DED2; background: #fff; color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .admin .tabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.admin-main { overflow-x: hidden; }
+.admin-main { overflow-x: clip; }
 /* أزرار النهارده الكبيرة */
 .quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .quick a { display: flex; align-items: center; gap: 12px; padding: 16px; border-radius: 18px; background: #fff; border: 1px solid #ECE6DA; color: var(--ink); text-decoration: none; }
@@ -366,7 +366,7 @@ html, body { overflow-x: hidden; }
 @supports (overflow: clip) { html, body { overflow-x: clip; } }
 body.admin { position: relative; width: 100%; touch-action: pan-y; }
 .admin-shell, .admin-main, .a-top, .a-tabs { max-width: 100vw; box-sizing: border-box; }
-.admin-shell { overflow-x: hidden; }
+.admin-shell { overflow-x: clip; }
 .admin-main > * { max-width: 100%; }
 .stats, .stats > *, .box, .admin-top, .filters { min-width: 0; }
 .admin-top { flex-wrap: wrap; }
@@ -557,3 +557,10 @@ body.admin .t-hero h1 { margin: auto 0 0; font-size: 28px; font-weight: 600; col
 .t-m { padding: 15px 16px; } .t-m > small, .t-m i small { display: block; color: #6E6458; font-size: 13px; font-weight: 400; } .t-m > b { display: block; font-size: 30px; font-weight: 600; line-height: 1.4; color: #3F4937; } .t-m span { display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; padding-top: 11px; border-top: 1px solid #EFE9DD; } .t-m i { font-style: normal; font-weight: 600; font-size: 17px; }
 @media (max-width: 960px) { body.is-today .a-top { display: none; } body.is-today .admin-main { padding-top: 0; } } @media (min-width: 961px) { .t-hero { margin: 0; border-radius: 16px !important; overflow: hidden; } }
 .a-site { border-radius: 12px !important; border-color: transparent !important; }
+/* التقويم: الشهور ورا بعض، واختيار الشاليه وأيام الأسبوع ثابتين فوق */
+.cal-bar { position: sticky; z-index: 40; margin: 0 -14px 12px; padding: 8px 14px 6px; background: #F6F2EA; border-bottom: 1px solid #E9E2D4; } .cal-pick { display: flex; gap: 10px; margin-bottom: 8px; } .cal-pick select { flex: 1; min-width: 0; height: 46px; padding: 0 12px; border: 1px solid #DDD2BF; background: #fff; font: inherit; font-weight: 600; } .cal-pick .btn { flex: none; min-height: 46px; padding: 0 14px; background: #fff; }
+.cal-m { background: #fff; border-radius: 16px !important; padding: 14px 12px 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(48,49,45,.05), 0 6px 18px rgba(48,49,45,.05); } body.admin .cal-m h2 { margin: 0 4px 12px; font-family: var(--display); font-size: 20px; font-weight: 600; color: #3F4937; }
+.cal-bar .cal-grid { padding: 0 12px; } .cal-bar .cal-wd { padding: 0; font-weight: 600; } .cal-cell { border-radius: 10px !important; } .cal-cell.today { border: 2px solid #C79A4B; } .cal-cell.hold { background: #6B6F60; border-color: #6B6F60; } .cal-cell.busy { opacity: .4; } .cal-prev { display: block; margin: 0 auto 14px; padding: 8px 14px; } .cal-legend { margin-bottom: 8px; }
+@media (max-width: 560px) { .cal-m .cal-cell { min-height: 46px; padding: 0; align-items: center; justify-content: center; } }
+.admin .linklike, .olink-dlg .linklike { border: 0; background: none; color: #535F49; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; } .admin #main > .hint { font-size: 13.5px; line-height: 1.7; color: #6E6458; margin: 0 0 6px; }
+.olink-dlg .btn { background: #fff; border: 1px solid #CFC7B6; color: #3F4937; } .olink-dlg .btn-dark { background: #535F49; border-color: #535F49; color: #fff; } .olink-dlg .own-fields { display: flex; flex-wrap: wrap; gap: 8px; } .olink-dlg .own-fields input { flex: 1 1 100%; width: 100%; min-width: 0; box-sizing: border-box; }
