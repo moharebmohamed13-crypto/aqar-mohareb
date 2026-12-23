@@ -2363,7 +2363,7 @@ async function ledgerView() {
       <input type="search" id="l-q" class="grow" placeholder="دور باسم العميل أو الرقم أو الشاليه" aria-label="بحث">
       <label class="muted" style="font-size:13px">من <input type="date" id="l-from"></label>
       <label class="muted" style="font-size:13px">لحد <input type="date" id="l-to"></label>
-      <div class="seg" role="group" aria-label="الحالة">${[['active', 'الشغالة'], ['cancelled', 'الملغية'], ['old', 'صيف ٢٠٢٦'], ['all', 'الكل']].map(([k, t]) => `<button type="button" data-show="${k}" aria-pressed="${k === show}">${t}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="الحالة">${[['active', 'الشغالة'], ['cancelled', 'الملغية'], ['old', 'القديم'], ['all', 'الكل']].map(([k, t]) => `<button type="button" data-show="${k}" aria-pressed="${k === show}">${t}</button>`).join('')}</div>
     </div>
     <div id="l-body"></div>`;
   $('#l-q').oninput = (e) => { q = e.target.value.trim().toLowerCase(); draw(); };
