@@ -288,7 +288,7 @@ td { border-top-color: #F1ECE3; }
 .quick a.dark small { color: #E8DDCC; }
 @media (max-width: 960px) {
   .quick { grid-template-columns: 1fr; gap: 8px; }
-  .a-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .a-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 /* ============ ثابت زي الأبلكيشن ============ */
@@ -517,3 +517,19 @@ body.admin { --ink: #30312D; --gold: #89917A; --gold-dark: #535F49; --gold-soft:
 .inq-f input, .inq-f select, .inq-f textarea { width: 100%; min-width: 0; box-sizing: border-box; }
 .inq-dlg .linklike { padding: 10px 4px; border: 0; background: none; color: #535F49; font: inherit; font-size: 14px; cursor: pointer; }
 .req button[disabled] { opacity: .45; cursor: not-allowed; }
+
+/* ٥ أقسام: صفحات القسم فوق، والأجزاء بتتفتح وتتقفل */
+.a-sub { display: flex; gap: 4px; margin: 0 0 18px; border-bottom: 1px solid #E4DFD5; }
+.a-sub a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 8px; color: #6E6458; font-size: 15px; font-weight: 600; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.a-sub a[aria-current] { color: #535F49; border-color: #535F49; }
+.a-sub .back { flex: 0 0 auto; padding: 0 2px; } .a-sub .back .icon { width: 18px; height: 18px; transform: scaleX(-1); }
+button.mini-row { width: 100%; border: 0; border-radius: 0; background: #fff; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.fold > h2 { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; cursor: pointer; min-height: 28px; }
+.fold > h2::after { content: ''; flex: none; width: 9px; height: 9px; margin-inline-end: 4px; border: solid #535F49; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .2s; }
+.fold.open > h2::after { transform: rotate(-135deg); }
+.fold-b { display: none; } .fold.open > .fold-b { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; }
+.msgs { display: flex; flex-direction: column; gap: 10px; }
+.msgs textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #E4DFD5; background: #FAF9F6; font: inherit; font-size: 15px; line-height: 1.8; resize: vertical; }
+.save-bar { position: sticky; bottom: 0; z-index: 20; margin-top: 16px; padding: 10px 0; background: #F8F6F0; } .save-bar .btn { width: 100%; }
+.nb { display: flex; flex-direction: column; gap: 8px; } .nb small { color: #6E6458; font-size: 13px; line-height: 1.7; margin-bottom: 8px; }
+@media (max-width: 960px) { .save-bar { bottom: calc(64px + env(safe-area-inset-bottom)); } .admin-main { overflow: visible; } .admin-top .btn[data-newbk] { width: 100%; } }

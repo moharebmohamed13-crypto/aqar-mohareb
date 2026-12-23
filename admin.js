@@ -208,30 +208,34 @@ function imageManager(el, { images = [], folder, current = null, currentLabel = 
 
 // ============ الهيكل ============
 // القايمة: متقسمة مجموعات، والموبايل فيه شريط تحت بأهم ٥ حاجات
+// خمس أقسام بس، وكل قسم صفحاته فوق جنب بعض
 const NAV = [
-  ['today', '#/today', 'النهارده', 'home', 'يومي'],
-  ['requests', '#/requests', 'طلبات الحجز', 'users', 'يومي'],
-  ['ledger', '#/ledger', 'شيت الحجوزات', 'coin', 'يومي'],
-  ['report', '#/report', 'الجرد', 'chart', 'يومي'],
-  ['stats', '#/stats', 'الزيارات', 'users', 'يومي'],
-  ['calendar', '#/calendar', 'التقويم', 'cal', 'يومي'],
-  ['owners', '#/owners', 'الملاك', 'key', 'يومي'],
-  ['seasons', '#/seasons', 'أسعار المواسم', 'coin', 'يومي'],
-  ['chalets', '#/chalets', 'الشاليهات', 'roof', 'الموقع'],
-  ['villages', '#/villages', 'القرى', 'lagoon', 'الموقع'],
-  ['reviews', '#/reviews', 'آراء العملاء', 'star', 'الموقع'],
-  ['guide', '#/guide', 'دليل القرية', 'pin', 'الموقع'],
-  ['bot', '#/bot', 'مساعد واتساب', 'whatsapp', 'الإعدادات'],
-  ['settings', '#/settings', 'إعدادات الموقع', 'key', 'الإعدادات'],
-  ['appearance', '#/appearance', 'شكل الموقع', 'image', 'الإعدادات'],
+  ['today', '#/today', 'النهارده', 'home', 'today'],
+  ['requests', '#/requests', 'الطلبات', 'users', 'book'],
+  ['calendar', '#/calendar', 'التقويم', 'cal', 'book'],
+  ['chalets', '#/chalets', 'الشاليهات', 'roof', 'chalets'],
+  ['seasons', '#/seasons', 'المواسم', 'coin', 'chalets'],
+  ['owners', '#/owners', 'الملاك', 'key', 'chalets'],
+  ['ledger', '#/ledger', 'الشيت', 'coin', 'money'],
+  ['report', '#/report', 'الجرد', 'chart', 'money'],
+  ['site', '#/site', 'الويب سايت', 'image', 'site'],
+  ['settings', '#/settings', 'الصفحة الرئيسية والتواصل', 'image', 'site'],
+  ['reviews', '#/reviews', 'آراء العملاء', 'star', 'site'],
+  ['messages', '#/messages', 'رسايل الواتساب', 'whatsapp', 'site'],
+  ['guide', '#/guide', 'دليل القرية', 'pin', 'site'],
+  ['villages', '#/villages', 'القرى', 'lagoon', 'site'],
+  ['stats', '#/stats', 'الزيارات', 'chart', 'site'],
+  ['appearance', '#/appearance', 'إعدادات متقدمة', 'key', 'site'],
+  ['bot', '#/bot', 'المساعد الآلي', 'whatsapp', 'site'],
 ];
-const TABS = ['today', 'requests', 'ledger'];
+const GROUPS = [['today', 'النهارده', 'home', '#/today'], ['book', 'الحجوزات', 'cal', '#/requests'], ['chalets', 'الشاليهات', 'roof', '#/chalets'], ['money', 'الفلوس', 'coin', '#/ledger'], ['site', 'الويب سايت', 'image', '#/site']];
 let pendingCount = 0;
 let rvPending = 0;
 let ownPending = 0;
 async function refreshPending() {
   const { count } = await sb.from('booking_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending');
-  pendingCount = count || 0;
+  const { count: ic } = await sb.from('inquiries').select('id', { count: 'exact', head: true }).eq('status', 'new').gte('check_in', todayISO());
+  pendingCount = (count || 0) + (ic || 0);
   $$('[data-badge="req"]').forEach((b) => { b.textContent = pendingCount; b.hidden = !pendingCount; });
   const { count: rc } = await sb.from('reviews').select('id', { count: 'exact', head: true }).eq('status', 'pending');
   rvPending = rc || 0;
@@ -245,46 +249,88 @@ async function refreshPending() {
 }
 function shell(active, inner) {
   clearGhosts();
-  const badge = (k) => (k === 'requests' ? `<span class="nav-badge" data-badge="req" ${pendingCount ? '' : 'hidden'}>${pendingCount}</span>` : k === 'reviews' ? `<span class="nav-badge" data-badge="rv" ${rvPending ? '' : 'hidden'}>${rvPending}</span>` : k === 'owners' ? `<span class="nav-badge" data-badge="own" ${ownPending ? '' : 'hidden'}>${ownPending}</span>` : '');
-  const groups = [...new Set(NAV.map((n) => n[4]))];
-  const cur = NAV.find((n) => n[0] === active);
+  const badge = (k) => { const m = { requests: ['req', pendingCount], book: ['req', pendingCount], reviews: ['rv', rvPending], site: ['rv', rvPending], owners: ['own', ownPending], chalets: ['own', ownPending] }[k]; return m ? `<span class="nav-badge" data-badge="${m[0]}" ${m[1] ? '' : 'hidden'}>${m[1]}</span>` : ''; };
+  const cur = NAV.find((n) => n[0] === active); const g = cur ? cur[4] : 'today';
+  const subs = NAV.filter((n) => n[4] === g);
+  // الأقسام الصغيرة: صفحاتها فوق جنب بعض. «الويب سايت»: صفحة فيها كل حاجة، وزرار رجوع
+  const top = g === 'site' ? (active === 'site' ? '' : `<nav class="a-sub"><a class="back" href="#/site">${icon('arrow')} الويب سايت</a></nav>`)
+    : subs.length > 1 ? `<nav class="a-sub" aria-label="صفحات القسم">${subs.map(([k, h, t]) => `<a href="${h}" ${k === active ? 'aria-current="page"' : ''}>${t}${k === g ? '' : badge(k)}</a>`).join('')}</nav>` : '';
   app.innerHTML = `
   <header class="a-top">
     <a class="a-brand" href="#/today"><img src="${ROOT}logo-icon.png" alt=""><span><b>عقار محارب</b><small>لوحة التحكم</small></span></a>
-    <span class="a-title">${esc(cur ? cur[2] : '')}</span>
-    <a class="a-site" href="${ROOT}index.html" target="_blank" rel="noopener">${icon('eye')}<span>الموقع</span></a>
+    <span class="a-title">${esc((GROUPS.find((x) => x[0] === g) || [])[1] || '')}</span>
+    <a class="a-site" href="${ROOT}index.html" target="_blank" rel="noopener">${icon('eye')}<span>الويب سايت</span></a>
   </header>
   <div class="admin-shell">
     <aside class="side" id="side" aria-label="قائمة لوحة التحكم">
-      ${groups.map((g) => `<div class="side-g"><span class="side-gt">${g}</span>
-        ${NAV.filter((n) => n[4] === g).map(([k, h, t, ic]) => `<a href="${h}" class="${k === active ? 'active' : ''}">${icon(ic)}<span>${t}</span>${badge(k)}</a>`).join('')}
+      ${GROUPS.map(([k, t]) => `<div class="side-g">${k === 'today' ? '' : `<span class="side-gt">${t}</span>`}
+        ${NAV.filter((n) => n[4] === k && n[0] !== 'site').map(([k2, h, t2, ic]) => `<a href="${h}" class="${k2 === active ? 'active' : ''}">${icon(ic)}<span>${t2}</span>${badge(k2)}</a>`).join('')}
       </div>`).join('')}
       <div class="side-foot">
         <small>${esc(session?.user?.email || '')}</small>
         <button class="linklike" type="button" data-logout>${icon('arrow')} تسجيل الخروج</button>
       </div>
     </aside>
-    <main class="admin-main" id="main">${inner}</main>
+    <div class="admin-main">${top}<main id="main">${inner}</main></div>
   </div>
   <nav class="a-tabs" aria-label="التنقل السريع">
-    ${TABS.map((k) => { const n = NAV.find((x) => x[0] === k); return `<a href="${n[1]}" class="${k === active ? 'active' : ''}">${icon(n[3])}<span>${n[2] === 'شيت الحجوزات' ? 'الشيت' : n[2] === 'طلبات الحجز' ? 'الطلبات' : n[2]}</span>${badge(k)}</a>`; }).join('')}
-    <button type="button" class="${TABS.includes(active) ? '' : 'active'}" data-more>${icon('menu')}<span>المزيد</span></button>
-  </nav>
-  <div class="a-more" id="a-more" hidden>
-    <div class="a-more-in" role="dialog" aria-label="باقي الأقسام">
-      ${NAV.filter((n) => !TABS.includes(n[0])).map(([k, h, t, ic]) => `<a href="${h}" class="${k === active ? 'active' : ''}">${icon(ic)}<span>${t}</span>${badge(k)}</a>`).join('')}
-      <a href="${ROOT}index.html" target="_blank" rel="noopener">${icon('eye')}<span>عرض الموقع</span></a>
-      <button type="button" data-logout>${icon('arrow')}<span>تسجيل الخروج</span></button>
-    </div>
-  </div>`;
-  $$('[data-logout]').forEach((b) => (b.onclick = async () => { await sb.auth.signOut(); }));
-  const more = $('#a-more');
-  $('[data-more]').onclick = () => { more.hidden = !more.hidden; };
-  more.onclick = (e) => { if (e.target === more || e.target.closest('a')) more.hidden = true; };
+    ${GROUPS.map(([k, t, ic, h]) => `<a href="${h}" class="${k === g ? 'active' : ''}">${icon(ic)}<span>${t}</span>${badge(k)}</a>`).join('')}
+  </nav>`;
+  $$('[data-logout]').forEach((b) => (b.onclick = logOut));
   refreshPending();
   window.scrollTo(0, 0);
   return $('#main');
 }
+const logOut = async () => { await sb.auth.signOut(); };
+// كل جزء في الصفحة بيتفتح ويتقفل، عشان الصفحة الطويلة تبقى سطور قصيرة
+function foldBoxes(main, open = 0) {
+  $$('section.box', main).forEach((s, i) => {
+    const h = s.querySelector(':scope > h2'); if (!h) return;
+    const b = document.createElement('div'); b.className = 'fold-b'; while (h.nextSibling) b.append(h.nextSibling); s.append(b); s.classList.add('fold');
+    const set = (on) => { s.classList.toggle('open', on); h.setAttribute('aria-expanded', on); };
+    h.setAttribute('role', 'button'); h.tabIndex = 0; set(i === open);
+    h.onclick = () => set(!s.classList.contains('open'));
+    h.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onclick(); } };
+  });
+}
+
+// ============ الويب سايت: كل حاجة في صفحة واحدة ============
+function siteView() {
+  const main = shell('site', '');
+  const row = (h, ic, t, s, b = '') => `<a class="mini-row" href="${h}"><span class="mi">${icon(ic)}</span><span class="mt"><b>${t}</b><small>${s}</small></span>${b}</a>`;
+  main.innerHTML = `
+    <div class="admin-top"><div><h1>الويب سايت</h1></div></div>
+    <div class="mini-list">
+      ${row('#/settings', 'image', 'الصفحة الرئيسية والتواصل', 'الصورة الكبيرة والعنوان، «مين مُحارب»، الأرقام والسوشيال')}
+      ${row('#/messages', 'whatsapp', 'رسايل الواتساب', 'كل الرسايل الجاهزة للعميل')}
+      ${row('#/reviews', 'star', 'آراء العملاء', 'توافق على الرأي قبل ما يظهر', `<span class="nav-badge" data-badge="rv" ${rvPending ? '' : 'hidden'}>${rvPending}</span>`)}
+      ${row('#/guide', 'pin', 'دليل القرية', 'المطاعم والماركت والأنشطة')}
+      ${row('#/villages', 'lagoon', 'القرى', 'بيانات كل قرية وصورها')}
+      ${row('#/stats', 'chart', 'الزيارات', 'مين دخل، وجه منين، واتفرج على إيه')}
+    </div>
+    <div class="sec-h"><h2>نادرًا ما تحتاجهم</h2></div>
+    <div class="mini-list">
+      ${row('#/appearance', 'key', 'إعدادات متقدمة', 'قواعد الحجز والمواعيد، جوجل، المقاسات واللوجو')}
+      ${row('#/bot', 'whatsapp', 'المساعد الآلي', 'واقف لحد ما يتربط بالواتساب الرسمي')}
+    </div>
+    <div class="mini-list" style="margin-top:22px">
+      <a class="mini-row" href="${ROOT}index.html" target="_blank" rel="noopener"><span class="mi">${icon('eye')}</span><span class="mt"><b>افتح الويب سايت</b></span></a>
+      <button class="mini-row" type="button" data-out><span class="mi">${icon('arrow')}</span><span class="mt"><b>تسجيل الخروج</b></span></button>
+    </div>`;
+  $('[data-out]', main).onclick = logOut;
+}
+
+// ============ حجز جديد: زرار واحد من أي مكان ============
+async function newBooking() {
+  const v = await formBox(`<b>حجز جديد</b><p>العميل ده دفع العربون؟</p>
+    <div class="nb"><button class="btn btn-dark" value="hold">لسه ما دفعش</button><small>الأيام تتحجزله ساعة، والرد يطلعلك مكتوب بالحساب وبيانات التحويل.</small>
+    <button class="btn btn-outline" value="done">الحجز متأكد</button><small>تسجّله في الشيت على طول، والأيام تتقفل.</small></div>
+    <div class="olink-act sm"><button class="linklike" type="button" data-x>رجوع</button></div>`);
+  if (!v) return;
+  if (v.by === 'done') { location.hash = '#/ledger/new'; return; }
+  await holdBooking();
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-newbk]')) newBooking(); });
 
 // ============ تسجيل الدخول ============
 function loginView(msg = '') {
@@ -963,13 +1009,11 @@ const TH_GROUPS = [
     ['galH', 'ارتفاع الصور – موبايل', 'range', 180, 520, 10, 'px'], ['galHD', 'ارتفاع الصور – كمبيوتر', 'range', 280, 700, 10, 'px'],
   ]],
 ];
-const TX_LABELS = { cancelPolicy: 'سياسة الإلغاء (بتظهر في صفحة الشاليه وطلب الحجز)', quietHours: 'ساعات الهدوء', villagesTitle: 'عنوان قسم القرى', villagesSub: 'السطر تحت عنوان القرى', moreVillages: 'زرار عرض كل القرى', searchBtn: 'كلمة زرار البحث',
-  footerTitle: 'عنوان الفوتر', rentInfoTitle: 'عنوان صندوق ملاحظات الإيجار', checkin: 'ميعاد الدخول', checkout: 'ميعاد المغادرة',
+const TX_LABELS = { cancelPolicy: 'سياسة الإلغاء (بتظهر في صفحة الشاليه وطلب الحجز)', quietHours: 'ساعات الهدوء',   footerTitle: 'عنوان الفوتر', checkin: 'ميعاد الدخول', checkout: 'ميعاد المغادرة',
   depositNote: 'ملاحظة التأمين المسترد', seasonNote: 'ملاحظة أسعار الويك إند والمواسم', requestNote: 'الرسالة تحت طلب الحجز',
-  searchVillage: 'خانة البحث: القرية', searchOffer: 'خانة البحث: بيع أو إيجار', navHome: 'القايمة: الرئيسية', navBook: 'القايمة: احجز شاليه', navContact: 'القايمة: تواصل معنا',
-  copyright: 'اسم حقوق النشر في الفوتر', btnRequest: 'زرار طلب الحجز', btnViewing: 'زرار طلب المعاينة', btnDates: 'زرار اختيار التواريخ', hkNote: 'شرح الهاوس كيبنج' };
-const SH_LABELS = { villageCount: 'عدد الشاليهات على كروت القرى', socials: 'أيقونات السوشيال والتواصل في الفوتر', rentInfo: 'صندوق "قبل ما تحجز" في صفحة الشاليه',
-  share: 'زرار مشاركة الشاليه', thumbs: 'الصور الصغيرة تحت معرض الصور', autoplay: 'حركة الصور التلقائية' };
+  navHome: 'القايمة: الرئيسية', navBook: 'القايمة: احجز شاليه', navContact: 'القايمة: تواصل معنا',
+  copyright: 'اسم حقوق النشر في الفوتر', btnRequest: 'زرار طلب الحجز', btnViewing: 'زرار طلب المعاينة', };
+const SH_LABELS = { socials: 'أيقونات السوشيال والتواصل في الفوتر', share: 'زرار مشاركة الشاليه', thumbs: 'الصور الصغيرة تحت معرض الصور', autoplay: 'حركة الصور التلقائية' };
 
 async function appearanceView() {
   const main = shell('appearance', '<div class="skeleton"></div>');
@@ -985,27 +1029,27 @@ async function appearanceView() {
     ? `<label class="field th-field">${label}<span class="th-color"><input type="color" data-k="${k}" value="${esc(cur(k))}"><code>${esc(cur(k))}</code></span></label>`
     : `<label class="field th-field">${label} <b class="th-val" data-v="${k}">${fmt(cur(k), u)}</b><input type="range" data-k="${k}" data-u="${u}" min="${min}" max="${max}" step="${step}" value="${cur(k)}"></label>`;
   main.innerHTML = `
-  <div class="admin-top"><div><h1>شكل الموقع والمقاسات</h1><p>أي تغيير بيظهر في المعاينة على طول، ومش بيتنشر للعملاء غير لما تضغط حفظ.</p></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" type="button" id="th-reset">رجوع للشكل الافتراضي</button><button class="btn btn-gold" type="button" id="th-save">حفظ ونشر</button></div></div>
+  <div class="admin-top"><div><h1>إعدادات متقدمة</h1><p>التغيير بيظهر في المعاينة، ومش بينزل للناس غير لما تحفظ.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-outline" type="button" id="th-reset">رجوع للشكل الافتراضي</button></div></div>
   <div class="th-layout">
     <div class="th-form">
-      <p class="hint" style="margin:0 2px 4px">ألوان الموقع وخطوطه ثابتة على هوية عقار مُحارب، علشان الشكل يفضل واحد في كل الصفحات.</p>
+      <p class="hint" style="margin:0 2px 4px">ألوان الويب سايت وخطوطه ثابتة على هوية عقار مُحارب، علشان الشكل يفضل واحد في كل الصفحات.</p>
       ${TH_GROUPS.filter(([g]) => !['الألوان', 'الواجهة (أول الصفحة الرئيسية)', 'كروت القرى'].includes(g)).map(([g, fs]) => `<section class="box"><h2>${g}</h2><div class="g2">${fs.map(field).join('')}</div></section>`).join('')}
 
       <section class="box"><h2>الهوية</h2>
         <div class="g2">
           <div class="field">اللوجو (يفضّل PNG بخلفية شفافة)<div class="th-img" data-img="brand.logo"></div></div>
           <div class="field">أيقونة تاب المتصفح (مربعة)<div class="th-img" data-img="brand.favicon"></div></div>
-          <label class="field">اسم الموقع<input data-g="brand.name" value="${esc(th.brand.name || '')}" placeholder="عقار محارب"></label>
+          <label class="field">اسم الويب سايت<input data-g="brand.name" value="${esc(th.brand.name || '')}" placeholder="عقار محارب"></label>
           <label class="field">الاسم بالإنجليزي<input data-g="brand.latin" value="${esc(th.brand.latin || '')}" placeholder="AQAR MOHAREB" dir="ltr"></label>
         </div></section>
-      <section class="box"><h2>الموقع بيعرض إيه؟</h2><p class="hint">اختار قرية واحدة والموقع كله يبقى ليها بس. القرى التانية بتستخبى ومش بتتمسح، وترجع بمجرد ما تختار "كل القرى".</p>
-        <label class="field">الموقع يعرض<select id="th-focus"><option value="">كل القرى</option></select></label></section>
-      <section class="box"><h2>جوجل والمشاركة</h2><p class="hint">ده اللي بيظهر في نتايج جوجل ولما حد يشارك لينك الموقع.</p>
+      <section class="box"><h2>الويب سايت بيعرض إيه؟</h2><p class="hint">اختار قرية واحدة والويب سايت كله يبقى ليها بس. القرى التانية بتستخبى ومش بتتمسح، وترجع بمجرد ما تختار "كل القرى".</p>
+        <label class="field">الويب سايت يعرض<select id="th-focus"><option value="">كل القرى</option></select></label></section>
+      <section class="box"><h2>جوجل والمشاركة</h2><p class="hint">ده اللي بيظهر في نتايج جوجل ولما حد يشارك لينك الويب سايت.</p>
         <div class="g2">
-          <label class="field">عنوان الموقع في جوجل<input data-g="seo.title" maxlength="70" value="${esc(th.seo.title || '')}" placeholder="عقار محارب | شاليهات للبيع والإيجار"></label>
+          <label class="field">عنوان الويب سايت في جوجل<input data-g="seo.title" maxlength="70" value="${esc(th.seo.title || '')}" placeholder="عقار محارب | شاليهات للبيع والإيجار"></label>
           <div class="field">صورة المشاركة (1200×630 أفضل)<div class="th-img" data-img="seo.image"></div></div>
-          <label class="field" style="grid-column:1/-1">وصف الموقع في جوجل<textarea data-g="seo.description" rows="2" maxlength="170" placeholder="اختار قريتك وشاليهك، وشوف الأيام المتاحة واحجز بسهولة.">${esc(th.seo.description || '')}</textarea></label>
+          <label class="field" style="grid-column:1/-1">وصف الويب سايت في جوجل<textarea data-g="seo.description" rows="2" maxlength="170" placeholder="اختار قريتك وشاليهك، وشوف الأيام المتاحة واحجز بسهولة.">${esc(th.seo.description || '')}</textarea></label>
         </div></section>
       <section class="box"><h2>قواعد الحجز</h2>
         <div class="field">أيام الويك إند (الليلة دي بتتحسب بسعر الويك إند)
@@ -1017,18 +1061,20 @@ async function appearanceView() {
         </div></section>
       <section class="box"><h2>أنواع الوحدات</h2><p class="hint">بتظهر للعميل في خطوة اختيار نوع الوحدة. آخر نوع (أكبر عدد غرف) بيجيب كمان الشاليهات اللي غرفها أكتر منه.</p>
         <div id="units"></div><div><button class="btn btn-outline" type="button" id="unit-add">+ إضافة نوع</button></div></section>
-      <section class="box"><h2>النصوص</h2><p class="hint">اللي تسيبه فاضي بيرجع للنص الافتراضي.</p>
+      <section class="box"><h2>النصوص والمواعيد والسياسات</h2><p class="hint">اللي تسيبه فاضي بيرجع للنص الافتراضي.</p>
         <div class="g2">${Object.entries(TX_LABELS).map(([k, l]) => `<label class="field">${l}<input data-t="${k}" value="${esc(th.texts[k] || '')}" placeholder="${esc(TEXT_DEFAULTS[k])}"></label>`).join('')}</div>
         <label class="field" style="margin-top:12px">تعليمات الإقامة (بتظهر في صفحة الشاليه وطلب الحجز — كل تعليمة في سطر)<textarea data-t="houseRules" rows="6">${esc(th.texts.houseRules || '')}</textarea></label></section>
       <section class="box"><h2>إظهار وإخفاء</h2>
         <div class="checks">${Object.entries(SH_LABELS).map(([k, l]) => `<label><input type="checkbox" data-s="${k}" ${(th.show[k] ?? SHOW_DEFAULTS[k]) ? 'checked' : ''}>${l}</label>`).join('')}</div></section>
+      <div class="save-bar"><button class="btn btn-dark" type="button" id="th-save">حفظ ونشر</button></div>
     </div>
     <aside class="th-preview">
       <div class="th-prev-bar"><select id="th-page"><option value="index.html">الرئيسية</option><option value="__chalet">صفحة شاليه</option></select>
         <div class="th-dev"><button type="button" data-w="390" aria-pressed="true">موبايل</button><button type="button" data-w="1200">كمبيوتر</button></div></div>
-      <div class="th-frame-wrap"><iframe id="th-frame" title="معاينة الموقع" src="${ROOT}index.html?preview=1"></iframe></div>
+      <div class="th-frame-wrap"><iframe id="th-frame" title="معاينة الويب سايت" src="${ROOT}index.html?preview=1"></iframe></div>
     </aside>
   </div>`;
+  { const f = $('.th-form', main); const by = (x) => $$('section.box', f).find((s) => s.querySelector('h2')?.textContent.includes(x)); ['قواعد الحجز', 'النصوص'].reverse().forEach((x) => { const s = by(x); if (s) f.querySelector('.hint').after(s); }); foldBoxes(f, -1); }
   const frame = $('#th-frame', main);
   const push = () => { try { frame.contentWindow.__applyTheme && frame.contentWindow.__applyTheme(th); } catch { /* */ } };
   frame.addEventListener('load', () => setTimeout(push, 400));
@@ -1102,7 +1148,7 @@ async function appearanceView() {
       const t2 = { ...(c?.theme || {}) }; if (fs.value) t2.focus = fs.value; else delete t2.focus;
       const { error: er } = await sb.from('site_settings').update({ theme: t2 }).eq('id', 1);
       if (er) return fail(er);
-      toast(fs.value ? 'الموقع بقى للقرية دي بس' : 'رجعت كل القرى');
+      toast(fs.value ? 'الويب سايت بقى للقرية دي بس' : 'رجعت كل القرى');
     });
   }
   $('#th-reset', main).addEventListener('click', () => {
@@ -1116,7 +1162,7 @@ async function appearanceView() {
     const { error: er } = await sb.from('site_settings').update({ theme: clean }).eq('id', 1);
     b.disabled = false;
     if (er) return fail(er);
-    toast('اتحفظ واتنشر على الموقع');
+    toast('اتحفظ واتنشر على الويب سايت');
   });
 }
 function appearanceViewReset(main, th, push) {
@@ -1131,7 +1177,7 @@ function appearanceViewReset(main, th, push) {
   push();
 }
 
-// ============ إعدادات الموقع ============
+// ============ إعدادات الويب سايت ============
 async function settingsView() {
   const main = shell('settings', '<div class="skeleton"></div>');
   const { data: s, error } = await sb.from('site_settings').select('*').eq('id', 1).single();
@@ -1141,57 +1187,43 @@ async function settingsView() {
   const val = (k) => esc(s[k] ?? '');
   main.innerHTML = `
   <form id="f">
-    <div class="admin-top"><div><h1>إعدادات الموقع</h1><p>أي تعديل هنا بيظهر في الموقع أول ما تضغط حفظ</p></div><button class="btn btn-gold" type="submit">حفظ التغييرات</button></div>
+    <div class="admin-top"><div><h1>الصفحة الرئيسية والتواصل</h1><p>افتح الجزء اللي عايزه، عدّل، واحفظ.</p></div></div>
     <div style="display:flex;flex-direction:column;gap:20px">
-      <section class="box"><h2>واجهة الصفحة الرئيسية</h2><p class="hint">الصورة والكلام اللي العميل بيشوفهم أول ما يفتح الموقع</p>
+      <section class="box"><h2>الصورة الكبيرة والعنوان</h2><p class="hint">أول حاجة العميل بيشوفها. التغيير بيوصل للويب سايت خلال دقايق.</p>
         <div class="form-cols">
           <div class="col-main"><div id="imgs"></div></div>
           <div class="col-main">
             <label class="field">العنوان الرئيسي<input name="hero_title" value="${val('hero_title')}"></label>
-            <label class="field">النص تحت العنوان<textarea name="hero_subtitle" rows="3">${val('hero_subtitle')}</textarea></label>
           </div>
         </div>
       </section>
-      <section class="box"><h2>قسم «مين محارب»</h2><p class="hint">بيظهر في الصفحة الرئيسية تحت القرى — لما تعلّم «ظاهر» ويكون فيه كلام</p>
-        <label style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><input type="checkbox" name="about_visible" style="width:20px;height:20px;min-height:0;padding:0;accent-color:#8A6D35" ${s.about_visible ? 'checked' : ''}> ظاهر في الموقع</label>
+      <section class="box"><h2>قسم «مين محارب»</h2><p class="hint">بيظهر لما العميل يدوس على «مين مُحارب؟»</p>
         <div class="form-cols">
           <div class="col-main"><div class="hint" style="margin-bottom:6px">صورتك (مربعة أحسن)</div><div id="about-img"></div></div>
           <div class="col-main">
-            <label class="field">العنوان<input name="about_title" value="${val('about_title')}" placeholder="مين محارب؟"></label>
             <label class="field">الكلام عنك<textarea name="about_text" rows="6" placeholder="عرّف الزبون بيك وبخبرتك في راس سدر…">${val('about_text')}</textarea></label>
           </div>
         </div>
-        <div class="hint" style="margin:12px 0 6px">أرقام بتظهر في مربعات (اللي تسيبه فاضي مش هيظهر) — <b>حط أرقام حقيقية بس</b></div>
-        <div class="g3" id="about-stats">${[0, 1, 2].map((i) => { const x = (s.about_stats || [])[i] || {}; return `<div style="display:flex;gap:6px"><input name="stat_n${i}" value="${esc(x.n || '')}" placeholder="75+" style="width:72px;flex-shrink:0;min-height:44px;padding:0 10px;border:1px solid #E4DFD5;border-radius:12px"><input name="stat_t${i}" value="${esc(x.t || '')}" placeholder="قرية في راس سدر" style="flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid #E4DFD5;border-radius:12px"></div>`; }).join('')}</div>
-        <div class="box" style="margin-top:12px;background:#FAF9F6">
-          <label style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="about_clients_auto" style="width:20px;height:20px;min-height:0;padding:0;accent-color:#8A6D35" ${s.about_clients_auto ? 'checked' : ''}> مربع «عدد العملاء» يتحسب تلقائي من الحجوزات</label>
-          <p class="hint" style="margin:6px 0 10px">كل عميل (رقم موبايل) ليه حجز مقبول بيتزود لوحده. اكتب عدد عملائك من قبل الموقع علشان يتضافوا عليه. دلوقتي: <b id="cc-now">…</b></p>
-          <div class="g3">
-            <label class="field">عملاء قبل الموقع<input type="number" min="0" name="about_clients_base" value="${s.about_clients_base ?? 0}"></label>
-            <label class="field">الكلام تحت الرقم<input name="about_clients_label" value="${val('about_clients_label')}" placeholder="عميل اتعامل معانا"></label>
-          </div>
-        </div>
-        <label class="field" style="margin-top:12px">عنوان قسم الآراء<input name="reviews_title" value="${val('reviews_title')}" placeholder="آراء عملائنا"></label>
       </section>
       <section class="box"><h2>بيانات التواصل</h2>
         <div class="g3">
           <label class="field">رقم التليفون<input type="tel" name="phone" value="${val('phone')}" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx"></label>
           <label class="field">رقم الواتساب<input type="tel" name="whatsapp" value="${val('whatsapp')}" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx"></label>
-          <label class="field">عنوان المكتب<input name="address" value="${val('address')}"></label>
+          <label class="field">العنوان<input name="address" value="${val('address')}"></label>
         </div>
         <label class="field">رسالة الواتساب الجاهزة<input name="whatsapp_message" value="${val('whatsapp_message')}"></label>
         <p class="hint" style="margin:0">{code} بيتبدل بكود الشاليه، و{village} باسم القرية.</p>
       </section>
       <section class="box"><h2>السوشيال ميديا</h2>
-        <p class="hint" style="margin:0">حط لينك كل حساب كامل (بيبدأ بـ https://) — اللي تسيبه فاضي مش هيظهر في الموقع.</p>
+        <p class="hint" style="margin:0">حط لينك كل حساب كامل (بيبدأ بـ https://) — اللي تسيبه فاضي مش هيظهر في الويب سايت.</p>
         <div class="g3">
           <label class="field">فيسبوك<input type="url" name="facebook" value="${val('facebook')}" dir="ltr" placeholder="https://facebook.com/..."></label>
           <label class="field">إنستجرام<input type="url" name="instagram" value="${val('instagram')}" dir="ltr" placeholder="https://instagram.com/..."></label>
           <label class="field">تيك توك<input type="url" name="tiktok" value="${val('tiktok')}" dir="ltr" placeholder="https://tiktok.com/@..."></label>
         </div>
       </section>
-      <section class="box"><h2>إشعار واتساب بالحجوزات الجديدة</h2>
-        <p class="hint" style="margin:0;line-height:1.9">أول ما عميل يبعت طلب حجز من الموقع، هتوصلك رسالة واتساب فيها كل التفاصيل.<br>
+      <section class="box"><h2>تنبيهات الواتساب ليك</h2>
+        <p class="hint" style="margin:0;line-height:1.9">أول ما عميل يبعت طلب حجز من الويب سايت، هتوصلك رسالة واتساب فيها كل التفاصيل.<br>
           <b>التفعيل مرة واحدة:</b> ١) سجّل الرقم <b dir="ltr">+34 684 728 023</b> على موبايلك. ٢) ابعتله على واتساب الرسالة دي بالظبط: <b dir="ltr">I allow callmebot to send me messages</b> ٣) هيرد عليك خلال دقيقتين بـ <b>apikey</b> — حطه هنا مع رقمك واضغط حفظ.</p>
         <div class="g3">
           <label class="field">رقم الواتساب اللي يوصله الإشعار<input type="tel" name="wa_phone" value="${nv('wa_phone')}" dir="ltr" style="text-align:right" placeholder="+2010xxxxxxxx"></label>
@@ -1201,11 +1233,12 @@ async function settingsView() {
         <div><button class="btn btn-outline" type="button" id="wa-test">ابعت رسالة تجربة</button></div>
       </section>
     </div>
+    <div class="save-bar"><button class="btn btn-dark" type="submit">حفظ التغييرات</button></div>
   </form>`;
   const heroList = [...new Set([s.hero_image, ...(s.hero_images || [])].filter(Boolean))];
   const imgs = imageManager($('#imgs', main), { images: heroList, folder: 'hero', current: s.hero_image, currentLabel: 'ظاهرة الآن', pickMode: true });
   const aboutImg = imageManager($('#about-img', main), { images: s.about_photo ? [s.about_photo] : [], folder: 'about' });
-  sb.rpc('client_count').then(({ data }) => { const el = $('#cc-now', main); if (el) el.textContent = `${num(data ?? 0)} عميل`; });
+  foldBoxes(main);
   const form = $('#f', main);
   $('#wa-test', main).addEventListener('click', async () => {
     const { error: te } = await sb.rpc('test_admin_wa');
@@ -1216,13 +1249,8 @@ async function settingsView() {
     e.preventDefault();
     const fd = new FormData(form);
     const row = { hero_image: imgs.current, hero_images: imgs.list };
-    ['hero_title', 'hero_subtitle', 'phone', 'whatsapp', 'address', 'whatsapp_message', 'facebook', 'instagram', 'tiktok', 'about_title', 'about_text', 'reviews_title'].forEach((k) => { row[k] = sOrNull(fd.get(k)); });
-    row.about_visible = !!fd.get('about_visible');
-    row.about_clients_auto = !!fd.get('about_clients_auto');
-    row.about_clients_base = Math.max(0, Number(fd.get('about_clients_base')) || 0);
-    row.about_clients_label = sOrNull(fd.get('about_clients_label'));
+    ['hero_title', 'phone', 'whatsapp', 'address', 'whatsapp_message', 'facebook', 'instagram', 'tiktok', 'about_text'].forEach((k) => { row[k] = sOrNull(fd.get(k)); });
     row.about_photo = aboutImg.list[0] || null;
-    row.about_stats = [0, 1, 2].map((i) => ({ n: String(fd.get('stat_n' + i) || '').trim(), t: String(fd.get('stat_t' + i) || '').trim() })).filter((x) => x.n || x.t);
     form.classList.add('busy');
     const { error: er } = await sb.from('site_settings').update(row).eq('id', 1);
     let ph = sOrNull(fd.get('wa_phone'));
@@ -1241,7 +1269,8 @@ const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ما
 const dstr = (s) => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return `${num(d)} ${MONTHS_AR[m - 1]}`; };
 const nights = (a, b) => Math.round((new Date(b) - new Date(a)) / 86400000);
 const waNum = (n) => { let d = String(n || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '2' + d; return d; };
-const RS = { pending: ['جديد', 'badge-warn'], accepted: ['مقبول', 'badge-ok'], rejected: ['مرفوض', 'badge-off'] };
+const RS = { pending: ['جديد', 'badge-warn'], accepted: ['مؤكد', 'badge-ok'], rejected: ['ملغي', 'badge-off'] };
+const newBtn = `<button class="btn btn-dark" type="button" data-newbk>${icon('check')} حجز جديد</button>`;
 
 // «أهلًا أستاذ أحمد» ، ولو العميل من غير اسم: «أهلًا بحضرتك»
 const helloTo = (n) => { const w = String(n || '').trim(); return !w || w.startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا بحضرتك أ/ ${w.split(/\s+/)[0]}`; };
@@ -1264,9 +1293,32 @@ const depositBox = (amount, sub) => formBox(`<b>العربون وصل؟</b><p>${
   <div class="olink-act"><button class="btn btn-dark" value="yes">وصل</button><button class="btn btn-outline" value="no">لسه</button></div>
   <div class="olink-act sm"><button class="linklike" type="button" data-x>رجوع</button></div>`);
 
+// عميل كلمك على واتساب من غير الويب سايت: نفس خطوات الطلب بالظبط
+async function holdBooking() {
+  const { data: CHS } = await sb.from('chalets').select('id, code, title').eq('offer_type', 'rent').order('code');
+  const t0 = todayISO();
+  const v = await formBox(`<b>حجز لعميل لسه ما دفعش</b><p>الأيام هتتحجز للعميل ساعة، والرد هيطلعلك مكتوب بالحساب.</p>
+    <div class="inq-f">
+      <label class="field wide">الشاليه<select name="ch" required>${(CHS || []).map((c) => `<option value="${c.id}">${esc(c.code)}${c.title ? ` · ${esc(c.title)}` : ''}</option>`).join('')}</select></label>
+      <label class="field">الوصول<input name="a" type="date" required min="${t0}"></label>
+      <label class="field">المغادرة<input name="b" type="date" required min="${addDays(t0, 1)}"></label>
+      <label class="field">الاسم<input name="n" required minlength="2" maxlength="80"></label>
+      <label class="field">الموبايل<input name="p" type="tel" inputmode="tel" dir="ltr" required pattern="[0-9+ ]{8,20}" title="رقم موبايل صحيح"></label>
+      <label class="field wide">عدد الأفراد<input name="g" type="number" inputmode="numeric" min="1" max="30" required value="2"></label>
+    </div>
+    <div class="olink-act"><button class="btn btn-dark" value="ok">احجزله وجهّز الرد</button><button class="btn btn-outline" type="button" data-x>رجوع</button></div>`, (f) => {
+    f.a.onchange = () => { f.b.min = f.a.value ? addDays(f.a.value, 1) : ''; if (f.a.value && f.b.value <= f.a.value) f.b.value = addDays(f.a.value, 1); };
+  });
+  if (!v) return;
+  const f = v.f;
+  const { data, error } = await sb.rpc('admin_new_inquiry', { p_chalet: f.ch.value, p_in: f.a.value, p_out: f.b.value, p_guests: nOrNull(f.g.value), p_name: sOrNull(f.n.value), p_phone: sOrNull(f.p.value) });
+  if (error || !data) { fail(error || new Error('empty'), String(error?.message).includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة' : 'حصلت مشكلة، جرّب تاني'); return; }
+  location.href = `b?o=${data}`;
+}
+
 async function requestsView(open, ref) {
   const main = shell('requests', '<div class="skeleton"></div>');
-  let filter = 'pending';
+  let filter = 'new';
   let inqs = []; let shut = new Map(); let CHS = [];
   const loadInq = async () => {
     const t0 = todayISO();
@@ -1287,8 +1339,6 @@ async function requestsView(open, ref) {
     return data;
   };
   let rows = await load();
-  if (open) filter = open;
-  else if (inqs.length && !rows.some((r) => r.status === 'pending')) filter = 'inq';
   // رسايل الواتساب الجاهزة (من «إعدادات البوت»)
   const { data: MSG } = await sb.from('bot_config').select('confirm_msg, booked_msg').eq('id', 1).maybeSingle();
   // الطلب ده كان متأكد قبل كده (ليه حجز في الشيت)؟
@@ -1342,27 +1392,6 @@ async function requestsView(open, ref) {
       <div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" type="button" data-iedit>تعديل</button><button class="btn btn-outline" style="flex:1" type="button" data-iok ${bad.length ? 'disabled' : ''}>سجّله أنا</button><button class="btn btn-outline" style="flex:1" type="button" data-ino>${on ? 'إلغاء' : 'مش متاح'}</button></div>
     </article>`;
   };
-  // عميل كلمك على واتساب من غير الويب سايت: نفس خطوات الطلب بالظبط
-  const inqNew = async () => {
-    const t0 = todayISO();
-    const v = await formBox(`<b>حجز من واتساب</b><p>الأيام هتتحجز للعميل ساعة، والرد هيطلعلك مكتوب بالحساب.</p>
-      <div class="inq-f">
-        <label class="field wide">الشاليه<select name="ch" required>${CHS.map((c) => `<option value="${c.id}">${esc(c.code)}${c.title ? ` · ${esc(c.title)}` : ''}</option>`).join('')}</select></label>
-        <label class="field">الوصول<input name="a" type="date" required min="${t0}"></label>
-        <label class="field">المغادرة<input name="b" type="date" required min="${addDays(t0, 1)}"></label>
-        <label class="field">الاسم<input name="n" required minlength="2" maxlength="80"></label>
-        <label class="field">الموبايل<input name="p" type="tel" inputmode="tel" dir="ltr" required pattern="[0-9+ ]{8,20}" title="رقم موبايل صحيح"></label>
-        <label class="field wide">عدد الأفراد<input name="g" type="number" inputmode="numeric" min="1" max="30" required value="2"></label>
-      </div>
-      <div class="olink-act"><button class="btn btn-dark" value="ok">احجزله وجهّز الرد</button><button class="btn btn-outline" type="button" data-x>رجوع</button></div>`, (f) => {
-      f.a.onchange = () => { f.b.min = f.a.value ? addDays(f.a.value, 1) : ''; if (f.a.value && f.b.value <= f.a.value) f.b.value = addDays(f.a.value, 1); };
-    });
-    if (!v) return;
-    const f = v.f;
-    const { data, error } = await sb.rpc('admin_new_inquiry', { p_chalet: f.ch.value, p_in: f.a.value, p_out: f.b.value, p_guests: nOrNull(f.g.value), p_name: sOrNull(f.n.value), p_phone: sOrNull(f.p.value) });
-    if (error || !data) { fail(error || new Error('empty'), String(error?.message).includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة' : 'حصلت مشكلة، جرّب تاني'); return; }
-    location.href = `b?o=${data}`;
-  };
   const inqEdit = async (r) => {
     const v = await formBox(`<b>تعديل الاستفسار</b><p>السعر بيتحسب لوحده لما تغيّر الشاليه أو التواريخ.</p>
       <div class="inq-f">
@@ -1386,17 +1415,16 @@ async function requestsView(open, ref) {
     toast('اتحفظ التعديل'); return true;
   };
   const draw = () => {
-    const list = filter === 'inq' ? [] : filter === 'all' ? rows : rows.filter((r) => r.status === filter);
-    const c = (k) => k === 'inq' ? inqs.length : rows.filter((r) => k === 'all' || r.status === k).length;
+    const list = filter === 'all' ? rows : rows.filter((r) => r.status === (filter === 'new' ? 'pending' : filter));
+    const c = (k) => (k === 'new' ? inqs.length : 0) + rows.filter((r) => k === 'all' || r.status === (k === 'new' ? 'pending' : k)).length;
     main.innerHTML = `
-      <div class="admin-top"><div><h1>طلبات الحجز</h1><p>لما تقبل طلب إيجار، أيامه بتتقفل في التقويم تلقائي</p></div></div>
+      <div class="admin-top"><div><h1>الطلبات</h1></div>${newBtn}</div>
       <div class="tabs" role="tablist" style="margin-bottom:16px;max-width:560px">
-        ${[['inq', 'طلبات واتساب'], ['pending', 'جديدة'], ['accepted', 'مقبولة'], ['rejected', 'مرفوضة'], ['all', 'الكل']].map(([k, t]) => `<button role="tab" type="button" data-f="${k}" aria-selected="${filter === k}">${t} (${num(c(k))})</button>`).join('')}
+        ${[['new', 'جديدة'], ['accepted', 'مؤكدة'], ['rejected', 'ملغية'], ['all', 'الكل']].map(([k, t]) => `<button role="tab" type="button" data-f="${k}" aria-selected="${filter === k}">${t} (${num(c(k))})</button>`).join('')}
       </div>
-      ${filter === 'rejected' && list.length ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><small class="muted">الحجز اللي كان متأكد بيرجع متأكد على طول ويرجع في الشيت، والطلب اللي ما اتأكدش بيرجع «جديد».</small><button class="btn btn-outline btn-sm" style="color:#8A3B2E;border-color:#D9B8B0" type="button" data-purge-all>حذف كل المرفوضة نهائي</button></div>` : ''}
-      ${filter === 'inq' ? `<p class="hint" style="margin:0 0 14px">دوس «متاح» والأيام تتحجز للعميل ساعة، وابعتله الرد. لما العربون يوصل، سجّله والحجز ينزل في الشيت لوحده.</p>
-        <button class="btn btn-outline" style="margin:0 0 14px;width:100%" type="button" data-inew>${icon('whatsapp')} حجز من واتساب</button>` : ''}
-      <div class="req-grid">${filter === 'inq' ? (inqs.map(inqCard).join('') || '<div class="empty">مفيش استفسارات جديدة</div>') : list.length ? list.map((r) => {
+      ${filter === 'rejected' && list.length ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><small class="muted">الحجز اللي كان متأكد بيرجع متأكد على طول ويرجع في الشيت، والطلب اللي ما اتأكدش بيرجع «جديد».</small><button class="btn btn-outline btn-sm" style="color:#8A3B2E;border-color:#D9B8B0" type="button" data-purge-all>حذف كل الملغية نهائي</button></div>` : ''}
+      ${filter === 'new' && inqs.length ? `<p class="hint" style="margin:0 0 14px">دوس «متاح» والأيام تتحجز للعميل ساعة، وابعتله الرد. لما العربون يوصل سجّله، والحجز ينزل في الشيت لوحده.</p>` : ''}
+      <div class="req-grid">${filter === 'new' ? inqs.map(inqCard).join('') : ''}${list.length ? list.map((r) => {
         const [lbl, cls] = RS[r.status];
         const n = r.check_in ? nights(r.check_in, r.check_out) : 0;
         return `<article class="box req" data-id="${r.id}">
@@ -1421,19 +1449,18 @@ async function requestsView(open, ref) {
             : r.status === 'accepted' ? `${bk(r) && !Number(bk(r).arboun) && r.check_in > todayISO() ? '<button class="btn btn-dark" type="button" data-arb>العربون وصل</button>' : ''}<div style="display:flex;gap:8px">${bk(r) ? `<a class="btn btn-outline" style="flex:1" href="#/ledger/${bk(r).id}">تعديل الحجز</a>` : ''}<button class="btn btn-outline" style="flex:1" type="button" data-rej>إلغاء الحجز</button></div>`
             : `<div style="display:flex;gap:8px"><button class="btn btn-outline" style="flex:1" type="button" data-back>${wasOk(r) ? 'رجّع الحجز' : 'رجّعه للطلبات الجديدة'}</button><button class="btn btn-outline" style="color:#8A3B2E;border-color:#D9B8B0" type="button" data-purge>حذف نهائي</button></div>`}
         </article>`;
-      }).join('') : '<div class="empty">مفيش طلبات هنا</div>'}</div>`;
+      }).join('') : filter === 'new' && inqs.length ? '' : '<div class="empty">مفيش طلبات هنا</div>'}</div>`;
   };
   main.addEventListener('click', async (e) => {
     const f = e.target.closest('[data-f]');
     if (f) { filter = f.dataset.f; draw(); return; }
     if (e.target.closest('[data-purge-all]')) {
       const ids = rows.filter((r) => r.status === 'rejected').map((r) => r.id);
-      if (!ids.length || !(await confirmBox('حذف كل المرفوضة؟', `هيتمسح ${num(ids.length)} طلب نهائي ومش هتقدر ترجّعهم. الحجوزات اللي في الشيت مش هتتأثر.`, 'حذف نهائي'))) return;
+      if (!ids.length || !(await confirmBox('حذف كل الملغية؟', `هيتمسح ${num(ids.length)} طلب نهائي ومش هتقدر ترجّعهم. الحجوزات اللي في الشيت مش هتتأثر.`, 'حذف نهائي'))) return;
       const { error } = await sb.from('booking_requests').delete().in('id', ids);
       if (error) return fail(error);
       toast('اتمسحوا نهائي'); rows = await load(); draw(); return;
     }
-    if (e.target.closest('[data-inew]')) { await inqNew(); return; }
     const ic = e.target.closest('[data-inq]');
     if (ic) {
       const r = inqs.find((x) => x.id === Number(ic.dataset.inq)); if (!r) return;
@@ -1635,6 +1662,43 @@ async function reviewsView() {
 }
 
 // ============ مساعد واتساب ============
+// ============ رسايل الواتساب الجاهزة ============
+const MSGS = [
+  ['مع الحجز', [
+    ['confirm_msg', 'بيانات التحويل', 'بتنزل في آخر رد «الشاليه متاح»، بعد الحساب'],
+    ['booked_msg', 'تم الحجز', 'الكلمات {الشاليه} {الوصول} {المغادرة} {الليالي} {اللينك} {اللوكيشن} بتتبدل لوحدها'],
+    ['arrive_msg', 'مستنينك بكره', 'الكلمات {الشاليه} {الوصول} {الباقي} {التأمين} {اللوكيشن} بتتبدل لوحدها'],
+    ['house_rules_msg', 'تعليمات الإقامة', 'زرارها تحت «مستنينك»'],
+    ['leave_msg', 'يوم المغادرة', 'الكلمات {الشاليه} {المغادرة} {التأمين} بتتبدل لوحدها'],
+    ['review_msg', 'طلب الرأي', 'كلمة {اللينك} بتتبدل بلينك الرأي'],
+  ]],
+  ['للي بيسأل على الواتساب', [
+    ['rent_ask_msg', 'بيسأل على إيجار', 'انسخها وابعتها'],
+    ['sale_ask_msg', 'عايز يشتري', 'انسخها وابعتها'],
+    ['offer_ask_msg', 'عايز يبيع شاليهه', 'انسخها وابعتها'],
+    ['unavailable_msg', 'الشاليه مش متاح', 'انسخها وابعتها'],
+  ]],
+];
+async function messagesView() {
+  const main = shell('messages', '<div class="skeleton"></div>');
+  const { data: C, error } = await sb.from('bot_config').select('*').eq('id', 1).single();
+  if (error) return fail(error);
+  main.innerHTML = `<div class="admin-top"><div><h1>رسايل الواتساب</h1><p>دوس على الرسالة، عدّلها، واحفظ.</p></div></div>
+    ${MSGS.map(([g, l]) => `<div class="sec-h"><h2>${g}</h2></div><div class="msgs">${l.map(([k, t, n]) => `<section class="box"><h2>${t}</h2><p class="hint" style="margin:0">${n}</p>
+      <textarea data-m="${k}" rows="${Math.min(16, Math.max(5, String(C[k] || '').split('\n').length + 1))}" maxlength="3000" aria-label="${t}">${esc(C[k] || '')}</textarea>
+      <div style="display:flex;gap:8px"><button class="btn btn-dark" style="flex:1" type="button" data-msave>حفظ</button><button class="btn btn-outline" style="flex:1" type="button" data-mcopy>نسخ</button></div></section>`).join('')}</div>`).join('')}`;
+  foldBoxes(main, -1);
+  main.addEventListener('click', async (e) => {
+    const s = e.target.closest('section.box'); if (!s) return; const a = $('textarea', s);
+    if (e.target.closest('[data-mcopy]')) { try { await navigator.clipboard.writeText(a.value); toast('الرسالة اتنسخت'); } catch { a.select(); toast('انسخها من المربع', true); } }
+    if (e.target.closest('[data-msave]')) {
+      const b = e.target.closest('button'); b.disabled = true;
+      const { error: er } = await sb.from('bot_config').update({ [a.dataset.m]: a.value.trim(), updated_at: new Date().toISOString() }).eq('id', 1);
+      b.disabled = false; if (er) return fail(er); toast('اتحفظت');
+    }
+  });
+}
+
 async function botView() {
   const main = shell('bot', '<div class="skeleton"></div>');
   let tab = 'q';
@@ -1657,7 +1721,7 @@ async function botView() {
   const inp = 'min-height:44px;border:1px solid #E4DFD5;border-radius:12px;padding:8px 12px;font:inherit;width:100%';
   const draw = () => {
     main.innerHTML = `
-      <div class="admin-top"><div><h1>مساعد واتساب</h1><p>المساعد بيرد على العملاء من بيانات الموقع ومن ردودك هنا. اللي مش عارفه بيسألك فيه.</p></div>
+      <div class="admin-top"><div><h1>المساعد الآلي</h1><p>المساعد بيرد على العملاء من بيانات الموقع ومن ردودك هنا. اللي مش عارفه بيسألك فيه.</p></div>
         <span class="badge ${C?.enabled ? 'badge-ok' : 'badge-off'}">${C?.enabled ? 'شغّال' : 'متوقف — لسه مش متربط بواتساب'}</span></div>
       <div class="tabs" role="tablist" style="margin-bottom:16px;max-width:620px">
         ${[['q', `أسئلة مستنية ردك (${num(Q.length)})`], ['a', `ردودك (${num(A.length)})`], ['t', 'جرّب المساعد'], ['s', 'الإعدادات']].map(([k, t]) => `<button role="tab" type="button" data-tab="${k}" aria-selected="${tab === k}">${t}</button>`).join('')}
@@ -1720,18 +1784,8 @@ async function botView() {
       <label class="field">اسم المساعد<input name="assistant_name" required maxlength="60" value="${esc(C?.assistant_name || '')}" style="${inp}"></label>
       <label class="field">رسالة الترحيب<textarea name="greeting" rows="3" maxlength="500" style="${inp}">${esc(C?.greeting || '')}</textarea></label>
       <label class="field">سؤال إيجار ولا بيع<input name="ask_type_msg" maxlength="300" value="${esc(C?.ask_type_msg || '')}" style="${inp}"></label>
-      <label class="field">رسالة الإيجار (التفاصيل اللي بيطلبها من العميل)<textarea name="rent_ask_msg" rows="3" maxlength="800" style="${inp}">${esc(C?.rent_ask_msg || '')}</textarea></label>
-      <label class="field">رسالة البيع<textarea name="sale_ask_msg" rows="3" maxlength="800" style="${inp}">${esc(C?.sale_ask_msg || '')}</textarea></label>
-      <label class="field">رسالة عرض شاليه للبيع (اختيار 3)<textarea name="offer_ask_msg" rows="4" maxlength="1000" style="${inp}">${esc(C?.offer_ask_msg || '')}</textarea></label>
-      <label class="field">لو الشاليه اللي سأل عليه مش متاح<textarea name="unavailable_msg" rows="2" maxlength="500" style="${inp}">${esc(C?.unavailable_msg || '')}</textarea></label>
-      <label class="field">رسالة تأكيد الحجز (قبل التحويل)<textarea name="confirm_msg" rows="5" maxlength="1500" style="${inp}">${esc(C?.confirm_msg || '')}</textarea></label>
-      <label class="field">تعليمات الشاليه (بتتبعت مع رسالة التأكيد)<textarea name="house_rules_msg" rows="8" maxlength="3000" style="${inp}">${esc(C?.house_rules_msg || '')}</textarea></label>
-      <label class="field">رسالة "تم الحجز" (بتتبعت لما تقبل الطلب) — {الشاليه} {الوصول} {المغادرة} {الليالي} {اللينك} {اللوكيشن}<textarea name="booked_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.booked_msg || '')}</textarea></label>
-      <label class="field">رسالة قبل الوصول بيوم (بتظهر في «النهارده») — {الشاليه} {الوصول} {الباقي} {التأمين} {اللوكيشن}<textarea name="arrive_msg" rows="9" maxlength="1500" style="${inp}">${esc(C?.arrive_msg || '')}</textarea></label>
-      <label class="field">رسالة يوم المغادرة — {الشاليه} {المغادرة} {التأمين}<textarea name="leave_msg" rows="9" maxlength="1500" style="${inp}">${esc(C?.leave_msg || '')}</textarea></label>
       <label class="field">رسالة المتابعة (بعد 3 ساعات لو العميل ما ردش على الشاليه)<textarea name="followup_msg" rows="2" maxlength="500" style="${inp}">${esc(C?.followup_msg || '')}</textarea></label>
       <label class="field">الرد على الفويس<textarea name="voice_msg" rows="2" maxlength="500" style="${inp}">${esc(C?.voice_msg || '')}</textarea></label>
-      <label class="field">رسالة التقييم — {اللينك}<textarea name="review_msg" rows="6" maxlength="1500" style="${inp}">${esc(C?.review_msg || '')}</textarea></label>
       <label class="field">حدود المساعد (حاجات ما يعملهاش)<textarea name="rules" rows="4" maxlength="1500" style="${inp}">${esc(C?.rules || '')}</textarea></label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="enabled" ${C?.enabled ? 'checked' : ''}> المساعد شغّال</label>
       <button class="btn btn-gold" type="submit">حفظ</button>
@@ -1798,7 +1852,7 @@ async function botView() {
       if (error) return fail(error);
       toast('اتضاف الرد');
     } else if (e.target.id === 'botcfg') {
-      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), ask_type_msg: String(fd.get('ask_type_msg')).trim(), rent_ask_msg: String(fd.get('rent_ask_msg')).trim(), sale_ask_msg: String(fd.get('sale_ask_msg')).trim(), ...Object.fromEntries(['offer_ask_msg', 'unavailable_msg', 'confirm_msg', 'house_rules_msg', 'booked_msg', 'arrive_msg', 'leave_msg', 'review_msg', 'followup_msg', 'voice_msg'].map((k) => [k, String(fd.get(k) || '').trim()])), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
+      const { error } = await sb.from('bot_config').update({ assistant_name: String(fd.get('assistant_name')).trim(), greeting: String(fd.get('greeting')).trim(), rules: String(fd.get('rules')).trim(), ask_type_msg: String(fd.get('ask_type_msg')).trim(), ...Object.fromEntries(['followup_msg', 'voice_msg'].map((k) => [k, String(fd.get(k) || '').trim()])), enabled: !!fd.get('enabled'), updated_at: new Date().toISOString() }).eq('id', 1);
       if (error) return fail(error);
       toast('اتحفظت الإعدادات');
     }
@@ -2120,24 +2174,11 @@ async function todayView() {
   const owed = act.filter((b) => remainingOf(b) > 0 && b.check_in <= addDays(t, 7));
   const hi = new Date().getHours() < 12 ? 'صباح الخير' : 'مساء الخير';
   main.innerHTML = `
-    <div class="admin-top"><div><h1>${hi}</h1><p>${new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>
-      </div>
+    <div class="admin-top"><div><h1>${hi}</h1><p>${new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}</p></div>${newBtn}</div>
     ${nh && nh.bad ? `<div class="nh-warn"><b>تنبيهات الواتساب فيها مشكلة</b><span>${num(nh.bad)} تنبيه ما وصلكش آخر ٧ أيام${nh.last_bad?.detail ? `. آخر سبب: ${esc(nh.last_bad.detail)}` : ''}${nh.last_bad?.request_id ? ` (طلب #${num(nh.last_bad.request_id)})` : ''}. راجع صفحة الطلبات علشان ما يفوتكش طلب، وراجع إعداد CallMeBot.</span></div>` : ''}
-    <div class="quick">
-      <a href="#/ledger">${icon('coin')}<span><b>شيت الحجوزات</b><small>كل الحجوزات والفلوس</small></span></a>
-      <a href="#/report">${icon('chart')}<span><b>الجرد</b><small>كسبت كام وأجّرت كام</small></span></a>
-      <a href="#/ledger/new" class="dark">${icon('check')}<span><b>سجّل حجز جديد</b><small>من واتساب أو تليفون</small></span></a>
-    </div>
-    <div class="kpis">
-      <div class="kpi gold"><span>عمولتك الشهر ده</span><b>${LM(month.reduce((s, b) => s + netOf(b), 0))}</b><small>${num(month.length)} حجز · ${num(month.reduce((s, b) => s + b.nights, 0))} ليلة</small></div>
-      <a class="kpi" href="#/requests" style="text-decoration:none;color:inherit"><span>طلبات مستنية ردك</span><b>${num(pendingCount || (reqs || []).length)}</b><small>من الموقع</small></a>
-      <div class="kpi"><span>واصلين النهارده</span><b>${num(arrive.length)}</b><small>خارجين: ${num(leave.length)}</small></div>
-      <div class="kpi"><span>تأمينات ترجع النهارده</span><b>${num(sec.length)}</b><small>${LM(sec.reduce((s, b) => s + Number(b.security), 0))}</small></div>
-    </div>
-    ${(reqs || []).length ? `<div class="sec-h"><h2>طلبات جديدة</h2><a href="#/requests">كل الطلبات</a></div>
-    <div class="mini-list">${reqs.map((r) => miniRow('#/requests', 'users', esc(r.name), `${esc(r.chalets?.code || '')} · ${r.kind === 'rent' ? `${dstr(r.check_in)} ← ${dstr(r.check_out)}` : 'طلب معاينة'}`)).join('')}</div>` : ''}
-    ${(iq || []).length ? `<div class="sec-h"><h2>استفسارات واتساب</h2><a href="#/requests/inq">كل الاستفسارات</a></div>
-    <div class="mini-list">${iq.map((r) => miniRow('#/requests/inq', 'whatsapp', esc(r.name || `استفسار ${r.ref}`), `${esc(r.chalets?.code || '')} · ${dstr(r.check_in)} ← ${dstr(r.check_out)}`)).join('')}</div>` : ''}
+    <div class="sec-h"><h2>مستنيين ردك</h2><a href="#/requests">كل الطلبات</a></div>
+    <div class="mini-list">${[...(iq || []).map((r) => miniRow(`#/requests/inq/${r.ref}`, 'whatsapp', esc(r.name || `طلب ${r.ref}`), `${esc(r.chalets?.code || '')} · ${dstr(r.check_in)} ← ${dstr(r.check_out)}`)),
+      ...(reqs || []).map((r) => miniRow('#/requests', 'users', esc(r.name), `${esc(r.chalets?.code || '')} · ${r.kind === 'rent' ? `${dstr(r.check_in)} ← ${dstr(r.check_out)}` : 'طلب معاينة'}`))].join('') || '<div class="mini-empty">مفيش طلبات جديدة.</div>'}</div>
     <div class="sec-h"><h2>النهارده</h2></div>
     <div class="mini-list">${arrive.length || leave.length ? [
       ...arrive.map((b) => miniRow(`#/ledger/${b.id}`, 'door', `وصول: ${esc(b.tenant)}`, `${esc(b.chalet_label || '')} · ${num(b.nights)} ليالي`, remainingOf(b) ? `باقي ${LM(remainingOf(b))}` : 'خالص')),
@@ -2149,6 +2190,13 @@ async function todayView() {
     <div class="mini-list">${leave.map((b) => msgRow(b, 'leave', 'out', 'رسالة المغادرة')).join('')}</div>` : ''}
     ${act.filter((b) => b.check_out === addDays(t, -1)).length ? `<div class="sec-h"><h2>خرجوا امبارح</h2></div>
     <div class="mini-list">${act.filter((b) => b.check_out === addDays(t, -1)).map((b) => msgRow(b, 'review', 'star', 'اطلب رأيه')).join('')}</div>` : ''}
+    <div class="sec-h"><h2>الأرقام</h2></div>
+    <div class="kpis">
+      <div class="kpi gold"><span>عمولتك الشهر ده</span><b>${LM(month.reduce((s, b) => s + netOf(b), 0))}</b><small>${num(month.length)} حجز · ${num(month.reduce((s, b) => s + b.nights, 0))} ليلة</small></div>
+      <div class="kpi"><span>واصلين النهارده</span><b>${num(arrive.length)}</b><small>خارجين: ${num(leave.length)}</small></div>
+      <a class="kpi" href="#/ledger" style="text-decoration:none;color:inherit"><span>باقي عند العملا</span><b>${LM(owed.reduce((s, b) => s + remainingOf(b), 0))}</b><small>واصلين الأسبوع ده</small></a>
+      <div class="kpi"><span>تأمينات ترجع النهارده</span><b>${num(sec.length)}</b><small>${LM(sec.reduce((s, b) => s + Number(b.security), 0))}</small></div>
+    </div>
     <div class="sec-h"><h2>جايين الأسبوع ده</h2><a href="#/ledger">الشيت كله</a></div>
     <div class="mini-list">${soon.length ? soon.map((b) => miniRow(`#/ledger/${b.id}`, 'cal', esc(b.tenant), `${esc(b.chalet_label || '')} · ${dstr(b.check_in)} ← ${dstr(b.check_out)}`, remainingOf(b) ? `باقي ${LM(remainingOf(b))}` : 'خالص')).join('') : '<div class="mini-empty">مفيش حجوزات في الأسبوع الجاي.</div>'}</div>
     ${sec.length ? `<div class="sec-h"><h2>تأمينات ترجع النهارده</h2></div>
@@ -2299,7 +2347,7 @@ async function ledgerView() {
   });
   main.innerHTML = `
     <div class="admin-top"><div><h1>شيت الحجوزات</h1><p>أي حجز تأكّده بيتسجل هنا لوحده. واكتب أي حجز تاني في آخر صف.</p></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="muted" style="font-size:13px;display:flex;align-items:center;gap:6px">عمولتك العامة <input id="l-pct" type="number" min="0" max="100" step="0.5" style="width:70px;height:40px;border:1px solid #E6DED2;border-radius:12px;padding:0 10px;font:inherit"> ٪</label><button class="btn btn-outline btn-sm" type="button" id="l-xls">${icon('grid')} تنزيل إكسل</button><a class="btn btn-dark btn-sm" href="#/ledger/new">${icon('coin')} سجّل حجز</a></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="muted" style="font-size:13px;display:flex;align-items:center;gap:6px">عمولتك العامة <input id="l-pct" type="number" min="0" max="100" step="0.5" style="width:70px;height:40px;border:1px solid #E6DED2;border-radius:12px;padding:0 10px;font:inherit"> ٪</label><button class="btn btn-outline btn-sm" type="button" id="l-xls">${icon('grid')} تنزيل إكسل</button><button class="btn btn-dark btn-sm" type="button" data-newbk>${icon('check')} حجز جديد</button></div></div>
     <div class="tools-row">
       <input type="search" id="l-q" class="grow" placeholder="دور باسم العميل أو الرقم أو الشاليه" aria-label="بحث">
       <label class="muted" style="font-size:13px">من <input type="date" id="l-from"></label>
@@ -2594,6 +2642,8 @@ async function route() {
   if ((m = h.match(/^#\/chalets\/(new|[0-9a-f-]{36})$/))) return chaletForm(m[1] === 'new' ? null : m[1]);
   if ((m = h.match(/^#\/villages\/(new|[0-9a-f-]{36})$/))) return villageForm(m[1] === 'new' ? null : m[1]);
   if (h === '#/villages') return villagesList();
+  if (h === '#/site') return siteView();
+  if (h === '#/messages') return messagesView();
   if (h === '#/settings') return settingsView();
   if (h === '#/reviews') return reviewsView();
   if (h === '#/guide') return guideList();
