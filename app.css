@@ -1681,3 +1681,8 @@ body.lux .btn { border-radius: 2px !important; } .bar-lng { border-radius: 2px !
 .x-hero .x-in h1 { white-space: nowrap; }
 @media (max-width: 899px) { .x-hero .x-in h1 { font-size: clamp(30px, 9.6vw, 46px) !important; } html[lang="en"] .x-hero .x-in h1 { font-size: clamp(32px, 11vw, 46px) !important; } }
 #res:has(.x-skel) { visibility: hidden; }
+
+/* «التطبيق»: يختفي لما الويب سايت يكون مفتوح من الأيقونة */
+@media (display-mode: standalone) { #x-app { display: none; } }
+.x-appadd ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; } .x-appadd li { display: flex; align-items: center; gap: 14px; font-size: 16px; line-height: 1.7; color: var(--charcoal); }
+.x-appadd li i { flex: 0 0 48px; height: 48px; display: grid; place-items: center; border: 1px solid var(--sand); color: var(--olive); } .x-appadd li svg { width: 24px; height: 24px; } .x-appadd .xb { margin-top: 14px; width: 100%; box-sizing: border-box; text-align: center; }
