@@ -2307,12 +2307,26 @@ async function ledgerView() {
     ['السعر', (b) => e0(b.nights ? b.rent_total / b.nights : 0)], ['الإجمالي', (b) => e0(b.rent_total), (b) => b.rent_total], ['عربون', (b) => e0(b.arboun), (b) => b.arboun], ['المتبقي', (b) => e0(Math.max(b.rent_total - b.arboun, 0)), (b) => Math.max(b.rent_total - b.arboun, 0)],
     ['هاوس', (b) => e0(b.housekeeping), (b) => b.housekeeping], ['تأمين', (b) => e0(b.security), (b) => b.security], ['الحالة', (b) => { const s = stOf(b); return `<span class="ch ${s[1]}">${s[0]}</span>`; }], ['ملاحظات', (b) => esc(b.notes || '')], ['بروكر', (b) => esc(b.broker || '')], ['الأونر', (b) => esc(b.owner || '')],
     ['للأونر', (b) => (hasCm(b) ? e0(b.rent_total - b.my_commission) : ''), (b) => (hasCm(b) ? b.rent_total - b.my_commission : 0)], ['عمولتك', (b) => (hasCm(b) ? e0(netOf(b)) : b.status === 'cancelled' ? '' : '<u>حددها</u>'), netOf]];
+  // العمود الأول والعناوين جداول لوحدهم برّه الجزء اللي بيتحرك، عشان ما يختفوش ولا يتهزوا على الآيفون (بدل position: sticky)
+  const frame = (heads, tots, trs, ed, empty) => { const cg = (n) => `<colgroup>${'<col>'.repeat(n)}</colgroup>`; const cls = `sh-t${ed ? ' xs-ed' : ''}`; const st = `style="font-size:${ed ? 14 : 13 * z}px"`;
+    const hd = (a, b) => `<table class="${cls}" ${st}>${cg(a.length)}<thead><tr>${a.map((h) => `<th>${h}</th>`).join('')}</tr><tr class="tot">${b.map((h) => `<th>${h}</th>`).join('')}</tr></thead></table>`;
+    const bd = (f) => `<table class="${cls}" ${st}>${cg(f([...heads]).length)}<tbody>${trs.map((r) => `<tr ${r.at} class="${r.cl}">${f(r.td).join('')}</tr>`).join('')}</tbody></table>`;
+    return `<div class="sh-f"><div class="sh-hd"><div class="sh-a">${hd(heads.slice(0, 1), tots.slice(0, 1))}</div><div class="sh-hx">${hd(heads.slice(1), tots.slice(1))}</div></div>
+      <div class="sh-v">${trs.length ? `<div class="sh-a">${bd((a) => a.slice(0, 1))}</div><div class="sh-x">${bd((a) => a.slice(1))}</div>` : `<p class="xs-empty">${empty}</p>`}</div></div>`; };
+  // عرض كل عمود واحد في العناوين وفي الصفوف
+  const fit = () => { const F = main.querySelector('.sh-f'); if (!F) return; const w = (t) => { t.style.tableLayout = 'auto'; t.style.width = 'auto'; [...t.querySelectorAll('col')].forEach((c) => { c.style.width = ''; }); return [...(t.querySelector('tr')?.children || [])].map((c) => c.getBoundingClientRect().width); };
+    const put = (ts, room) => { ts = ts.filter(Boolean); const W = ts.map(w); let c = W[0].map((_, i) => Math.ceil(Math.max(...W.map((a) => a[i] || 0)))); const sum = c.reduce((a, b) => a + b, 0); if (room > sum) c = c.map((x) => (x * room) / sum); const all = c.reduce((a, b) => a + b, 0);
+      ts.forEach((t) => { [...t.querySelectorAll('col')].forEach((k, i) => { k.style.width = `${c[i]}px`; }); t.style.width = `${all}px`; t.style.tableLayout = 'fixed'; }); return all; };
+    const q1 = (x) => F.querySelector(x); const a = put([q1('.sh-hd .sh-a table'), q1('.sh-v .sh-a table')], 0); put([q1('.sh-hx table'), q1('.sh-x table')], F.clientWidth - a - (q1('.sh-v').offsetWidth - q1('.sh-v').clientWidth));
+    const x = q1('.sh-x'); const h = q1('.sh-hx'); if (x) { const go = () => { h.scrollLeft = x.scrollLeft; }; x.onscroll = go; go(); } };
   const sheetHtml = (list) => { const L = list.slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id); const t0 = todayISO();
-    return `<div class="sh-w"><table class="sh-t" style="font-size:${13 * z}px"><thead><tr>${COL.map((c) => `<th>${c[0]}</th>`).join('')}</tr><tr class="tot">${COL.map((c, i) => `<th>${i === 0 ? 'الإجمالي' : i === 1 ? `${L.length} حجز` : c[2] ? e0(L.reduce((s, b) => s + Number(c[2](b) || 0), 0)) : ''}</th>`).join('')}</tr></thead>
-      <tbody>${L.map((b) => `<tr data-open="${b.id}" class="${b.check_out <= t0 || b.status === 'cancelled' ? 'done' : ''} ${black.has(pKey(b.phone)) ? 'blk' : ''}">${COL.map((c) => `<td>${c[1](b)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${COL.length}" class="xs-empty">${q ? 'مفيش نتيجة بالاسم ده' : 'مفيش حجوزات هنا لسه. أي حجز تأكده هينزل لوحده.'}</td></tr>`}</tbody></table></div>`; };
+    return frame(COL.map((c) => c[0]), COL.map((c, i) => (i === 0 ? 'الإجمالي' : i === 1 ? `${L.length} حجز` : c[2] ? e0(L.reduce((s, b) => s + Number(c[2](b) || 0), 0)) : '')),
+      L.map((b) => ({ at: `data-open="${b.id}"`, cl: `${b.check_out <= t0 || b.status === 'cancelled' ? 'done' : ''} ${black.has(pKey(b.phone)) ? 'blk' : ''}`, td: COL.map((c) => `<td>${c[1](b)}</td>`) })), false, q ? 'مفيش نتيجة بالاسم ده' : 'مفيش حجوزات هنا لسه. أي حجز تأكده هينزل لوحده.'); };
+  let was = '';
   const draw = () => {
     const list = filtered(); const act = list.filter((b) => b.status === 'active'); const tot = (f) => act.reduce((s, b) => s + Number(f(b) || 0), 0); const un = noCm(act);
     const ms = [...new Set(inPage().map((b) => b.check_in.slice(0, 7)))].sort();
+    const o1 = main.querySelector('.sh-x'); const o2 = main.querySelector('.sh-v'); const key = `${pg}|${mon}|${q}`; const keep = was.startsWith(`${key}|`) && o2 ? [was === `${key}|${edit}` && o1 ? o1.scrollLeft : 0, o2.scrollTop] : null; was = `${key}|${edit}`;
     main.querySelector('#l-body').innerHTML = `
       ${q || ms.length < 2 ? '' : `<div class="sh-m">${[['', 'كل الشهور'], ...ms.map((m) => [m, MONTHS_AR[Number(m.slice(5)) - 1]])].map(([k, l]) => `<button type="button" data-mon="${k}" aria-pressed="${k === mon}">${l}</button>`).join('')}</div>`}
       ${pg === CXL && !q ? '' : `<div class="t-c sh-k"><div class="big"><small>عمولتك</small><b>${un === act.length && un ? 'لسه ما اتحددتش' : LM(tot(netOf))}</b>${un ? `<small>${num(un)} حجز من غير عمولة</small>` : ''}</div><span><i><small>الإيجارات</small>${LM(tot((b) => b.rent_total))}</i><i><small>${num(act.length)} حجز</small>${num(tot((b) => b.nights))} ليلة</i><i><small>باقي عند العملا</small>${LM(tot(remainingOf))}</i><i><small>تأمينات معاك</small>${LM(tot((b) => (secBack(b) ? 0 : b.security)))}</i></span></div>`}
@@ -2320,7 +2334,8 @@ async function ledgerView() {
         ${edit ? gridHtml(list) : sheetHtml(list)}
         <nav class="sh-p" aria-label="صفحات الشيت">${pages().map((x) => `<button type="button" data-pg="${x}" aria-pressed="${!q && x === pg}">${x}</button>`).join('')}</nav></section>
       <p class="hint">${edit ? 'اكتب في أي خانة وهي بتتحفظ لوحدها. حجز جديد: اكتبه في آخر صف.' : 'دوس على أي سطر تشوف تفاصيله وتكتب عمولتك. و«تعديل» تكتب في الخانات على طول زي الإكسل.'}</p>`;
-    document.body.classList.toggle('sh-lock', full);
+    document.body.classList.toggle('sh-lock', full); fit();
+    if (keep) { const x = main.querySelector('.sh-x'); if (x) x.scrollLeft = keep[0]; main.querySelector('.sh-v').scrollTop = keep[1]; }
   };
   // تفاصيل الحجز لما يدوس على السطر
   const openRow = (b) => {
@@ -2340,28 +2355,31 @@ async function ledgerView() {
   const f0 = (n) => Math.round(Number(n || 0)).toLocaleString('en-US');
   const state = (b) => (b.status === 'cancelled' ? 'ملغي' : isPaid(b) ? 'خالص' : 'عربون');
   const cell = (k, v, t = 'text', w = '') => `<td><input class="xc${w ? ` ${w}` : ''}" data-k="${k}" type="${t}" ${t === 'number' ? 'inputmode="numeric" min="0"' : ''}${k === 'chalet_label' ? ' list="l-chs"' : ''}${k === 'phone' ? ' inputmode="tel" dir="ltr"' : ''} value="${esc(v ?? '')}"></td>`;
+  const dcell = (k, v) => `<td class="dt"><span>${v ? dm(v) : 'اختار'}</span><input class="xc" data-k="${k}" type="date" aria-label="${k === 'check_in' ? 'من' : 'إلى'}" value="${v || ''}"></td>`;
+  const EH = ['الشاليه', 'المستأجر', 'الموبايل', 'من', 'إلى', 'ليلة', 'السعر', 'الإجمالي', 'عربون', 'المتبقي', 'هاوس', 'تأمين', 'الحالة', 'ملاحظات', 'بروكر', 'الأونر', 'عمولتك', ''];
   const rowHtml = (b) => {
     const n = b ? Number(b.nights) || 0 : 0;
-    return `<tr ${b ? `data-row="${b.id}"` : 'data-new'} class="${b && b.status === 'cancelled' ? 'xs-cx' : ''}">
-      ${cell('chalet_label', b?.chalet_label, 'text', 'w-ch').replace('<input', b ? '<input' : '<input placeholder="+ حجز جديد"')}${cell('tenant', b?.tenant, 'text', 'w-nm')}${cell('phone', b?.phone, 'text', 'w-ph')}
-      ${cell('check_in', b?.check_in, 'date', 'w-dt')}${cell('check_out', b?.check_out, 'date', 'w-dt')}<td data-c="n">${b ? n : ''}</td>
-      ${cell('_price', b && n ? Math.round(Number(b.rent_total) / n) : '', 'number')}${cell('rent_total', b ? Number(b.rent_total) : '', 'number', 'w-b')}${cell('arboun', b ? Number(b.arboun) : '', 'number')}
-      <td data-c="left">${b ? f0(Math.max(Number(b.rent_total) - Number(b.arboun), 0)) : ''}</td>
-      <td><select class="xc" data-k="_state">${(b ? ['عربون', 'خالص', 'ملغي'] : ['عربون', 'خالص']).map((x) => `<option${b && state(b) === x ? ' selected' : ''}>${x}</option>`).join('')}</select></td>
-      ${cell('housekeeping', b ? Number(b.housekeeping) : '', 'number')}${cell('security', b ? Number(b.security) : '', 'number')}${cell('notes', b?.notes, 'text', 'w-nt')}
-      ${cell('broker', b?.broker)}${cell('owner', b?.owner)}${cell('my_commission', b && hasCm(b) ? Number(b.my_commission) : '', 'number').replace('<input', b && !hasCm(b) && b.status === 'active' ? '<input placeholder="كام؟"' : '<input')}
-      <td>${b ? `<a class="xs-more" href="#/ledger/${b.id}" title="كل التفاصيل">تفاصيل</a>${askRv(b)}` : '<small class="muted">صف جديد</small>'}</td></tr>`;
+    return { at: b ? `data-row="${b.id}"` : 'data-new', cl: b && b.status === 'cancelled' ? 'xs-cx' : '', td: [
+      cell('chalet_label', b?.chalet_label, 'text', 'w-ch').replace('<input', b ? '<input' : '<input placeholder="+ حجز جديد"'), cell('tenant', b?.tenant, 'text', 'w-nm'), cell('phone', b?.phone, 'text', 'w-ph'),
+      dcell('check_in', b?.check_in), dcell('check_out', b?.check_out), `<td data-c="n">${b ? n : ''}</td>`,
+      cell('_price', b && n ? Math.round(Number(b.rent_total) / n) : '', 'number'), cell('rent_total', b ? Number(b.rent_total) : '', 'number', 'w-b'), cell('arboun', b ? Number(b.arboun) : '', 'number'),
+      `<td data-c="left">${b ? f0(Math.max(Number(b.rent_total) - Number(b.arboun), 0)) : ''}</td>`,
+      cell('housekeeping', b ? Number(b.housekeeping) : '', 'number'), cell('security', b ? Number(b.security) : '', 'number'),
+      `<td><select class="xc" data-k="_state">${(b ? ['عربون', 'خالص', 'ملغي'] : ['عربون', 'خالص']).map((x) => `<option${b && state(b) === x ? ' selected' : ''}>${x}</option>`).join('')}</select></td>`,
+      cell('notes', b?.notes, 'text', 'w-nt'), cell('broker', b?.broker), cell('owner', b?.owner), cell('my_commission', b && hasCm(b) ? Number(b.my_commission) : '', 'number').replace('<input', b && !hasCm(b) && b.status === 'active' ? '<input placeholder="كام؟"' : '<input'),
+      `<td>${b ? `<a class="xs-more" href="#/ledger/${b.id}" title="كل التفاصيل">تفاصيل</a>${askRv(b)}` : '<small class="muted">صف جديد</small>'}</td>`] };
   };
   const gridHtml = (list) => {
     const live = list.filter((b) => b.status !== 'cancelled');
-    const sum = (f) => live.reduce((a, b) => a + f(b), 0);
-    return `<datalist id="l-chs">${CH.map((c) => `<option value="${esc(chLabel(c))}">`).join('')}</datalist>
-      <div class="xs-wrap"><table class="xs xs-ed"><thead><tr>${['الشاليه', 'المستأجر', 'الموبايل', 'من', 'إلى', 'ليالي', 'السعر', 'المبلغ الإجمالي', 'عربون', 'المتبقي', 'الحالة', 'هاوس', 'تأمين', 'ملاحظات', 'بروكر', 'الأونر', 'عمولتك', ''].map((h) => `<th>${h}</th>`).join('')}</tr></thead>
-      <tbody>${list.slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id).map(rowHtml).join('')}${q || pg === OLD || pg === CXL ? '' : rowHtml(null)}</tbody>
-      <tfoot><tr><td>الإجمالي</td><td colspan="4"></td><td>${f0(sum((b) => Number(b.nights)))}</td><td></td><td>${f0(sum((b) => Number(b.rent_total)))}</td><td>${f0(sum((b) => Number(b.arboun)))}</td><td>${f0(sum((b) => Math.max(Number(b.rent_total) - Number(b.arboun), 0)))}</td><td></td><td>${f0(sum((b) => Number(b.housekeeping)))}</td><td>${f0(sum((b) => Number(b.security)))}</td><td colspan="3"></td><td>${f0(sum((b) => Number(b.my_commission)))}</td><td></td></tr></tfoot></table></div>`;
+    const sum = (k) => f0(live.reduce((a, b) => a + Number(b[k] || 0), 0));
+    return `<datalist id="l-chs">${CH.map((c) => `<option value="${esc(chLabel(c))}">`).join('')}</datalist>${frame(EH,
+      ['الإجمالي', `${live.length} حجز`, '', '', '', sum('nights'), '', sum('rent_total'), sum('arboun'), f0(live.reduce((a, b) => a + Math.max(Number(b.rent_total) - Number(b.arboun), 0), 0)), sum('housekeeping'), sum('security'), '', '', '', '', sum('my_commission'), ''],
+      [...list.slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id), ...(q || pg === OLD || pg === CXL ? [] : [null])].map(rowHtml), true, 'مفيش حجوزات هنا')}`;
   };
+  // الصف مقسوم على جدولين (الشاليه لوحده)، فبنجيب الاتنين مع بعض
+  const both = (tr) => $$(tr.hasAttribute('data-new') ? '[data-new]' : `[data-row="${tr.dataset.row}"]`, main);
   const nightsOf = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
-  const readRow = (tr) => Object.fromEntries($$('[data-k]', tr).map((i) => [i.dataset.k, i.value]));
+  const readRow = (tr) => Object.fromEntries(both(tr).flatMap((t) => [...t.querySelectorAll('[data-k]')]).map((i) => [i.dataset.k, i.value]));
   const paint = (tr, b) => {
     const n = Number(b.nights) || nightsOf(b.check_in, b.check_out);
     tr.querySelector('[data-c="n"]').textContent = n;
@@ -2369,11 +2387,13 @@ async function ledgerView() {
     const p = tr.querySelector('[data-k="_price"]'); if (document.activeElement !== p) p.value = n ? Math.round(Number(b.rent_total) / n) : '';
     const r = tr.querySelector('[data-k="rent_total"]'); if (document.activeElement !== r) r.value = Number(b.rent_total);
     const m = tr.querySelector('[data-k="my_commission"]'); if (document.activeElement !== m) m.value = hasCm(b) ? Number(b.my_commission) : '';
-    tr.classList.toggle('xs-cx', b.status === 'cancelled');
+    ['check_in', 'check_out'].forEach((k) => { const i = tr.querySelector(`[data-k="${k}"]`); i.value = b[k]; i.previousElementSibling.textContent = dm(b[k]); });
+    both(tr).forEach((t) => t.classList.toggle('xs-cx', b.status === 'cancelled'));
   };
   main.addEventListener('change', async (e) => {
     const inp = e.target.closest('.xc'); if (!inp) return;
-    const tr = inp.closest('tr'); const k = inp.dataset.k; const v = inp.value;
+    const tr = both(inp.closest('tr')).pop(); const k = inp.dataset.k; const v = inp.value;
+    if (inp.type === 'date') inp.previousElementSibling.textContent = v ? dm(v) : 'اختار';
     // صف جديد: يتسجل أول ما البيانات الأساسية تكمل
     if (tr.hasAttribute('data-new')) {
       const d = readRow(tr);
@@ -2391,9 +2411,9 @@ async function ledgerView() {
         weekday_nights: n, weekday_price: n ? Math.round(rent / n) : 0, weekend_nights: 0, weekend_price: 0, rent_total: rent, arboun: Number(r.arboun) || 0, paid_full: r._state === 'خالص',
         housekeeping: Number(r.housekeeping) || 0, security: Number(r.security) || 0, notes: sOrNull(r.notes), broker: sOrNull(r.broker), owner: sOrNull(r.owner),
         my_commission: Number(r.my_commission) || 0, commission_set: r.my_commission !== '', booked_at: todayISO() };
-      tr.classList.add('busy');
+      both(tr).forEach((t) => t.classList.add('busy'));
       const { error } = await sb.from('bookings').insert(row);
-      tr.classList.remove('busy');
+      both(tr).forEach((t) => t.classList.remove('busy'));
       if (error) return fail(error);
       toast('اتسجل الحجز'); rows = await loadBookings(); draw(); return;
     }
@@ -2403,7 +2423,7 @@ async function ledgerView() {
     if (k === 'chalet_label') { const c = CH.find((x) => chLabel(x) === v.trim()); patch = { chalet_label: sOrNull(v), chalet_id: c ? c.id : (v.trim() === (b.chalet_label || '') ? b.chalet_id : null) }; }
     else if (k === 'check_in' || k === 'check_out') {
       const ci = k === 'check_in' ? v : b.check_in; const co = k === 'check_out' ? v : b.check_out;
-      if (!ci || !co || co <= ci) { inp.value = b[k]; return toast('يوم المغادرة لازم يكون بعد يوم الوصول', true); }
+      if (!ci || !co || co <= ci) { inp.value = b[k]; inp.previousElementSibling.textContent = dm(b[k]); return toast('يوم المغادرة لازم يكون بعد يوم الوصول', true); }
       const nn = nightsOf(ci, co); const per = n ? Number(b.rent_total) / n : 0; const rent = Math.round(per * nn);
       patch = { [k]: v, weekday_nights: nn, weekend_nights: 0, weekday_price: Math.round(per), rent_total: rent };
     } else if (k === '_price') { const rent = (Number(v) || 0) * n; patch = { rent_total: rent, weekday_price: Number(v) || 0, weekday_nights: n, weekend_nights: 0 }; }
@@ -2423,16 +2443,18 @@ async function ledgerView() {
     <div class="sh-top"><button class="btn btn-dark" type="button" data-newbk>${PLUS} حجز جديد</button><button class="btn btn-outline" type="button" id="l-xls">${icon('grid')} تنزيل إكسل</button></div>
     <input type="search" id="l-q" class="sh-q" placeholder="دور باسم العميل أو الرقم أو الشاليه" aria-label="بحث">
     <div id="l-body"></div>`;
+  main.addEventListener('click', (e) => { if (e.target.matches('.dt input')) { try { e.target.showPicker(); } catch { /* */ } } });
+  const refit = () => (main.isConnected && $('#l-body') ? fit() : removeEventListener('resize', refit)); addEventListener('resize', refit); document.fonts?.ready.then(refit);
   $('#l-q').oninput = (e) => { q = e.target.value.trim().toLowerCase(); draw(); };
   main.addEventListener('click', (e) => {
     const g = (s) => e.target.closest(s); let x;
     if ((x = g('[data-pg]'))) { pg = x.dataset.pg; mon = ''; if (q) { q = ''; $('#l-q').value = ''; } return draw(); }
     if ((x = g('[data-mon]'))) { mon = x.dataset.mon; return draw(); }
-    if ((x = g('[data-z]'))) { const S = [0.45, 0.6, 0.8, 1, 1.2]; const n = S.indexOf(z) < 0 ? 3 : S.indexOf(z); z = S[Math.min(S.length - 1, Math.max(0, n + Number(x.dataset.z)))]; try { localStorage.setItem('sh-z', z); } catch { /* */ } $('.sh-t', main).style.fontSize = `${13 * z}px`; return; }
+    if ((x = g('[data-z]'))) { const S = [0.45, 0.6, 0.8, 1, 1.2]; const n = S.indexOf(z) < 0 ? 3 : S.indexOf(z); z = S[Math.min(S.length - 1, Math.max(0, n + Number(x.dataset.z)))]; try { localStorage.setItem('sh-z', z); } catch { /* */ } $$('.sh-t', main).forEach((t) => { t.style.fontSize = `${13 * z}px`; }); fit(); return; }
     if (g('[data-full]')) { full = !full; return draw(); }
     if (g('[data-edit]')) { edit = !edit; return draw(); }
     if ((x = g('[data-open]'))) { const b = rows.find((r) => r.id === Number(x.dataset.open)); if (!b) return;
-      if (b.status !== 'cancelled' && e.target.closest('td') === x.lastElementChild) { askCm(b).then((nb) => { if (nb) { Object.assign(b, nb); draw(); } }); return; } openRow(b); }
+      if (b.status !== 'cancelled' && g('.sh-x') && e.target.closest('td') === x.lastElementChild) { askCm(b).then((nb) => { if (nb) { Object.assign(b, nb); draw(); } }); return; } openRow(b); }
   });
   window.addEventListener('hashchange', () => document.body.classList.remove('sh-lock'), { once: true });
   sb.from('client_blacklist').select('phone_key').then(({ data }) => { if (data && data.length) { black = new Set(data.map((r) => r.phone_key)); draw(); } }, () => {});
