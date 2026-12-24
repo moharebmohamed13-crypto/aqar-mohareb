@@ -424,7 +424,8 @@ export function chaletPreview(c, { onDates, detailsHref, villageName } = {}) {
 }
 
 // ---------- تقويم الحجز ----------
-export async function calendarSheet(c, { from, to, guests = 2, onDone, villageName = '', steps = '', quick = false } = {}) {
+// any: تقويم من غير شاليه معين (الصفحة الرئيسية). دالة بترجع سطر العدد للأيام المختارة
+export async function calendarSheet(c, { from, to, guests = 2, onDone, villageName = '', steps = '', quick = false, any = null } = {}) {
   // تقويم بطريقة Airbnb: الشهور تحت بعض بالسكرول، يوم الوصول والمغادرة دواير، والأيام اللي بينهم شريط واحد
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const R = RULES();
@@ -458,7 +459,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     <div class="ab-months" data-months><div class="ab-loading">${tr('جاري تحميل الأيام المتاحة…', 'Loading availability…')}</div></div>
     <div class="ab-msg" data-msg aria-live="polite" hidden></div>
     <div class="ab-foot">
-      <div class="ab-guests"><span>${tr('عدد الأفراد', 'Guests')} <small>${tr('حتى', 'up to')} ${num(maxG)}</small></span>
+      <div class="ab-guests"><span>${tr('عدد الأفراد', 'Guests')} ${any ? '' : `<small>${tr('حتى', 'up to')} ${num(maxG)}</small>`}</span>
         <div class="ab-step"><button type="button" data-minus aria-label="${tr('تقليل', 'Remove')}">−</button><b data-g></b><button type="button" data-plus aria-label="${tr('زيادة', 'Add')}">+</button></div></div>
       <div class="ab-bar">
         <button type="button" class="ab-clear" data-reset>${tr('امسح التواريخ', 'Clear dates')}</button>
@@ -470,7 +471,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
 
   const box = $('[data-months]', s.el);
   const msg = $('[data-msg]', s.el);
-  const { data } = await sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', iso(today)).lte('day', iso(max));
+  const { data } = any ? { data: [] } : await sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', iso(today)).lte('day', iso(max));
   const booked = new Set((data || []).map((r) => r.day));
   const free = (a, b) => { for (let d = parse(a); d < parse(b); d = addDays(d, 1)) if (booked.has(iso(d))) return false; return true; };
   const say = (m) => { msg.classList.remove('ask'); msg.textContent = m; msg.hidden = !m; };
@@ -540,6 +541,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     $('[data-note]', s.el).textContent = n ? `${tr('الإجمالي', 'Total')}${pr.hk ? tr(' شامل هاوس كيبنج', ' incl. housekeeping') : ''}${pr.deposit ? tr(`، + ${money(pr.deposit)} تأمين مسترد`, ` · + ${money(pr.deposit)} refundable deposit`) : ''}`
       : (c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? `${weekendLabel()} ${money(c.weekend_price)}` : '');
     $('[data-go]', s.el).disabled = !n;
+    if (any) { $('[data-total]', s.el).textContent = n ? any(st) : ''; $('[data-note]', s.el).textContent = ''; const g = $('[data-go]', s.el); g.textContent = !st.from && from ? tr('اعرض الكل', 'Show all') : tr('اعرضهم', 'Show'); g.disabled = !n && !(from && !st.from); }
     s.el.querySelectorAll('[data-qk]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.qk === `${st.from}|${st.to}`));
   }
   box.addEventListener('click', (e) => {

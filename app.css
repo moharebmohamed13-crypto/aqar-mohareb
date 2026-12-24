@@ -1762,3 +1762,14 @@ html .x-hero.x-hero[data-plain="1"] .x-search { position: static !important; wid
   .x-soc:not([hidden]) + #res { padding-top: 12px; } #res .x-head { margin-bottom: 12px; } #res .x-head .x-k, #res .x-head hr { display: none; } #res .x-head h2 { margin: 0; }
 }
 .x-see { width: max-content; position: fixed; z-index: 30; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 22px; background: #535F49; color: #fff; border: 1px solid rgba(255,255,255,.5); box-shadow: 0 8px 24px rgba(30,32,26,.28); font-size: 16px; font-weight: 600; text-decoration: none; white-space: nowrap; } .x-see[hidden] { display: none; } .x-see svg { flex: none; width: 20px; height: 20px; }
+/* أيام العميل في أول الصفحة */
+.x-when { display: flex; width: 100%; box-sizing: border-box; justify-content: space-between; align-items: center; gap: 12px; height: 60px; margin: 0 0 8px; padding: 0 16px; border: 0; border-radius: 0; background: #EFEDE6; color: #3F4937; font: inherit; text-align: start; cursor: pointer; } .x-when[hidden] { display: none; }
+.x-when span { min-width: 0; } .x-when small, .x-when b { display: block; line-height: 1.45; text-shadow: none; } .x-when small { font-size: 13px; color: #5C6155; } .x-when b { font-size: 16px; font-weight: 600; white-space: nowrap; } .x-when u { flex: none; font-size: 15px; text-underline-offset: 4px; } .x-when:focus-visible { outline: 2px solid #535F49; outline-offset: -4px; }
+/* المربع من الحافة للحافة على الموبايل، ونازل لآخر الزيتي */
+@media (max-width: 899px) {
+  html .x-hero.x-hero[data-plain="1"] #x-search.x-search { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-top: 1px solid rgba(255,255,255,.3) !important; border-radius: 0 !important; }
+  .x-hero[data-plain="1"] #x-search .x-tabs { margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; }
+  .x-hero[data-plain="1"] #x-search .x-types { border-inline: 0 !important; border-bottom: 0 !important; border-radius: 0 !important; }
+  .x-hero[data-plain="1"] .x-when { margin: 0; padding: 0 20px; border-top: 1px solid #C9C3B3; }
+}
+.bk-top { display: flex; align-items: center; background: #EFE8DB; } .bk-top .bk-sum2 { flex: 1; min-width: 0; } .bk-top .bk-ed { flex: none; min-height: 48px; padding: 0 14px; margin: 0; } .bk-bill small { display: block; font-size: 13px; color: #6E6458; } .bk-ref { margin: 0; color: #3F4937; }

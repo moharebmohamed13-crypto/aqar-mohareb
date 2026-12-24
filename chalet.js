@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=40';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=68';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=69';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=19';
-import { placeSheet, mark } from './place.js?v=41';
+import { placeSheet, mark } from './place.js?v=42';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -52,7 +52,10 @@ if (!c) {
   const pics = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
   const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order);
   const hasF = (ic) => feats.some((f) => f.icon === ic);
-  let stay = rent && p.from && p.to && nightsBetween(p.from, p.to) > 0 ? { from: p.from, to: p.to, guests: Number(p.g) || 2 } : null;
+  // الأيام اللي العميل اختارها بتفضل معاه في كل الشاليهات، لحد ما يقفل الويب سايت
+  const keep = (r) => { try { sessionStorage.setItem('aqar-stay', JSON.stringify({ from: r.from, to: r.to, guests: r.guests })); } catch { /* */ } };
+  const okStay = (r) => (r && /^\d{4}-\d\d-\d\d$/.test(r.from) && /^\d{4}-\d\d-\d\d$/.test(r.to) && r.from >= iso(td0) && nightsBetween(r.from, r.to) > 0 ? { from: r.from, to: r.to, guests: Math.min(Math.max(1, Number(r.guests) || 2), c.max_guests || 99) } : null);
+  let stay = rent ? okStay({ from: p.from, to: p.to, guests: p.g }) || (() => { try { return okStay(JSON.parse(sessionStorage.getItem('aqar-stay'))); } catch { return null; } })() : null;
   // التواريخ اللي اختارها العميل: فاضية ولا لأ (null = لسه بنتأكد)
   let stayOk = null;
   const checkStay = async () => {
@@ -191,7 +194,7 @@ if (!c) {
   const openCal = (next) => calendarSheet(c, {
     from: stay?.from, to: stay?.to, guests: stay?.guests, villageName: v.name,
     onDone: (r) => {
-      stay = r; stayOk = null; checkStay();
+      stay = r; keep(r); stayOk = null; checkStay();
       history.replaceState(null, '', `chalet.html?id=${c.id}&from=${r.from}&to=${r.to}&g=${r.guests}`);
       render();
       if (next) setTimeout(next, 0);
@@ -253,21 +256,41 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
   function openAsk() {
     step(1);
     calendarSheet(c, { from: stay?.from, to: stay?.to, guests: stay?.guests, villageName: v.name, quick: true, steps: stepW(1),
-      onDone: (r) => { stay = r; history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${r.from}&to=${r.to}&g=${r.guests}`); render(); setTimeout(openWho, 0); } });
+      onDone: (r) => { stay = r; keep(r); history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${r.from}&to=${r.to}&g=${r.guests}`); render(); setTimeout(openWho, 0); } });
   }
-  function openWho() {
+  // الأيام متحددة من قبل كده: نتأكد إنها لسه فاضية، وندخل على الاسم والرقم على طول
+  let going = false;
+  async function goBook() {
+    if (!stay) return openAsk();
+    if (going) return; going = true;
+    let taken = false;
+    try { const { data } = await sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', stay.from).lt('day', stay.to).limit(1); taken = !!(data && data.length); } catch { /* */ }
+    going = false;
+    if (taken) return openAsk();
+    step(1); openWho(true);
+  }
+  // آخر يوم العربون بيرجع فيه: عدد الأيام من سياسة الإلغاء المكتوبة في لوحة التحكم
+  function refundLine() {
+    const pol = String(T('cancelPolicy') || '').trim(); const m = toEnNum(pol).match(/(\d+)\s*(?:أيام|ايام|يوم|days?)/);
+    if (!m) return pol;
+    const last = iso(addDays(parse(stay.from), -Number(m[1])));
+    if (last < iso(new Date())) return tr(`باقي أقل من ${num(Number(m[1]))} أيام على الوصول، فالعربون مش بيرجع لو لغيت.`, `Arrival is less than ${m[1]} days away, so the deposit is non-refundable.`);
+    return tr(`العربون بيرجعلك لو لغيت لحد يوم ${dayLabel(last).replace('،', '')}.`, `Your deposit is refunded if you cancel by ${dayLabel(last)}.`);
+  }
+  function openWho(direct) {
     step(2);
     const pr = stayPrice(c, stay.from, stay.to);
     const top = (st0, h) => `<div class="sheet-handle"></div><div class="ab-top"><div>${st0 ? `<p class="bk-st">${st0}</p>` : ''}<h2>${h}</h2></div><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}">${x()}</button></div>`;
-    const sh = sheet(`${top(stepW(2), tr('نرد عليك فين؟', 'Where do we reply?'))}
+    const sh = sheet(`${top(direct === true ? '' : stepW(2), tr('نرد عليك فين؟', 'Where do we reply?'))}
       <form class="bk-form" novalidate><div class="bk-body">
-        ${sumBox()}<button type="button" class="bk-ed" data-back>${tr('غيّر الأيام أو عدد الأفراد', 'Change dates or guests')}</button>
+        <div class="bk-top">${sumBox()}<button type="button" class="bk-ed" data-back aria-label="${tr('غيّر الأيام أو عدد الأفراد', 'Change dates or guests')}">${tr('تغيير', 'Change')}</button></div>
         <label class="field">${tr('اسمك', 'Your name')}<input name="nm" autocomplete="name" maxlength="80" value="${esc(me().name || '')}"></label>
         <label class="field">${tr('رقم الواتساب', 'WhatsApp number')}<input name="ph" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(me().phone || '')}"></label>
         <p class="err" role="alert" hidden></p>
-        <div class="bk-ok"><b>${tr('مش هتدفع حاجة دلوقتي', 'Nothing to pay now')}</b><span>${tr('هنتأكد إن الشاليه فاضي، ونرد عليك على واتساب.', 'We check that the chalet is free, then reply on WhatsApp.')}</span></div>
-        <div class="bk-bill"><div><span>${tr('الإجمالي', 'Total')}</span><b>${money(pr.total)}</b></div>${pr.deposit ? `<div><span>${tr('تأمين بيرجعلك عند الخروج', 'Deposit, refunded at check-out')}</span><b>${money(pr.deposit)}</b></div>` : ''}</div>
-        ${pr.hk ? `<details class="bk-more"><summary>${tr('التفاصيل', 'Details')}</summary><div class="bk-bill"><div><span>${tr('الإيجار', 'Rent')} (${nW(pr.nights)})</span><b>${money(pr.rent)}</b></div><div><span>${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(pr.hk)}</b></div></div></details>` : ''}
+        <div class="bk-ok"><b>${tr('مش هتدفع حاجة دلوقتي', 'Nothing to pay now')}</b><span>${tr('بنرد على واتساب خلال ساعة، من ١٠ الصبح لحد ٢ بالليل.', 'We reply on WhatsApp within an hour, 10 am to 2 am.')}</span></div>
+        <div class="bk-bill"><div><span>${tr('الإجمالي', 'Total')}${pr.deposit ? ` <small>${tr(`منه ${num(pr.deposit)} تأمين بيرجعلك`, `incl. ${num(pr.deposit)} refundable`)}</small>` : ''}</span><b>${money(pr.due)}</b></div>${pr.arboun ? `<div><span>${tr('العربون، بعد ما نأكدلك إنه فاضي', 'To confirm, once we say it is free')}</span><b>${money(pr.arboun)}</b></div><div><span>${tr('الباقي عند الوصول', 'On arrival')}</span><b>${money(pr.rest)}</b></div>` : ''}</div>
+        ${pr.arboun ? `<p class="bk-ref">${esc(refundLine())}</p>` : ''}
+        ${pr.hk || pr.deposit ? `<details class="bk-more"><summary>${tr('التفاصيل', 'Details')}</summary><div class="bk-bill"><div><span>${tr('الإيجار', 'Rent')} (${nW(pr.nights)})</span><b>${money(pr.rent)}</b></div>${pr.hk ? `<div><span>${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(pr.hk)}</b></div>` : ''}${pr.deposit ? `<div><span>${tr('تأمين بيرجعلك عند الخروج', 'Deposit, refunded at check-out')}</span><b>${money(pr.deposit)}</b></div>` : ''}</div></details>` : ''}
       </div><div class="ab-foot"><button class="btn btn-dark btn-block" type="submit">${tr('ابعت الطلب', 'Send request')}</button></div></form>`, { label: tr('بيانات الحجز', 'Your details') });
     sh.el.classList.add('ab-sheet', 'bk-sheet');
     const f = $('form', sh.el); const er = $('.err', sh.el); const go = $('[type=submit]', f);
@@ -293,7 +316,7 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
         <p class="bk-hr">${tr('بنرد من ١٠ الصبح لحد ٢ بالليل', 'We reply from 10 am to 2 am')}</p>
       </div><div class="ab-foot"><a class="btn btn-soft btn-block" href="${esc(waLink(s, askMsg(stay, r.ref)))}" target="_blank" rel="noopener">${icon('whatsapp')} ${tr('مستعجل؟ كلمنا على واتساب', 'In a hurry? Message us on WhatsApp')}</a></div></div>`;
       $('h2[tabindex]', sh.el).focus({ preventScroll: true });
-      const fx = $('[data-fix]', sh.el); if (fx) fx.onclick = () => { sh.close(); setTimeout(openWho, 0); };
+      const fx = $('[data-fix]', sh.el); if (fx) fx.onclick = () => { sh.close(); setTimeout(() => openWho(direct), 0); };
     };
   }
 
@@ -328,7 +351,7 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
   let rqDraft = null; // اللي الزبون كتبه في فورم الطلب، عشان ما يضيعش لما يرجع يعدل التواريخ
   const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(EN ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
   function openRequest() {
-    if (ASK) return openAsk();
+    if (ASK) return goBook();
     if (rent && !stay) return openCal(openRequest);
     const n = stay ? nightsBetween(stay.from, stay.to) : 0;
     const pr = stay ? stayPrice(c, stay.from, stay.to) : null;
