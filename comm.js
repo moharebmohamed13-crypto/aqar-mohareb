@@ -34,23 +34,25 @@ export async function commHint(sb, { chalet, from, to, rent }) {
   } catch { return 0; }
 }
 // رسالة تأكيد لصاحب الشاليه أو البروكر. الأسعار كلها بعد خصم العمولة ومن غير ما تتذكر، والتأمين مش مكتوب لأنه بيفضل مع محارب
+// المالك يعرف شاليهه برقمه في القرية، مش بكود الويب سايت
+export const unitOf = (code, unit) => (String(unit || '').trim() ? `شاليه رقم ${String(unit).trim()}` : `شاليه ${code}`);
 const DAY = (s) => new Date(`${s}T12:00:00`).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
-export function ownerText({ code, check_in, check_out, guests, rent, commission, housekeeping, wk = 0, wkP = 0, we = 0, weP = 0, ids = '' }) {
+export function ownerText({ code, check_in, check_out, guests, rent, commission, housekeeping, wk = 0, wkP = 0, we = 0, weP = 0, ids = '', unit = '' }) {
   const n = Math.round((new Date(check_out) - new Date(check_in)) / 864e5) || 1; const R = Number(rent) || 0; const C = Number(commission) || 0; const hk = Number(housekeeping) || 0; const net = Math.max(R - C, 0);
   [wk, wkP, we, weP] = [wk, wkP, we, weP].map((x) => Number(x) || 0); const known = wk + we === n && wk * wkP + we * weP === R;
   const flat = (C / n) % 50 === 0; const cut = (p) => (flat ? p - C / n : R ? p * (1 - C / R) : p); // مبلغ ثابت في الليلة، وإلا بنفس النسبة من كل ليلة
   const night = !known ? [['سعر الليلة', net / n]] : !we || !wk || wkP === weP ? [['سعر الليلة', cut(wk ? wkP : weP)]] : [['سعر الليلة العادية', cut(wkP)], ['سعر ليلة الويك إند', cut(weP)]];
-  return [`تم تأكيد حجز شاليه ${code}`, `الوصول: ${DAY(check_in)}`, `المغادرة: ${DAY(check_out)}`, `عدد الليالي: ${n.toLocaleString('ar-EG')}`, ...(guests ? [`عدد الأفراد: ${Number(guests).toLocaleString('ar-EG')}`] : []),
+  return [`تم تأكيد حجز ${unitOf(code, unit)}`, `الوصول: ${DAY(check_in)}`, `المغادرة: ${DAY(check_out)}`, `عدد الليالي: ${n.toLocaleString('ar-EG')}`, ...(guests ? [`عدد الأفراد: ${Number(guests).toLocaleString('ar-EG')}`] : []),
     ...night.map(([l, v]) => `${l}: ${f0(v)}`), ...(hk ? [`الهاوس كيبنج: ${f0(hk)}`] : []), `الإجمالي: ${f0(net + hk)}`, ...(ids ? ['', 'صور البطايق:', `https://aqarmohareb.com/ids?v=${ids}`] : [])].join('\n');
 }
 export const NO_IDS = 'صور البطايق لسه ما اترفعتش، فمش مكتوبة في الرسالة. الأسعار بعد خصم عمولتك. تقدر تعدّل قبل ما تبعت.';
 // ملخص فترة (شهر أو موسم) لصاحب الشاليه: كل حجز وصافي حسابه. لو في حجز من غير عمولة، الملخص بيطلع من غير فلوس بدل ما يكشف سعر العميل
 const D2 = (s) => new Date(`${s}T12:00:00`).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
 const NW = (n) => (n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : `${n.toLocaleString('ar-EG')} ${n <= 10 ? 'ليالي' : 'ليلة'}`);
-export function summaryText({ code, period, list }) {
+export function summaryText({ code, unit = '', period, list }) {
   const L = [...list].sort((a, b) => a.check_in.localeCompare(b.check_in)); const ok = L.every((b) => b.commission_set); const net = (b) => Math.max(Number(b.rent_total) - Number(b.my_commission), 0);
   const nights = L.reduce((s, b) => s + Number(b.nights), 0); const rent = L.reduce((s, b) => s + net(b), 0); const hk = L.reduce((s, b) => s + (Number(b.housekeeping) || 0), 0);
-  return [`ملخص حجوزات شاليه ${code}`, `الفترة: ${period}`, '', ...L.flatMap((b, i) => [`${(i + 1).toLocaleString('ar-EG')}- من ${D2(b.check_in)} لـ ${D2(b.check_out)}`, `${NW(Number(b.nights))}${ok ? `: ${f0(net(b))}` : ''}`]), '',
+  return [`ملخص حجوزات ${unitOf(code, unit)}`, `الفترة: ${period}`, '', ...L.flatMap((b, i) => [`${(i + 1).toLocaleString('ar-EG')}- من ${D2(b.check_in)} لـ ${D2(b.check_out)}`, `${NW(Number(b.nights))}${ok ? `: ${f0(net(b))}` : ''}`]), '',
     `عدد الحجوزات: ${L.length.toLocaleString('ar-EG')}`, `عدد الليالي: ${nights.toLocaleString('ar-EG')}`, ...(ok ? [`الإيجار: ${f0(rent)}`, ...(hk ? [`الهاوس كيبنج: ${f0(hk)}`] : []), `الإجمالي: ${f0(rent + hk)}`] : [])].join('\n');
 }
 const css2 = `.omx{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:20px;border:0;border-radius:16px!important;background:#fff;color:#30312D;box-sizing:border-box;overflow:auto}.omx::backdrop{background:rgba(30,32,26,.5)}.omx h2{margin:0!important;font-size:20px!important;font-weight:600;color:#3F4937}.omx p{margin:4px 0 12px!important;font-size:14px;line-height:1.7;color:#6E6458}.omx textarea{display:block;width:100%;height:min(290px,46vh);padding:12px 14px;border:1px solid #CFC7B6;border-radius:12px!important;background:#FBFAF6;color:#30312D;font:inherit;font-size:16px;line-height:1.75;box-sizing:border-box;resize:none}.omx div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.omx a,.omx button{display:grid;place-items:center;min-height:48px;padding:0 8px;border:1px solid #CFC7B6;border-radius:12px!important;background:#fff;color:#3F4937;font:inherit;font-size:15px;font-weight:600;text-decoration:none;text-align:center;box-sizing:border-box;cursor:pointer}.omx .m{background:#535F49;border-color:#535F49;color:#fff}.omx .c{grid-column:1/-1}`;
@@ -58,7 +60,7 @@ export function ownerMsgBox(text, phone = '', head = 'رسالة صاحب الش
   if (!document.getElementById('omx-css')) { const s = document.createElement('style'); s.id = 'omx-css'; s.textContent = css2; document.head.append(s); }
   let n = String(phone || '').replace(/\D/g, '').replace(/^00/, ''); if (n.startsWith('0')) n = `2${n}`; const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
   const d = document.createElement('dialog'); d.className = 'omx';
-  d.innerHTML = `<h2>${head}</h2><p>${note}</p><textarea aria-label="نص الرسالة"></textarea><div><button type="button" class="m" data-c autofocus>انسخ الرسالة</button><a data-w ${ios ? '' : 'target="_blank" rel="noopener"'}>${n ? 'ابعتها له واتساب' : 'افتح واتساب'}</a><button type="button" class="c" data-x>إغلاق</button></div>`;
+  d.innerHTML = `<h2>${head}</h2><p>${note}</p><textarea aria-label="نص الرسالة"></textarea><div><button type="button" class="${n ? '' : 'm'}" data-c>انسخ الرسالة</button><a data-w class="${n ? 'm' : ''}" ${ios ? '' : 'target="_blank" rel="noopener"'}>${n ? 'ابعتها له واتساب' : 'افتح واتساب'}</a><button type="button" class="c" data-x>إغلاق</button></div>`;
   const t = d.querySelector('textarea'); t.value = text; const w = d.querySelector('[data-w]'); const c = d.querySelector('[data-c]');
   const link = () => { const x = encodeURIComponent(t.value); w.href = ios ? `whatsapp-smb://send?${n ? `phone=${n}&` : ''}text=${x}` : `https://wa.me/${n}?text=${x}`; }; t.oninput = link; link();
   let told = false; const tell = () => { if (!told) { told = true; sent(); } }; w.onclick = tell; // اتنسخت أو اتبعتت
@@ -74,29 +76,35 @@ export const chaletLines = (c) => {
 
 // ============ اسأل المالك: الشاليه فاضي في الأيام دي؟ من غير اسم العميل ولا رقمه ولا السعر ============
 export const plainPhone = (s) => digits(s).replace(/[^\d+]/g, '');
-export function askOwnerText({ code, check_in, check_out, name = '' }) {
+export function askOwnerText({ code, unit = '', check_in, check_out, name = '' }) {
   const n = Math.round((new Date(check_out) - new Date(check_in)) / 864e5) || 1; const w = String(name || '').trim();
-  const hi = !w ? 'أهلًا بحضرتك' : /^(أ\/|ا\/|د\/|م\/|أستاذ|استاذ|ميس|مدام|مستر|دكتور|باشمهندس|حاج)/.test(w) ? `أهلًا ${w}` : `أهلًا أ/ ${w}`;
-  return [hi, '', `شاليه ${code} فاضي في الأيام دي؟`, '', `الوصول: ${DAY(check_in)}`, `المغادرة: ${DAY(check_out)}`, `الليالي: ${n.toLocaleString('ar-EG')}`].join('\n');
+  const hi = !w ? 'أهلًا بحضرتك' : /^(أ\/|ا\/|د\/|م\/|أستاذ|استاذ|mr\b|ms\b|mrs\b|ميس|مدام|مستر|دكتور|باشمهندس|حاج)/i.test(w) ? `أهلًا ${w}` : `أهلًا أ/ ${w}`;
+  return [hi, '', `${unitOf(code, unit)} فاضي في الأيام دي؟`, '', `الوصول: ${DAY(check_in)}`, `المغادرة: ${DAY(check_out)}`, `الليالي: ${n.toLocaleString('ar-EG')}`].join('\n');
 }
 export const askedAt = (t) => { const d = new Date(t); const day = (x) => x.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
   return `سألت المالك ${day(d) === day(new Date()) ? 'الساعة' : `يوم ${d.toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long' })} الساعة`} ${d.toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' })}`; };
-// بيفتح شات المالك على طول. لو رقمه مش متسجل بيطلبه مرة واحدة ويحفظه. بيرجّع true لو اتفتح واتساب
-export function askOwner({ code, check_in, check_out, owner = {}, save, sent }) {
-  const open = (phone, name) => { let n = plainPhone(phone).replace(/\D/g, '').replace(/^00/, ''); if (n.startsWith('0')) n = `2${n}`; const x = encodeURIComponent(askOwnerText({ code, check_in, check_out, name }));
-    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) location.href = `whatsapp-smb://send?phone=${n}&text=${x}`; else window.open(`https://wa.me/${n}?text=${x}`, '_blank', 'noopener'); };
-  if (owner.phone) { const p = sent(); open(owner.phone, owner.name); return Promise.resolve(p).then(() => true); }
+// بيانات المالك: الاسم ورقم الواتساب ورقم الشاليه في القرية. بتتسجل مرة واحدة وتفضل في بيانات الشاليه
+// onok بيشتغل جوه الدوسة نفسها عشان الموبايل يسمح بفتح واتساب
+export function ownerForm({ code, owner = {}, btn = 'احفظ', save, onok = () => {} }) {
   return new Promise((res) => {
     if (!document.getElementById('omx-css')) { const s = document.createElement('style'); s.id = 'omx-css'; s.textContent = css2; document.head.append(s); }
     if (!document.getElementById('aox-css')) { const s = document.createElement('style'); s.id = 'aox-css'; s.textContent = '.aox label{display:block;margin-top:10px;font-size:14px;color:#6E6458}.aox input{display:block;width:100%!important;height:52px!important;margin:6px 0 0!important;padding:0 14px!important;border:1px solid #CFC7B6;border-radius:12px!important;background:#fff;color:#30312D;font:inherit;font-size:18px!important;box-sizing:border-box}.aox .er{margin:10px 0 0!important;color:#9B3B2E}'; document.head.append(s); }
-    const d = document.createElement('dialog'); d.className = 'omx aox'; let out = false;
-    d.innerHTML = '<form method="dialog" novalidate><h2>رقم المالك</h2><p></p><label>رقم الواتساب<input name="p" type="tel" inputmode="tel" dir="ltr" maxlength="20" placeholder="01xxxxxxxxx"></label><label>الاسم<input name="n" maxlength="80"></label><p class="er" role="alert" hidden></p><div><button class="m">احفظ واسأله</button><button type="button" data-x>رجوع</button></div></form>';
-    d.querySelector('p').textContent = `بيتكتب مرة واحدة، ويتحفظ لشاليه ${code}.`; const f = d.querySelector('form'); f.n.value = owner.name || '';
+    const d = document.createElement('dialog'); d.className = 'omx aox'; let out = null;
+    d.innerHTML = '<form method="dialog" novalidate><h2>بيانات المالك</h2><p></p><label>اسم المالك<input name="n" maxlength="80"></label><label>رقم واتساب المالك<input name="p" type="tel" inputmode="tel" dir="ltr" maxlength="20" placeholder="01xxxxxxxxx"></label><label>رقم الشاليه في القرية<input name="u" maxlength="40"></label><p class="er" role="alert" hidden></p><div><button class="m"></button><button type="button" data-x>رجوع</button></div></form>';
+    d.querySelector('p').textContent = `شاليه ${code} لسه من غير رقم مالك. سجّله مرة واحدة ومش هيتطلب تاني.`; const f = d.querySelector('form'); f.querySelector('.m').textContent = btn; f.n.value = owner.name || ''; f.u.value = owner.unit || '';
     f.onsubmit = (e) => { e.preventDefault(); const ph = plainPhone(f.p.value); const er = d.querySelector('.er');
       if (!/^\+?\d{8,15}$/.test(ph)) { er.textContent = 'اكتب رقم موبايل صحيح'; er.hidden = false; f.p.focus(); return; }
-      const nm = f.n.value.trim(); out = Promise.all([save(ph, nm), sent()]).then(() => true); open(ph, nm); d.close(); };
-    d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; document.body.append(d); d.showModal(); f.p.focus();
+      const o = { name: f.n.value.trim(), phone: ph, unit: f.u.value.trim() }; out = Promise.resolve(save(o)).then(() => o); onok(o); d.close(); };
+    d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; document.body.append(d); d.showModal(); (f.n.value ? f.p : f.n).focus();
   });
+}
+// بيفتح شات المالك على طول. لو رقمه مش متسجل بيسجله الأول. بيرجّع true لو اتفتح واتساب
+export async function askOwner({ code, check_in, check_out, owner = {}, save, sent }) {
+  const open = (o) => { let n = plainPhone(o.phone).replace(/\D/g, '').replace(/^00/, ''); if (n.startsWith('0')) n = `2${n}`; const x = encodeURIComponent(askOwnerText({ code, unit: o.unit, check_in, check_out, name: o.name }));
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) location.href = `whatsapp-smb://send?phone=${n}&text=${x}`; else window.open(`https://wa.me/${n}?text=${x}`, '_blank', 'noopener'); };
+  let p; const go = (o) => { p = sent(); open(o); };
+  if (owner.phone) go(owner); else if (!(await ownerForm({ code, owner, btn: 'احفظ واسأله', save, onok: go }))) return false;
+  await p; return true;
 }
 // خانة «المبلغ اللي وصل»: الفرق بيترحل على الباقي عند الوصول قدام عينه
 export function arbBox(host, { full, total, deposit }) {

@@ -1,7 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox } from './comm.js?v=12';
+import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, ownerForm } from './comm.js?v=13';
 import { enMsgs, langPick } from './msg.js?v=1';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=40';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=67';
@@ -86,8 +86,10 @@ function draw() {
 
 // ============ محارب ============
 let row = null; let bk = null;
+// صفحة صور البطايق اللي بتروح للمالك مفيهاش مفتاح محارب. موبايله هو بس اللي بيفتكر يرجّعه لأنهي حجز
+const backTo = () => { if (!MSG.ids_key) return; try { const m = JSON.parse(localStorage.getItem('aqar-ids-back')) || {}; delete m[MSG.ids_key]; m[MSG.ids_key] = ownKey(); const ks = Object.keys(m); ks.slice(0, Math.max(ks.length - 60, 0)).forEach((x) => delete m[x]); localStorage.setItem('aqar-ids-back', JSON.stringify(m)); } catch { /* */ } };
 async function loadAdmin() {
-  if (own) { MSG = q; row = { status: q.row_status, name: q.name, phone: q.phone }; bk = q.state === 'done' ? {} : null; return; }
+  if (own) { MSG = q; row = { status: q.row_status, name: q.name, phone: q.phone }; bk = q.state === 'done' ? {} : null; backTo(); return; }
   const { data } = await sb.from('inquiries').select('id, status, name, phone, owner_key').eq('token', k).maybeSingle();
   row = data; bk = null;
   MSG = (row?.owner_key && (await sb.rpc('owner_inquiry', { p_key: row.owner_key })).data) || {};
@@ -236,6 +238,7 @@ const askComm = (pay) => new Promise((res) => {
   d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; d.showModal(); (ax || cx).focus();
 });
 const sumOf = () => ({ full: Number(q.arboun) || 0, total: Number(q.total) || 0, deposit: Number(q.deposit) || 0 });
+let ownBad = ''; const saveOwn = (o) => keep('owner_contact', { p_phone: o.phone, p_name: o.name || null, p_unit: o.unit || null }).catch(() => { ownBad = 'بيانات المالك ما اتحفظتش، جرّب تاني.'; });
 const askArb = () => new Promise((res) => {
   const d = document.createElement('dialog'); d.className = 'ow-d'; let out = null;
   d.innerHTML = '<form method="dialog"><h2>تعديل العربون</h2><p>اكتب كل اللي وصلك لحد دلوقتي.</p><div data-arbx></div><p class="err" hidden></p><button class="btn btn-dark btn-block" value="ok">احفظ</button><button class="btn btn-soft btn-block" type="button" data-x>رجوع</button></form>';
@@ -248,18 +251,19 @@ async function act(a, el) {
   if (a === 'copy') { try { await navigator.clipboard.writeText(reply()); el.textContent = 'اتنسخ. افتح محادثة العميل على واتساب والزقه'; } catch { prompt('انسخ الرد', reply()); } return; }
   if (a === 'cancel' && !confirm('تلغي الحجز وتفتح الأيام؟')) return;
   if (a === 'ask') {
-    let bad = ''; const o = MSG.owner || {};
+    const o = MSG.owner || {};
     const went = await askOwner({ code: q.chalet.code, check_in: q.check_in, check_out: q.check_out, owner: o,
-      save: (phone, name) => keep('owner_contact', { p_phone: phone, p_name: name || null }).catch(() => { bad = 'رقم المالك ما اتحفظش، جرّب تاني.'; }), sent: () => keep('owner_sent', { p_kind: 'ask' }).catch(() => {}) });
-    if (went) await load(bad); return;
+      save: saveOwn, sent: () => keep('owner_sent', { p_kind: 'ask' }).catch(() => {}) });
+    if (went) { await load(ownBad); ownBad = ''; } return;
   }
   if (a === 'arb') { const v = await askArb(); if (v === null) return; const { error: e } = await sb.rpc('owner_paid', { p_key: ownKey(), p_amount: v }); await load(e ? 'العربون ما اتعدلش، جرّب تاني.' : ''); return; }
   let cm = null; let got = 0;
   if (a === 'omsg') { // لو العمولة ناقصة يحددها الأول
     if (MSG.commission == null) { const v = await askComm(false); if (v === null) return; const { error: e } = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: v }); if (e) return void await load('العمولة ما اتحفظتش، جرّب تاني.'); MSG.commission = v; drawAdmin(); }
-    const { data: z } = await sb.from('booking_requests').select('inquiries!inner(ref), bookings(id, weekday_nights, weekday_price, weekend_nights, weekend_price, status)').eq('inquiries.ref', q.ref).eq('check_in', q.check_in).limit(1); const B = [z?.[0]?.bookings].flat().filter(Boolean)[0]; // تفاصيل الليالي لو محارب داخل بحسابه
-    const { data: o } = await sb.from('owner_links').select('owner_name, owner_title, owner_phone').eq('chalet_id', q.chalet.id).maybeSingle(); const hk = Number(q.housekeeping) || 0;
-    return ownerMsgBox(ownerText({ code: q.chalet.code, check_in: q.check_in, check_out: q.check_out, guests: q.guests, rent: Math.max((Number(q.total) || 0) - hk, 0), commission: MSG.commission, housekeeping: hk, wk: B?.weekday_nights, wkP: B?.weekday_price, we: B?.weekend_nights, weP: B?.weekend_price, ids: Number(MSG.ids_count) ? MSG.ids_key : '' }), o?.owner_phone, undefined, Number(MSG.ids_count) ? undefined : NO_IDS, () => { if (B?.id) sb.from('bookings').update({ owner_sent_at: new Date().toISOString() }).eq('id', B.id).then(() => {}, () => {}); });
+    // كل البيانات جاية مع الصفحة نفسها، فمش محتاجة دخول على لوحة التحكم
+    let o = MSG.owner || {}; if (!o.phone) { const v = await ownerForm({ code: q.chalet.code, owner: o, btn: 'احفظ وكمّل', save: saveOwn }); if (!v) return; o = v; MSG.owner = v; if (ownBad) { drawAdmin(ownBad); ownBad = ''; } }
+    const N = MSG.nights || {}; const hk = Number(q.housekeeping) || 0;
+    return ownerMsgBox(ownerText({ code: q.chalet.code, unit: o.unit, check_in: q.check_in, check_out: q.check_out, guests: q.guests, rent: Math.max((Number(q.total) || 0) - hk, 0), commission: MSG.commission, housekeeping: hk, wk: N.wk, wkP: N.wkP, we: N.we, weP: N.weP, ids: Number(MSG.ids_count) ? MSG.ids_key : '' }), o.phone, undefined, Number(MSG.ids_count) ? undefined : NO_IDS, () => { keep('owner_sent', { p_kind: 'owner' }).catch(() => {}); });
   }
   if (a === 'paid' || a === 'comm') { cm = await askComm(a === 'paid'); if (cm === null) return; if (a === 'paid') { got = cm.arb; cm = cm.cm; } }
   if (a === 'comm') { const { error: e } = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: cm }); await load(e ? 'العمولة ما اتحفظتش، جرّب تاني.' : ''); return; }

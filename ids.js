@@ -24,6 +24,9 @@ const why = (e) => ({ type: t('الملف ده مش صورة. اختار صور�
 const WA = 'https://wa.me/201271064555';
 const say = (h, p, btn = '') => { m.innerHTML = `<h1>${h}</h1>${p ? `<p>${p}</p>` : ''}${btn}`; };
 
+// رجوع: من لينك محارب للحجز نفسه، ومن لينك المالك للحجز لو ده موبايل محارب، وإلا للصفحة اللي قبلها لو فيه
+const back = () => { let o = kind === 'o' ? key : ''; let adm = false; if (kind === 'v') try { o = (JSON.parse(localStorage.getItem('aqar-ids-back')) || {})[key] || ''; adm = !!localStorage.getItem('aqar-adm'); } catch { /* */ }
+  return /^[0-9a-f]{32}$/.test(o) ? `<a class="btn s" href="b?o=${o}">رجوع للحجز</a>` : adm ? '<a class="btn s" href="admin.html#/today">رجوع للوحة التحكم</a>' : history.length > 1 ? '<button class="btn s" type="button" data-back>رجوع</button>' : ''; };
 let D = null; let list = []; let busy = 0; let err = '';
 const head = () => `<h1>${t('صور البطايق', 'ID photos')}</h1><p class="sub">${t('الشاليه', 'Chalet')} ${esc(D.code)}<br>${t(`من ${day(D.check_in)} لـ ${day(D.check_out)}`, `${day(D.check_in)} to ${day(D.check_out)}`)}</p>`;
 function draw() {
@@ -38,7 +41,7 @@ function draw() {
       ${list.length ? `<button class="btn" type="button" data-done ${busy ? 'disabled' : ''}>${busy ? t('ثواني، الصور بتترفع', 'Uploading, one moment') : t('تم', 'Done')}</button>` : ''}`;
   } else {
     m.className = 'v';
-    m.innerHTML = `${kind === 'o' ? `<a class="btn s" href="b?o=${esc(key)}">رجوع للحجز</a>` : ''}${head()}${list.length ? '' : '<p>لسه مفيش صور وصلت.</p>'}${er}
+    m.innerHTML = `${back()}${head()}${list.length ? '' : '<p>لسه مفيش صور وصلت.</p>'}${er}
       ${list.length ? (ready ? `<div class="act"><div><button class="btn" type="button" data-wa>ابعتهم على واتساب</button><p>${canShare() ? 'اختار واتساب، وبعدها جروب القرية' : 'احفظ الصور الأول، وبعدها ابعتها من واتساب'}</p></div><div><button class="btn s" type="button" data-save>احفظهم على الموبايل</button><p>${IOS && canShare() ? 'اختار «حفظ الصور»' : 'هتلاقيهم في الصور أو التنزيلات'}</p></div></div>`
         : '<div class="act"><div><button class="btn" type="button" disabled>ابعتهم على واتساب</button><p>ثواني، الصور بتجهز</p></div><div><button class="btn s" type="button" disabled>احفظهم على الموبايل</button><p>&nbsp;</p></div></div>') : ''}${grid}
       ${kind === 'o' ? `${add}<button class="btn s" type="button" data-add>ضيف صور من عندك</button>` : ''}<p class="sub">الصور بتتمسح لوحدها بعد المغادرة بيومين.</p>`;
@@ -63,6 +66,7 @@ const dl = () => files.forEach((f, i) => setTimeout(() => { const a = document.c
 const share = async () => { try { await navigator.share({ files }); } catch { /* قفل النافذة */ } };
 m.addEventListener('click', async (e) => {
   const b = e.target.closest('button'); if (!b) return;
+  if ('back' in b.dataset) return void history.back();
   if ('add' in b.dataset) document.getElementById('f').click();
   if ('del' in b.dataset) { if (!confirm(t('تمسح الصورة دي؟', 'Remove this photo?'))) return; b.disabled = true; err = ''; try { await api('del', '{}', { 'x-doc': b.dataset.del }); list = list.filter((x) => x.id !== b.dataset.del); files = null; if (kind !== 'k') prep(); } catch (er) { err = er.message === 'closed' ? why(er) : t('الصورة ما اتمسحتش، جرّب تاني.', 'The photo was not removed, please try again.'); } draw(); }
   if ('done' in b.dataset) { b.disabled = true; await api('done').catch(() => {}); say(t('الصور وصلت، شكرًا', 'Photos received, thank you'), t('كده مش محتاج تبعت البطايق على واتساب.', 'No need to send your IDs on WhatsApp.'), `<a class="btn" href="${WA}">${t('رجوع للواتساب', 'Back to WhatsApp')}</a>`); scrollTo(0, 0); }
