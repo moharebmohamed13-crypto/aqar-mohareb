@@ -28,7 +28,7 @@ let pending = loadVillage(DEF_F);
 const availP = staticData('avail');
 const s = await getSettings();
 footer(s);
-{ const b = socialBtns(s).btns; const el = $('#x-soc'); if (b && SHOW('socials')) el.innerHTML = b; else el.hidden = true; }
+{ const b = socialBtns(s).btns; const el = $('#x-soc'); if (b && SHOW('socials')) { el.innerHTML = b; $$('a', el).forEach((a) => { const n = document.createElement('small'); n.textContent = a.getAttribute('aria-label') || ''; a.append(n); }); } else el.hidden = true; }
 { const br = BRAND(); if (br.logo) $('#x-logo').src = img(br.logo); }
 
 const p = params();
@@ -88,9 +88,9 @@ const whenW = (r) => { const f = (k, o) => new Intl.DateTimeFormat(EN ? 'en-GB' 
 function drawWhen() {
   const el = $('#x-when'); el.hidden = st.o === 'sale'; el.classList.toggle('on', !!stay);
   const n = stay ? nightsBetween(stay.from, stay.to) : 0;
-  $('small', el).textContent = stay ? `${tr('أيامك', 'Your dates')}${EN ? `, ${n} ${n === 1 ? 'night' : 'nights'}` : `، ${n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`}`}` : tr('شوف الفاضي بالسعر الكامل', 'See free chalets and totals');
-  $('b', el).textContent = stay ? whenW(stay) : tr('هتيجي إمتى؟', 'When are you coming?');
-  $('u', el).textContent = stay ? tr('تغيير', 'Change') : tr('اختار أيامك', 'Choose dates');
+  $('small', el).textContent = stay ? `${tr('أيامك', 'Your dates')}${EN ? `, ${n} ${n === 1 ? 'night' : 'nights'}` : `، ${n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`}`}` : '';
+  $('b', el).textContent = stay ? whenW(stay) : tr('اختار أيامك', 'Choose your dates');
+  $('u', el).textContent = stay ? tr('تغيير', 'Change') : '';
 }
 const nextDay = (k) => { const d = parse(k); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function pickDates() {
