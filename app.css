@@ -1781,3 +1781,9 @@ html[dir="ltr"] #x-search .x-tabs button[aria-selected="true"]::before, html[dir
   .x-hero[data-plain="1"] .x-when { margin: 0; padding: 0 20px; }
 }
 .bk-top { display: flex; align-items: center; background: #EFE8DB; } .bk-top .bk-sum2 { flex: 1; min-width: 0; } .bk-top .bk-ed { flex: none; min-height: 48px; padding: 0 14px; margin: 0; } .bk-bill small { display: block; font-size: 13px; color: #6E6458; } .bk-ref { margin: 0; color: #3F4937; }
+/* عدد الليالي بعد يوم الوصول، مكان الأيام الجاهزة وبنفس الارتفاع */
+.bk-q.off { display: none; }
+.ab-nq { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 5px 16px; margin-bottom: 0; height: 68px; box-sizing: border-box; background: #D9BE86; flex-shrink: 0; } .ab-nq[hidden] { display: none; }
+.ab-nq button { min-width: 0; padding: 0; border: 0; background: #fff; color: #2B3226; font: inherit; font-size: 13px; line-height: 1.35; cursor: pointer; } .ab-nq b { display: block; font-size: 19px; font-weight: 600; line-height: 1.25; } .ab-nq [aria-pressed="true"] { background: #232A1F; color: #fff; } .ab-nq button:disabled { opacity: .45; cursor: default; }
+.ab-d[data-tag]::after { content: attr(data-tag); position: absolute; z-index: 3; left: 50%; bottom: -5px; transform: translateX(-50%); padding: 0 5px; background: #232A1F; color: #fff; font-size: 11px; line-height: 17px; white-space: nowrap; pointer-events: none; } .ab-d[data-tag] em { visibility: hidden; }
+.bk-sheet .bk-body { gap: 10px; } .bk-body .field input { height: 50px; } .bk-ok { padding: 9px 14px; } .bk-bill > div { padding: 7px 0; }

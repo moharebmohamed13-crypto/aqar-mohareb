@@ -452,7 +452,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       <div>${steps ? `<p class="bk-st">${steps}</p>` : ''}<h2 data-title></h2><p class="ab-sub" data-sub></p></div>
       <button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}">${x()}</button>
     </div>
-    ${quick ? '<div class="bk-q" data-quick></div>' : ''}
+    ${quick ? '<div class="bk-q" data-quick></div>' : ''}<div class="ab-nq" data-nights role="group" aria-label="${tr('عدد الليالي', 'Number of nights')}" hidden></div>
     <div class="ab-wd" aria-hidden="true">${WD.map((w, i) => `<span${isWeekendNight(new Date(2026, 0, 3 + i)) ? ' class="wk"' : ''}>${w}</span>`).join('')}</div>
     ${quick ? '' : `<div class="ab-key" aria-hidden="true"><span><i class="k-ok"></i>${tr('متاح، والسعر تحت اليوم', 'Available, price below')}</span>${OFFS.length ? `<span><i class="k-of"></i>${tr('عرض', 'Offer')}</span>` : ''}${SEAS.length ? `<span><i class="k-ss"></i>${SEAS.length === 1 ? esc(seasonName(SEAS[0])) : tr('سعر موسم', 'Holiday rate')}</span>` : ''}<span><i class="k-bk"></i>${tr('محجوز', 'Booked')}</span></div>`}
     ${quick ? '' : seaBanner}${offBanner}
@@ -473,6 +473,22 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   const msg = $('[data-msg]', s.el);
   const { data } = any ? { data: [] } : await sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', iso(today)).lte('day', iso(max));
   const booked = new Set((data || []).map((r) => r.day));
+  // عدد الليالي بدوسة بعد يوم الوصول، عشان محدش يتلخبط بين الأيام والليالي
+  const plus = (a, n) => iso(addDays(parse(a), n));
+  const okN = (n) => n >= (Number(R.minNights) || 1) && !(Number(R.maxNights) && n > Number(R.maxNights)) && plus(st.from, n) <= iso(max) && free(st.from, plus(st.from, n));
+  const wd = (k) => new Intl.DateTimeFormat(EN ? 'en-GB' : 'ar-EG', { weekday: 'long' }).format(parse(k));
+  const NQ = $('[data-nights]', s.el);
+  const drawN = () => {
+    const q = $('[data-quick]', s.el); if (q) q.classList.toggle('off', !!st.from); NQ.hidden = !st.from; if (!st.from) return;
+    const n = st.to ? nightsBetween(st.from, st.to) : 0;
+    NQ.innerHTML = [1, 2, 3, 4, 5].map((i) => `<button type="button" data-n="${i}" aria-pressed="${i === n}"${okN(i) ? '' : ' disabled'}>${EN ? `<b>${i}</b>${i === 1 ? 'night' : 'nights'}` : i === 1 ? '<b>١</b>ليلة' : i === 2 ? '<b>٢</b>ليلتين' : `<b>${num(i)}</b>ليالي`}</button>`).join('') + `<button type="button" data-n="more" aria-pressed="${n > 5}"><b>${n > 5 ? num(n) : '+'}</b>${tr('أكتر', 'More')}</button>`;
+  };
+  NQ.addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (!b || b.disabled) return;
+    if (b.dataset.n === 'more') { st.to = null; paint(); say(tr('دوس في التقويم على اليوم اللي هتمشي فيه.', 'Tap the day you leave on the calendar.')); return; }
+    say(''); st.to = plus(st.from, Number(b.dataset.n)); paint(); });
+  const oneNight = () => { if (!st.from || !st.to || nightsBetween(st.from, st.to) !== 1 || !okN(2)) return;
+    msg.classList.add('ask'); msg.innerHTML = `<span>${tr(`كده ليلة واحدة: هتبات ${wd(st.from)}، وتمشي ${wd(st.to)}.`, `That is one night: you stay ${wd(st.from)} and leave ${wd(st.to)}.`)}</span><span class="ab-ask"><button type="button" class="btn btn-dark" data-yes>${tr(`أبات ${wd(st.to)} كمان`, `Stay ${wd(st.to)} too`)}</button><button type="button" class="btn btn-soft" data-no>${tr('تمام، ليلة', 'One night is fine')}</button></span>`; msg.hidden = false;
+    $('[data-yes]', msg).onclick = () => { st.to = plus(st.from, 2); say(''); paint(); }; $('[data-no]', msg).onclick = () => say(''); };
   const free = (a, b) => { for (let d = parse(a); d < parse(b); d = addDays(d, 1)) if (booked.has(iso(d))) return false; return true; };
   const say = (m) => { msg.classList.remove('ask'); msg.textContent = m; msg.hidden = !m; };
   const ask = (k) => {
@@ -529,10 +545,10 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     });
     const n = st.from && st.to ? nightsBetween(st.from, st.to) : 0;
     const pr = n ? stayPrice(c, st.from, st.to) : null;
-    $('[data-title]', s.el).textContent = n ? nightsW(n) : st.from ? tr('اختار يوم المغادرة', 'Select check-out date') : quick ? tr('هتيجي إمتى؟', 'When are you coming?') : tr('اختار يوم الوصول', 'Select check-in date');
-    $('[data-sub]', s.el).textContent = n ? fmtRange(st.from, st.to)
-      : st.from ? `${tr('الوصول', 'Check-in')} ${fmtDay(st.from)}${Number(R.minNights) > 1 ? ` · ${tr('أقل مدة', 'Minimum stay')} ${nightsW(Number(R.minNights))}` : ''}`
-        : quick ? tr('دوس على يوم الوصول، وبعده يوم المغادرة', 'Tap your arrival day, then your departure day') : `${tr('شاليه', 'Chalet')} ${esc(c.code || '')}${villageName ? ` · ${villageName}` : ''} · ${T('checkin')}`;
+    $('[data-title]', s.el).textContent = n ? nightsW(n) : st.from ? tr('هتقعد كام ليلة؟', 'How many nights?') : quick ? tr('هتيجي إمتى؟', 'When are you coming?') : tr('اختار يوم الوصول', 'Select check-in date');
+    $('[data-sub]', s.el).textContent = n ? (n <= 3 ? tr(`هتبات ${Array.from({ length: n }, (_, i) => wd(plus(st.from, i))).join(' و')}، وتمشي ${wd(st.to)} ${fmtDay(st.to)}`, `You stay ${Array.from({ length: n }, (_, i) => wd(plus(st.from, i)).slice(0, 3)).join(', ')} and leave ${wd(st.to)}, ${fmtDay(st.to)}`) : tr(`تيجي ${wd(st.from)} ${fmtDay(st.from)}، وتمشي ${wd(st.to)} ${fmtDay(st.to)}`, `Arrive ${fmtDay(st.from)}, leave ${fmtDay(st.to)}`))
+      : st.from ? `${tr('هتيجي', 'You arrive')} ${wd(st.from)} ${fmtDay(st.from)}${Number(R.minNights) > 1 ? ` · ${tr('أقل مدة', 'Minimum stay')} ${nightsW(Number(R.minNights))}` : ''}`
+        : quick ? tr('دوس على اليوم اللي هتيجي فيه', 'Tap the day you arrive') : `${tr('شاليه', 'Chalet')} ${esc(c.code || '')}${villageName ? ` · ${villageName}` : ''} · ${T('checkin')}`;
     $('[data-g]', s.el).textContent = num(st.guests);
     $('[data-minus]', s.el).disabled = st.guests <= 1;
     $('[data-plus]', s.el).disabled = st.guests >= maxG;
@@ -540,7 +556,8 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     $('[data-total]', s.el).textContent = n ? money(pr.total) : `${fromMin ? tr('من ', 'From ') : ''}${money(fromMin || c.price_night)} ${tr('/ الليلة', '/ night')}`;
     $('[data-note]', s.el).textContent = n ? `${tr('الإجمالي', 'Total')}${pr.hk ? tr(' شامل هاوس كيبنج', ' incl. housekeeping') : ''}${pr.deposit ? tr(`، + ${money(pr.deposit)} تأمين مسترد`, ` · + ${money(pr.deposit)} refundable deposit`) : ''}`
       : (c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? `${weekendLabel()} ${money(c.weekend_price)}` : '');
-    $('[data-go]', s.el).disabled = !n;
+    $('[data-go]', s.el).disabled = !n; drawN();
+    cells.forEach((b) => { const k = b.dataset.day; const t = k === st.from ? tr('الوصول', 'Arrive') : k === st.to ? tr('المغادرة', 'Leave') : ''; if (t) b.dataset.tag = t; else delete b.dataset.tag; });
     if (any) { $('[data-total]', s.el).textContent = n ? any(st) : ''; $('[data-note]', s.el).textContent = ''; const g = $('[data-go]', s.el); g.textContent = !st.from && from ? tr('اعرض الكل', 'Show all') : tr('اعرضهم', 'Show'); g.disabled = !n && !(from && !st.from); }
     s.el.querySelectorAll('[data-qk]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.qk === `${st.from}|${st.to}`));
   }
@@ -567,7 +584,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     else if (nightsBetween(st.from, k) < (Number(R.minNights) || 1)) { say(tr(`أقل مدة للحجز ${nightsW(Number(R.minNights))}.`, `Minimum stay is ${nightsW(Number(R.minNights))}.`)); }
     else if (Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights)) { say(tr(`أقصى مدة للحجز ${nightsW(Number(R.maxNights))}.`, `Maximum stay is ${nightsW(Number(R.maxNights))}.`)); }
     else st.to = k;
-    paint();
+    paint(); if (st.to === k) oneNight();
   });
   $('[data-reset]', s.el).addEventListener('click', () => { st.from = null; st.to = null; say(''); paint(); });
   $('[data-plus]', s.el).addEventListener('click', () => { st.guests = Math.min(maxG, st.guests + 1); paint(); });

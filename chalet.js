@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=40';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=69';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=70';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=19';
-import { placeSheet, mark } from './place.js?v=42';
+import { placeSheet, mark } from './place.js?v=43';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -252,7 +252,7 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
   const nW = (n) => (EN ? `${n} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : `${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`);
   const gW = (n) => (EN ? `${n} ${n === 1 ? 'guest' : 'guests'}` : n === 1 ? 'فرد واحد' : n === 2 ? 'فردين' : `${num(n)} ${n < 11 ? 'أفراد' : 'فرد'}`);
   const toEnNum = (t) => String(t).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
-  const sumBox = () => `<div class="bk-sum2"><b>${esc(chaletHeadline(c))}</b><span>${[fmtRange(stay.from, stay.to), nW(nightsBetween(stay.from, stay.to)), gW(stay.guests)].join(tr('، ', ', '))}</span></div>`;
+  const sumBox = () => `<div class="bk-sum2"><b>${esc(chaletHeadline(c))}</b><span>${tr('الوصول', 'Arrival')}: ${dayLabel(stay.from).replace('،', '')}</span><span>${tr('المغادرة', 'Departure')}: ${dayLabel(stay.to).replace('،', '')}</span><span>${[nW(nightsBetween(stay.from, stay.to)), gW(stay.guests)].join(tr('، ', ', '))}</span></div>`;
   function openAsk() {
     step(1);
     calendarSheet(c, { from: stay?.from, to: stay?.to, guests: stay?.guests, villageName: v.name, quick: true, steps: stepW(1),
