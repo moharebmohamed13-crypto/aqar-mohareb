@@ -83,14 +83,14 @@ const chev = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const nightsW = (n) => (EN ? `for ${n} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'لليلة واحدة' : n === 2 ? 'لليلتين' : `لـ ${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`);
 const myFees = (m) => [m.hk ? tr('شامل النظافة', 'Cleaning included') : '', m.deposit ? `${tr('+', '+')} ${num(m.deposit)} ${tr('تأمين مسترد', 'refundable deposit')}` : ''].filter(Boolean).join(' ');
 const whenW = (r) => { const f = (k, o) => new Intl.DateTimeFormat(EN ? 'en-GB' : 'ar-EG', o).format(parse(k)).replace('،', ''); const same = r.from.slice(0, 7) === r.to.slice(0, 7); const n = nightsBetween(r.from, r.to);
-  return EN ? `${f(r.from, { weekday: 'short', day: 'numeric', ...(same ? {} : { month: 'short' }) })} to ${f(r.to, { weekday: 'short', day: 'numeric', month: 'short' })}, ${n} ${n === 1 ? 'night' : 'nights'}`
+  return EN ? `${f(r.from, { weekday: 'short', day: 'numeric', ...(same ? {} : { month: 'short' }) })} to ${f(r.to, { weekday: 'short', day: 'numeric', month: 'short' })}`
     : `${f(r.from, { weekday: 'long' })} ${f(r.from, { day: 'numeric', ...(same ? {} : { month: 'long' }) })} لـ ${f(r.to, { weekday: 'long' })} ${f(r.to, { day: 'numeric', month: 'long' })}`; };
 function drawWhen() {
   const el = $('#x-when'); el.hidden = st.o === 'sale'; el.classList.toggle('on', !!stay);
   const n = stay ? nightsBetween(stay.from, stay.to) : 0;
-  $('small', el).textContent = stay ? `${tr('أيامك', 'Your dates')}${EN ? '' : `، ${n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`}`}` : tr('أيامك', 'Your dates');
+  $('small', el).textContent = stay ? `${tr('أيامك', 'Your dates')}${EN ? `, ${n} ${n === 1 ? 'night' : 'nights'}` : `، ${n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`}`}` : tr('شوف الفاضي بالسعر الكامل', 'See free chalets and totals');
   $('b', el).textContent = stay ? whenW(stay) : tr('هتيجي إمتى؟', 'When are you coming?');
-  $('u', el).textContent = stay ? tr('تغيير', 'Change') : tr('اختار', 'Choose');
+  $('u', el).textContent = stay ? tr('تغيير', 'Change') : tr('اختار أيامك', 'Choose dates');
 }
 function pickDates() {
   const pool = ALL.filter((c) => c.offer_type === 'rent');
@@ -165,12 +165,19 @@ function sync() {
 
 // زرار «شوف الشاليهات»: ثابت تحت طول ما النتايج لسه مش باينة، وبيقول العدد حسب اللي اختاره
 const see = $('#x-see');
-const seeText = (n) => { if (see) see.innerHTML = `<span>${EN ? (n ? `See ${countW(n)}` : 'See more') : n ? `شوف ${n === 1 ? 'الشاليه' : n === 2 ? 'الشاليهين' : !stay && n === (ALL.filter((c) => c.offer_type === st.o).length) ? `كل الشاليهات (${num(n)})` : `${countW(n)}`}` : 'كمّل لتحت'}</span>${chev('M6 9l6 6 6-6')}`; };
+let seeDates = false; let inList = false; let preList = true; let pastWhen = false; let seeN = 0;
+const paintSee = () => { if (!see) return; const need = !stay && st.o === 'rent'; const wr = $('#x-when').getBoundingClientRect(); const seen = wr.height ? (innerHeight - wr.top) / wr.height : 1; // الجزء الباين من شريط الأيام
+  const d = need && ((pastWhen && inList) || (preList && !pastWhen && seen < .4)); if (d !== seeDates) { seeDates = d; see.classList.toggle('dates', d); seeText(seeN); } see.hidden = !d && (!preList || (need && !pastWhen && wr.bottom > innerHeight - 72)); };
+const seeText = (n) => { seeN = n; if (see && seeDates) see.innerHTML = `<span>${tr('اختار أيامك', 'Choose your dates')}</span>`; else if (see) see.innerHTML = `<span>${EN ? (n ? `See ${countW(n)}` : 'See more') : n ? `شوف ${n === 1 ? 'الشاليه' : n === 2 ? 'الشاليهين' : !stay && n === (ALL.filter((c) => c.offer_type === st.o).length) ? `كل الشاليهات (${num(n)})` : `${countW(n)}`}` : 'كمّل لتحت'}</span>${chev('M6 9l6 6 6-6')}`; };
 if (see) {
-  see.addEventListener('click', (e) => { e.preventDefault(); $('#res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+  see.addEventListener('click', (e) => { e.preventDefault(); if (seeDates) return pickDates(); $('#res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
   // يختفي أول ما صورة أول شاليه تبان، ويرجع لو طلع لفوق تاني
-  const io = new IntersectionObserver(([e]) => { see.hidden = e.isIntersecting || e.boundingClientRect.top < 0; }, { rootMargin: '0px 0px -120px 0px' });
+  const io = new IntersectionObserver(([e]) => { inList = e.isIntersecting; preList = !e.isIntersecting && e.boundingClientRect.top >= 0; paintSee(); }, { rootMargin: '0px 0px -120px 0px' });
   io.observe($('#list'));
+  // شريط الأيام طلع فوق الشاشة والعميل لسه ما اختارش: الزرار الثابت يبقى «اختار أيامك»
+  new IntersectionObserver(([e]) => { pastWhen = !e.isIntersecting && e.boundingClientRect.top < 0; paintSee(); }).observe($('#x-search'));
+  // ما يغطيش شريط الأيام على الشاشات القصيرة
+  ['0px', '0px 0px -72px 0px'].forEach((rootMargin) => new IntersectionObserver(() => paintSee(), { threshold: [0, .4, 1], rootMargin }).observe($('#x-when')));
 }
 function drawList() {
   const pool = ALL.filter((c) => c.offer_type === st.o);
@@ -179,7 +186,7 @@ function drawList() {
   // «أول القايمة» من لوحة التحكم، وبعده ترتيب محارب (الرقم الأصغر فوق، والفاضي آخر حاجة)، وبعده الأرخص
   const ord = (c) => (c.sort_order == null ? 9e9 : c.sort_order);
   list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || ord(a) - ord(b) || (Number(a[key]) || 9e9) - (Number(b[key]) || 9e9));
-  seeText(list.length);
+  seeText(list.length); paintSee();
   const label = ([...ROOM_CH, OFF_CH].find(([k]) => k === st.rooms) || [])[1];
   const sale = st.o === 'sale';
   $('#res-k').textContent = sale ? tr('للتمليك', 'For sale') : tr('للإيجار', 'For rent');

@@ -1762,14 +1762,22 @@ html .x-hero.x-hero[data-plain="1"] .x-search { position: static !important; wid
   .x-soc:not([hidden]) + #res { padding-top: 12px; } #res .x-head { margin-bottom: 12px; } #res .x-head .x-k, #res .x-head hr { display: none; } #res .x-head h2 { margin: 0; }
 }
 .x-see { width: max-content; position: fixed; z-index: 30; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 22px; background: #535F49; color: #fff; border: 1px solid rgba(255,255,255,.5); box-shadow: 0 8px 24px rgba(30,32,26,.28); font-size: 16px; font-weight: 600; text-decoration: none; white-space: nowrap; } .x-see[hidden] { display: none; } .x-see svg { flex: none; width: 20px; height: 20px; }
-/* أيام العميل في أول الصفحة */
-.x-when { display: flex; width: 100%; box-sizing: border-box; justify-content: space-between; align-items: center; gap: 12px; height: 60px; margin: 0 0 8px; padding: 0 16px; border: 0; border-radius: 0; background: #EFEDE6; color: #3F4937; font: inherit; text-align: start; cursor: pointer; } .x-when[hidden] { display: none; }
-.x-when span { min-width: 0; } .x-when small, .x-when b { display: block; line-height: 1.45; text-shadow: none; } .x-when small { font-size: 13px; color: #5C6155; } .x-when b { font-size: 16px; font-weight: 600; white-space: nowrap; } .x-when u { flex: none; font-size: 15px; text-underline-offset: 4px; } .x-when:focus-visible { outline: 2px solid #535F49; outline-offset: -4px; }
+/* أيام العميل: تحت الأنواع، والدهبي ليها هي بس عشان العين تروح لها */
+.x-when { display: flex; width: 100%; box-sizing: border-box; align-items: center; gap: 12px; height: 78px; margin: 8px 0 0; padding: 0 16px; border: 0; border-radius: 0; background: #D9BE86; color: #2B3226; font: inherit; text-align: start; cursor: pointer; } .x-when[hidden] { display: none; }
+.x-when svg { flex: none; } .x-when span { flex: 1; min-width: 0; } .x-when small, .x-when b { display: block; line-height: 1.45; text-shadow: none; } .x-when small { font-size: 13px; white-space: nowrap; } .x-when b { font-size: 19px; font-weight: 600; white-space: nowrap; } .x-when.on b { font-size: 16px; }
+.x-when u { flex: none; padding: 10px 14px; background: #4A5541; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; } .x-when:focus-visible { outline: 2px solid #2B3226; outline-offset: -4px; }
+@media (max-width: 380px) { .x-when { gap: 10px; } .x-when.on svg { display: none; } .x-when b { font-size: 18px; } .x-when.on b { font-size: 15px; } .x-when u { padding: 10px 11px; } }
+/* اللي العميل واقف عليه: غامق وعليه علامة صح */
+#x-search .x-tabs button[aria-selected="true"], #x-search .x-types .x-t[aria-checked="true"] { background: #232A1F !important; color: #fff !important; }
+#x-search .x-tabs button[aria-selected="true"]::before, #x-search .x-types .x-t[aria-checked="true"] b::before { content: ""; display: inline-block; width: 6px; height: 12px; margin: 0 2px 0 11px; border: solid #D9BE86; border-width: 0 2.2px 2.2px 0; transform: translateY(-2px) rotate(45deg); }
+html[dir="ltr"] .x-when b { font-size: 17px; }
+html[dir="ltr"] #x-search .x-tabs button[aria-selected="true"]::before, html[dir="ltr"] #x-search .x-types .x-t[aria-checked="true"] b::before { margin: 0 9px 0 0; }
+.x-see.dates { background: #D9BE86; color: #2B3226; border-color: #C5A766; }
 /* المربع من الحافة للحافة على الموبايل، ونازل لآخر الزيتي */
 @media (max-width: 899px) {
   html .x-hero.x-hero[data-plain="1"] #x-search.x-search { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-top: 1px solid rgba(255,255,255,.3) !important; border-radius: 0 !important; }
   .x-hero[data-plain="1"] #x-search .x-tabs { margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; }
   .x-hero[data-plain="1"] #x-search .x-types { border-inline: 0 !important; border-bottom: 0 !important; border-radius: 0 !important; }
-  .x-hero[data-plain="1"] .x-when { margin: 0; padding: 0 20px; border-top: 1px solid #C9C3B3; }
+  .x-hero[data-plain="1"] .x-when { margin: 0; padding: 0 20px; }
 }
 .bk-top { display: flex; align-items: center; background: #EFE8DB; } .bk-top .bk-sum2 { flex: 1; min-width: 0; } .bk-top .bk-ed { flex: none; min-height: 48px; padding: 0 14px; margin: 0; } .bk-bill small { display: block; font-size: 13px; color: #6E6458; } .bk-ref { margin: 0; color: #3F4937; }
