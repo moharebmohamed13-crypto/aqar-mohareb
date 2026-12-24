@@ -1883,3 +1883,14 @@ html.nx body.lux .foot { padding-bottom: calc(104px + env(safe-area-inset-bottom
 }
 html.nx.nc body.lux .x-card .mslides { touch-action: pan-x pan-y pinch-zoom; }
 @media (max-width: 899px) { html.nx.nc body.lux .x-card .marr.marr { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: 0 !important; } }
+/* نفس شكل الشاليه الهادي على الكمبيوتر: صورة كبيرة والكلام جنبها من غير خلفية */
+@media (min-width: 900px) {
+html.nx.nc body.lux .x-card .x-txt.x-txt { background: none !important; border: 0 !important; padding: 24px 48px !important; }
+html.nx.nc body.lux .x-card .x-txt hr { display: none !important; }
+html.nx.nc body.lux .x-card .x-txt .x-feats { gap: 4px 16px !important; } html.nx.nc body.lux .x-card .x-txt .x-feats span { padding: 0 !important; background: none !important; border: 0 !important; color: #6B7061 !important; }
+html.nx.nc body.lux .x-card .x-txt .x-price { border-top: 1px solid #E4DECF !important; margin-top: 12px !important; }
+html.nx.nc body.lux .x-card .x-txt .x-cta { background: none !important; border: 1px solid #4A5541 !important; color: #353D2E !important; font-weight: 600 !important; } html.nx.nc body.lux .x-card .x-txt:hover .x-cta { background: #4A5541 !important; color: #fff !important; }
+html.nx.nc body.lux .x-card .media::after { display: none !important; } html.nx.nc body.lux .x-card .x-offtag { background: #F8F6F0 !important; color: #353D2E !important; }
+html.nx.nc body.lux .x-card .marr.marr { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: #fff !important; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
+html.nx.nc body.lux .x-card .x-fav { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: #fff !important; filter: drop-shadow(0 1px 3px rgba(0,0,0,.55)); }
+}
