@@ -1900,3 +1900,5 @@ html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-brand.x-brand img { width: 72p
 /* اللغة فوق اللوجو على طول */
 html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-lng2.x-lng2 { order: -1 !important; margin: 0 0 14px !important; }
 @media (max-width: 899px) { html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-top.x-top.x-top { padding-top: 20px !important; } html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-in.x-in.x-in { margin: 10px 0 24px !important; } }
+/* شريط تحت: كل كلمة على سطرين */
+@media (max-width: 899px) { .x-nav.x-nav { height: 82px; } .x-nav.x-nav button { gap: 6px; line-height: 15px; } .x-nav.x-nav span { line-height: 16px; text-align: center; } html.nx body.lux .foot.foot { padding-bottom: calc(120px + env(safe-area-inset-bottom)); } html.nx body.lux .x-note.x-note { bottom: calc(112px + env(safe-area-inset-bottom)); } }
