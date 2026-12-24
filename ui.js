@@ -164,16 +164,20 @@ const SOCIAL = {
 };
 const SOCIAL_EN = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', whatsapp: 'WhatsApp', phone: 'Call' };
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
-export function footer(s) {
-  const el = $('#contact');
-  if (!el) return;
-  el.className = 'foot';
+export function socialBtns(s) {
   const links = {
     facebook: safeUrl(s.facebook), instagram: safeUrl(s.instagram), tiktok: safeUrl(s.tiktok),
     whatsapp: s.whatsapp ? waLink(s) : '', phone: s.phone ? `tel:${String(s.phone).replace(/[^\d+]/g, '')}` : '',
   };
   const btns = Object.entries(SOCIAL).filter(([k]) => links[k]).map(([k, [label, path]]) =>
     `<a href="${esc(links[k])}" aria-label="${EN ? SOCIAL_EN[k] : label}" title="${EN ? SOCIAL_EN[k] : label}"${k === 'phone' ? '' : ' target="_blank" rel="noopener"'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg></a>`).join('');
+  return { links, btns };
+}
+export function footer(s) {
+  const el = $('#contact');
+  if (!el) return;
+  el.className = 'foot';
+  const { links, btns } = socialBtns(s);
   el.innerHTML = `<div class="wrap">
     ${btns && SHOW('socials') ? `<div class="foot-h"><b>${esc(T('footerTitle'))}</b><span></span></div><div class="socials">${btns}</div>` : ''}
     ${s.phone || s.whatsapp ? `<div class="foot-nums">${s.phone ? `<a href="${esc(links.phone)}">${tr('اتصال', 'Call')}: <span dir="ltr">${esc(s.phone)}</span></a>` : ''}${s.whatsapp ? `<a href="${esc(links.whatsapp)}" target="_blank" rel="noopener">${tr('واتساب', 'WhatsApp')}: <span dir="ltr">${esc(s.whatsapp)}</span></a>` : ''}</div>` : ''}
@@ -420,7 +424,7 @@ export function chaletPreview(c, { onDates, detailsHref, villageName } = {}) {
 }
 
 // ---------- تقويم الحجز ----------
-export async function calendarSheet(c, { from, to, guests = 2, onDone, villageName = '' } = {}) {
+export async function calendarSheet(c, { from, to, guests = 2, onDone, villageName = '', steps = '', quick = false } = {}) {
   // تقويم بطريقة Airbnb: الشهور تحت بعض بالسكرول، يوم الوصول والمغادرة دواير، والأيام اللي بينهم شريط واحد
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const R = RULES();
@@ -444,12 +448,13 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
 
   const s = sheet(`<div class="sheet-handle"></div>
     <div class="ab-top">
-      <div><h2 data-title></h2><p class="ab-sub" data-sub></p></div>
+      <div>${steps ? `<p class="bk-st">${steps}</p>` : ''}<h2 data-title></h2><p class="ab-sub" data-sub></p></div>
       <button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}">${x()}</button>
     </div>
+    ${quick ? '<div class="bk-q" data-quick></div>' : ''}
     <div class="ab-wd" aria-hidden="true">${WD.map((w, i) => `<span${isWeekendNight(new Date(2026, 0, 3 + i)) ? ' class="wk"' : ''}>${w}</span>`).join('')}</div>
-    <div class="ab-key" aria-hidden="true"><span><i class="k-ok"></i>${tr('متاح، والسعر تحت اليوم', 'Available, price below')}</span>${OFFS.length ? `<span><i class="k-of"></i>${tr('عرض', 'Offer')}</span>` : ''}${SEAS.length ? `<span><i class="k-ss"></i>${SEAS.length === 1 ? esc(seasonName(SEAS[0])) : tr('سعر موسم', 'Holiday rate')}</span>` : ''}<span><i class="k-bk"></i>${tr('محجوز', 'Booked')}</span></div>
-    ${seaBanner}${offBanner}
+    ${quick ? '' : `<div class="ab-key" aria-hidden="true"><span><i class="k-ok"></i>${tr('متاح، والسعر تحت اليوم', 'Available, price below')}</span>${OFFS.length ? `<span><i class="k-of"></i>${tr('عرض', 'Offer')}</span>` : ''}${SEAS.length ? `<span><i class="k-ss"></i>${SEAS.length === 1 ? esc(seasonName(SEAS[0])) : tr('سعر موسم', 'Holiday rate')}</span>` : ''}<span><i class="k-bk"></i>${tr('محجوز', 'Booked')}</span></div>`}
+    ${quick ? '' : seaBanner}${offBanner}
     <div class="ab-months" data-months><div class="ab-loading">${tr('جاري تحميل الأيام المتاحة…', 'Loading availability…')}</div></div>
     <div class="ab-msg" data-msg aria-live="polite" hidden></div>
     <div class="ab-foot">
@@ -523,10 +528,10 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     });
     const n = st.from && st.to ? nightsBetween(st.from, st.to) : 0;
     const pr = n ? stayPrice(c, st.from, st.to) : null;
-    $('[data-title]', s.el).textContent = n ? nightsW(n) : st.from ? tr('اختار يوم المغادرة', 'Select check-out date') : tr('اختار يوم الوصول', 'Select check-in date');
+    $('[data-title]', s.el).textContent = n ? nightsW(n) : st.from ? tr('اختار يوم المغادرة', 'Select check-out date') : quick ? tr('هتيجي إمتى؟', 'When are you coming?') : tr('اختار يوم الوصول', 'Select check-in date');
     $('[data-sub]', s.el).textContent = n ? fmtRange(st.from, st.to)
       : st.from ? `${tr('الوصول', 'Check-in')} ${fmtDay(st.from)}${Number(R.minNights) > 1 ? ` · ${tr('أقل مدة', 'Minimum stay')} ${nightsW(Number(R.minNights))}` : ''}`
-        : `${tr('شاليه', 'Chalet')} ${esc(c.code || '')}${villageName ? ` · ${villageName}` : ''} · ${T('checkin')}`;
+        : quick ? tr('دوس على يوم الوصول، وبعده يوم المغادرة', 'Tap your arrival day, then your departure day') : `${tr('شاليه', 'Chalet')} ${esc(c.code || '')}${villageName ? ` · ${villageName}` : ''} · ${T('checkin')}`;
     $('[data-g]', s.el).textContent = num(st.guests);
     $('[data-minus]', s.el).disabled = st.guests <= 1;
     $('[data-plus]', s.el).disabled = st.guests >= maxG;
@@ -535,6 +540,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     $('[data-note]', s.el).textContent = n ? `${tr('الإجمالي', 'Total')}${pr.hk ? tr(' شامل هاوس كيبنج', ' incl. housekeeping') : ''}${pr.deposit ? tr(`، + ${money(pr.deposit)} تأمين مسترد`, ` · + ${money(pr.deposit)} refundable deposit`) : ''}`
       : (c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? `${weekendLabel()} ${money(c.weekend_price)}` : '');
     $('[data-go]', s.el).disabled = !n;
+    s.el.querySelectorAll('[data-qk]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.qk === `${st.from}|${st.to}`));
   }
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-day]');
@@ -566,9 +572,18 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   $('[data-minus]', s.el).addEventListener('click', () => { st.guests = Math.max(1, st.guests - 1); paint(); });
   $('[data-go]', s.el).addEventListener('click', () => { s.close(); onDone && onDone({ ...st }); });
   if (st.from && st.to && !free(st.from, st.to)) { st.to = null; say(tr('التواريخ اللي كنت مختارها بقت محجوزة. اختار تاني.', 'Your earlier dates are now booked. Please choose again.')); }
+  // أيام جاهزة بدوسة: رأس السنة في موسمها، وأقرب خميس وجمعة فاضيين. اللي محجوز مش بيظهر
+  const goMonth = () => { const sec = st.from && box.querySelector(`[data-m="${st.from.slice(0, 7)}"]`); if (sec) { box.scrollTop = sec.offsetTop - box.offsetTop; return; } const d0 = !st.from && box.querySelector(`[data-day="${iso(today)}"]`); if (d0 && today.getDate() > 7) box.scrollTop = d0.offsetTop - box.offsetTop - 4; };
+  if (quick && (Number(R.minNights) || 1) <= 2) {
+    const L0 = []; const y = today.getFullYear(); const ny = [`${y}-12-31`, `${y + 1}-01-02`];
+    if (iso(today) >= `${y}-11-15` && free(...ny)) L0.push([tr('رأس السنة', 'New Year'), ...ny]);
+    for (let i = 0, d = addDays(today, (4 - today.getDay() + 7) % 7); i < 8; i++, d = addDays(d, 7)) { const a = iso(d); const b = iso(addDays(d, 2)); if (a === ny[0] || (a === iso(today) && new Date().getHours() >= 15) || !free(a, b) || iso(max) < b) continue; L0.push([tr('الخميس والجمعة', 'Thu and Fri'), a, b]); break; }
+    const q = $('[data-quick]', s.el); q.innerHTML = L0.map(([l, a, b]) => `<button type="button" data-qk="${a}|${b}" aria-pressed="false"><b>${l}</b><small>${fmtRange(a, b)}</small></button>`).join(''); q.hidden = !L0.length;
+    q.addEventListener('click', (e) => { const b = e.target.closest('[data-qk]'); if (!b) return; [st.from, st.to] = b.dataset.qk.split('|'); say(''); paint(); goMonth(); });
+  }
   paint();
   // افتح على شهر الوصول لو متحدد
-  if (st.from) { const sec = box.querySelector(`[data-m="${st.from.slice(0, 7)}"]`); if (sec) box.scrollTop = sec.offsetTop - box.offsetTop; }
+  goMonth();
   return s;
 }
 

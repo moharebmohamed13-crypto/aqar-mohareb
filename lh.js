@@ -1,7 +1,7 @@
 import { SHOW, sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged, startSb } from './lib.js?v=40';
-import { $, $$, params, footer, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=67';
+import { $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=68';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=19';
-import { placeSheet, mark } from './place.js?v=40';
+import { placeSheet, mark } from './place.js?v=41';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -28,6 +28,7 @@ let pending = loadVillage(DEF_F);
 const availP = staticData('avail');
 const s = await getSettings();
 footer(s);
+{ const b = socialBtns(s).btns; const el = $('#x-soc'); if (b && SHOW('socials')) el.innerHTML = b; else el.hidden = true; }
 { const br = BRAND(); if (br.logo) $('#x-logo').src = img(br.logo); }
 
 const p = params();
@@ -43,9 +44,7 @@ const v = v0 ? { ...v0, name: L(v0, 'name'), tagline: L(v0, 'tagline'), descript
 let ALL = cs || [];
 // «كيف أحجز؟»: الكلام بيمشي على وضع الشاليهات. كلها «اسأل» = النص اللي في الصفحة
 { const rents = ALL.filter((c) => c.offer_type === 'rent'); const asks = rents.filter(isAsk).length; const hb = $('#how-book');
-  if (hb && rents.length && asks < rents.length) hb.textContent = asks
-    ? tr('اختار الشاليه المناسب وافتح صفحته. لو فيه تقويم، حدد أيامك وابعت طلب الحجز. ولو مكتوب «اسأل عن الإتاحة»، ابعتلنا تواريخك على واتساب. وفي الحالتين بنأكد معاك على واتساب.', 'Choose a chalet and open its page. If it has a calendar, pick your days and send a booking request. If it says Ask about availability, send us your dates on WhatsApp. Either way, we confirm with you on WhatsApp.')
-    : tr('اختار الشاليه المناسب، وحدد تواريخ إقامتك من صفحته، وابعت طلب الحجز. بنأكد معاك الحجز على واتساب.', 'Choose a chalet, pick your dates on its page and send a booking request. We confirm with you on WhatsApp.'); }
+  if (hb && rents.length && !asks) hb.textContent = tr('اختار الشاليه المناسب، وحدد تواريخ إقامتك من صفحته، وابعت طلب الحجز. بنأكد معاك الحجز على واتساب.', 'Choose a chalet, pick your dates on its page and send a booking request. We confirm with you on WhatsApp.'); }
 const applyOffers = (offs) => (offs || []).forEach((o) => { const c = ALL.find((x) => x.id === o.chalet_id); if (c && !c._offer) c._offer = o; });
 applyOffers((offSt || []).filter((o) => o.end_day >= today0));
 if (v) document.title = `${v.name} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
@@ -95,7 +94,7 @@ function card(c) {
       ${c.offer_type === 'rent' && nextFree(c) ? `<p class="x-free">${esc(freeLabel(nextFree(c)))}</p>` : ''}
       <div class="x-price">${price}</div>
       ${feesLine(c) ? `<p class="x-fees">${esc(feesLine(c))}</p>` : ''}
-      <span class="x-cta">${c.offer_type === 'sale' ? tr('اطلب معاينة', 'Request a viewing') : isAsk(c) ? tr('اسأل عن الإتاحة', 'Ask about availability') : tr('احجز هذا الشاليه', 'Book this chalet')}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>
+      <span class="x-cta">${c.offer_type === 'sale' ? tr('اطلب معاينة', 'Request a viewing') : isAsk(c) ? tr('احجز الشاليه', 'Book this chalet') : tr('احجز هذا الشاليه', 'Book this chalet')}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>
     </a>
   </article>`;
 }

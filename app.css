@@ -1727,3 +1727,23 @@ html .x-hero.x-hero[data-plain="1"] .x-in { position: static !important; width: 
 html .x-hero.x-hero[data-plain="1"] .x-search { position: static !important; width: auto; margin: 0 16px 20px !important; border-bottom: 1px solid rgba(255,255,255,.35) !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .x-hero[data-plain="1"] .x-brand img { filter: none !important; } .x-hero[data-plain="1"] :is(h1, p, b, small, .x-lng2, .x-t) { text-shadow: none !important; }
 @media (min-width: 900px) { html .x-hero.x-hero[data-plain="1"] { padding-top: 26px; } html.ssn-on .x-hero.x-hero[data-plain="1"] { padding-top: 152px; } html .x-hero.x-hero[data-plain="1"] .x-search { width: 760px; margin: 0 auto 28px !important; } }
+/* أيقونات التواصل تحت الواجهة: مكانها محجوز من الأول */
+.x-soc { display: flex; justify-content: space-between; align-items: center; min-height: 48px; margin-top: 18px; max-width: 420px; } .x-soc[hidden] { display: none; }
+.x-soc a { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid #CFC7B6; border-radius: 50%; background: #fff; color: #535F49; } .x-soc a:hover { background: #EDF1E6; } .x-soc svg { width: 22px; height: 22px; }
+.x-soc:not([hidden]) + #res { padding-top: 26px; }
+/* الحجز بخطوتين */
+.bk-st { margin: 0 0 2px; font-size: 14px; color: #6E6458; }
+.bk-q { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; min-height: 58px; padding: 0 16px 10px; flex-shrink: 0; } .bk-q[hidden] { display: none; }
+.bk-q button { min-height: 58px; padding: 6px 8px; border: 1px solid #CFC7B6; background: #fff; color: #30312D; font: inherit; cursor: pointer; } .bk-q b, .bk-q small { display: block; } .bk-q b { font-size: 15px; font-weight: 600; } .bk-q small { font-size: 13px; color: #6E6458; }
+.bk-q [aria-pressed="true"] { border-color: #535F49; background: #EDF1E6; color: #3F4937; }
+.bk-form { flex: 1; min-height: 0; display: flex; flex-direction: column; } .bk-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 14px; } .bk-body > * { flex-shrink: 0; }
+.bk-sum2 { padding: 12px 14px; background: #EFE8DB; } .bk-sum2 b, .bk-sum2 span { display: block; } .bk-sum2 b { font-weight: 600; }
+.bk-ed { align-self: flex-start; min-height: 40px; margin: -10px 0 -4px; padding: 0; border: 0; background: none; color: #535F49; font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.bk-body .field input { height: 54px; font-size: 18px; } .bk-body .field input[type=tel] { text-align: left; } .bk-body .err { margin: 0; }
+.bk-ok { padding: 12px 14px; background: #EDF1E6; color: #3F4937; } .bk-ok b, .bk-ok span { display: block; }
+.bk-bill > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #E8DDCC; } .bk-bill b { font-weight: 600; white-space: nowrap; }
+.bk-more summary { padding: 6px 0; color: #535F49; cursor: pointer; }
+.bk-sheet .ab-foot .btn { min-height: 54px; font-size: 17px; }
+.bk-done { text-align: center; align-items: stretch; } .bk-done > svg { align-self: center; color: #535F49; } .bk-done h2 { margin: 0; outline: 0; font-family: var(--serif); font-weight: 400; font-size: 30px; color: var(--olive); } .bk-done p { margin: 0; } .bk-done .bk-ed { align-self: center; } .bk-ph { font-size: 22px; font-weight: 600; } .bk-hr { color: #6E6458; } .bk-done .bk-sum2 { text-align: start; }
+/* .bk كلاس صفحة الحجز كمان، وكان بيمدّد صف الأيام المحجوزة */
+.ab-d em.bk { display: inline; padding: 0 !important; min-height: 0 !important; margin: 1px 0 0 !important; }

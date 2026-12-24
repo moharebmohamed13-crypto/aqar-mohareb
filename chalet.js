@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=40';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=67';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=68';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=19';
-import { placeSheet, mark } from './place.js?v=40';
+import { placeSheet, mark } from './place.js?v=41';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -163,7 +163,7 @@ if (!c) {
             ${hasF('kitchen') ? `<div>${icon('kitchen')}<span>${tr('فيه مطبخ', 'Kitchen available')}</span></div>` : ''}
             <div>${icon('home')}<span>${tr('العنوان: لا هاسياندا، راس سدر. قدام القرية يافطة كبيرة عليها لوجو لا هاسياندا.', 'Address: La Hacienda, Ras Sudr. A large sign with the La Hacienda logo marks the entrance.')}${v.map_url ? ` <a href="${esc(v.map_url)}" target="_blank" rel="noopener">${tr('افتح اللوكيشن', 'Open location')}</a>` : ''}</span></div>
             <div>${icon('pin')}<span>${tr('حوالي ٢٠٠ كم من القاهرة، يعني ساعتين ونص بالعربية تقريبًا عبر نفق الشهيد أحمد حمدي.', 'About 200 km from Cairo, roughly 2.5 hours by car via the Ahmed Hamdi Tunnel.')} <a href="ras-sedr.html#arrive">${tr('دليل راس سدر', 'Ras Sudr guide')}</a></span></div>
-            <div>${icon('whatsapp')}<span>${ASK ? tr('بنرد على الاستفسارات من ١٠ الصبح لحد ٢ بالليل', 'We reply to enquiries from 10 am to 2 am') : tr('بنرد على الطلبات من ١٠ الصبح لحد ٢ بالليل', 'We reply to requests from 10 am to 2 am')}</span></div>
+            <div>${icon('whatsapp')}<span>${ASK ? tr('بنرد على الطلبات من ١٠ الصبح لحد ٢ بالليل', 'We reply to enquiries from 10 am to 2 am') : tr('بنرد على الطلبات من ١٠ الصبح لحد ٢ بالليل', 'We reply to requests from 10 am to 2 am')}</span></div>
             <div>${icon('clock')}<span>${esc(T('checkin'))}</span></div>
             <div>${icon('door')}<span>${esc(T('checkout'))}</span></div>
             <div>${icon('moon')}<span>${esc(T('quietHours'))}</span></div>
@@ -180,8 +180,8 @@ if (!c) {
       <div class="c-side">
         <div class="dock"><div class="wrap">
           <div class="p">${rent ? `<b>${n ? money(pr.total) : (() => { const om = Math.min(...(c._offers || []).filter((o) => o.kind !== 'season').map((o) => Number(o.price)).filter((x) => x > 0)); return om < Number(c.price_night) ? `${tr('من ', 'From ')}${money(om)}` : money(c.price_night); })()}</b><small>${n ? `${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.deposit ? ` + ${tr('تأمين', 'deposit')} ${money(pr.deposit)}` : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
-          ${can ? `<button class="btn btn-dark am-cta" type="button" data-req>${esc(ASK ? tr('اسأل عن الإتاحة', 'Ask about availability') : rent ? T('btnRequest') : T('btnViewing'))}</button>` : `<span class="badge b-off" style="padding:8px 12px">${c.status === 'sold' ? tr('تم البيع', 'Sold') : tr('غير متاح حاليًا', 'Not available')}</span>`}
-          <a class="btn btn-soft"${ASK && stay ? ' data-ask-wa' : ''} href="${waLink(s, ASK ? askMsg(stay) : (stay ? `${tr('أهلًا، عندي سؤال عن الشاليه ده', 'Hello, I have a question about this chalet')}\n\n${stayLines(stay)}` : waMessage(s, c, v)))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
+          ${can ? `<button class="btn btn-dark am-cta" type="button" data-req>${esc(ASK ? tr('احجز', 'Book') : rent ? T('btnRequest') : T('btnViewing'))}</button>` : `<span class="badge b-off" style="padding:8px 12px">${c.status === 'sold' ? tr('تم البيع', 'Sold') : tr('غير متاح حاليًا', 'Not available')}</span>`}
+          <a class="btn btn-soft" href="${waLink(s, ASK ? askMsg(stay) : (stay ? `${tr('أهلًا، عندي سؤال عن الشاليه ده', 'Hello, I have a question about this chalet')}\n\n${stayLines(stay)}` : waMessage(s, c, v)))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
         </div></div>
       </div>
     </div>`;
@@ -199,8 +199,7 @@ if (!c) {
   });
 
 
-  // ---------- «اسأل عن الإتاحة»: من / إلى وعدد الأفراد، وبعدها واتساب ----------
-  // لو فيه أيام مقفولة عندنا بنقول للعميل أنهي أيام بالظبط، وواتساب بيفضل شغال في كل الأحوال
+  // ---------- الحجز بتأكيد محارب: الأيام، وبعدها الاسم والرقم ----------
   // نفس الشاليه والأيام = نفس رقم الاستفسار
   const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch { /* */ } return null; };
   let askKey = store('aqar-ask');
@@ -221,105 +220,81 @@ if (!c) {
     }
     return toks[id];
   }
-  function logAsk(r) {
-    try {
-      const body = { p_chalet: c.id, p_in: r.from, p_out: r.to, p_guests: r.guests, p_ref: askRef(r), p_key: askKey, p_token: askTok(r), p_phone: me().phone || '', p_name: me().name || '', p_lang: EN ? 'en' : 'ar' };
-      // keepalive: التسجيل بيكمل حتى لو الموبايل فتح واتساب
-      fetch(`${SUPABASE_URL}/rest/v1/rpc/ask_booking`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
-    } catch { /* التسجيل ما يعطلش واتساب أبدًا */ }
+  // بيبعت الطلب ويتأكد إنه اتسجل فعلًا قبل ما نقول للعميل «وصل»
+  async function sendAsk(r) {
+    const id = `${c.id}|${r.from}|${r.to}|${r.guests}`;
+    const look = async (t) => { const { data, error } = await sb.rpc('get_inquiry', { p_token: t }); if (error) throw error; return data; };
+    let ref = askRef(r);
+    if (toks[id]) { const old = await look(toks[id]); if (old && ['open', 'done'].includes(old.state)) return { ...old, token: toks[id] }; if (old && old.state !== 'waiting') { delete toks[id]; ref = String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000)); } }
+    const token = askTok(r);
+    const { error } = await sb.rpc('ask_booking', { p_chalet: c.id, p_in: r.from, p_out: r.to, p_guests: r.guests, p_ref: ref, p_key: askKey, p_token: token, p_phone: me().phone || '', p_name: me().name || '', p_lang: EN ? 'en' : 'ar' });
+    if (error) throw error;
+    const now = await look(token); if (!now) throw new Error('not_saved');
+    return { ...now, token };
   }
-  // «٢٣ و٢٤ ديسمبر» ، ولو ٤ أيام ورا بعض أو أكتر: «من ٢٣ لـ ٢٨ ديسمبر»
-  function daysText(days) {
-    const runs = [];
-    days.forEach((k) => { const l = runs[runs.length - 1]; if (l && iso(addDays(parse(l[l.length - 1]), 1)) === k) l.push(k); else runs.push([k]); });
-    const parts = runs.flatMap((l) => (l.length > 3 ? [{ a: l[0], b: l[l.length - 1] }] : l.map((k) => ({ a: k, b: k }))));
-    const mon = (k) => k.slice(0, 7); const day = (k) => num(parse(k).getDate());
-    if (EN) return parts.map((q) => (q.a === q.b ? fmtDay(q.a) : `${fmtDay(q.a)} to ${fmtDay(q.b)}`)).join(', ');
-    return parts.map((q, i) => {
-      const nx = parts[i + 1]; const end = nx && mon(nx.a) === mon(q.b) && mon(nx.b) === mon(q.b) ? day(q.b) : fmtDay(q.b);
-      return q.a === q.b ? end : `من ${mon(q.a) === mon(q.b) ? day(q.a) : fmtDay(q.a)} لـ ${end}`;
-    }).join(' و');
-  }
+  // كام واحد وصل لكل خطوة (من غير أسماء ولا أرقام). جهاز محارب مش محسوب
+  const step = (n) => { try { const vid = localStorage.getItem('aqar-vid'); if (!vid || localStorage.getItem('aqar-own') === '1' || navigator.webdriver) return; sb.rpc('log_step', { p_vid: vid, p_chalet: c.id, p_step: n }).then(() => {}, () => {}); } catch { /* */ } };
   // كل معلومة في سطر لوحدها
   function stayLines(r) {
     return [[tr('الشاليه', 'Chalet'), c.code], [tr('القرية', 'Resort'), v.name], [tr('الوصول', 'Arrival'), fmtDay(r.from)], [tr('المغادرة', 'Departure'), fmtDay(r.to)], [tr('الليالي', 'Nights'), num(nightsBetween(r.from, r.to))], [tr('الأفراد', 'Guests'), num(r.guests)]].filter((x0) => x0[1]).map((x0) => x0.join(': ')).join('\n');
   }
-  function askMsg(r) {
+  function askMsg(r, sentRef = '') {
     if (!r) return waMessage(s, c, v);
-    return `${tr('أهلًا، عايز أسأل عن الإتاحة', 'Hello, is this chalet available?')}
+    return `${tr(sentRef ? 'أهلًا، بعت طلب حجز من الويب سايت' : 'أهلًا، عايز أحجز الشاليه ده', sentRef ? 'Hello, I sent a booking request on the website' : 'Hello, I would like to book this chalet')}
 
-${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
-${tr('رقم الحجز', 'Booking no.')}: ${askRef(r)}`;
+${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}${sentRef ? `\n${tr('رقم الحجز', 'Booking no.')}: ${sentRef}` : ''}`;
   }
+  // الحجز بخطوتين: الأيام ← الاسم والرقم ← «طلبك وصل». العميل مش بيخرج من الويب سايت
+  const stepW = (n) => tr(`خطوة ${num(n)} من ${num(2)}`, `Step ${n} of 2`);
+  const nW = (n) => (EN ? `${n} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : `${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`);
+  const gW = (n) => (EN ? `${n} ${n === 1 ? 'guest' : 'guests'}` : n === 1 ? 'فرد واحد' : n === 2 ? 'فردين' : `${num(n)} ${n < 11 ? 'أفراد' : 'فرد'}`);
+  const toEnNum = (t) => String(t).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  const sumBox = () => `<div class="bk-sum2"><b>${esc(chaletHeadline(c))}</b><span>${[fmtRange(stay.from, stay.to), nW(nightsBetween(stay.from, stay.to)), gW(stay.guests)].join(tr('، ', ', '))}</span></div>`;
   function openAsk() {
-    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-    const today = iso(t0); const last = iso(addDays(t0, 730)); const maxG = c.max_guests || 10;
-    const q = { from: stay && stay.from >= today ? stay.from : '', to: stay && stay.from >= today ? stay.to : '', guests: Math.min(stay?.guests || 2, maxG) };
-    const ok = () => !!(q.from && q.to && q.from >= today && q.to > q.from && q.to <= last);
-    const fld = (k, l) => `<label class="ask-d"><span>${l}</span><b data-v="${k}"></b><input type="date" data-k="${k}" max="${last}" aria-label="${l}"></label>`;
-    const sh = sheet(`<div class="sheet-handle"></div>
-      <div class="sheet-top"><h2>${tr('اسأل عن الإتاحة', 'Ask about availability')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
-      <div class="sheet-pad ask-form">
-        <p class="ask-p">${tr('اختار تواريخك وابعتها على واتساب. لو الشاليه متاح هنحجزهولك ساعة ونبعتلك الحساب وبيانات تحويل العربون.', 'Choose your dates and send them on WhatsApp. If the chalet is available we will hold it for an hour and send you the total and the deposit details.')}</p>
-        <div class="ask-g">${fld('from', tr('من', 'From'))}${fld('to', tr('إلى', 'To'))}</div>
-        ${nightRatesHtml(c)}
-        <div class="ab-guests"><span>${tr('عدد الأفراد', 'Guests')} <small>${tr('حتى', 'up to')} ${num(maxG)}</small></span>
-          <div class="ab-step"><button type="button" data-minus aria-label="${tr('تقليل', 'Remove')}">−</button><b data-g></b><button type="button" data-plus aria-label="${tr('زيادة', 'Add')}">+</button></div></div>
-        <label class="field">${tr('الاسم', 'Your name')}<input data-wnm autocomplete="name" maxlength="80" value="${esc(me().name || '')}"></label>
-        <label class="field">${tr('رقم الواتساب بتاعك', 'Your WhatsApp number')}<input data-wph type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(me().phone || '')}"></label>
-        <div class="ask-busy" data-busy role="status" hidden></div>
-        <div class="rows" data-sum hidden></div>
-        <p class="err" data-err role="alert" hidden></p>
-        <a class="btn btn-dark btn-block" data-ask-go target="_blank" rel="noopener">${icon('whatsapp')} ${tr('اسأل عن الإتاحة', 'Ask about availability')}</a>
-      </div>`, { label: tr('اسأل عن الإتاحة', 'Ask about availability') });
-    const el = (k) => $(k, sh.el);
-    const inp = { from: el('[data-k="from"]'), to: el('[data-k="to"]') };
-    inp.from.value = q.from; inp.to.value = q.to; inp.from.min = today;
-    // الأيام المقفولة: بتتجاب مرة واحدة، ولو ما جاتش الفورم بيشتغل عادي
-    let shut = new Set();
-    sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', today).lte('day', last).then(({ data }) => { shut = new Set((data || []).map((d) => d.day)); paint(); }, () => {});
-    const busy = () => {
-      const b = el('[data-busy]'); const hit = [];
-      if (ok() && nightsBetween(q.from, q.to) <= 366) for (let d = parse(q.from); iso(d) < q.to; d = addDays(d, 1)) if (shut.has(iso(d))) hit.push(iso(d));
-      b.hidden = !hit.length; if (!hit.length) return;
-      const all = hit.length === nightsBetween(q.from, q.to);
-      b.innerHTML = `<b>${hit.length === 1 ? tr(`يوم ${daysText(hit)} محجوز`, `${daysText(hit)} is booked`) : tr(`محجوز: ${daysText(hit)}`, `Booked: ${daysText(hit)}`)}</b>
-        <span>${all ? tr('تقدر تقدّم أو تأخّر، أو تبعتلنا على واتساب ونرشحلك بديل.', 'Try earlier or later dates, or message us and we will suggest another chalet.') : tr('باقي الأيام مش ظاهر عليها حجز، وبنأكدهالك على واتساب. وتقدر كمان تقدّم أو تأخّر.', 'Your other days show no booking, and we will confirm them on WhatsApp. You can also try earlier or later dates.')}</span>
-        <a href="index.html#list">${tr('شوف شاليهات تانية', 'See other chalets')}</a>`;
-    };
-    const say = (m) => { const e = el('[data-err]'); e.textContent = m; e.hidden = !m; };
-    const paint = () => {
-      inp.to.min = iso(addDays(q.from >= today && q.from <= last ? parse(q.from) : t0, 1));
-      ['from', 'to'].forEach((k) => { const b = el(`[data-v="${k}"]`); b.textContent = q[k] ? fmtDay(q[k]) : (k === 'from' ? tr('اختار يوم الوصول', 'Arrival day') : tr('اختار يوم المغادرة', 'Departure day')); b.classList.toggle('on', !!q[k]); });
-      el('[data-g]').textContent = num(q.guests);
-      el('[data-minus]').disabled = q.guests <= 1; el('[data-plus]').disabled = q.guests >= maxG;
-      const good = ok(); const sum = el('[data-sum]'); sum.hidden = !good;
-      const go = el('[data-ask-go]');
-      if (good) { sum.innerHTML = priceRowsHtml(c, stayPrice(c, q.from, q.to)); go.href = waLink(s, askMsg(q)); } else go.removeAttribute('href');
-      go.setAttribute('role', 'button'); go.tabIndex = 0; busy();
-    };
-    const why = () => (q.from && q.from < today ? tr('تاريخ البداية لازم يكون من النهارده.', 'The start date must be today or later.')
-      : q.from && q.to && q.to <= q.from ? tr('تاريخ النهاية لازم يكون بعد البداية.', 'The end date must be after the start date.')
-        : q.from > last || q.to > last ? tr('اختار تاريخ أقرب.', 'Please choose a closer date.') : '');
-    Object.entries(inp).forEach(([k, i]) => {
-      i.addEventListener('click', () => { try { i.showPicker(); } catch { /* المتصفح بيفتحه لوحده */ } });
-      i.addEventListener('change', () => { q[k] = i.value; if (k === 'from' && q.to && q.to <= q.from) { q.to = ''; inp.to.value = ''; } say(why()); paint(); });
+    step(1);
+    calendarSheet(c, { from: stay?.from, to: stay?.to, guests: stay?.guests, villageName: v.name, quick: true, steps: stepW(1),
+      onDone: (r) => { stay = r; history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${r.from}&to=${r.to}&g=${r.guests}`); render(); setTimeout(openWho, 0); } });
+  }
+  function openWho() {
+    step(2);
+    const pr = stayPrice(c, stay.from, stay.to);
+    const top = (st0, h) => `<div class="sheet-handle"></div><div class="ab-top"><div>${st0 ? `<p class="bk-st">${st0}</p>` : ''}<h2>${h}</h2></div><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}">${x()}</button></div>`;
+    const sh = sheet(`${top(stepW(2), tr('نرد عليك فين؟', 'Where do we reply?'))}
+      <form class="bk-form" novalidate><div class="bk-body">
+        ${sumBox()}<button type="button" class="bk-ed" data-back>${tr('غيّر الأيام أو عدد الأفراد', 'Change dates or guests')}</button>
+        <label class="field">${tr('اسمك', 'Your name')}<input name="nm" autocomplete="name" maxlength="80" value="${esc(me().name || '')}"></label>
+        <label class="field">${tr('رقم الواتساب', 'WhatsApp number')}<input name="ph" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(me().phone || '')}"></label>
+        <p class="err" role="alert" hidden></p>
+        <div class="bk-ok"><b>${tr('مش هتدفع حاجة دلوقتي', 'Nothing to pay now')}</b><span>${tr('هنتأكد إن الشاليه فاضي، ونرد عليك على واتساب.', 'We check that the chalet is free, then reply on WhatsApp.')}</span></div>
+        <div class="bk-bill"><div><span>${tr('الإجمالي', 'Total')}</span><b>${money(pr.total)}</b></div>${pr.deposit ? `<div><span>${tr('تأمين بيرجعلك عند الخروج', 'Deposit, refunded at check-out')}</span><b>${money(pr.deposit)}</b></div>` : ''}</div>
+        ${pr.hk ? `<details class="bk-more"><summary>${tr('التفاصيل', 'Details')}</summary><div class="bk-bill"><div><span>${tr('الإيجار', 'Rent')} (${nW(pr.nights)})</span><b>${money(pr.rent)}</b></div><div><span>${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(pr.hk)}</b></div></div></details>` : ''}
+      </div><div class="ab-foot"><button class="btn btn-dark btn-block" type="submit">${tr('ابعت الطلب', 'Send request')}</button></div></form>`, { label: tr('بيانات الحجز', 'Your details') });
+    sh.el.classList.add('ab-sheet', 'bk-sheet');
+    const f = $('form', sh.el); const er = $('.err', sh.el); const go = $('[type=submit]', f);
+    const say = (m, el) => { er.textContent = m; er.hidden = !m; if (el) { el.focus(); er.scrollIntoView({ block: 'center' }); } };
+    $('[data-back]', sh.el).onclick = () => { sh.close(); setTimeout(openAsk, 0); };
+    f.addEventListener('submit', async (e) => {
+      e.preventDefault(); if (go.disabled) return;
+      const nm = f.nm.value.trim().replace(/\s+/g, ' '); const ph = toEnNum(f.ph.value).replace(/[^\d+]/g, '');
+      if (nm.length < 2) return void say(tr('اكتب اسمك.', 'Enter your name.'), f.nm);
+      if (!/^(?:(?:\+?20|0020)?0?1[0125]\d{8}|(?:\+|00)\d{8,15})$/.test(ph)) return void say(tr('الرقم مش مظبوط. اكتبه كده: 01xxxxxxxxx', 'Please check the number, with the country code if it is not Egyptian.'), f.ph);
+      say(''); saveMe(nm, ph); go.disabled = true; go.textContent = tr('بيتبعت', 'Sending');
+      try { const r = await sendAsk(stay); step(3); done(r, ph); }
+      catch { go.disabled = false; go.textContent = tr('ابعت الطلب', 'Send request'); er.innerHTML = `${tr('الطلب ما اتبعتش. اتأكد من النت وجرّب تاني، أو', 'The request was not sent. Check your connection and try again, or')} <a href="${esc(waLink(s, askMsg(stay)))}" target="_blank" rel="noopener">${tr('ابعته على واتساب', 'send it on WhatsApp')}</a>.`; er.hidden = false; er.scrollIntoView({ block: 'center' }); }
     });
-    el('[data-minus]').onclick = () => { if (q.guests > 1) q.guests--; paint(); };
-    el('[data-plus]').onclick = () => { if (q.guests < maxG) q.guests++; paint(); };
-    el('[data-ask-go]').addEventListener('click', (e) => {
-      if (!ok()) { e.preventDefault(); say(why() || tr('اختار تاريخ البداية والنهاية الأول.', 'Choose the start and end dates first.')); return; }
-      const nm = el('[data-wnm]').value.trim().replace(/\s+/g, ' ');
-      if (nm.length < 2) { e.preventDefault(); say(tr('اكتب اسمك.', 'Enter your name.')); el('[data-wnm]').focus(); return; }
-      // الأرقام اللي بتتكتب بالعربي بتتحول
-      const ph = el('[data-wph]').value.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d+]/g, '');
-      if (!/^\+?\d{8,15}$/.test(ph)) { e.preventDefault(); say(tr('اكتب رقم الواتساب بتاعك عشان نرد عليك.', 'Enter your WhatsApp number so we can reply.')); el('[data-wph]').focus(); return; }
-      say(''); saveMe(nm, ph);
-      stay = { ...q }; el('[data-ask-go]').href = waLink(s, askMsg(stay)); logAsk(stay);
-      history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${q.from}&to=${q.to}&g=${q.guests}`);
-      render();
-    });
-    paint();
+    const done = (r, ph) => {
+      const live = r.state !== 'waiting';
+      sh.el.innerHTML = `${top('', '')}<div class="bk-form"><div class="bk-body bk-done">
+        <svg viewBox="0 0 24 24" width="68" height="68" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.4l3 3 6-6.6"/></svg>
+        <h2 tabindex="-1">${live ? tr('طلبك متسجل عندنا', 'We already have your request') : tr('طلبك وصل', 'We got your request')}</h2>
+        <p>${live ? tr('ردينا عليك على واتساب. افتح المحادثة وكمّل.', 'We replied on WhatsApp. Open the chat to continue.') : tr('هنتأكد إن الشاليه فاضي، ونرد عليك على واتساب.', 'We are checking that the chalet is free, and will reply on WhatsApp.')}</p>
+        <b class="bk-ph" dir="ltr">${esc(ph)}</b>${live ? '' : `<button type="button" class="bk-ed" data-fix>${tr('الرقم غلط؟ عدّله', 'Wrong number? Edit it')}</button>`}
+        ${sumBox()}<div class="bk-bill"><div><span>${tr('رقم الحجز', 'Booking no.')}</span><b>${esc(num(Number(r.ref)).replace(/[٬,]/g, ''))}</b></div></div>
+        <p class="bk-hr">${tr('بنرد من ١٠ الصبح لحد ٢ بالليل', 'We reply from 10 am to 2 am')}</p>
+      </div><div class="ab-foot"><a class="btn btn-soft btn-block" href="${esc(waLink(s, askMsg(stay, r.ref)))}" target="_blank" rel="noopener">${icon('whatsapp')} ${tr('مستعجل؟ كلمنا على واتساب', 'In a hurry? Message us on WhatsApp')}</a></div></div>`;
+      $('h2[tabindex]', sh.el).focus({ preventScroll: true });
+      const fx = $('[data-fix]', sh.el); if (fx) fx.onclick = () => { sh.close(); setTimeout(openWho, 0); };
+    };
   }
 
   function openReview() {
@@ -497,7 +472,6 @@ ${tr('رقم الحجز', 'Booking no.')}: ${askRef(r)}`;
     if (fb) { const on = toggleFav(c.id); fb.setAttribute('aria-pressed', on); note(on ? tr('اتحفظ في مفضلتك', 'Saved to your favourites') : tr('اتشال من المفضلة', 'Removed from favourites')); }
     if (e.target.closest('[data-cal]')) openCal();
     if (e.target.closest('[data-req]')) openRequest();
-    if (e.target.closest('[data-ask-wa]') && stay) { if (me().phone) logAsk(stay); else { e.preventDefault(); openRequest(); } }
     if (e.target.closest('[data-write]')) openReview();
     if (e.target.closest('[data-allph]')) {
       const sh = sheet(`<div class="sheet-handle"></div><div class="sheet-top"><h2>${tr('كل الصور', 'All photos')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>

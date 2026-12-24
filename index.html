@@ -32,16 +32,16 @@
   window.__ps = get('site').then(function (d) { return d && d[0] ? d[0] : null; });
   window.__pc = get('chalets'); window.__sd = { offers: get('offers'), villages: get('villages'), avail: get('avail') }; })();
 </script>
-<link rel="modulepreload" href="lh.js?v=95">
+<link rel="modulepreload" href="lh.js?v=96">
 <link rel="modulepreload" href="lib.js?v=40">
-<link rel="modulepreload" href="ui.js?v=67">
+<link rel="modulepreload" href="ui.js?v=68">
 <link rel="modulepreload" href="guest.js?v=19">
-<link rel="modulepreload" href="place.js?v=40">
+<link rel="modulepreload" href="place.js?v=41">
 
 <link rel="preload" as="font" type="font/woff2" href="fonts/plex-ar-400.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/amiri-ar-400.woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css?v=1">
-<link rel="stylesheet" href="app.css?v=179">
+<link rel="stylesheet" href="app.css?v=180">
 <script>/* الموسم: نجهّز مكانه من أول لحظة عشان الصفحة ما تتحركش (نفس تواريخ season.js) */
 (function(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)},t=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if((t>='2026-12-15'&&t<='2027-01-07')||/[?&]season=1\b/.test(location.search)){document.documentElement.classList.add('ssn-on');document.write('<link rel="stylesheet" href="css/season.css?v=16">')}})();</script>
 <script type="module" src="season.js?v=18"></script>
@@ -66,6 +66,8 @@
       <div class="x-strip x-types" id="types" role="radiogroup" aria-label="نوع الشاليه" data-en-aria="Chalet type"><button type="button" class="x-t" role="radio" data-r="all" aria-checked="true"><b data-en="All">الكل</b><small>&nbsp;</small></button><button type="button" class="x-t" role="radio" data-r="0" aria-checked="false"><b data-en="Studio">استوديو</b><small>&nbsp;</small></button><button type="button" class="x-t" role="radio" data-r="1" aria-checked="false"><b data-en="1 bedroom">غرفة</b><small>&nbsp;</small></button><button type="button" class="x-t" role="radio" data-r="2" aria-checked="false"><b data-en="2 bedrooms">غرفتين</b><small>&nbsp;</small></button><button type="button" class="x-t" role="radio" data-r="3" aria-checked="false"><b data-en="3 bedrooms">٣ غرف</b><small>&nbsp;</small></button><button type="button" class="x-t" role="radio" data-r="4" aria-checked="false"><b data-en="Villa">فيلا أو أكثر</b><small>&nbsp;</small></button><button type="button" class="x-t x-t-off" role="radio" data-r="off" aria-checked="false"><b data-en="Special offers">عروض خاصة</b><small>&nbsp;</small></button></div>
     </div>
   </section>
+
+  <nav class="x-wrap x-soc" id="x-soc" aria-label="تابعنا وكلمنا" data-en-aria="Follow and contact us"></nav>
 
   <section class="x-wrap x-sec" id="res" aria-live="polite">
     <div class="x-head"><p class="x-k dark" id="res-k">الشاليهات</p><h2 id="res-h">اختر إقامتك</h2><hr></div>
@@ -92,7 +94,7 @@
   <section class="x-wrap x-sec">
     <div class="x-head"><p class="x-k dark" data-en="Before you book">قبل الحجز</p><h2 data-en="Questions">أسئلة شائعة</h2><hr></div>
     <div class="x-faq">
-      <details><summary data-en="How do I book?">كيف أحجز؟</summary><p id="how-book" data-en="Choose a chalet and tap Ask about availability, then set your arrival and departure dates number of guests, name and number. WhatsApp opens with a ready message. If it is available, we hold it for you for an hour and send the total and the deposit details. Once the deposit arrives, your booking is confirmed.">اختار الشاليه المناسب واضغط «اسأل عن الإتاحة»، وحدد تاريخ الوصول والمغادرة وعدد الأفراد، واكتب اسمك ورقمك. هيفتحلك واتساب برسالة جاهزة. لو متاح، هنحجزهولك ساعة ونبعتلك الحساب وبيانات تحويل العربون، ولما العربون يوصل حجزك يتأكد.</p></details>
+      <details><summary data-en="How do I book?">كيف أحجز؟</summary><p id="how-book" data-en="Choose a chalet, tap Book, pick your days, then write your name and WhatsApp number. Nothing is paid at this point. We check that the chalet is free and reply on WhatsApp. If it is, we hold it for you for an hour and send the total and the deposit details. Once the deposit arrives, your booking is confirmed.">اختار الشاليه ودوس «احجز»، وحدد أيامك، واكتب اسمك ورقم الواتساب. مش هتدفع حاجة وقتها. هنتأكد إن الشاليه فاضي ونرد عليك على واتساب. لو متاح، هنحجزهولك ساعة ونبعتلك الحساب وبيانات تحويل العربون، ولما العربون يوصل حجزك يتأكد.</p></details>
       <details><summary data-en="How do I pay?">ما طرق الدفع؟</summary><p data-en="By InstaPay. Nothing is paid before we confirm availability on WhatsApp; after that, a one-night deposit confirms the booking.">الدفع بإنستا باي (InstaPay). مفيش أي دفع قبل ما نأكدلك الإتاحة على واتساب، وبعدها بتحوّل عربون ليلة واحدة لتأكيد الحجز.</p></details>
       <details><summary data-en="Is there a minimum stay?">هل يوجد حد أدنى لمدة الحجز؟</summary><p data-en="No. You can book any number of nights.">لا، يمكنك حجز أي عدد من الليالي.</p></details>
       <details><summary data-en="Are electricity and water included?">هل الكهرباء والمياه ضمن السعر؟</summary><p data-en="Yes, electricity and water are included in the price.">نعم، الكهرباء والمياه شاملة في السعر.</p></details>
@@ -103,6 +105,6 @@
   </section>
 </main>
 <footer id="contact"></footer>
-<script type="module" src="lh.js?v=95"></script>
+<script type="module" src="lh.js?v=96"></script>
 </body>
 </html>

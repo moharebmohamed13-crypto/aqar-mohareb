@@ -600,7 +600,7 @@ async function chaletsList() {
           <label class="switch"><span>ظاهر في الويب سايت</span><input type="checkbox" data-vis ${c.is_visible ? 'checked' : ''}></label>
           <label class="switch"><span>اعرضه أول القايمة</span><input type="checkbox" data-feat ${c.featured ? 'checked' : ''}></label>
           <label class="cl-o"><span>ترتيب الظهور<small>١ يظهر الأول، والفاضي في الآخر</small></span><input class="ord-in" type="number" inputmode="numeric" min="1" step="1" data-ord value="${c.sort_order ?? ''}" placeholder="—"></label>
-          ${rent ? `<div class="cl-o"><span>طريقة الحجز<small>${c.booking_mode === 'ask' ? 'العميل بيسألك عن الإتاحة' : 'العميل بيختار من التقويم'}</small></span><button class="btn" type="button" data-bmode>غيّرها</button></div>` : ''}
+          ${rent ? `<div class="cl-o"><span>طريقة الحجز<small>${c.booking_mode === 'ask' ? 'العميل بيبعت طلب وإنت تأكده' : 'العميل بيحجز من الأيام الفاضية'}</small></span><button class="btn" type="button" data-bmode>غيّرها</button></div>` : ''}
           <button class="linklike cl-x" type="button" data-del>حذف الشاليه</button></details></article>`;
     }).join('') : `<div class="empty">${chalets.length ? 'مفيش نتايج بالاختيارات دي' : 'لسه مفيش شاليهات. دوس «شاليه جديد»'}</div>`;
     op.forEach((id) => rows.querySelector(`[data-id="${id}"] .cl-m`)?.setAttribute('open', ''));
@@ -640,11 +640,11 @@ async function chaletsList() {
     if (e.target.closest('[data-olink]')) { const c = chalets.find((x) => x.id === e.target.closest('[data-id]').dataset.id); await ownerLinkBox(c, OL); return draw(); }
     if (e.target.closest('[data-bmode]')) {
       const c = chalets.find((x) => x.id === e.target.closest('[data-id]').dataset.id); const ask = c.booking_mode !== 'ask';
-      if (!(await confirmBox('تغيير طريقة الحجز؟', ask ? `«${c.title} – ${c.code}» هيبقى من غير تقويم، والعميل يسألك على واتساب.` : `«${c.title} – ${c.code}» هيرجع بالتقويم. اتأكد إن الأيام المحجوزة مقفولة الأول.`, 'غيّر'))) return;
+      if (!(await confirmBox('تغيير طريقة الحجز؟', ask ? `«${c.title} – ${c.code}» هيبقى بتأكيدك: العميل يبعت طلب وإنت تأكده.` : `«${c.title} – ${c.code}» هيرجع بالتقويم. اتأكد إن الأيام المحجوزة مقفولة الأول.`, 'غيّر'))) return;
       const { error: be } = await sb.from('chalets').update({ booking_mode: ask ? 'ask' : 'calendar' }).eq('id', c.id);
       if (be) return fail(be);
       c.booking_mode = ask ? 'ask' : 'calendar'; draw();
-      return toast(ask ? 'الشاليه بقى «اسأل عن الإتاحة»' : 'الشاليه رجع «تقويم وحجز»');
+      return toast(ask ? 'الشاليه بقى «بتأكيدك»' : 'الشاليه رجع «تقويم وحجز»');
     }
     if (!e.target.closest('[data-del]')) return;
     const id = e.target.closest('[data-id]').dataset.id;
@@ -786,9 +786,9 @@ async function chaletForm(id) {
           <div class="field" data-for="rent" style="margin-top:14px"><span>طريقة الحجز</span>
             <div class="radio-cards">
               <label><input type="radio" name="booking_mode" value="calendar" ${c.booking_mode === 'ask' ? '' : 'checked'}> تقويم وحجز</label>
-              <label><input type="radio" name="booking_mode" value="ask" ${c.booking_mode === 'ask' ? 'checked' : ''}> اسأل عن الإتاحة</label>
+              <label><input type="radio" name="booking_mode" value="ask" ${c.booking_mode === 'ask' ? 'checked' : ''}> بتأكيدك</label>
             </div>
-            <p class="hint" style="margin:0">«اسأل عن الإتاحة»: من غير تقويم ولا أيام فاضية، والعميل بيختار تواريخه ويسألك على واتساب.</p>
+            <p class="hint" style="margin:0">«بتأكيدك»: العميل بيختار أيامه ويبعت الطلب، وإنت تتأكد من المالك وترد عليه. الويب سايت مش بيقول إن الشاليه متاح قبل ردك.</p>
           </div>
         </section>
         <section class="box"><h2>الأماكن القريبة</h2><p class="hint">جاهزة لوحدها في كل الشاليهات بنفس الأوقات، ومش محتاج تعمل حاجة هنا. لو وقت اتغير، عدّله مرة واحدة من <a href="#/guide">دليل القرية</a>.</p>
@@ -2423,7 +2423,7 @@ const PAGE_AR = { index: 'الصفحة الرئيسية', lh: 'الصفحة ال
 let STATS_DAYS = 7;
 async function statsView() {
   const main = shell('stats', '<div class="skeleton" style="min-height:300px"></div>');
-  const { data: d, error } = await sb.rpc('admin_stats', { p_days: STATS_DAYS });
+  const [{ data: d, error }, { data: bs }] = await Promise.all([sb.rpc('admin_stats', { p_days: STATS_DAYS }), sb.rpc('book_steps_stats', { p_days: STATS_DAYS })]);
   const head = `<div class="admin-top"><div><h1>الزيارات</h1><p>ناس حقيقية بس: كل واحد لمس الصفحة أو قعد عليها ١٠ ثواني. إنت وتجاربك مش محسوبين. العد بدأ يوم ٢٣ ديسمبر ٢٠٢٦.</p></div></div>
     <div class="seg per" role="group" aria-label="الفترة" style="margin-bottom:16px">${[[1, 'النهارده'], [7, 'آخر ٧ أيام'], [30, 'آخر ٣٠ يوم'], [90, 'آخر ٣ شهور']].map(([k, t]) => `<button type="button" data-days="${k}" aria-pressed="${k === STATS_DAYS}">${t}</button>`).join('')}</div>`;
   if (error || !d || !Array.isArray(d.days)) { main.innerHTML = `${head}<div class="empty">الإحصائيات لسه بتتجهز. جرب كمان شوية.</div>`; return bind(); }
@@ -2443,6 +2443,8 @@ async function statsView() {
     <div class="box st-list">${d.sources.length ? d.sources.map((x) => bar(SRC_AR[x.s] || x.s, x.n, srcMax, 'زائر')).join('') : '<div class="mini-empty">لسه مفيش زيارات.</div>'}</div>
     <div class="sec-h"><h2>أكتر شاليهات اتشافت</h2></div>
     <div class="box st-list">${d.chalets.length ? d.chalets.map((x) => bar(`${esc(x.code)} <small>${esc(x.title || '')}</small>`, x.u, chMax, 'زائر')).join('') : '<div class="mini-empty">لسه مفيش زيارات لشاليهات.</div>'}</div>
+    <div class="sec-h"><h2>خطوات الحجز</h2></div>
+    <div class="box st-list">${bs && bs.a ? [['داسوا «احجز»', bs.a], ['اختاروا الأيام', bs.b], ['بعتوا الطلب', bs.c]].map(([l, n]) => bar(l, n, bs.a, 'زائر')).join('') : '<div class="mini-empty">لسه محدش داس «احجز». العد بدأ يوم ٢٤ ديسمبر ٢٠٢٦.</div>'}</div>
     <div class="sec-h"><h2>الصفحات</h2></div>
     <div class="box st-list">${d.pages.length ? d.pages.map((x) => bar(PAGE_AR[x.p] || esc(x.p), x.n, d.pages[0].n)).join('') : '<div class="mini-empty">لسه مفيش زيارات.</div>'}</div>
     <p class="hint" style="margin-top:14px">انزل بالبوست عادي ومش محتاج تكتب حاجة في اللينك: فيسبوك وإنستجرام وتيك توك وجوجل بيتعرفوا لوحدهم. الواتساب ما بيقولش إن الزائر جه منه، فبيتحسب مع اللينك المباشر.</p>`;
