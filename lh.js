@@ -28,7 +28,8 @@ let pending = loadVillage(DEF_F);
 const availP = staticData('avail');
 const s = await getSettings();
 footer(s);
-{ const b = socialBtns(s).btns; const el = $('#x-soc'); if (b && SHOW('socials')) { el.innerHTML = b; $$('a', el).forEach((a) => { const n = document.createElement('small'); n.textContent = a.getAttribute('aria-label') || ''; a.append(n); }); } else el.hidden = true; }
+{ const b = socialBtns(s).btns; const el = $('#x-soc'); if (b && SHOW('socials')) { el.innerHTML = b; $$('a', el).forEach((a) => { const n = document.createElement('small'); n.textContent = a.getAttribute('aria-label') || ''; a.append(n); });
+  el.insertAdjacentHTML('beforeend', `<button type="button" data-app><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="1.6"/><path d="M12 9v6M9 12h6"/></svg><small>${tr('أضف للشاشة', 'Add to screen')}</small></button>`); } else el.hidden = true; }
 { const br = BRAND(); if (br.logo) $('#x-logo').src = img(br.logo); }
 
 const p = params();
@@ -89,7 +90,7 @@ function drawWhen() {
   const el = $('#x-when'); el.hidden = st.o === 'sale'; el.classList.toggle('on', !!stay);
   const n = stay ? nightsBetween(stay.from, stay.to) : 0;
   $('small', el).textContent = stay ? `${tr('أيامك', 'Your dates')}${EN ? `, ${n} ${n === 1 ? 'night' : 'nights'}` : `، ${n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`}`}` : '';
-  $('b', el).textContent = stay ? whenW(stay) : tr('اختار أيامك', 'Choose your dates');
+  $('b', el).textContent = stay ? whenW(stay) : tr('اختار أيام الحجز', 'Choose your dates');
   $('u', el).textContent = stay ? tr('تغيير', 'Change') : '';
 }
 const nextDay = (k) => { const d = parse(k); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -173,7 +174,7 @@ const see = $('#x-see');
 let seeDates = false; let inList = false; let preList = true; let pastWhen = false; let seeN = 0;
 const paintSee = () => { if (!see) return; const need = !stay && st.o === 'rent'; const wr = $('#x-when').getBoundingClientRect(); const seen = wr.height ? (innerHeight - wr.top) / wr.height : 1; // الجزء الباين من شريط الأيام
   const d = need && ((pastWhen && inList) || (preList && !pastWhen && seen < .4)); if (d !== seeDates) { seeDates = d; see.classList.toggle('dates', d); seeText(seeN); } see.hidden = !d && (!preList || (need && !pastWhen && wr.bottom > innerHeight - 72)); };
-const seeText = (n) => { seeN = n; if (see && seeDates) see.innerHTML = `<span>${tr('اختار أيامك', 'Choose your dates')}</span>`; else if (see) see.innerHTML = `<span>${EN ? (n ? `See ${countW(n)}` : 'See more') : n ? `شوف ${n === 1 ? 'الشاليه' : n === 2 ? 'الشاليهين' : !stay && n === (ALL.filter((c) => c.offer_type === st.o).length) ? `كل الشاليهات (${num(n)})` : `${countW(n)}`}` : 'كمّل لتحت'}</span>${chev('M6 9l6 6 6-6')}`; };
+const seeText = (n) => { seeN = n; if (see && seeDates) see.innerHTML = `<span>${tr('اختار أيام الحجز', 'Choose your dates')}</span>`; else if (see) see.innerHTML = `<span>${EN ? (n ? `See ${countW(n)}` : 'See more') : n ? `شوف ${n === 1 ? 'الشاليه' : n === 2 ? 'الشاليهين' : !stay && n === (ALL.filter((c) => c.offer_type === st.o).length) ? `كل الشاليهات (${num(n)})` : `${countW(n)}`}` : 'كمّل لتحت'}</span>${chev('M6 9l6 6 6-6')}`; };
 if (see) {
   see.addEventListener('click', (e) => { e.preventDefault(); if (seeDates) return pickDates(); $('#res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
   // يختفي أول ما صورة أول شاليه تبان، ويرجع لو طلع لفوق تاني
