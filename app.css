@@ -1978,3 +1978,6 @@ html.nx.nx body.lux .c-side .dock .btn.btn-dark { background: #E7CF9C !important
 html.nx.nx body.lux .v-about-txt p::before { right: auto !important; inset-inline-start: 0 !important; background: #C2A05F !important; }
 html[dir="ltr"].nx.nx body.lux .v-map::after { transform: rotate(135deg); }
 html.nx.nx body.lux .empty { background: none !important; border: 0 !important; border-block: 1px solid #E4DECF !important; }
+html.nx.nx #page .skel { border-radius: 0; background-image: linear-gradient(90deg, #EFEADF 0%, #F6F3EB 50%, #EFEADF 100%) !important; }
+@media (max-width: 899px) { html.nx.nx #page > .wrap:has(> .skel) { padding-top: 0 !important; } html.nx.nx #page > .wrap > .skel { min-height: 320px !important; width: 100vw; margin-inline: calc(50% - 50vw); } }
+@media (min-width: 900px) { html.nx.nx body.lux .v-page .slider { background: #fff !important; } }
