@@ -122,6 +122,15 @@ function sync() {
   history.replaceState(null, '', `${location.pathname}${q.toString() ? `?${q}` : ''}`);
 }
 
+// زرار «شوف الشاليهات»: ثابت تحت طول ما النتايج لسه مش باينة، وبيقول العدد حسب اللي اختاره
+const see = $('#x-see');
+const seeText = (n) => { if (see) see.innerHTML = `<span>${EN ? (n ? `See ${countW(n)}` : 'See more') : n ? `شوف ${n === 1 ? 'الشاليه' : n === 2 ? 'الشاليهين' : n === (ALL.filter((c) => c.offer_type === st.o).length) ? `كل الشاليهات (${num(n)})` : `${countW(n)}`}` : 'كمّل لتحت'}</span>${chev('M6 9l6 6 6-6')}`; };
+if (see) {
+  see.addEventListener('click', (e) => { e.preventDefault(); $('#res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+  // يختفي أول ما صورة أول شاليه تبان، ويرجع لو طلع لفوق تاني
+  const io = new IntersectionObserver(([e]) => { see.hidden = e.isIntersecting || e.boundingClientRect.top < 0; }, { rootMargin: '0px 0px -120px 0px' });
+  io.observe($('#list'));
+}
 function drawList() {
   const pool = ALL.filter((c) => c.offer_type === st.o);
   const list = pool.filter((c) => fits(c, st.rooms));
@@ -129,6 +138,7 @@ function drawList() {
   // «أول القايمة» من لوحة التحكم، وبعده ترتيب محارب (الرقم الأصغر فوق، والفاضي آخر حاجة)، وبعده الأرخص
   const ord = (c) => (c.sort_order == null ? 9e9 : c.sort_order);
   list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || ord(a) - ord(b) || (Number(a[key]) || 9e9) - (Number(b[key]) || 9e9));
+  seeText(list.length);
   const label = ([...ROOM_CH, OFF_CH].find(([k]) => k === st.rooms) || [])[1];
   const sale = st.o === 'sale';
   $('#res-k').textContent = sale ? tr('للتمليك', 'For sale') : tr('للإيجار', 'For rent');

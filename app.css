@@ -1747,3 +1747,18 @@ html .x-hero.x-hero[data-plain="1"] .x-search { position: static !important; wid
 .bk-done { text-align: center; align-items: stretch; } .bk-done > svg { align-self: center; color: #535F49; } .bk-done h2 { margin: 0; outline: 0; font-family: var(--serif); font-weight: 400; font-size: 30px; color: var(--olive); } .bk-done p { margin: 0; } .bk-done .bk-ed { align-self: center; } .bk-ph { font-size: 22px; font-weight: 600; } .bk-hr { color: #6E6458; } .bk-done .bk-sum2 { text-align: start; }
 /* .bk كلاس صفحة الحجز كمان، وكان بيمدّد صف الأيام المحجوزة */
 .ab-d em.bk { display: inline; padding: 0 !important; min-height: 0 !important; margin: 1px 0 0 !important; }
+/* الواجهة أقصر على الموبايل: أول شاليه يبان من غير نزول */
+@media (max-width: 899px) {
+  html .x-hero.x-hero[data-plain="1"] { padding-top: 12px; }
+  html.ssn-on .x-hero.x-hero[data-plain="1"] { padding-top: 84px; }
+  .x-hero[data-plain="1"] .ssn-gar, .x-hero[data-plain="1"] .ssn-gar i { height: 62px; }
+  html .x-hero.x-hero[data-plain="1"] .x-top { gap: 8px 0 !important; }
+  .x-hero[data-plain="1"] .x-lng2 { margin-bottom: 0 !important; } .x-hero[data-plain="1"] .x-brand img { width: 40px; height: 40px; margin-bottom: 2px; } .x-hero[data-plain="1"] .x-brand b { line-height: 1.3; }
+  html .x-hero.x-hero[data-plain="1"] .x-in { margin: 2px 0 10px !important; } .x-hero[data-plain="1"] .x-in h1 { height: 48px; margin: 0 !important; line-height: 48px !important; white-space: nowrap; } .x-hero[data-plain="1"] .x-brand b { height: 26px; line-height: 26px; } .x-hero[data-plain="1"] .x-brand { height: 68px; } .x-hero[data-plain="1"] .x-lng2 { height: 34px; } .x-hero[data-plain="1"] .x-pair .x-mb { height: 62px !important; }
+  .x-hero[data-plain="1"] .x-eyebrow { display: none; }
+  html .x-hero.x-hero[data-plain="1"] .x-search { margin-bottom: 14px !important; padding: 6px; }
+  .x-hero[data-plain="1"] .x-search .x-tabs { margin-bottom: 6px !important; } .x-hero[data-plain="1"] .x-types .x-t { height: 49px !important; justify-content: center; padding: 0 4px !important; gap: 0; } .x-hero[data-plain="1"] .x-types .x-t.x-t-off { height: 44px !important; align-items: center; gap: 10px; }
+  .x-soc { margin-top: 12px; min-height: 44px; } .x-soc a { width: 44px; height: 44px; }
+  .x-soc:not([hidden]) + #res { padding-top: 12px; } #res .x-head { margin-bottom: 12px; } #res .x-head .x-k, #res .x-head hr { display: none; } #res .x-head h2 { margin: 0; }
+}
+.x-see { width: max-content; position: fixed; z-index: 30; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-height: 50px; padding: 0 22px; background: #535F49; color: #fff; border: 1px solid rgba(255,255,255,.5); box-shadow: 0 8px 24px rgba(30,32,26,.28); font-size: 16px; font-weight: 600; text-decoration: none; white-space: nowrap; } .x-see[hidden] { display: none; } .x-see svg { flex: none; width: 20px; height: 20px; }
