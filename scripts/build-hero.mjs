@@ -7,7 +7,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
-const API = 'https://opsidojhkffasrescocy.supabase.co/rest/v1/site_settings?select=hero_image,hero_images,hero_title,hero_eyebrow,hero_subtitle,hero_title_en,hero_eyebrow_en,updated_at&id=eq.1';
+const API = 'https://opsidojhkffasrescocy.supabase.co/rest/v1/site_settings?select=hero_image,hero_images,hero_title,hero_eyebrow,hero_subtitle,hero_plain,hero_title_en,hero_eyebrow_en,updated_at&id=eq.1';
 const KEY = process.env.SUPABASE_KEY || 'sb_publishable_0INFRpOSwK8JWcxdGTo34Q_wvKQt10l';
 const DEFAULT = 'hero.jpg';
 
@@ -73,5 +73,13 @@ const gold = (h) => h.replace(/(\S+)$/, '<em>$1</em>');
 const tagH = (open, ar, en) => `${open}${en ? ` data-en="${esc(gold(esc(en)))}"` : ''}>${gold(esc(ar))}`;
 if (s.hero_title) once(/<h1 id="h"(?: data-en="[^"]*")?>[\s\S]*?(?=<\/h1>)/, () => tagH('<h1 id="h"', s.hero_title, s.hero_title_en), 'h1#h');
 if (s.hero_eyebrow) once(/<p class="x-eyebrow"(?: data-en="[^"]*")?>[\s\S]*?(?=<\/p>)/, () => tag('<p class="x-eyebrow"', s.hero_eyebrow, s.hero_eyebrow_en), 'p.x-eyebrow');
+
+// لون سادة ولا صورة: السادة بيقفل تحميل الصورة خالص (بتفضل جوه template)، ومفتاحها في إعدادات لوحة التحكم
+if (typeof s.hero_plain === 'boolean') {
+  const P = s.hero_plain;
+  once(/(<section class="x-hero" data-plain=")[^"]*"/, (_, a) => `${a}${P ? '1' : ''}"`, 'x-hero data-plain');
+  once(/(?:<template id="hero-pic">)?(<picture><source media="\(min-width: 900px\)" srcset="img\/hero-1600[\s\S]*?<\/picture>)(?:<\/template>)?/, (_, a) => (P ? `<template id="hero-pic">${a}</template>` : a), 'hero picture');
+  html = html.replace(/<link rel="(?:preload|off)" as="image" href="img\/hero-/g, `<link rel="${P ? 'off' : 'preload'}" as="image" href="img/hero-`);
+}
 
 if (html !== before) { await writeFile('index.html', html); console.log('index.html اتحدث'); } else console.log('index.html زي ما هو');

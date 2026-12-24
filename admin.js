@@ -1345,7 +1345,7 @@ async function settingsView() {
     <div style="display:flex;flex-direction:column;gap:20px">
       <section class="box"><h2>الصورة الكبيرة والعنوان</h2><p class="hint">أول حاجة العميل بيشوفها. التغيير بيوصل للويب سايت خلال دقايق.</p>
         <div class="form-cols">
-          <div class="col-main"><div id="imgs"></div></div>
+          <div class="col-main"><label class="switch"><span>لون سادة بدل الصورة<small>اقفله لو عايز الصورة المختارة تحت تظهر في الواجهة</small></span><input type="checkbox" name="hero_plain" ${s.hero_plain ? 'checked' : ''}></label><div id="imgs"></div></div>
           <div class="col-main">
             <label class="field">العنوان الرئيسي<input name="hero_title" value="${val('hero_title')}"></label>
           </div>
@@ -1403,7 +1403,7 @@ async function settingsView() {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const fd = new FormData(form);
-    const row = { hero_image: imgs.current, hero_images: imgs.list };
+    const row = { hero_image: imgs.current, hero_images: imgs.list, hero_plain: form.hero_plain.checked };
     ['hero_title', 'phone', 'whatsapp', 'address', 'whatsapp_message', 'facebook', 'instagram', 'tiktok', 'about_text'].forEach((k) => { row[k] = sOrNull(fd.get(k)); });
     row.about_photo = aboutImg.list[0] || null;
     form.classList.add('busy');
