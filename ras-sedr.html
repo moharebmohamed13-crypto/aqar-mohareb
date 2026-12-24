@@ -64,10 +64,18 @@ li { margin-bottom: 6px; }
 .end a { display: inline-block; margin-top: 6px; padding: 13px 26px; background: var(--ivory); color: var(--olive); font-weight: 600; text-decoration: none; }
 footer { padding: 18px 20px 30px; text-align: center; font-size: 13px; color: var(--muted); }
 @media (max-width: 560px) { .months { grid-template-columns: repeat(2, minmax(0, 1fr)); } .facts b { font-size: 22px; } }
+/* الشكل الهادي: من غير علب */
+:root { --olive: #4A5541; --sand: #E4DECF; --ink: #353D2E; --muted: #6B7061; }
+.top { background: var(--ivory); backdrop-filter: none; } h2, .hero h1, .brand { font-weight: 400; } h2 { font-size: 32px; }
+.toc { gap: 4px 20px; } .toc a { padding: 10px 0; border: 0; background: none; color: var(--olive); text-decoration: underline; text-decoration-color: #C2A05F; text-underline-offset: 6px; }
+.facts { border-block: 1px solid var(--sand); padding: 12px 0; } .facts div { background: none; border: 0; padding: 6px 4px; } .facts b { font-weight: 400; }
+.months { gap: 14px 20px; } .months div { background: none; border: 0; border-top: 1px solid var(--sand); padding: 12px 0 0; }
+.places { gap: 0; } .place { background: none; border: 0; border-bottom: 1px solid #EEE9DD; padding: 14px 0; } .place:last-child { border-bottom: 0; }
+.note { background: none; border-inline-start: 2px solid #C2A05F; padding: 2px 14px; color: var(--ink); } .end { background: #3F4937; } .end a { background: #E7CF9C; color: #2B3226; }
 </style>
 <script>/* الموسم: نجهّز مكانه من أول لحظة عشان الصفحة ما تتحركش (نفس تواريخ season.js) */
-(function(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)},t=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if((t>='2026-12-15'&&t<='2027-01-07')||/[?&]season=1\b/.test(location.search)){document.documentElement.classList.add('ssn-on');document.write('<link rel="stylesheet" href="css/season.css?v=17">')}})();</script>
-<script type="module" src="season.js?v=19"></script>
+(function(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)},t=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if((t>='2026-12-15'&&t<='2027-01-07')||/[?&]season=1\b/.test(location.search)){document.documentElement.classList.add('ssn-on');document.write('<link rel="stylesheet" href="css/season.css?v=18">')}})();</script>
+<script type="module" src="season.js?v=20"></script>
 </head>
 <body>
 <header class="top">

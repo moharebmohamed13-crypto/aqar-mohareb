@@ -1869,7 +1869,7 @@ html.nx.nc body.lux .x-txt .x-cta { background: none !important; border: 1px sol
 
 /* أول الصفحة فاضي: لوجو وعنوان بس. والأزرار في شريط تحت على الموبايل */
 html.nx.nx.ssn-on body.lux .x-hero[data-plain="1"], html.nx.nx body.lux .x-hero[data-plain="1"] { padding-top: 0 !important; }
-html.nx:not(.ssn-dn) body.lux { background-color: #4A5541; } html.nx body.lux > main { background: #F8F6F0; }
+html.nx:not(.ssn-dn) body.lux:has(> main > .x-hero) { background-color: #4A5541; } html.nx body.lux > main { background: #F8F6F0; }
 .x-nav { display: none; }
 @media (max-width: 899px) {
 html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-top { padding-top: 44px !important; } html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-pair { display: none !important; }
@@ -1902,3 +1902,79 @@ html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-lng2.x-lng2 { order: -1 !impor
 @media (max-width: 899px) { html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-top.x-top.x-top { padding-top: 20px !important; } html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-in.x-in.x-in { margin: 10px 0 24px !important; } }
 /* شريط تحت: كل كلمة على سطرين */
 @media (max-width: 899px) { .x-nav.x-nav { height: 82px; } .x-nav.x-nav button { gap: 6px; line-height: 15px; } .x-nav.x-nav span { line-height: 16px; text-align: center; } html.nx body.lux .foot.foot { padding-bottom: calc(120px + env(safe-area-inset-bottom)); } html.nx body.lux .x-note.x-note { bottom: calc(112px + env(safe-area-inset-bottom)); } }
+
+/* ===== نفس الشكل الهادي في كل الصفحات والشبابيك: من غير علب، خطوط خفيفة، زيتي واحد، والدهبي للزرار المهم بس ===== */
+html.nx.nx body.lux { --line: #E4DECF; background: #F8F6F0; }
+html.nx.nx body.lux .btn-dark, html.nx.nx body.lux .xb:not(.line) { background: #4A5541 !important; border-color: #4A5541 !important; color: #fff !important; }
+html.nx.nx body.lux .btn-soft, html.nx.nx body.lux .xb.line { background: none !important; border: 1px solid #C9C3B3 !important; color: #353D2E !important; box-shadow: none !important; }
+html.nx.nx body.lux .x-head hr, html.nx.nx body.lux .h3::after { display: none !important; }
+html.nx.nx body.lux .x-head .x-k { color: #8A8C80 !important; letter-spacing: 0 !important; }
+html.nx.nx body.lux .foot { margin-top: 0 !important; background: #3F4937 !important; border: 0 !important; } html.nx.nx body.lux .foot-h span { display: none !important; }
+html.nx.nx body.lux .foot .soc a, html.nx.nx body.lux .foot-soc a, html.nx.nx body.lux .foot [class*="soc"] a { background: none !important; border: 0 !important; color: #F1EFE7 !important; }
+/* الشبابيك */
+html.nx.nx body.lux .sheet { background: #F8F6F0 !important; border: 0 !important; }
+html.nx.nx body.lux .sheet .x-btn { background: none !important; border: 0 !important; }
+html.nx.nx body.lux .sheet .field input, html.nx.nx body.lux .sheet .field textarea, html.nx.nx body.lux .sheet .field select, html.nx.nx body.lux .bk-f .field input { background: #fff !important; border: 1px solid #DDD6C6 !important; }
+html.nx.nx body.lux .x-guide { background: none !important; border: 0 !important; border-block: 1px solid #E4DECF !important; padding-inline: 0 !important; }
+html.nx.nx body.lux .x-tile-box, html.nx.nx body.lux .x-place-mark { background: #F0ECE1 !important; border: 0 !important; }
+html.nx.nx body.lux .x-prof-facts, html.nx.nx body.lux .x-prof-facts > div { background: none !important; border: 0 !important; } html.nx.nx body.lux .x-prof-facts { border-block: 1px solid #E4DECF !important; padding: 6px 0 !important; }
+html.nx.nx body.lux .x-appadd li i { background: #F0ECE1 !important; border: 0 !important; }
+/* التقويم وخطوات الحجز */
+html.nx.nx body.lux .ab-nq { background: #EFE8D8 !important; } html.nx.nx body.lux .ab-nq [aria-pressed="true"] { background: #4A5541 !important; }
+html.nx.nx body.lux .bk-q button { background: none !important; border: 1px solid #C9C3B3 !important; } html.nx.nx body.lux .bk-q [aria-pressed="true"] { background: #EFE8D8 !important; border-color: #4A5541 !important; }
+html.nx.nx body.lux .ab-foot { background: #F8F6F0 !important; border-top: 1px solid #E4DECF !important; } html.nx.nx body.lux .ab-offer { background: none !important; color: #8A6A2B !important; border-bottom: 1px solid #E4DECF; } html.nx.nx body.lux .ab-season { background: none !important; color: #4A5541 !important; }
+html.nx.nx body.lux .ab-msg.ask { background: #EFE8D8 !important; } html.nx.nx body.lux .ab-d.in, html.nx.nx body.lux .ab-d.range.start::before, html.nx.nx body.lux .ab-d.range.end::before { background: #EFE8D8 !important; }
+html.nx.nx body.lux .ab-d.start span, html.nx.nx body.lux .ab-d.end span, html.nx.nx body.lux .ab-d[data-tag]::after { background: #4A5541 !important; }
+html.nx.nx body.lux .bk-top, html.nx.nx body.lux .bk-body > .bk-sum2 { background: none !important; border-block: 1px solid #E4DECF; } html.nx.nx body.lux .bk-sum2 { background: none !important; padding-inline: 0 !important; } html.nx.nx body.lux .bk-top .bk-ed { padding: 0 !important; }
+html.nx.nx body.lux .bk-ok { background: none !important; border-inline-start: 2px solid #C2A05F; padding: 0 14px !important; } html.nx.nx body.lux .bk-bill > div { border-color: #EEE9DD !important; }
+/* الصفحة الرئيسية من تحت */
+html.nx.nx body.lux .x-mecard { background: none !important; border: 0 !important; border-block: 1px solid #E4DECF !important; padding-inline: 0 !important; box-shadow: none !important; } html.nx.nx body.lux .x-band { background: #F1EDE2 !important; }
+/* صفحة الشاليه والقرية */
+html.nx.nx body.lux .c-layout .c-head .code, html.nx.nx body.lux .c-layout .share-btn { background: none !important; border: 0 !important; padding: 0 !important; color: #6B7061 !important; font-weight: 400 !important; }
+html.nx.nx body.lux .c-layout .all-ph { background: none !important; border: 0 !important; padding: 0 !important; color: #6B7061 !important; font-weight: 400 !important; }
+html.nx.nx body.lux .c-layout .badge.b-ok { background: none !important; border: 0 !important; padding: 0 !important; color: #5C7A3E !important; }
+html.nx.nx body.lux .c-layout .block { border-top: 1px solid #E4DECF; margin-top: 28px; padding-top: 24px; } html.nx.nx body.lux .c-layout .block .h3 { font-size: 26px !important; margin: 0 0 10px !important; padding: 0 !important; }
+html.nx.nx body.lux .c-layout .rows, html.nx.nx body.lux .bk .rows, html.nx.nx body.lux .c-layout .rules-q, html.nx.nx body.lux .c-layout .spec-grid, html.nx.nx body.lux .bk-sum { background: none !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; }
+html.nx.nx body.lux .c-layout .rows > div, html.nx.nx body.lux .bk .rows > div { background: none !important; border: 0 !important; border-bottom: 1px solid #EEE9DD !important; padding: 13px 0 !important; } html.nx.nx body.lux .c-layout .rows > div:last-child, html.nx.nx body.lux .bk .rows > div:last-child { border-bottom: 0 !important; }
+html.nx.nx body.lux .c-layout .spec { background: none !important; border: 0 !important; } html.nx.nx body.lux .c-layout .spec .icon, html.nx.nx body.lux .c-layout .rules-q .icon, html.nx.nx body.lux .c-layout .am-hi .icon, html.nx.nx body.lux .c-layout .feat .icon { color: #A5813E !important; }
+html.nx.nx body.lux .c-layout .rules-q > div { background: none !important; border: 0 !important; }
+html.nx.nx body.lux .c-layout .near, html.nx.nx body.lux .c-layout [data-near] { background: none !important; border: 0 !important; box-shadow: none !important; }
+html.nx.nx body.lux .cancel-box { background: none !important; border: 0 !important; border-inline-start: 2px solid #C2A05F !important; border-radius: 0 !important; padding: 2px 14px !important; }
+html.nx.nx body.lux .house-rules { background: none !important; border: 0 !important; border-block: 1px solid #E4DECF !important; padding-inline: 0 !important; }
+html.nx.nx body.lux .price-note-box { background: none !important; border: 0 !important; padding-inline: 0 !important; }
+html.nx.nx body.lux .v-map, html.nx.nx body.lux .v-about-txt { background: none !important; border: 0 !important; border-block: 1px solid #E4DECF !important; border-radius: 0 !important; padding-inline: 0 !important; box-shadow: none !important; } html.nx.nx body.lux .v-about-txt { border: 0 !important; padding-block: 0 !important; }
+html.nx.nx body.lux .feat { background: none !important; border: 0 !important; padding-inline: 0 !important; }
+/* شاليهات صفحة القرية زي القايمة */
+html.nx.nx body.lux .v-list .rcard { background: none !important; border: 0 !important; box-shadow: none !important; } html.nx.nx body.lux .v-list .peek { display: none !important; }
+html.nx.nx body.lux .v-list .marr { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: #fff !important; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
+html.nx.nx body.lux .v-list .ttl { font-family: var(--serif) !important; font-weight: 400 !important; font-size: 25px !important; line-height: 1.4 !important; } html.nx.nx body.lux .v-list .mini-tags { gap: 4px 14px !important; } html.nx.nx body.lux .v-list .mini-tags span { background: none !important; border: 0 !important; padding: 0 !important; color: #6B7061 !important; font-size: 13px !important; }
+html.nx.nx body.lux .v-list .info { padding: 14px 0 0 !important; } html.nx.nx body.lux .v-list { gap: 40px !important; }
+@media (max-width: 899px) {
+html.nx.nx body.lux .c-layout { padding-top: 0 !important; }
+html.nx.nx body.lux .c-layout .slider { width: 100vw !important; max-width: none !important; margin-inline: calc(50% - 50vw) !important; border-radius: 0 !important; }
+html.nx.nx body.lux .c-layout .thumbs { display: none !important; }
+html.nx.nx body.lux .v-list .media { width: 100vw !important; max-width: none !important; margin-inline: calc(50% - 50vw) !important; aspect-ratio: 5 / 4 !important; border-radius: 0 !important; }
+html.nx.nx body.lux .c-layout .dock { inset: auto 16px calc(14px + env(safe-area-inset-bottom)) !important; padding: 9px 0 !important; background: #3F4937 !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 10px 28px rgba(30,34,26,.26) !important; }
+html.nx.nx body.lux .c-layout .dock .p b { color: #fff !important; } html.nx.nx body.lux .c-layout .dock .p small { color: #D5D9CC !important; }
+html.nx.nx body.lux .c-layout .dock .btn.btn-dark { background: #E7CF9C !important; border-color: #E7CF9C !important; color: #2B3226 !important; font-weight: 700 !important; min-width: 100px; } html.nx.nx body.lux .c-layout .dock .btn.btn-soft { background: none !important; border: 0 !important; color: #fff !important; }
+}
+/* باقي التفاصيل: بطاقة الشاليه في الطلب، ألوان أيام المواسم، مساحة البار تحت آخر الصفحة */
+html.nx.nx body.lux .sum { background: none !important; border: 0 !important; border-block: 1px solid #E4DECF !important; padding-inline: 0 !important; box-shadow: none !important; }
+html.nx.nx body.lux .lg:not(.lg-bm) , html.nx.nx body.lux .x-tile .lg, html.nx.nx body.lux .x-place-mark .lg { background: #F0ECE1 !important; }
+html.nx.nx body.lux .v-ask { background: none !important; border: 1px solid #C9C3B3 !important; }
+html.nx.nx body.lux .v-page .slider, html.nx.nx body.lux .v-page .gal { background: #F1EDE2 !important; border: 0 !important; }
+html.nx.nx body.lux .v-page .feat-grid { display: grid !important; grid-template-columns: 1fr 1fr; gap: 14px 16px !important; }
+html.nx.nx body.lux .v-map .icon, html.nx.nx body.lux .v-map > :first-child { background: none !important; }
+html.nx.nx body.lux .c-layout .house-rules + .block, html.nx.nx body.lux .c-layout .house-rules:last-child { border-bottom: 0 !important; }
+html.nx.nx body.lux .x-ava, html.nx.nx body.lux .x-prof-ph { background-color: #4A5541 !important; }
+@media (max-width: 899px) { html.nx.nx body.lux.has-dock { padding-bottom: 0 !important; } html.nx.nx body.lux.has-dock .foot { padding-bottom: calc(100px + env(safe-area-inset-bottom)) !important; } html.nx.nx body.lux .v-page .slider img { padding: 0 !important; object-fit: cover !important; } }
+html.nx.nx body.lux .lg.lg-bm, html.nx.nx body.lux .near .lg, html.nx.nx body.lux [data-near] .lg { background: #F0ECE1 !important; }
+html.nx.nx body.lux .v-page .feat { justify-content: flex-start !important; }
+@media (min-width: 900px) {
+html.nx.nx body.lux .c-side .dock { background: #3F4937 !important; border: 0 !important; box-shadow: none !important; padding: 18px 8px !important; }
+html.nx.nx body.lux .c-side .dock .p b { color: #fff !important; } html.nx.nx body.lux .c-side .dock .p small { color: #D5D9CC !important; }
+html.nx.nx body.lux .c-side .dock .btn.btn-dark { background: #E7CF9C !important; border-color: #E7CF9C !important; color: #2B3226 !important; font-weight: 700 !important; min-width: 120px; } html.nx.nx body.lux .c-side .dock .btn.btn-soft { background: none !important; border: 0 !important; color: #fff !important; }
+}
+html.nx.nx body.lux .v-about-txt p::before { right: auto !important; inset-inline-start: 0 !important; background: #C2A05F !important; }
+html[dir="ltr"].nx.nx body.lux .v-map::after { transform: rotate(135deg); }
+html.nx.nx body.lux .empty { background: none !important; border: 0 !important; border-block: 1px solid #E4DECF !important; }

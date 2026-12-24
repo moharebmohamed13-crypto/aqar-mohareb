@@ -40,32 +40,18 @@ html.ssn-on .x-hero .x-top { top: 96px; }
 .ssn-count small { font: 400 14px/1.5 'IBM Plex Sans Arabic', sans-serif; color: rgba(248,246,240,.8); }
 
 /* الكروت: فرع على ركن الصورة، وخط دهبي، وبادج */
-html.ssn-on .rcard .media::after { content: ''; position: absolute; z-index: 1; top: -8px; inset-inline-start: -10px; width: 128px; aspect-ratio: 520 / 420; background: url(../img/season/spray2.webp) 0 0 / 100% 100% no-repeat; pointer-events: none; }
-html[dir="ltr"].ssn-on .rcard .media::after { transform: scaleX(-1); }
-html.ssn-on .x-card .x-txt { border-top: 2px solid var(--sg); }
 .ssn-badge { position: absolute; z-index: 2; bottom: 12px; inset-inline-start: 12px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; background: var(--sp); color: #F8F6F0; border: 1px solid var(--sg); font: 500 13px/1.4 'IBM Plex Sans Arabic', sans-serif; }
 .ssn-badge svg { width: 9px; height: 9px; color: var(--sg2); }
 
 /* عناوين الأقسام: خط دهبي ونجمة */
-html.ssn-on .x-head hr { position: relative; overflow: visible; width: 84px; border-top-color: var(--sg); }
-html.ssn-on .x-head hr::after { content: ''; position: absolute; top: -8px; inset-inline-start: 35px; width: 14px; height: 14px; background: var(--star) 50% / 14px no-repeat; box-shadow: 0 0 0 4px var(--ivory, #F8F6F0); background-color: var(--ivory, #F8F6F0); }
-html.ssn-on .x-band .x-head hr::after { background-color: var(--sand, #E8DDCC); box-shadow: 0 0 0 4px var(--sand, #E8DDCC); }
 html.ssn-on { --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23B8955A' d='M12 0C12.7 7.4 16.6 11.3 24 12 16.6 12.7 12.7 16.6 12 24 11.3 16.6 7.4 12.7 0 12 7.4 11.3 11.3 7.4 12 0z'/%3E%3C/svg%3E"); }
 
 /* صفحة الشاليه والقرية والدليل: فرع الزينة فوق الصورة */
 html.ssn-on main#page { position: relative; }
-html.ssn-on main#page::before, html.ssn-on header.top + .hero::before { content: ''; position: absolute; z-index: 4; top: 0; inset-inline: 0; height: 70px; background: url(../img/season/garland-glow2.webp) 50% 0 / auto 100% repeat-x, url(../img/season/garland2.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
 
 /* آخر الصفحة */
-html.ssn-on body.lux .foot { position: relative; background: linear-gradient(var(--sp), var(--sp2)); border-top: 0; }
-html.ssn-on body.lux main + .foot { padding-top: 112px !important; border-top: 1px solid var(--sg); }
-html.ssn-on body.lux main + .foot::before { content: ''; position: absolute; top: 0; inset-inline: 0; height: 84px; background: url(../img/season/garland-glow2.webp) 50% 0 / auto 100% repeat-x, url(../img/season/garland2.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
-html.ssn-on body.lux .foot-h span { background: var(--sg); }
 
 /* النوافذ (القوايم، التقويم، طلب الحجز): فرع رفيع فوق */
-html.ssn-on body.lux .sheet { border-top: 2px solid var(--sg); }
-html.ssn-on body.lux .sheet::before { content: ''; display: block; flex-shrink: 0; height: 44px; background: url(../img/season/garland2.webp) 50% 0 / auto 100% repeat-x; pointer-events: none; }
-html.ssn-on body.lux .sheet .sheet-handle { display: none; }
 
 @media (max-width: 899px) { html.ssn-on .x-hero { height: calc(66vh + 62px) !important; min-height: 702px !important; max-height: 712px !important; } .ssn-ball.o3, .ssn-ball.o4 { display: none; } }
 @media (max-width: 359px) { .ssn-strip { font-size: 12px; gap: 6px; } .ssn-ball.o2, .ssn-ball.o4 { display: none; } }
@@ -76,14 +62,10 @@ html.ssn-on body.lux .sheet .sheet-handle { display: none; }
   .ssn-ball img { width: 46px !important; } .ssn-ball.o2 img, .ssn-ball.o4 img { width: 36px !important; } .ssn-ball.o5, .ssn-ball.o6 { display: flex; }
   .ssn-ball.o1 { left: 13%; } .ssn-ball.o1 i { height: 250px; } .ssn-ball.o2 { left: 19%; } .ssn-ball.o2 i { height: 330px; } .ssn-ball.o5 { left: 25%; } .ssn-ball.o5 i { height: 220px; }
   .ssn-ball.o3 { right: 13%; } .ssn-ball.o3 i { height: 300px; } .ssn-ball.o4 { right: 19%; } .ssn-ball.o4 i { height: 220px; } .ssn-ball.o6 { right: 25%; } .ssn-ball.o6 i { height: 280px; }
-  html.ssn-on .rcard .media::after { width: 190px; }
-  html.ssn-on main#page::before, html.ssn-on header.top + .hero::before { height: 110px; }
-  html.ssn-on body.lux main + .foot { padding-top: 160px !important; } html.ssn-on body.lux main + .foot::before { height: 130px; }
 }
 @media (prefers-reduced-motion: reduce) { .ssn-snow { display: none; } .ssn-gar i, .ssn-ball { animation: none; } }
 
 /* كارت العرض: كلمة «عرض خاص» لوحدها من غير الفرع فوقها */
-html.ssn-on .rcard .media:has(.x-offtag)::after { display: none; }
 /* الموبايل: اللغة واللوجو والمربعات أقرب للزينة */
 @media (max-width: 899px) {
   html.ssn-on .x-hero .x-top { top: 86px; }
@@ -102,5 +84,4 @@ html.ssn-on body.lux > main:has(> .x-hero) + .foot { margin-top: 0; }
 /* التلج يعدّي ورا الكلام والزراير في الواجهة السادة */
 html .x-hero.x-hero[data-plain="1"] .ssn-snow { z-index: 0; }
 html .x-hero.x-hero[data-plain="1"] .x-top, html .x-hero.x-hero[data-plain="1"] .x-in, html .x-hero.x-hero[data-plain="1"] .x-search { position: relative !important; inset: auto !important; z-index: 2; }
-/* الكمبيوتر: الزينة كانت بتغطي على السعر وزرار الحجز في صفحة الشاليه */
-@media (min-width: 900px) { html.ssn-on main#page::before { display: none; } }
+
