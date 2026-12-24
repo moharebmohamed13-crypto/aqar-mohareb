@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>عقار محارب | شاليهات للبيع والإيجار</title>
 <meta name="description" content="عقار محارب — شاليهات للإيجار والبيع في لا هاسياندا، راس سدر. صور وأسعار، والحجز على واتساب.">
-<meta name="theme-color" content="#FBF8F3">
+<meta name="theme-color" content="#4A5541">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="عقار محارب">
 <meta property="og:locale" content="ar_EG">
@@ -32,7 +32,7 @@
   window.__ps = get('site').then(function (d) { return d && d[0] ? d[0] : null; });
   window.__pc = get('chalets'); window.__sd = { offers: get('offers'), villages: get('villages'), avail: get('avail') }; })();
 </script>
-<link rel="modulepreload" href="lh.js?v=101">
+<link rel="modulepreload" href="lh.js?v=102">
 <link rel="modulepreload" href="lib.js?v=40">
 <link rel="modulepreload" href="ui.js?v=70">
 <link rel="modulepreload" href="guest.js?v=19">
@@ -41,10 +41,10 @@
 <link rel="preload" as="font" type="font/woff2" href="fonts/plex-ar-400.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/amiri-ar-400.woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css?v=1">
-<link rel="stylesheet" href="app.css?v=185">
+<link rel="stylesheet" href="app.css?v=186">
 <script>/* الموسم: نجهّز مكانه من أول لحظة عشان الصفحة ما تتحركش (نفس تواريخ season.js) */
-(function(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)},t=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if((t>='2026-12-15'&&t<='2027-01-07')||/[?&]season=1\b/.test(location.search)){document.documentElement.classList.add('ssn-on');document.write('<link rel="stylesheet" href="css/season.css?v=16">')}})();</script>
-<script type="module" src="season.js?v=18"></script>
+(function(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)},t=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if((t>='2026-12-15'&&t<='2027-01-07')||/[?&]season=1\b/.test(location.search)){document.documentElement.classList.add('ssn-on');document.write('<link rel="stylesheet" href="css/season.css?v=17">')}})();</script>
+<script type="module" src="season.js?v=19"></script>
 <script>try{var q=new URLSearchParams(location.search).get("edit");if(q)localStorage.setItem("aqar-edit",q);if(localStorage.getItem("aqar-edit")==="1"){var s=document.createElement("script");s.src="picker.js";s.defer=true;document.head.appendChild(s);}}catch(e){}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"RealEstateAgent","name":"عقار مُحارب","alternateName":"Aqar Mohareb","url":"https://aqarmohareb.com/","logo":"https://aqarmohareb.com/logo-icon.png","image":"https://aqarmohareb.com/og-image.jpg","telephone":"+201090400081","areaServed":"راس سدر، جنوب سيناء","address":{"@type":"PostalAddress","addressLocality":"راس سدر","addressRegion":"جنوب سيناء","addressCountry":"EG"},"description":"شاليهات للإيجار والبيع في لا هاسياندا وقرى راس سدر."}</script>
 </head>
@@ -105,8 +105,15 @@
     </div>
   </section>
 </main>
+<nav class="x-nav" aria-label="القايمة" data-en-aria="Menu">
+  <button type="button" data-profile><i class="m" aria-hidden="true" data-en="M">م</i><span data-en="About">مين مُحارب؟</span></button>
+  <button type="button" data-menu="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5"/><rect x="4" y="13.5" width="6.5" height="6.5"/><rect x="13.5" y="4" width="6.5" height="6.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5"/></svg><span data-en="Services">الخدمات</span></button>
+  <button type="button" class="c" data-dates><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg><span data-en="Dates">أيامك</span></button>
+  <button type="button" data-menu="contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5z"/></svg><span data-en="Contact">تواصل</span></button>
+  <button type="button" data-acc id="x-nacc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-4 3.6-5.6 7-5.6s6.2 1.6 7 5.6"/></svg><span data-en="Sign in">دخول</span></button>
+</nav>
 <a class="x-see" id="x-see" href="#res" hidden></a>
 <footer id="contact"></footer>
-<script type="module" src="lh.js?v=101"></script>
+<script type="module" src="lh.js?v=102"></script>
 </body>
 </html>

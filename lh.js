@@ -100,7 +100,9 @@ function pickDates() {
       sync(); drawTypes(); drawList(); checkBusy(); setTimeout(() => $('#res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 60); } });
 }
 $('#x-when').addEventListener('click', pickDates);
-document.addEventListener('click', (e) => { if (e.target.closest('[data-when]')) pickDates(); });
+document.addEventListener('click', (e) => { if (e.target.closest('[data-when]')) pickDates(); else if (e.target.closest('[data-dates]')) { if (st.o !== 'rent') { st.o = 'rent'; st.rooms = 'all'; sync(); drawTypes(); drawList(); } pickDates(); } });
+// لون الجزء اللي ورا ساعة الموبايل: زيتي والواجهة ظاهرة، وفاتح بعدها
+new IntersectionObserver(([e]) => { document.documentElement.classList.toggle('ssn-dn', !e.isIntersecting); const m = $('meta[name="theme-color"]'); if (m) m.content = e.isIntersecting ? '#4A5541' : '#F8F6F0'; }).observe($('.x-in'));
 // رجع من صفحة شاليه غيّر فيها الأيام
 addEventListener('pageshow', (e) => { if (!e.persisted) return; const k = kept(); if ((k ? `${stK(k)}|${k.guests}` : '') !== (stay ? `${stK(stay)}|${stay.guests}` : '')) { stay = k; sync(); drawTypes(); drawList(); checkBusy(); } });
 function card(c) {
@@ -314,14 +316,15 @@ function contactMenu() {
   const mine = [
     tile('', `<span class="x-badge-w">${heartSvg}${favs().length ? `<em>${num(favs().length)}</em>` : ''}</span>`, tr('مفضلتي', 'Favourites'), false, 'data-favs'),
     tile('', SV('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 9h16M8 13h5M8 17h8"/>'), tr('طلباتي', 'My requests'), false, 'data-reqs'),
-  ];
+    matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '' : tile('', SV('<rect x="6.5" y="3" width="11" height="18" rx="1.6"/><path d="M12 7.5v6.6M9.4 11.6l2.6 2.6 2.6-2.6"/>'), tr('أضف للشاشة', 'Add to screen'), false, 'data-app'),
+  ].filter(Boolean);
   const grp = (title, arr) => (arr.length ? `<div class="x-gsec"><h3 class="x-gh">${title}</h3><div class="x-tiles x-fill">${arr.join('')}</div></div>` : '');
   const items = grp(tr('كلّمنا', 'Talk to us'), direct) + grp(tr('تابعنا', 'Follow us'), social) + grp(tr('حسابك', 'Your stay'), mine);
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><h2>${tr('تواصل معنا', 'Contact us')}</h2>${closeBtn}</div>
     <div class="sheet-pad x-menu">${items}</div>`, { label: tr('تواصل معنا', 'Contact us') });
   sh.el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-review]') || e.target.closest('[data-profile]') || e.target.closest('[data-favs]') || e.target.closest('[data-reqs]') || e.target.closest('[data-acc]')) { e.preventDefault(); /* النافذة الجديدة بتفتح فوقها، والرجوع بيرجّعك هنا */ }
+    if (e.target.closest('[data-review]') || e.target.closest('[data-profile]') || e.target.closest('[data-favs]') || e.target.closest('[data-reqs]') || e.target.closest('[data-acc]') || e.target.closest('[data-app]')) { e.preventDefault(); /* النافذة الجديدة بتفتح فوقها، والرجوع بيرجّعك هنا */ }
   });
 }
 
@@ -529,7 +532,7 @@ const drawAcc = () => {
   const w = (ACC.name || '').trim().split(/\s+/); const nm = /^(عبد|أبو|ابو|أم|ام|Abd|Abdel|Abu)$/i.test(w[0]) && w[1] ? `${w[0]} ${w[1]}` : w[0];
   accBtn.dataset.in = '1'; accBtn.setAttribute('aria-label', tr('حسابي', 'My account'));
   const sm = accBtn.querySelector('small'); if (sm) sm.textContent = nm || tr('حسابي', 'Account');
-  accBtn.classList.add('on');
+  accBtn.classList.add('on'); const nb = $('#x-nacc span'); if (nb) nb.textContent = nm || tr('حسابي', 'Account');
 };
 onAcc(drawAcc); drawAcc();
 // أول ما يرجع من لينك الإيميل

@@ -84,8 +84,6 @@ html.ssn-on body.lux .sheet .sheet-handle { display: none; }
 
 /* كارت العرض: كلمة «عرض خاص» لوحدها من غير الفرع فوقها */
 html.ssn-on .rcard .media:has(.x-offtag)::after { display: none; }
-/* مكان الشريط محجوز من أول لحظة في الصفحات اللي مالهاش واجهة */
-html.ssn-on body:not(:has(.x-hero)):not(:has(.ssn-strip))::before { content: ''; display: block; height: 34px; background: var(--sp2); }
 /* الموبايل: اللغة واللوجو والمربعات أقرب للزينة */
 @media (max-width: 899px) {
   html.ssn-on .x-hero .x-top { top: 86px; }
@@ -93,16 +91,16 @@ html.ssn-on body:not(:has(.x-hero)):not(:has(.ssn-strip))::before { content: '';
   html.ssn-on .x-hero .x-pl { top: 133px; } html.ssn-on[lang="en"] .x-hero .x-pl { top: 120px; }
 }
 /* الخلفية ورا ساعة الموبايل بلون الشريط طول ما الواجهة ظاهرة، وبعدها ترجع فاتحة (season.js بيحط ssn-dn) */
-html.ssn-on:not(.ssn-dn) body.lux:has(> main > .x-hero) { background-color: var(--sp2); }
 html.ssn-on body.lux > main:has(> .x-hero) { padding-bottom: 28px; background: var(--bg); }
 html.ssn-on body.lux > main:has(> .x-hero) + .foot { margin-top: 0; }
 /* الآيفون بيغيّم أول الصفحة تحت الساعة، فالكلام ينزل بعيد عنه */
 @supports (-webkit-touch-callout: none) {
   @media (max-width: 899px) {
     .ssn-strip { box-sizing: border-box; height: 44px; padding-top: 10px; }
-    html.ssn-on body:not(:has(.x-hero)):not(:has(.ssn-strip))::before { height: 44px; }
-  }
+      }
 }
 /* التلج يعدّي ورا الكلام والزراير في الواجهة السادة */
 html .x-hero.x-hero[data-plain="1"] .ssn-snow { z-index: 0; }
 html .x-hero.x-hero[data-plain="1"] .x-top, html .x-hero.x-hero[data-plain="1"] .x-in, html .x-hero.x-hero[data-plain="1"] .x-search { position: relative !important; inset: auto !important; z-index: 2; }
+/* الكمبيوتر: الزينة كانت بتغطي على السعر وزرار الحجز في صفحة الشاليه */
+@media (min-width: 900px) { html.ssn-on main#page::before { display: none; } }

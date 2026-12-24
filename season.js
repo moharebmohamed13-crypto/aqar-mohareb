@@ -11,8 +11,6 @@ const d = new Date(), today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad
 const force = /[?&]season=1\b/.test(location.search);
 
 const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C12.7 7.4 16.6 11.3 24 12 16.6 12.7 12.7 16.6 12 24 11.3 16.6 7.4 12.7 0 12 7.4 11.3 11.3 7.4 12 0z"/></svg>';
-const GARLAND = '<span class="ssn-gar" aria-hidden="true"><i></i></span>';
-const ball = (k, cls) => `<span class="ssn-ball ${cls}"><i></i><img src="img/season/ball-${k}.webp" alt=""></span>`;
 const snowHtml = (n) => `<div class="ssn-snow" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(i * 7.3 + 3) % 100}%;animation-duration:${10 + (i % 5) * 2}s;animation-delay:-${(i * 1.7) % 12}s;width:${[9, 13, 11, 16][i % 4]}px;height:${[9, 13, 11, 16][i % 4]}px"></i>`).join('')}</div>`;
 
 function run() {
@@ -23,21 +21,13 @@ function run() {
   const num = (n) => (en ? String(n) : String(n).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x]));
   const after = Date.now() >= NY.getTime();
 
-  if (!document.documentElement.classList.contains('ssn-on')) { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=16'; document.head.appendChild(css); }
+  if (!document.documentElement.classList.contains('ssn-on')) { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=17'; document.head.appendChild(css); }
   document.documentElement.classList.add('ssn-on');
 
-  // الشريط
-  const s = document.createElement('a');
-  s.className = 'ssn-strip'; s.href = 'index.html#res';
-  s.innerHTML = `${STAR}<span>${after ? t('عام جديد سعيد، وكل سنة وأنتم طيبين', 'Happy New Year from Aqar Mohareb') : t('كل سنة وأنتم طيبين · احجز إجازة رأس السنة', 'Season’s greetings · Book your New Year stay')}</span>${STAR}`;
   const hero = document.querySelector('.x-hero');
-  if (hero) hero.prepend(s); else document.body.prepend(s);
 
-  // الواجهة: فرع زينة فوق، كور متعلقة، وفرعين على ركن خانة البحث
+  // الواجهة: تلج خفيف بس
   if (hero) {
-    const deco = document.createElement('div'); deco.className = 'ssn-deco'; deco.setAttribute('aria-hidden', 'true');
-    deco.innerHTML = GARLAND + ball('gold', 'o1') + ball('ivory', 'o2') + ball('ivory', 'o3') + ball('gold', 'o4') + ball('pine', 'o5') + ball('pine', 'o6');
-    hero.appendChild(deco);
     hero.insertAdjacentHTML('beforeend', snowHtml(14));
   }
 
@@ -45,12 +35,6 @@ function run() {
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('ssn-off', !e.isIntersecting)));
     [hero].filter(Boolean).forEach((e) => io.observe(e));
-    // لون الجزء اللي ورا ساعة الموبايل: غامق والواجهة ظاهرة، وفاتح بعدها
-    const tc = document.querySelector('meta[name="theme-color"]');
-    if (hero && tc) new IntersectionObserver(([e]) => {
-      document.documentElement.classList.toggle('ssn-dn', !e.isIntersecting);
-      tc.content = e.isIntersecting ? '#1F291E' : '#FBF8F3';
-    }, { rootMargin: '-60px 0px 0px 0px' }).observe(hero);
   }
 
   // بادج الكروت: شاليه فيه ليلة فاضية بين ٢٤ ديسمبر و٧ يناير

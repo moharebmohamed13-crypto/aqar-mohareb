@@ -1840,7 +1840,7 @@ html.nx.nx body.lux #res .x-head h2 { font-size: 30px !important; }
 html.nx.nx body.lux .x-hero[data-plain="1"] #x-search .x-when.on b { font-size: 16px !important; } html.nx.nx[lang="en"] body.lux .x-hero[data-plain="1"] #x-search .x-when b { font-size: 16px !important; } html.nx.nx[lang="en"] body.lux .x-hero[data-plain="1"] #x-search .x-when u { font-size: 14px !important; }
 html.nx.nx body.lux .x-hero[data-plain="1"] .x-eyebrow { display: none !important; }
 @media (min-width: 900px) {
-html.nx.nx.ssn-on body.lux .x-hero[data-plain="1"] .x-top { padding-top: 118px !important; }
+html.nx.nx body.lux .x-hero[data-plain="1"] .x-top { padding-top: 40px !important; }
 html.nx.nx body.lux .x-hero[data-plain="1"] .x-in { margin: 10px 0 34px !important; } html.nx.nx body.lux .x-hero[data-plain="1"] .x-in h1 { font-size: 58px !important; }
 html.nx.nx body.lux .x-hero[data-plain="1"] #x-search.x-search { width: 100% !important; max-width: none !important; margin: 0 !important; }
 html.nx.nx body.lux .x-hero[data-plain="1"] #x-search .x-types { grid-template-columns: repeat(6, 1fr) !important; max-width: 900px; margin: 0 auto !important; } html.nx.nx body.lux .x-hero[data-plain="1"] #x-search .x-types .x-t:not(.x-t-off) { height: 64px !important; } html.nx.nx body.lux #res .x-head hr, html.nx.nx body.lux #res .x-head .x-k { display: none !important; } html.nx.nx body.lux .x-hero[data-plain="1"] #x-search .x-when { width: 560px !important; margin: 12px auto 0 !important; }
@@ -1864,4 +1864,19 @@ html.nx.nc body.lux .x-txt .x-feats span { padding: 0 !important; background: no
 html.nx.nc body.lux .x-txt .x-price { border-top: 1px solid #E4DECF !important; margin-top: 12px !important; }
 html.nx.nc body.lux .x-txt .x-price b { font-size: 21px !important; }
 html.nx.nc body.lux .x-txt .x-cta { background: none !important; border: 1px solid #4A5541 !important; color: #353D2E !important; font-weight: 600 !important; min-height: 52px !important; }
+}
+
+/* أول الصفحة فاضي: لوجو وعنوان بس. والأزرار في شريط تحت على الموبايل */
+html.nx.nx.ssn-on body.lux .x-hero[data-plain="1"], html.nx.nx body.lux .x-hero[data-plain="1"] { padding-top: 0 !important; }
+html.nx:not(.ssn-dn) body.lux { background-color: #4A5541; } html.nx body.lux > main { background: #F8F6F0; }
+.x-nav { display: none; }
+@media (max-width: 899px) {
+html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-top { padding-top: 44px !important; } html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-pair { display: none !important; }
+html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-brand img { width: 58px !important; height: 66px !important; } html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-brand b { font-size: 24px !important; line-height: 34px !important; }
+html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-in { margin: 10px 0 28px !important; }
+html.nx.nx body.lux .x-see.x-see { display: none !important; }
+html.nx body.lux .foot { padding-bottom: calc(104px + env(safe-area-inset-bottom)); } html.nx body.lux .x-note { bottom: calc(100px + env(safe-area-inset-bottom)); }
+.x-nav { position: fixed; z-index: 40; bottom: calc(14px + env(safe-area-inset-bottom)); inset-inline: 16px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: 66px; max-width: 480px; margin: 0 auto; background: #3F4937; color: #F1EFE7; box-shadow: 0 10px 28px rgba(30,34,26,.26); }
+.x-nav button { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; } .x-nav button:active { background: #4A5541; } .x-nav button:focus-visible { outline: 2px solid #E7CF9C; outline-offset: -4px; }
+.x-nav svg { width: 23px; height: 23px; } .x-nav .m { height: 23px; font: 400 25px/20px var(--serif); } .x-nav span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .x-nav .c { color: #E7CF9C; font-weight: 600; }
 }
