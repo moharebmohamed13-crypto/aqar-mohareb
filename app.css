@@ -1981,7 +1981,7 @@ html.nx.nx body.lux .empty { background: none !important; border: 0 !important; 
 html.nx.nx #page .skel { border-radius: 0; background-image: linear-gradient(90deg, #EFEADF 0%, #F6F3EB 50%, #EFEADF 100%) !important; }
 @media (max-width: 899px) { html.nx.nx #page > .wrap:has(> .skel) { padding-top: 0 !important; } html.nx.nx #page > .wrap > .skel { min-height: 320px !important; width: 100vw; margin-inline: calc(50% - 50vw); } }
 @media (min-width: 900px) { html.nx.nx body.lux .v-page .slider { background: #fff !important; } }
-/* شريط الساعة على الموبايل: لون سادة ثابت بدل ضباب الآيفون */
-#x-edge { position: fixed; top: 0; left: 0; right: 0; z-index: 60; height: max(12px, env(safe-area-inset-top)); background-color: #4A5541; pointer-events: none; }
-@media (min-width: 900px) { #x-edge { display: none; } }
 html.nx.nx body.lux header.bar { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* أول الصفحة: اللغة أنزل شوية، والاسم أصغر شوية */
+html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-brand.x-brand b { font-size: 25px !important; line-height: 34px !important; }
+@media (max-width: 899px) { html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-lng2.x-lng2 { margin-top: 14px !important; } }
