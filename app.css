@@ -573,7 +573,8 @@ a.peek { text-decoration: none; }
 /* مفيش تحرك يمين وشمال، ومفيش زوم بالدوس مرتين */
 html, body { overflow-x: clip; max-width: 100%; overscroll-behavior-x: none; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { touch-action: pan-y pinch-zoom; }
+/* لازم pan-x كمان: الآيفون بيورّث القيمة دي لكل اللي جوه، ومن غيرها صور الشاليهات ما بتتسحبش بالصباع */
+body { touch-action: manipulation; }
 a, button, input, select, textarea, label, [role="button"] { touch-action: manipulation; }
 img, svg, video, iframe, table { max-width: 100%; }
 /* خانات الكتابة 16 بكسل على الموبايل عشان الآيفون ما يعملش زوم لوحده */
@@ -1851,7 +1852,7 @@ html.nx.nc body.lux .x-list { gap: 44px !important; }
 html.nx.nc body.lux .x-card .media { width: calc(100% + 40px) !important; max-width: none !important; margin: 0 -20px !important; aspect-ratio: 5 / 4 !important; border-radius: 0 !important; }
 html.nx.nc body.lux .x-card .media [class*="ssn"], html.nx.nc body.lux .x-card .media::before, html.nx.nc body.lux .x-card .media::after { display: none !important; }
 html.nx.nc body.lux .x-card .x-fav { background: none !important; color: #fff !important; box-shadow: none !important; border: 0 !important; filter: drop-shadow(0 1px 3px rgba(0,0,0,.55)) !important; }
-html.nx.nc body.lux .x-card .marr { display: none !important; }
+html.nx.nc body.lux .x-card .marr { display: grid !important; place-items: center; width: 48px !important; height: 64px !important; background: none !important; border: 0 !important; box-shadow: none !important; color: #fff !important; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); } html.nx.nc body.lux .x-card .marr.prev { left: 2px !important; } html.nx.nc body.lux .x-card .marr.next { right: 2px !important; } html.nx.nc body.lux .x-card .marr svg { width: 26px !important; height: 26px !important; }
 html.nx.nc body.lux .x-card .x-offtag { background: #F8F6F0 !important; color: #353D2E !important; }
 html.nx.nc body.lux .x-txt { background: none !important; padding: 18px 0 0 !important; border: 0 !important; gap: 3px !important; }
 html.nx.nc body.lux .x-txt::before { display: none !important; }
@@ -1880,3 +1881,5 @@ html.nx body.lux .foot { padding-bottom: calc(104px + env(safe-area-inset-bottom
 .x-nav button { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; } .x-nav button:active { background: #4A5541; } .x-nav button:focus-visible { outline: 2px solid #E7CF9C; outline-offset: -4px; }
 .x-nav svg { width: 23px; height: 23px; } .x-nav .m { height: 23px; font: 400 25px/20px var(--serif); } .x-nav span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .x-nav .c { color: #E7CF9C; font-weight: 600; }
 }
+html.nx.nc body.lux .x-card .mslides { touch-action: pan-x pan-y pinch-zoom; }
+@media (max-width: 899px) { html.nx.nc body.lux .x-card .marr.marr { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: 0 !important; } }
