@@ -13,7 +13,7 @@ const force = /[?&]season=1\b/.test(location.search);
 const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C12.7 7.4 16.6 11.3 24 12 16.6 12.7 12.7 16.6 12 24 11.3 16.6 7.4 12.7 0 12 7.4 11.3 11.3 7.4 12 0z"/></svg>';
 const GARLAND = '<span class="ssn-gar" aria-hidden="true"><i></i></span>';
 const ball = (k, cls) => `<span class="ssn-ball ${cls}"><i></i><img src="img/season/ball-${k}.webp" alt=""></span>`;
-const snowHtml = (n) => `<div class="ssn-snow" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(i * 7.3 + 3) % 100}%;animation-duration:${10 + (i % 5) * 2}s;animation-delay:-${(i * 1.7) % 12}s;width:${2 + (i % 3)}px;height:${2 + (i % 3)}px"></i>`).join('')}</div>`;
+const snowHtml = (n) => `<div class="ssn-snow" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(i * 7.3 + 3) % 100}%;animation-duration:${10 + (i % 5) * 2}s;animation-delay:-${(i * 1.7) % 12}s;width:${[9, 13, 11, 16][i % 4]}px;height:${[9, 13, 11, 16][i % 4]}px"></i>`).join('')}</div>`;
 
 function run() {
   // صفحة الدليل عربي بس، فالتهنئة فيها عربي دايمًا
@@ -23,7 +23,7 @@ function run() {
   const num = (n) => (en ? String(n) : String(n).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x]));
   const after = Date.now() >= NY.getTime();
 
-  if (!document.documentElement.classList.contains('ssn-on')) { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=15'; document.head.appendChild(css); }
+  if (!document.documentElement.classList.contains('ssn-on')) { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=16'; document.head.appendChild(css); }
   document.documentElement.classList.add('ssn-on');
 
   // الشريط
