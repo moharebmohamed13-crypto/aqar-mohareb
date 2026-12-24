@@ -1,7 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, ownerForm } from './comm.js?v=13';
+import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, ownerForm, contactUrl } from './comm.js?v=14';
 import { enMsgs, langPick } from './msg.js?v=1';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=40';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=72';
@@ -191,6 +191,7 @@ const commHtml = () => `<section class="ow-c"><div class="ow-r"><span>عمولت
 const stepsHtml = (at) => `<ol class="ow-s">${['متاح', 'الرد', 'العربون', 'تم الحجز'].map((x, i) => `<li class="${i < at ? 'ok' : i === at ? 'now' : ''}"><i>${i < at ? sv(CK) : num(i + 1)}</i>${x}</li>`).join('')}</ol>`;
 const noteHtml = (a, b = '') => `<div class="ow-n"><span>${a}</span>${b ? `<b>${b}</b>` : ''}</div>`;
 const askBtn = () => btn('ask', MSG.asked_at ? 'اسأل المالك تاني' : 'اسأل المالك', 'btn-soft');
+const ctBtn = (cls) => `<a class="btn ${cls} btn-block" data-sent="contact" href="${contactUrl(ownKey())}">أضف جهة اتصال المستأجر</a>`;
 function drawAdmin(msg = '') {
   // البطايق وصلت: الرد وصله واتنفذ، فمفيش «ابعت الرد تاني». الرسالة الجاية هي «تم الحجز»
   const st = q.state; const o = { title: `حجز ${q.ref}`, msg }; const left = Math.max(1, Math.round((new Date(q.hold_until) - Date.now()) / 6e4));
@@ -201,8 +202,8 @@ function drawAdmin(msg = '') {
     o.more = (got ? '' : re ? waOut(reply(), 'ابعت الرد تاني', 'btn-soft', 'reply') : S('paid', 'العربون وصل')) + S('more', 'زوّدله ساعة') + (row?.phone ? '' : S('copy', 'انسخ الرد')) + S('no', 'إلغاء');
   } else if (st === 'done' && bk && !paid) {
     Object.assign(o, { steps: stepsHtml(2), note: noteHtml('الأيام مقفولة ومستنيين العربون'), bill: billHtml(), main: btn('paid', 'العربون وصل'), more: waOut(payMsg(), 'ابعت بيانات التحويل', 'btn-soft', 'reply') + S('cancel', 'إلغاء الحجز') });
-  } else if (st === 'done') {
-    Object.assign(o, { steps: stepsHtml(MSG.done_sent ? 4 : 3), note: noteHtml(MSG.done_sent ? 'العميل اتبعتله التأكيد، والحجز في الشيت' : 'اتسجل في الشيت، فاضل تبعتله التأكيد'), bill: billHtml() + commHtml(), main: MSG.done_sent ? btn('omsg', 'ابعت لصاحب الشاليه') : waOut(doneMsg(), 'ابعتله «تم الحجز»', 'btn-dark', 'done'), more: (MSG.done_sent ? waOut(doneMsg(), 'ابعت التأكيد تاني', 'btn-soft', 'done') : '') + S('arb', 'تعديل العربون') + S('comm', MSG.commission == null ? 'حدد عمولتك' : 'تعديل عمولتك') + (MSG.done_sent ? '' : S('omsg', 'ابعت لصاحب الشاليه')) + S('unpaid', 'العربون لسه ما وصلش') });
+  } else if (st === 'done') { const sp = MSG.steps || {}; // بعد التأكيد: صاحب الشاليه، وبعده جهة الاتصال
+    Object.assign(o, { steps: stepsHtml(MSG.done_sent ? 4 : 3), note: noteHtml(MSG.done_sent ? (sp.owner && sp.contact ? 'كله تمام: العميل وصاحب الشاليه اتبعتلهم، والرقم اتسجل' : 'العميل اتبعتله التأكيد، والحجز في الشيت') : 'اتسجل في الشيت، فاضل تبعتله التأكيد'), bill: billHtml() + commHtml(), main: MSG.done_sent ? (!sp.owner ? btn('omsg', 'ابعت لصاحب الشاليه') : !sp.contact ? ctBtn('btn-dark') : '') : waOut(doneMsg(), 'ابعتله «تم الحجز»', 'btn-dark', 'done'), more: (MSG.done_sent ? waOut(doneMsg(), 'ابعت التأكيد تاني', 'btn-soft', 'done') : '') + S('arb', 'تعديل العربون') + S('comm', MSG.commission == null ? 'حدد عمولتك' : 'تعديل عمولتك') + (MSG.done_sent && !sp.owner ? '' : S('omsg', sp.owner ? 'ابعت لصاحب الشاليه تاني' : 'ابعت لصاحب الشاليه')) + (MSG.done_sent && sp.owner && !sp.contact ? '' : ctBtn('btn-soft')) + S('unpaid', 'العربون لسه ما وصلش') });
   } else if (st === 'closed') {
     const no = row?.status === 'dismissed';
     Object.assign(o, { note: noteHtml(no ? 'قلت إنه مش متاح' : 'الحجز اتلغى والأيام اتفتحت'), main: no ? waOut(noMsg(), 'بلّغ العميل') : waOut(gone(), 'بلّغ العميل إنه اتلغى'), more: no ? S('yes', 'لأ، متاح') : '' });
@@ -216,7 +217,7 @@ function drawAdmin(msg = '') {
 page.addEventListener('click', (e) => {
   const a = e.target.closest('[data-sent]'); if (!a) return; const kind = a.dataset.sent; const key = qs.get('s') || own || row?.owner_key; if (!kind || !key) return;
   fetch(`${SUPABASE_URL}/rest/v1/rpc/owner_sent`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_key: key, p_kind: kind }) }).catch(() => {});
-  if (qs.get('s')) return; if (kind === 'reply') MSG.replied = true; if (kind === 'done') MSG.done_sent = true; setTimeout(() => drawAdmin(), 1500);
+  if (qs.get('s')) return; if (kind === 'reply') MSG.replied = true; if (kind === 'done') MSG.done_sent = true; if (kind === 'contact') MSG.steps = { ...MSG.steps, contact: true }; setTimeout(() => drawAdmin(), 1500);
 });
 // تغيير لغة الرسالة: بيتحفظ لباقي رسايل نفس الحجز
 page.addEventListener('click', async (e) => {
@@ -261,9 +262,9 @@ async function act(a, el) {
   if (a === 'omsg') { // لو العمولة ناقصة يحددها الأول
     if (MSG.commission == null) { const v = await askComm(false); if (v === null) return; const { error: e } = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: v }); if (e) return void await load('العمولة ما اتحفظتش، جرّب تاني.'); MSG.commission = v; drawAdmin(); }
     // كل البيانات جاية مع الصفحة نفسها، فمش محتاجة دخول على لوحة التحكم
-    let o = MSG.owner || {}; if (!o.phone) { const v = await ownerForm({ code: q.chalet.code, owner: o, btn: 'احفظ وكمّل', save: saveOwn }); if (!v) return; o = v; MSG.owner = v; if (ownBad) { drawAdmin(ownBad); ownBad = ''; } }
+    let o = MSG.owner || {}; if (!o.phone || !o.unit) { const v = await ownerForm({ code: q.chalet.code, owner: o, btn: 'احفظ وكمّل', save: saveOwn }); if (!v) return; o = v; MSG.owner = v; if (ownBad) { drawAdmin(ownBad); ownBad = ''; } }
     const N = MSG.nights || {}; const hk = Number(q.housekeeping) || 0;
-    return ownerMsgBox(ownerText({ code: q.chalet.code, unit: o.unit, check_in: q.check_in, check_out: q.check_out, guests: q.guests, rent: Math.max((Number(q.total) || 0) - hk, 0), commission: MSG.commission, housekeeping: hk, wk: N.wk, wkP: N.wkP, we: N.we, weP: N.weP, ids: Number(MSG.ids_count) ? MSG.ids_key : '' }), o.phone, undefined, Number(MSG.ids_count) ? undefined : NO_IDS, () => { keep('owner_sent', { p_kind: 'owner' }).catch(() => {}); });
+    return ownerMsgBox(ownerText({ code: q.chalet.code, unit: o.unit, check_in: q.check_in, check_out: q.check_out, guests: q.guests, rent: Math.max((Number(q.total) || 0) - hk, 0), commission: MSG.commission, housekeeping: hk, wk: N.wk, wkP: N.wkP, we: N.we, weP: N.weP, ids: Number(MSG.ids_count) ? MSG.ids_key : '' }), o.phone, undefined, Number(MSG.ids_count) ? undefined : NO_IDS, () => { keep('owner_sent', { p_kind: 'owner' }).catch(() => {}); MSG.steps = { ...MSG.steps, owner: true }; drawAdmin(); });
   }
   if (a === 'paid' || a === 'comm') { cm = await askComm(a === 'paid'); if (cm === null) return; if (a === 'paid') { got = cm.arb; cm = cm.cm; } }
   if (a === 'comm') { const { error: e } = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: cm }); await load(e ? 'العمولة ما اتحفظتش، جرّب تاني.' : ''); return; }

@@ -1,3 +1,4 @@
+import { SUPABASE_URL } from './config.js?v=19';
 // خانتين العمولة: مبلغ (في الليلة أو الإيجارة كلها) أو نسبة من الإيجار بس، من غير الهاوس ولا التأمين
 const digits = (s) => String(s || '').replace(/[٠-٩]/g, (x) => '٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/٫/g, '.').replace(/[,،٬\s%٪]/g, '');
 const f0 = (n) => `${Math.round(n).toLocaleString('ar-EG')} ج`;
@@ -36,6 +37,8 @@ export async function commHint(sb, { chalet, from, to, rent }) {
 // رسالة تأكيد لصاحب الشاليه أو البروكر. الأسعار كلها بعد خصم العمولة ومن غير ما تتذكر، والتأمين مش مكتوب لأنه بيفضل مع محارب
 // المالك يعرف شاليهه برقمه في القرية، مش بكود الويب سايت
 export const unitOf = (code, unit) => (String(unit || '').trim() ? `شاليه رقم ${String(unit).trim()}` : `شاليه ${code}`);
+// بطاقة جهة اتصال المستأجر: «اسمه مستأجر شاليه رقم كذا» برقمه، والموبايل بيفتحها جاهزة للحفظ
+export const contactUrl = (key) => `${SUPABASE_URL}/functions/v1/contact?k=${key}`;
 const DAY = (s) => new Date(`${s}T12:00:00`).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
 export function ownerText({ code, check_in, check_out, guests, rent, commission, housekeeping, wk = 0, wkP = 0, we = 0, weP = 0, ids = '', unit = '' }) {
   const n = Math.round((new Date(check_out) - new Date(check_in)) / 864e5) || 1; const R = Number(rent) || 0; const C = Number(commission) || 0; const hk = Number(housekeeping) || 0; const net = Math.max(R - C, 0);
@@ -91,11 +94,11 @@ export function ownerForm({ code, owner = {}, btn = 'احفظ', save, onok = () 
     if (!document.getElementById('aox-css')) { const s = document.createElement('style'); s.id = 'aox-css'; s.textContent = '.aox label{display:block;margin-top:10px;font-size:14px;color:#6E6458}.aox input{display:block;width:100%!important;height:52px!important;margin:6px 0 0!important;padding:0 14px!important;border:1px solid #CFC7B6;border-radius:12px!important;background:#fff;color:#30312D;font:inherit;font-size:18px!important;box-sizing:border-box}.aox .er{margin:10px 0 0!important;color:#9B3B2E}'; document.head.append(s); }
     const d = document.createElement('dialog'); d.className = 'omx aox'; let out = null;
     d.innerHTML = '<form method="dialog" novalidate><h2>بيانات المالك</h2><p></p><label>اسم المالك<input name="n" maxlength="80"></label><label>رقم واتساب المالك<input name="p" type="tel" inputmode="tel" dir="ltr" maxlength="20" placeholder="01xxxxxxxxx"></label><label>رقم الشاليه في القرية<input name="u" maxlength="40"></label><p class="er" role="alert" hidden></p><div><button class="m"></button><button type="button" data-x>رجوع</button></div></form>';
-    d.querySelector('p').textContent = `شاليه ${code} لسه من غير رقم مالك. سجّله مرة واحدة ومش هيتطلب تاني.`; const f = d.querySelector('form'); f.querySelector('.m').textContent = btn; f.n.value = owner.name || ''; f.u.value = owner.unit || '';
+    d.querySelector('p').textContent = owner.phone ? `اكتب رقم شاليه ${code} في القرية، عشان الرسالة توصل للمالك برقم شاليهه. مرة واحدة بس.` : `شاليه ${code} لسه من غير رقم مالك. سجّله مرة واحدة ومش هيتطلب تاني.`; const f = d.querySelector('form'); f.querySelector('.m').textContent = btn; f.n.value = owner.name || ''; f.u.value = owner.unit || ''; f.p.value = owner.phone || '';
     f.onsubmit = (e) => { e.preventDefault(); const ph = plainPhone(f.p.value); const er = d.querySelector('.er');
       if (!/^\+?\d{8,15}$/.test(ph)) { er.textContent = 'اكتب رقم موبايل صحيح'; er.hidden = false; f.p.focus(); return; }
       const o = { name: f.n.value.trim(), phone: ph, unit: f.u.value.trim() }; out = Promise.resolve(save(o)).then(() => o); onok(o); d.close(); };
-    d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; document.body.append(d); d.showModal(); (f.n.value ? f.p : f.n).focus();
+    d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; document.body.append(d); d.showModal(); (owner.phone ? f.u : f.n.value ? f.p : f.n).focus();
   });
 }
 // بيفتح شات المالك على طول. لو رقمه مش متسجل بيسجله الأول. بيرجّع true لو اتفتح واتساب
@@ -103,7 +106,7 @@ export async function askOwner({ code, check_in, check_out, owner = {}, save, se
   const open = (o) => { let n = plainPhone(o.phone).replace(/\D/g, '').replace(/^00/, ''); if (n.startsWith('0')) n = `2${n}`; const x = encodeURIComponent(askOwnerText({ code, unit: o.unit, check_in, check_out, name: o.name }));
     if (/iPhone|iPad|iPod/.test(navigator.userAgent)) location.href = `whatsapp-smb://send?phone=${n}&text=${x}`; else window.open(`https://wa.me/${n}?text=${x}`, '_blank', 'noopener'); };
   let p; const go = (o) => { p = sent(); open(o); };
-  if (owner.phone) go(owner); else if (!(await ownerForm({ code, owner, btn: 'احفظ واسأله', save, onok: go }))) return false;
+  if (owner.phone && String(owner.unit || '').trim()) go(owner); else if (!(await ownerForm({ code, owner, btn: 'احفظ واسأله', save, onok: go }))) return false;
   await p; return true;
 }
 // خانة «المبلغ اللي وصل»: الفرق بيترحل على الباقي عند الوصول قدام عينه
