@@ -172,8 +172,9 @@ const seeText = (n) => { seeN = n; if (see && seeDates) see.innerHTML = `<span>$
 if (see) {
   see.addEventListener('click', (e) => { e.preventDefault(); if (seeDates) return pickDates(); $('#res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
   // يختفي أول ما صورة أول شاليه تبان، ويرجع لو طلع لفوق تاني
-  const io = new IntersectionObserver(([e]) => { inList = e.isIntersecting; preList = !e.isIntersecting && e.boundingClientRect.top >= 0; paintSee(); }, { rootMargin: '0px 0px -120px 0px' });
+  const io = new IntersectionObserver(([e]) => { inList = e.isIntersecting; paintSee(); }, { rootMargin: '0px 0px -120px 0px' });
   io.observe($('#list'));
+  new IntersectionObserver(([e]) => { preList = !e.isIntersecting && e.boundingClientRect.top >= 0; paintSee(); }).observe($('#res-h'));
   // شريط الأيام طلع فوق الشاشة والعميل لسه ما اختارش: الزرار الثابت يبقى «اختار أيامك»
   new IntersectionObserver(([e]) => { pastWhen = !e.isIntersecting && e.boundingClientRect.top < 0; paintSee(); }).observe($('#x-search'));
   // ما يغطيش شريط الأيام على الشاشات القصيرة
@@ -344,7 +345,7 @@ const ME = {
   facts: [[tr('٥', '5'), tr('سنوات خبرة', 'years of experience')], [tr('راس سدر', 'Ras Sudr'), tr('من أهل المدينة', 'born and raised')], [tr('مباشر', 'Direct'), tr('تتعامل معي شخصيًا', 'you deal with me')]],
 };
 const avatar = (cls) => (s.about_photo ? `<img class="${cls}" src="${esc(img(s.about_photo))}" alt="${esc(ME.name)}">` : `<span class="${cls} x-mono" aria-hidden="true">${tr('م', 'M')}</span>`);
-$('#x-pill').innerHTML = `${avatar('x-meb-ph')}<small>${tr('مين<br>مُحارب؟', 'About')}</small>`;
+$('#x-pill').innerHTML = `${avatar('x-meb-ph')}<small>${tr('مين مُحارب؟', 'About')}</small>`;
 $('#x-me').innerHTML = `${avatar('x-me-ph')}<div class="x-me-t"><small>${tr('تعرّف على مُحارب', 'Meet Moharb')}</small><b>${esc(ME.name)}</b><em>${esc(ME.line)}</em></div><button type="button" class="xb line" data-profile>${tr('اقرأ المزيد', 'Read more')}</button>`;
 function profileSheet() {
   sheet(`<div class="sheet-handle"></div>
