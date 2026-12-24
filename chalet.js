@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=40';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=71';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=72';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=19';
-import { placeSheet, mark } from './place.js?v=44';
+import { placeSheet, mark } from './place.js?v=45';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -479,7 +479,7 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
         <p class="done-eta">${tr('بنرد على الطلبات خلال ساعة، من ١٠ الصبح لـ ٢ بالليل.', 'We usually reply within an hour, 10 am to 2 am.')}</p>
         <a class="btn btn-gold" target="_blank" rel="noopener" href="${waLink(s, reqMsg(id))}">${icon('whatsapp')} ${tr('ابعت الطلب على واتساب', 'Send the request on WhatsApp')}</a>
         <p class="done-change">${tr('عايز تغيّر حاجة؟ اكتبها في نفس رسالة الواتساب ومعاها رقم الطلب.', 'Need to change something? Add it to the same WhatsApp message with your request number.')}</p>
-        ${document.body.classList.contains('lux') ? `<p class="done-track">${tr('تقدر تتابع طلبك في أي وقت من «تواصل» ثم «طلباتي».', 'You can follow your request anytime from Contact, then My requests.')}</p>` : ''}
+        ${document.body.classList.contains('lux') ? `<p class="done-track">${tr('تقدر تتابع طلبك في أي وقت من الصفحة الرئيسية: «تسجيل دخول» وبعدها طلباتك.', 'You can follow your request anytime from the home page: Sign in, then your requests.')}</p>` : ''}
         <button class="btn btn-soft" type="button" data-close>${tr('إغلاق', 'Close')}</button>
       </div>`;
       sh.el.scrollTop = 0;

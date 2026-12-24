@@ -424,9 +424,12 @@ export function chaletPreview(c, { onDates, detailsHref, villageName } = {}) {
   return s;
 }
 
+// سعر ليلة واحدة لشاليه: موسم أو عرض، وبعده الخميس والجمعة، وبعده السعر العادي
+export const nightRate = (c, k) => { const o = dayRate(c, k); if (o) return Number(o.price); const w = Number(c.weekend_price); return w && isWeekendNight(parse(k)) ? w : Number(c.price_night) || 0; };
+
 // ---------- تقويم الحجز ----------
 // any: تقويم من غير شاليه معين (الصفحة الرئيسية). دالة بترجع سطر العدد للأيام المختارة
-export async function calendarSheet(c, { from, to, guests = 2, onDone, villageName = '', steps = '', quick = false, any = null } = {}) {
+export async function calendarSheet(c, { from, to, guests = 2, onDone, villageName = '', steps = '', quick = false, any = null, dayMin = null } = {}) {
   // تقويم بطريقة Airbnb: الشهور تحت بعض بالسكرول، يوم الوصول والمغادرة دواير، والأيام اللي بينهم شريط واحد
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const R = RULES();
@@ -453,7 +456,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       <div>${steps ? `<p class="bk-st">${steps}</p>` : ''}<h2 data-title></h2><p class="ab-sub" data-sub></p></div>
       <button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}">${x()}</button>
     </div>
-    ${quick ? '<div class="bk-q" data-quick></div>' : ''}<div class="ab-nq" data-nights role="group" aria-label="${tr('عدد الليالي', 'Number of nights')}" hidden></div>
+    <div class="ab-nq" data-nights role="group" aria-label="${tr('عدد الليالي', 'Number of nights')}" hidden></div>
     <div class="ab-wd" aria-hidden="true">${WD.map((w, i) => `<span${isWeekendNight(new Date(2026, 0, 3 + i)) ? ' class="wk"' : ''}>${w}</span>`).join('')}</div>
     ${quick ? '' : `<div class="ab-key" aria-hidden="true"><span><i class="k-ok"></i>${tr('متاح، والسعر تحت اليوم', 'Available, price below')}</span>${OFFS.length ? `<span><i class="k-of"></i>${tr('عرض', 'Offer')}</span>` : ''}${SEAS.length ? `<span><i class="k-ss"></i>${SEAS.length === 1 ? esc(seasonName(SEAS[0])) : tr('سعر موسم', 'Holiday rate')}</span>` : ''}<span><i class="k-bk"></i>${tr('محجوز', 'Booked')}</span></div>`}
     ${quick ? '' : seaBanner}${offBanner}
@@ -480,7 +483,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   const wd = (k) => new Intl.DateTimeFormat(EN ? 'en-GB' : 'ar-EG', { weekday: 'long' }).format(parse(k));
   const NQ = $('[data-nights]', s.el);
   const drawN = () => {
-    const q = $('[data-quick]', s.el); if (q) q.classList.toggle('off', !!st.from); NQ.hidden = !st.from; if (!st.from) return;
+    NQ.hidden = !st.from; if (!st.from) return;
     const n = st.to ? nightsBetween(st.from, st.to) : 0;
     NQ.innerHTML = [1, 2, 3, 4, 5].map((i) => `<button type="button" data-n="${i}" aria-pressed="${i === n}"${okN(i) ? '' : ' disabled'}>${EN ? `<b>${i}</b>${i === 1 ? 'night' : 'nights'}` : i === 1 ? '<b>١</b>ليلة' : i === 2 ? '<b>٢</b>ليلتين' : `<b>${num(i)}</b>ليالي`}</button>`).join('') + `<button type="button" data-n="more" aria-pressed="${n > 5}"><b>${n > 5 ? num(n) : '+'}</b>${tr('أكتر', 'More')}</button>`;
   };
@@ -501,9 +504,10 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   };
 
   // سعر كل ليلة تحت اليوم: العرض الخاص الأول، وبعده سعر الخميس والجمعة، وبعده السعر العادي
-  const PRICED = c.offer_type !== 'sale' && Number(c.price_night) > 0;
+  const PRICED = !!dayMin || (c.offer_type !== 'sale' && Number(c.price_night) > 0);
   const nightPrice = (date, k) => {
     if (!PRICED) return null;
+    if (dayMin) { const v = dayMin(k, st.guests); return v ? { v, off: false } : null; }
     const o = dayRate(c, k);
     if (o) return { v: Number(o.price), off: !isSeason(o), ssn: isSeason(o) };
     const base = Number(c.price_night);
@@ -514,20 +518,25 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   const months = [];
   for (let m = new Date(today.getFullYear(), today.getMonth(), 1); m <= max; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) months.push(m);
   box.innerHTML = months.map((m) => {
-    const off = (m.getDay() + 1) % 7; const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+    // الأسابيع اللي فاتت من الشهر ده مش بتتعرض، عشان اسم الشهر والأيام المتاحة يبانوا على طول
+    const lead = (m.getDay() + 1) % 7; const d0 = m <= today ? Math.max(1, Math.floor((lead + today.getDate() - 1) / 7) * 7 - lead + 1) : 1; const off = d0 > 1 ? 0 : lead; const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
     let h = '';
     for (let i = 0; i < off; i++) h += '<span class="ab-e"></span>';
-    for (let d = 1; d <= n; d++) {
+    for (let d = d0; d <= n; d++) {
       const date = new Date(m.getFullYear(), m.getMonth(), d); const k = iso(date);
       const past = date < today || date > max; const isB = booked.has(k);
       const pr = !past && !isB ? nightPrice(date, k) : null;
       h += `<button type="button" class="ab-d${past ? ' past' : ''}${isB ? ' booked' : ''}${PRICED ? ' has-p' : ''}${pr && pr.off ? ' off' : ''}${pr && pr.ssn ? ' ssn' : ''}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr('، محجوز', ', booked') : ''}${pr ? `، ${pr.v} ${tr('جنيه', 'EGP')}` : ''}"><span>${num(d)}</span>${isB && !past ? `<em class="bk">${tr('محجوز', 'Booked')}</em>` : PRICED ? `<em>${pr ? num(pr.v) : ''}</em>` : ''}</button>`;
     }
-    return `<section class="ab-m" data-m="${iso(m).slice(0, 7)}"><h3>${MONTHS[m.getMonth()]} ${EN ? m.getFullYear() : String(m.getFullYear()).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x])}</h3><div class="ab-g">${h}</div></section>`;
+    return `<section class="ab-m" data-m="${iso(m).slice(0, 7)}"><h3>${MONTHS[m.getMonth()]} ${EN ? m.getFullYear() : String(m.getFullYear()).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x])}${EN ? '' : `<small>شهر ${num(m.getMonth() + 1)}</small>`}</h3><div class="ab-g">${h}</div></section>`;
   }).join('');
   const cells = [...box.querySelectorAll('[data-day]')];
 
+  // عدد الأفراد اتغير: أقل سعر لكل يوم بيتحسب للشاليهات اللي تكفيهم
+  let gP = st.guests;
+  const reprice = () => { if (!dayMin || gP === st.guests) return; gP = st.guests; cells.forEach((b) => { if (b.classList.contains('past')) return; const v = dayMin(b.dataset.day, st.guests); b.querySelector('em').textContent = v ? num(v) : ''; }); };
   function paint() {
+    reprice();
     cells.forEach((b) => {
       const k = b.dataset.day;
       const st0 = k === st.from; const en0 = k === st.to;
@@ -549,7 +558,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     $('[data-title]', s.el).textContent = n ? nightsW(n) : st.from ? tr('هتقعد كام ليلة؟', 'How many nights?') : quick ? tr('هتيجي إمتى؟', 'When are you coming?') : tr('اختار يوم الوصول', 'Select check-in date');
     $('[data-sub]', s.el).textContent = n ? (n <= 3 ? tr(`هتبات ${Array.from({ length: n }, (_, i) => wd(plus(st.from, i))).join(' و')}، وتمشي ${wd(st.to)} ${fmtDay(st.to)}`, `You stay ${Array.from({ length: n }, (_, i) => wd(plus(st.from, i)).slice(0, 3)).join(', ')} and leave ${wd(st.to)}, ${fmtDay(st.to)}`) : tr(`تيجي ${wd(st.from)} ${fmtDay(st.from)}، وتمشي ${wd(st.to)} ${fmtDay(st.to)}`, `Arrive ${fmtDay(st.from)}, leave ${fmtDay(st.to)}`))
       : st.from ? `${tr('هتيجي', 'You arrive')} ${wd(st.from)} ${fmtDay(st.from)}${Number(R.minNights) > 1 ? ` · ${tr('أقل مدة', 'Minimum stay')} ${nightsW(Number(R.minNights))}` : ''}`
-        : quick ? tr('دوس على اليوم اللي هتيجي فيه', 'Tap the day you arrive') : `${tr('شاليه', 'Chalet')} ${esc(c.code || '')}${villageName ? ` · ${villageName}` : ''} · ${T('checkin')}`;
+        : quick ? (dayMin ? tr('دوس على يوم الوصول. تحت كل يوم أقل سعر لليلة', 'Tap your arrival day. Lowest nightly price shown') : tr('دوس على اليوم اللي هتيجي فيه', 'Tap the day you arrive')) : `${tr('شاليه', 'Chalet')} ${esc(c.code || '')}${villageName ? ` · ${villageName}` : ''} · ${T('checkin')}`;
     $('[data-g]', s.el).textContent = num(st.guests);
     $('[data-minus]', s.el).disabled = st.guests <= 1;
     $('[data-plus]', s.el).disabled = st.guests >= maxG;
@@ -560,7 +569,6 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     $('[data-go]', s.el).disabled = !n; drawN();
     cells.forEach((b) => { const k = b.dataset.day; const t = k === st.from ? tr('الوصول', 'Arrive') : k === st.to ? tr('المغادرة', 'Leave') : ''; if (t) b.dataset.tag = t; else delete b.dataset.tag; });
     if (any) { $('[data-total]', s.el).textContent = n ? any(st) : ''; $('[data-note]', s.el).textContent = ''; const g = $('[data-go]', s.el); g.textContent = !st.from && from ? tr('اعرض الكل', 'Show all') : tr('اعرضهم', 'Show'); g.disabled = !n && !(from && !st.from); }
-    s.el.querySelectorAll('[data-qk]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.qk === `${st.from}|${st.to}`));
   }
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-day]');
@@ -592,15 +600,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   $('[data-minus]', s.el).addEventListener('click', () => { st.guests = Math.max(1, st.guests - 1); paint(); });
   $('[data-go]', s.el).addEventListener('click', () => { s.close(); onDone && onDone({ ...st }); });
   if (st.from && st.to && !free(st.from, st.to)) { st.to = null; say(tr('التواريخ اللي كنت مختارها بقت محجوزة. اختار تاني.', 'Your earlier dates are now booked. Please choose again.')); }
-  // أيام جاهزة بدوسة: رأس السنة في موسمها، وأقرب خميس وجمعة فاضيين. اللي محجوز مش بيظهر
-  const goMonth = () => { const sec = st.from && box.querySelector(`[data-m="${st.from.slice(0, 7)}"]`); if (sec) { box.scrollTop = sec.offsetTop - box.offsetTop; return; } const d0 = !st.from && box.querySelector(`[data-day="${iso(today)}"]`); if (d0 && today.getDate() > 7) box.scrollTop = d0.offsetTop - box.offsetTop - 4; };
-  if (quick && (Number(R.minNights) || 1) <= 2) {
-    const L0 = []; const y = today.getFullYear(); const ny = [`${y}-12-31`, `${y + 1}-01-02`];
-    if (iso(today) >= `${y}-11-15` && free(...ny)) L0.push([tr('رأس السنة', 'New Year'), ...ny]);
-    for (let i = 0, d = addDays(today, (4 - today.getDay() + 7) % 7); i < 8; i++, d = addDays(d, 7)) { const a = iso(d); const b = iso(addDays(d, 2)); if (a === ny[0] || (a === iso(today) && new Date().getHours() >= 15) || !free(a, b) || iso(max) < b) continue; L0.push([tr('الخميس والجمعة', 'Thu and Fri'), a, b]); break; }
-    const q = $('[data-quick]', s.el); q.innerHTML = L0.map(([l, a, b]) => `<button type="button" data-qk="${a}|${b}" aria-pressed="false"><b>${l}</b><small>${fmtRange(a, b)}</small></button>`).join(''); q.hidden = !L0.length;
-    q.addEventListener('click', (e) => { const b = e.target.closest('[data-qk]'); if (!b) return; [st.from, st.to] = b.dataset.qk.split('|'); say(''); paint(); goMonth(); });
-  }
+  const goMonth = () => { const sec = st.from && box.querySelector(`[data-m="${st.from.slice(0, 7)}"]`); if (sec) { box.scrollTop = sec.offsetTop - box.offsetTop; return; } };
   paint();
   // افتح على شهر الوصول لو متحدد
   goMonth();
