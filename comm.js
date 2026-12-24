@@ -71,3 +71,39 @@ export const chaletLines = (c) => {
   const code = String(c?.code || ''); const slug = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); const t = String(c?.title || '').trim();
   return [`الشاليه: ${code}`, ...(t && t !== code ? [t] : []), ...(slug ? ['صور الشاليه:', `https://aqarmohareb.com/${slug}`, ''] : [])].join('\n');
 };
+
+// ============ اسأل المالك: الشاليه فاضي في الأيام دي؟ من غير اسم العميل ولا رقمه ولا السعر ============
+export const plainPhone = (s) => digits(s).replace(/[^\d+]/g, '');
+export function askOwnerText({ code, check_in, check_out, name = '' }) {
+  const n = Math.round((new Date(check_out) - new Date(check_in)) / 864e5) || 1; const w = String(name || '').trim();
+  const hi = !w ? 'أهلًا بحضرتك' : /^(أ\/|ا\/|د\/|م\/|أستاذ|استاذ|ميس|مدام|مستر|دكتور|باشمهندس|حاج)/.test(w) ? `أهلًا ${w}` : `أهلًا أ/ ${w}`;
+  return [hi, '', `شاليه ${code} فاضي في الأيام دي؟`, '', `الوصول: ${DAY(check_in)}`, `المغادرة: ${DAY(check_out)}`, `الليالي: ${n.toLocaleString('ar-EG')}`].join('\n');
+}
+export const askedAt = (t) => { const d = new Date(t); const day = (x) => x.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  return `سألت المالك ${day(d) === day(new Date()) ? 'الساعة' : `يوم ${d.toLocaleDateString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'long' })} الساعة`} ${d.toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' })}`; };
+// بيفتح شات المالك على طول. لو رقمه مش متسجل بيطلبه مرة واحدة ويحفظه. بيرجّع true لو اتفتح واتساب
+export function askOwner({ code, check_in, check_out, owner = {}, save, sent }) {
+  const open = (phone, name) => { let n = plainPhone(phone).replace(/\D/g, '').replace(/^00/, ''); if (n.startsWith('0')) n = `2${n}`; const x = encodeURIComponent(askOwnerText({ code, check_in, check_out, name }));
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) location.href = `whatsapp-smb://send?phone=${n}&text=${x}`; else window.open(`https://wa.me/${n}?text=${x}`, '_blank', 'noopener'); };
+  if (owner.phone) { const p = sent(); open(owner.phone, owner.name); return Promise.resolve(p).then(() => true); }
+  return new Promise((res) => {
+    if (!document.getElementById('omx-css')) { const s = document.createElement('style'); s.id = 'omx-css'; s.textContent = css2; document.head.append(s); }
+    if (!document.getElementById('aox-css')) { const s = document.createElement('style'); s.id = 'aox-css'; s.textContent = '.aox label{display:block;margin-top:10px;font-size:14px;color:#6E6458}.aox input{display:block;width:100%!important;height:52px!important;margin:6px 0 0!important;padding:0 14px!important;border:1px solid #CFC7B6;border-radius:12px!important;background:#fff;color:#30312D;font:inherit;font-size:18px!important;box-sizing:border-box}.aox .er{margin:10px 0 0!important;color:#9B3B2E}'; document.head.append(s); }
+    const d = document.createElement('dialog'); d.className = 'omx aox'; let out = false;
+    d.innerHTML = '<form method="dialog" novalidate><h2>رقم المالك</h2><p></p><label>رقم الواتساب<input name="p" type="tel" inputmode="tel" dir="ltr" maxlength="20" placeholder="01xxxxxxxxx"></label><label>الاسم<input name="n" maxlength="80"></label><p class="er" role="alert" hidden></p><div><button class="m">احفظ واسأله</button><button type="button" data-x>رجوع</button></div></form>';
+    d.querySelector('p').textContent = `بيتكتب مرة واحدة، ويتحفظ لشاليه ${code}.`; const f = d.querySelector('form'); f.n.value = owner.name || '';
+    f.onsubmit = (e) => { e.preventDefault(); const ph = plainPhone(f.p.value); const er = d.querySelector('.er');
+      if (!/^\+?\d{8,15}$/.test(ph)) { er.textContent = 'اكتب رقم موبايل صحيح'; er.hidden = false; f.p.focus(); return; }
+      const nm = f.n.value.trim(); out = Promise.all([save(ph, nm), sent()]).then(() => true); open(ph, nm); d.close(); };
+    d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; document.body.append(d); d.showModal(); f.p.focus();
+  });
+}
+// خانة «المبلغ اللي وصل»: الفرق بيترحل على الباقي عند الوصول قدام عينه
+export function arbBox(host, { full, total, deposit }) {
+  if (!document.getElementById('cmx-css')) { const s = document.createElement('style'); s.id = 'cmx-css'; s.textContent = css; document.head.append(s); }
+  host.classList.add('cmx'); host.innerHTML = `<div class="cmx-2" style="grid-template-columns:1fr"><label>المبلغ اللي وصل<input data-arb inputmode="numeric" autocomplete="off" value="${Number(full) || ''}"></label></div><div class="cmx-r" aria-live="polite"><span></span><b></b></div>`;
+  const i = host.querySelector('input'); const [l, v] = host.querySelector('.cmx-r').children;
+  const read = () => { const a = digits(i.value); if (!/^\d+$/.test(a) || Number(a) < 1) return { err: 'اكتب المبلغ اللي وصل' }; if (total > 0 && Number(a) > total) return { err: `أكبر من إجمالي الإيجار (${f0(total)})` }; return { v: Number(a) }; };
+  const show = () => { const r = read(); l.textContent = r.err || 'الباقي عند الوصول'; v.textContent = r.err ? '—' : f0(total + deposit - r.v); };
+  i.addEventListener('input', show); show(); return { read, focus: () => { i.focus(); i.select(); } };
+}
