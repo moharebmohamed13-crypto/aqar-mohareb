@@ -645,3 +645,80 @@ input[type="date"], input[type="time"], input[type="month"] { -webkit-appearance
 .code-box .btn-block { margin-top: 10px; } .code-p { margin: 0 0 6px; line-height: 1.9; } .code-box .code-in { width: 100%; box-sizing: border-box; height: 48px; border: 1px solid #DDD5C5; border-radius: 12px; background: #FBF9F5; } .code-box .error-box { margin: 0 0 10px; line-height: 1.8; }
 .lgp { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 0 8px; color: #6E6458; font-size: 15px; } .lgp div { display: grid; grid-template-columns: 1fr 1fr; width: 190px; border: 1px solid #CFC7B6; background: #fff; } .lgp button { min-height: 42px; padding: 0; border: 0; border-radius: 0; background: none; color: #3F4937; font: inherit; font-weight: 600; cursor: pointer; } .lgp [aria-pressed="true"] { background: #535F49; color: #fff; }
 .mg { display: flex; flex-direction: column; gap: 8px; } .mg + .mg { margin-top: 18px; } .mg > b { font-size: 15px; font-weight: 600; color: #3F4937; }
+
+/* =====================================================================
+   شكل اللوحة زي الويب سايت: زيتي سادة وعاجي، من غير علب، خطوط خفيفة، والدهبي للمهم.
+   شكل بس: مفيش زرار ولا خطوة اتغيرت
+   ===================================================================== */
+html body.admin { --ink: #353D2E; --display: Amiri, 'IBM Plex Sans Arabic', serif; --line: #E4DECF; background: #F8F6F0 !important; color: #353D2E; }
+html body.admin .admin-shell { background: #F8F6F0; }
+html body.admin :is(.box, .kpi, .mini-list, .mini-empty, .empty, .xs-wrap, .t-c, .table-wrap, .btn, .tabs button, .seg button, input:not([type=checkbox]):not([type=radio]):not([type=range]):not(.xc), select:not(.xc), textarea, .mi, .inq-bad, .toast, .rows-mini, .icon-btn, .nh-warn, .imgs .it, .badge, .ch, .tk-b, .tk-i, .tk > img, .cl-h > img, .cl-h > .tk-i, .ch-b, .np, .checks label, .radio-cards label, .th-dev button, .thumb, img.thumb, .rp-p button, .own-rep, .own-req, .own-offs, .own-ok, .feat-n, .l-sum, .th-img, .th-dev, .th-frame-wrap, .sh-top, .sh-x1, .req-st p, .req-dn a, .wk b, .ab-c.now b, .code-in, .code-box, .lgp div, .skeleton, .drop, .up, .add) { border-radius: 2px !important; }
+html body.admin :is(h1, h2, h3.t-h, .sec-h h2, .t-h, .admin-top h1, .a-title, .mg > b, .post-h b) { font-family: Amiri, 'IBM Plex Sans Arabic', serif !important; font-weight: 400 !important; color: #4A5541 !important; }
+html body.admin :is(.admin-top h1, .sec-h h2, #main > h1, #main > h2) { font-size: 31px !important; line-height: 1.35; }
+/* أول صفحة: زيتي سادة زي واجهة الويب سايت */
+html body.admin.is-today { background: #4A5541 !important; }
+html body.admin .t-hero { height: auto; min-height: 0; margin: 0 -14px; padding: calc(22px + env(safe-area-inset-top)) 18px 26px; align-items: center; text-align: center; border-radius: 0 !important; background: #4A5541 !important; } html body.admin .t-hero::before { display: none; }
+html body.admin .t-top { position: static; width: 100%; justify-content: center; } html body.admin .t-top span { flex-direction: column; gap: 10px; font-family: Amiri, serif; font-weight: 400; font-size: 23px; line-height: 1.4; } html body.admin .t-top img { height: 66px; filter: none; }
+html body.admin .t-top a { position: absolute; top: calc(18px + env(safe-area-inset-top)); left: 14px; width: 44px; height: 44px; background: none; color: #F1EFE7; }
+html body.admin .t-hero h1 { margin: 8px 0 0; font-size: 34px !important; line-height: 1.4; color: #E7CF9C !important; } html body.admin .t-hero p { margin: 2px 0 0; font-size: 15px; color: #DCDFD3; }
+html body.admin .t-new { margin-top: 20px; box-shadow: none; }
+html body.admin .t-h { margin: 34px 0 6px; font-size: 28px; } html body.admin .t-h em { background: none; color: #A5813E; font: 400 24px Amiri, serif; min-width: 0; padding: 0; } html body.admin .t-h a { color: #4A5541; text-decoration: underline; text-decoration-color: #C2A05F; text-underline-offset: 6px; }
+/* من غير علب: خطوط خفيفة بين الحاجات */
+html body.admin :is(.box, .kpi, .mini-list, .t-c, .table-wrap, .cl-c, .own-card, .rp-c, .req, .cal-m, .l-sum) { background: none !important; border: 0 !important; box-shadow: none !important; }
+html body.admin .t-c { border-top: 1px solid #E4DECF !important; border-bottom: 1px solid #E4DECF !important; overflow: visible; }
+html body.admin .tk { padding: 15px 0; } html body.admin .t-c > .tk + .tk, html body.admin .mini-list > * + * { border-top: 1px solid #EEE9DD !important; } html body.admin .tk > img, html body.admin .tk-i { width: 74px; height: 74px; background: #F0ECE1; color: #A5813E; } html body.admin .sh-l .tk-i { width: 52px; height: 52px; } html body.admin .tk-x b { font-size: 16.5px; } html body.admin :is(.tk-x small, .t-m small) { font-size: 14px; color: #6B7061; }
+html body.admin #main > .t-c.tk, html body.admin a.t-c.tk { border-top: 0 !important; border-bottom: 1px solid #E4DECF !important; margin: 0; }
+html body.admin :is(.wk, .wk-l, .wk-k) { padding-inline: 0; } html body.admin .wk b { font-weight: 500; } html body.admin .wk [aria-pressed="true"] b { background: #4A5541; } html body.admin .wk-l { border-color: #EEE9DD; }
+html body.admin .t-m { padding: 16px 0; } html body.admin .t-m > b { font-family: Amiri, serif; font-weight: 400; font-size: 38px; color: #4A5541; } html body.admin .t-m span { border-color: #EEE9DD; }
+html body.admin .box { padding: 22px 0 !important; border-top: 1px solid #E4DECF !important; } html body.admin .box h2 { font-size: 25px !important; line-height: 1.4; }
+html body.admin #main > .box:last-of-type, html body.admin .col-main > .box:last-child { border-bottom: 1px solid #E4DECF !important; }
+html body.admin .mini-list { border-top: 1px solid #E4DECF !important; border-bottom: 1px solid #E4DECF !important; } html body.admin .mini-row { background: none; padding-inline: 0 !important; } html body.admin .mini-row .mi { background: none; color: #A5813E; }
+html body.admin .cl { gap: 0 28px; } html body.admin .cl-c { padding: 20px 0 !important; border-top: 1px solid #E4DECF !important; } html body.admin .cl-h > img { width: 104px; height: 90px; }
+html body.admin .rp-c { padding: 18px 0 !important; border-top: 1px solid #E4DECF !important; } html body.admin .rp-l { gap: 0 28px; } html body.admin .rp-c > b { font-family: Amiri, serif; font-weight: 400; font-size: 22px; color: #4A5541; }
+html body.admin .kpis { gap: 0; border-top: 1px solid #E4DECF; } html body.admin .kpi { padding: 16px 0 !important; border-bottom: 1px solid #E4DECF !important; } html body.admin .kpi:not(.wide):nth-child(odd) { padding-inline-end: 14px !important; } html body.admin .kpi:not(.wide):nth-child(even) { padding-inline-start: 14px !important; border-inline-start: 1px solid #E4DECF !important; } html body.admin .kpi span { font-size: 14px; color: #6B7061; } html body.admin .kpi b { font-size: 27px; font-weight: 400; color: #4A5541; } html body.admin .kpi small { font-size: 13px; color: #6B7061; }
+html body.admin .kpi.gold { padding-inline: 14px !important; background: #4A5541 !important; border: 0 !important; } html body.admin .kpi.gold b { color: #E7CF9C; } html body.admin .kpi.gold :is(span, small) { color: #DCDFD3; }
+html body.admin .rows-mini { background: none !important; border: 0 !important; border-block: 1px solid #E4DECF !important; padding: 0 !important; } html body.admin .rows-mini > div { border-color: #EEE9DD !important; padding-inline: 0 !important; }
+/* الأزرار والخانات والاختيارات */
+html body.admin :is(.btn-dark, .tk-b.p) { background: #4A5541 !important; border-color: #4A5541 !important; color: #fff !important; }
+html body.admin .btn:not(.btn-dark, .btn-gold, .del, .danger) { background: none !important; border-color: #C9C3B3 !important; color: #353D2E !important; box-shadow: none; } html body.admin .tk-b:not(.p) { background: none; border-color: #C9C3B3; color: #353D2E; }
+html body.admin :is(.field input, .field select, .field textarea, .filters input, .filters select) { background-color: #fff !important; border-color: #DDD6C6 !important; }
+html body.admin .tabs { gap: 0 4px; } html body.admin .tabs button, html body.admin .seg button, html body.admin .rp-p button { background: none !important; border: 1px solid transparent !important; color: #6B7061; font-weight: 500; } html body.admin .tabs button[aria-selected="true"], html body.admin .seg button[aria-pressed="true"], html body.admin .rp-p [aria-pressed="true"] { background: #E9E3D4 !important; color: #353D2E !important; font-weight: 700; }
+html body.admin .cmx-s [aria-pressed="true"] { background: #E9E3D4 !important; border-color: #E9E3D4 !important; color: #353D2E !important; }
+html body.admin :is(.checks label, .radio-cards label, .np) { background: none; border-color: #DDD6C6 !important; } html body.admin :is(.checks label, .radio-cards label):has(input:checked) { background: #EFE8D8 !important; border-color: #4A5541 !important; border-width: 1px !important; }
+html body.admin .switch input:checked { background: #4A5541; }
+html body.admin .ch { padding: 1px 8px; } html body.admin .ch.d { background: #4A5541; } html body.admin .ch.g { background: #E6EADC; color: #46523B; } html body.admin .ch.s { background: #F3E7CC; color: #7A5A1E; } html body.admin .ch.n { background: #EFEADD; color: #5C6155; }
+html body.admin :is(.own-rep, .own-req, .own-offs) { background: #F1EDE2 !important; } html body.admin .own-card { padding: 24px 0 !important; border-top: 1px solid #E4DECF !important; }
+html body.admin :is(.inq-bad, .nh-warn, .own-ok) { background: none !important; border: 0 !important; border-inline-start: 2px solid #C2A05F !important; padding: 2px 14px !important; }
+html body.admin .req-st p, html body.admin .req-dn a { background: #EEF0E6; }
+/* الهيدر والأقسام: خط دهبي تحت المفتوح */
+html body.admin .a-top { background: #F8F6F0 !important; border-bottom: 1px solid #E4DECF; -webkit-backdrop-filter: none; backdrop-filter: none; } html body.admin .a-title { font-size: 23px !important; } html body.admin .a-site { background: none !important; border: 0 !important; box-shadow: none !important; }
+html body.admin .a-sub { border-color: #E4DECF; } html body.admin .a-sub a { font-size: 16px; font-weight: 500; color: #6B7061; } html body.admin .a-sub a[aria-current] { color: #353D2E; font-weight: 700; border-color: #C2A05F; }
+html body.admin .nav-badge { background: #C2A05F !important; color: #2B3226 !important; }
+/* البار اللي تحت زي بار الويب سايت */
+@media (max-width: 960px) {
+  html body.admin .a-tabs { left: 16px; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); max-width: none; padding: 0 !important; background: #3F4937 !important; border: 0 !important; box-shadow: 0 10px 28px rgba(30,34,26,.26); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html body.admin .a-tabs a { min-height: 68px !important; gap: 6px; font-size: 12.5px; font-weight: 500; color: #E9EBE2 !important; } html body.admin .a-tabs a .icon { color: #E9EBE2 !important; } html body.admin .a-tabs a.active, html body.admin .a-tabs a.active .icon { color: #E7CF9C !important; } html body.admin .a-tabs a.active { font-weight: 700; } html body.admin .a-tabs a.active::before { display: none; }
+  html body.admin .admin-main { padding-bottom: calc(120px + env(safe-area-inset-bottom)) !important; }
+}
+@media (min-width: 961px) { html body.admin .t-hero { margin: 0; } }
+/* التقويم والشيت */
+html body.admin .cal-m { padding: 20px 0 0 !important; } html body.admin .cal-m h2 { margin-inline: 0 !important; font-size: 25px !important; } html body.admin .ab-c { background: none; border-color: #EEE9DD; } html body.admin .ab-c.off { background: repeating-linear-gradient(135deg, #F1ECE2 0 6px, #E7E0D2 6px 7px); } html body.admin .ab-c.own { background: repeating-linear-gradient(135deg, #E6EBDD 0 6px, #CDD6BE 6px 7px); } html body.admin .ab-c.now b, html body.admin .ab-b { background: #4A5541; }
+html body.admin .sh-t thead tr:not(.tot):not(.ft) th { background: #4A5541; }
+/* النوافذ */
+html body.admin dialog { border-radius: 0 !important; background: #F8F6F0; } html body.admin dialog h2, html body.admin dialog h3 { font-size: 26px !important; } html body.admin dialog .post-h { background: #F8F6F0; }
+html body.admin dialog :is(button, a, input, textarea, select, .m) { border-radius: 2px !important; } html body.admin dialog .m { background: #4A5541 !important; border-color: #4A5541 !important; color: #fff !important; }
+html body.admin .login .box, html body.admin .login form { border: 0 !important; box-shadow: none !important; background: none !important; }
+/* الأرقام بخط الأرقام، والخط الكلاسيك للعناوين بس */
+html body.admin :is(.kpi b, .t-m > b, .t-h em, .l-sum .big b, .sh-cm b) { font-family: 'IBM Plex Sans Arabic', system-ui, sans-serif !important; font-weight: 600; } html body.admin .t-m > b { font-size: 31px; } html body.admin .kpi b { font-size: 22px; } html body.admin .t-h em { font-size: 19px; }
+html body.admin .btn.btn-gold { background: #4A5541 !important; border-color: #4A5541 !important; color: #fff !important; }
+html body.admin .tabs button[aria-selected="true"], html body.admin .tabs button:focus:not(:focus-visible) { border-color: transparent !important; }
+html body.admin :is(.feat-add, .cmx input, .cmx-s button, .cmx-r, .sh-m button, .sh-p button, .sh-q, .ph-add, .imgs *, .uploader, .empty) { border-radius: 2px !important; } html body.admin .cmx-r { background: none; padding-inline: 0; border-block: 1px solid #E4DECF; } html body.admin .cmx-s button { background: none; }
+html body.admin .sh.full { background: #F8F6F0; } html body.admin .sh-h > b { font-family: Amiri, serif; font-weight: 400; font-size: 22px; color: #4A5541; } html body.admin :is(.sh-m, .sh-p) [aria-pressed="true"] { background: #4A5541 !important; border-color: #4A5541 !important; color: #fff !important; }
+html body.admin .sh-dh b { font-family: Amiri, serif; font-weight: 400; font-size: 25px; color: #4A5541; } html body.admin dialog.omx textarea { background: #fff; border-color: #DDD6C6; }
+html body.admin .stat-n, html body.admin .empty { background: none !important; }
+html body.admin .sh-h button { border-radius: 2px !important; }
+html body.admin dialog :is(h1, h2, h3, .olink-h, form > b:first-child, .dlg-h) { font-family: Amiri, 'IBM Plex Sans Arabic', serif !important; font-weight: 400 !important; font-size: 26px !important; color: #4A5541 !important; }
+html body.admin dialog > b:first-child { display: block; font-family: Amiri, 'IBM Plex Sans Arabic', serif !important; font-weight: 400 !important; font-size: 26px !important; color: #4A5541 !important; }
+html body.admin #confirm-yes { color: #fff !important; }
+html body.admin .side { background: #3F4937 !important; border: 0; } html body.admin .side :is(a, .linklike) { border-radius: 2px !important; color: #E9EBE2 !important; } html body.admin .side :is(a, .linklike) .icon { color: #C9CDB8 !important; } html body.admin .side nav a.active, html body.admin .side a.active { background: #4E5945 !important; color: #E7CF9C !important; } html body.admin .side a.active .icon { color: #E7CF9C !important; }
+@media (max-width: 960px) { html body.admin .toast { bottom: calc(104px + env(safe-area-inset-bottom)) !important; } }
