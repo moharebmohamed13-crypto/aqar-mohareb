@@ -1881,7 +1881,7 @@ html.nx body.lux .foot { padding-bottom: calc(104px + env(safe-area-inset-bottom
 .x-nav button { display: grid; justify-items: center; align-content: center; gap: 5px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; line-height: 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; } .x-nav button:active { background: #4A5541; } .x-nav button:focus-visible { outline: 2px solid #E7CF9C; outline-offset: -4px; }
 .x-nav svg { width: 23px; height: 23px; } .x-nav .m { height: 23px; font: 400 25px/20px var(--serif); } .x-nav span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .x-nav .c { color: #E7CF9C; font-weight: 600; }
 }
-html.nx.nc body.lux .x-card .mslides { touch-action: pan-x pan-y pinch-zoom; }
+.rcard .mslides, .rcard .mslides img, .slider .slides, .slider .slides img { touch-action: pan-y pinch-zoom !important; }
 @media (max-width: 899px) { html.nx.nc body.lux .x-card .marr.marr { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border-radius: 0 !important; } }
 /* نفس شكل الشاليه الهادي على الكمبيوتر: صورة كبيرة والكلام جنبها من غير خلفية */
 @media (min-width: 900px) {
@@ -1894,3 +1894,6 @@ html.nx.nc body.lux .x-card .media::after { display: none !important; } html.nx.
 html.nx.nc body.lux .x-card .marr.marr { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: #fff !important; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
 html.nx.nc body.lux .x-card .x-fav { background: none !important; border: 0 !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: #fff !important; filter: drop-shadow(0 1px 3px rgba(0,0,0,.55)); }
 }
+/* اللوجو أكبر وبعيد عن ضمة «مُحارب» */
+html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-brand.x-brand img { width: 72px !important; height: 82px !important; margin: 0 0 20px !important; } html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-brand.x-brand b { font-size: 30px !important; line-height: 40px !important; }
+@media (max-width: 899px) { html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-top.x-top { padding-top: 34px !important; } html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-in.x-in { margin: 4px 0 24px !important; } }

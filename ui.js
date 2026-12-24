@@ -278,6 +278,7 @@ export function wireSlider(root, { interval = 3500 } = {}) {
     box.addEventListener('mouseenter', () => { hold = Infinity; });
     box.addEventListener('mouseleave', () => { hold = Date.now() + 1500; });
   }
+  touchSwipe(box, '.slides');
   // سحب بالماوس على الكمبيوتر
   let dragX = null; let startLeft = 0; let startIdx = 0;
   // الضغط على الصورة يفتحها بمقاسها الكامل
@@ -657,8 +658,38 @@ const seen2 = 'IntersectionObserver' in window ? new IntersectionObserver((es) =
   const m = e.target; clearTimeout(m._t);
   if (e.isIntersecting) m._t = setTimeout(() => { fillTo(m, 1); seen2.unobserve(m); }, 900);
 }), { threshold: 0.6 }) : null;
+// السحب بالصباع بنعمله بنفسنا: المتصفحات اللي جوه الأبلكيشنات والآيفون كانت أوقات بتمنع سحب الصور
+// root: أي عنصر، sel: شريط الصور جواه. الطالع والنازل سايبينه للصفحة
+export function touchSwipe(root, sel) {
+  let s = null; let block = 0;
+  root.addEventListener('touchstart', (e) => {
+    const el = e.touches.length === 1 && e.target.closest && e.target.closest(sel); s = null;
+    if (!el || el.children.length < 2) return;
+    cancelAnimationFrame(el._sw); const w = el.clientWidth || 1; const p = e.touches[0];
+    s = { el, w, x: p.clientX, y: p.clientY, k: Math.round(el.scrollLeft / w), left: el.scrollLeft, dir: 0, t: e.timeStamp };
+  }, { passive: true });
+  root.addEventListener('touchmove', (e) => {
+    if (!s) return; if (e.touches.length > 1) { if (s.dir === 1) end(0); s = null; return; }
+    const dx = e.touches[0].clientX - s.x; const dy = e.touches[0].clientY - s.y;
+    if (!s.dir) { if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return; s.dir = Math.abs(dx) > Math.abs(dy) ? 1 : 2; if (s.dir === 1) s.el.style.scrollSnapType = 'none'; }
+    if (s.dir !== 1) return;
+    if (e.cancelable) e.preventDefault(); s.dx = dx;
+    s.el.scrollLeft = Math.min((s.k + 1) * s.w, Math.max((s.k - 1) * s.w, s.left - dx));
+  }, { passive: false });
+  const end = (ts) => {
+    const { el, w, k, dx = 0, t } = s; const fast = ts && ts - t < 300 && Math.abs(dx) > 24;
+    const to = Math.min(el.children.length - 1, Math.max(0, k + (Math.abs(dx) > w * 0.22 || fast ? (dx < 0 ? 1 : -1) : 0))) * w;
+    const from = el.scrollLeft; const t0 = performance.now(); block = Date.now() + 350;
+    const go = (now) => { const q = Math.min(1, (now - t0) / 240); el.scrollLeft = from + (to - from) * (1 - (1 - q) ** 3); if (q < 1) el._sw = requestAnimationFrame(go); else { el.scrollLeft = to; el.style.scrollSnapType = ''; } };
+    el._sw = requestAnimationFrame(go);
+  };
+  const up = (e) => { if (s && s.dir === 1) end(e.timeStamp); s = null; };
+  root.addEventListener('touchend', up); root.addEventListener('touchcancel', up);
+  root.addEventListener('click', (e) => { if (Date.now() < block && e.target.closest(sel)) { e.preventDefault(); e.stopPropagation(); } }, true);
+}
 // أسهم ونقط صور الكروت
 export function wireCards(list) {
+  touchSwipe(list, '.mslides');
   const watch = () => { if (seen2) list.querySelectorAll('.mslides').forEach((m) => { if (!m._w) { m._w = 1; seen2.observe(m); } }); };
   watch(); new MutationObserver(watch).observe(list, { childList: true, subtree: true });
   const near = (e) => { const m = e.target.closest && e.target.closest('.media'); const sl = m && m.querySelector('.mslides'); if (sl) fillTo(sl, Math.round(sl.scrollLeft / (sl.clientWidth || 1)) + 2); };
