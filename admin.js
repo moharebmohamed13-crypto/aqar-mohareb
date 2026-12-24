@@ -598,7 +598,7 @@ async function chaletsList() {
         <div class="cl-b"><a class="btn btn-dark" href="#/chalets/${c.id}">تعديل</a><button class="btn" type="button" data-post>بوست جاهز</button>${rent ? '<button class="btn" type="button" data-olink>لينك المالك</button>' : ''}<a class="btn" href="${ROOT}chalet.html?id=${c.id}" target="_blank" rel="noopener">شوفه</a></div>
         <details class="cl-m"><summary>الظهور والترتيب وطريقة الحجز</summary>
           <label class="switch"><span>ظاهر في الويب سايت</span><input type="checkbox" data-vis ${c.is_visible ? 'checked' : ''}></label>
-          <label class="switch"><span>في «مختارة لك» أول الصفحة</span><input type="checkbox" data-feat ${c.featured ? 'checked' : ''}></label>
+          <label class="switch"><span>اعرضه أول القايمة</span><input type="checkbox" data-feat ${c.featured ? 'checked' : ''}></label>
           <label class="cl-o"><span>ترتيب الظهور<small>١ يظهر الأول، والفاضي في الآخر</small></span><input class="ord-in" type="number" inputmode="numeric" min="1" step="1" data-ord value="${c.sort_order ?? ''}" placeholder="—"></label>
           ${rent ? `<div class="cl-o"><span>طريقة الحجز<small>${c.booking_mode === 'ask' ? 'العميل بيسألك عن الإتاحة' : 'العميل بيختار من التقويم'}</small></span><button class="btn" type="button" data-bmode>غيّرها</button></div>` : ''}
           <button class="linklike cl-x" type="button" data-del>حذف الشاليه</button></details></article>`;
@@ -621,11 +621,11 @@ async function chaletsList() {
     if (e.target.matches('[data-feat]')) {
       const fid = e.target.closest('[data-id]').dataset.id;
       const on = e.target.checked;
-      if (on && chalets.filter((c) => c.featured).length >= 4) toast('الأحسن ٣ أو ٤ بس، عشان المختار يفضل مميز');
+      if (on && chalets.filter((c) => c.featured).length >= 4) toast('الأحسن ٣ أو ٤ بس، عشان اللي فوق يفضل باين');
       const { error: fe } = await sb.from('chalets').update({ featured: on }).eq('id', fid);
       if (fe) { e.target.checked = !on; return fail(fe); }
       chalets.find((c) => c.id === fid).featured = on;
-      return toast(on ? 'الشاليه هيظهر في الرئيسية' : 'الشاليه اتشال من الرئيسية');
+      return toast(on ? 'الشاليه هيظهر أول القايمة' : 'الشاليه رجع لترتيبه العادي');
     }
     if (!e.target.matches('[data-vis]')) return;
     const id = e.target.closest('[data-id]').dataset.id;
@@ -803,7 +803,7 @@ async function chaletForm(id) {
         <section class="box"><h2>النشر</h2>
           <label class="field">الحالة<select name="status">${Object.entries(STATUS).map(([k, s]) => `<option value="${k}" ${k === c.status ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
           <label class="switch"><span>ظاهر في الموقع<small>اقفله لو عايز تخفيه مؤقتًا</small></span><input type="checkbox" name="is_visible" ${c.is_visible ? 'checked' : ''}></label>
-          <label class="switch"><span>اعرضه في أول الرئيسية<small>بيظهر أول واحد في «مختارة لك». الأحسن ٣ أو ٤ بس</small></span><input type="checkbox" name="featured" ${c.featured ? 'checked' : ''}></label>
+          <label class="switch"><span>اعرضه أول القايمة<small>بيظهر فوق باقي الشاليهات. الأحسن ٣ أو ٤ بس</small></span><input type="checkbox" name="featured" ${c.featured ? 'checked' : ''}></label>
           <button class="btn btn-gold btn-block" type="submit">حفظ الشاليه</button>
           <a class="btn btn-outline btn-block" href="#/chalets">إلغاء</a>
         </section>
@@ -2176,7 +2176,7 @@ async function ownersView() {
             <tr><td>خميس وجمعة</td><td>${m(rq.weekend)}</td><td>${rq.weekend != null ? `<input class="own-price" type="number" min="0" step="50" data-sp="weekend" placeholder="سعرك">` : '—'}</td><td>${m(c.weekend_price)}</td></tr>
             <tr><td>الأسبوع</td><td>${m(rq.week)}</td><td>${rq.week != null ? `<input class="own-price" type="number" min="0" step="50" data-sp="week" placeholder="سعرك">` : '—'}</td><td>${m(c.price_week)}</td></tr></table>
             <div class="own-act"><button class="btn btn-dark" type="button" data-ok-req="${rq.id}">موافق</button><button class="btn ghost" type="button" data-no-req="${rq.id}">رفض</button></div></div>` : ''}
-        ${of.length ? `<div class="own-offs"><b>العروض</b>${of.map((o) => `<div class="own-off"><div class="own-ot"><b>${dd(o.start_day)} – ${dd(o.end_day)}</b>${o.status === 'pending' ? '<span class="ch d">مستني موافقتك</span>' : '<span class="ch g">شغال</span>'}</div><div class="own-op"><span><small>سعر المالك</small>${m(o.owner_price)}</span><span><small>الويب سايت</small>${o.status === 'pending' ? `<input class="own-price" type="number" inputmode="numeric" min="0" step="50" data-op="${o.id}" placeholder="سعرك">` : m(o.price)}</span></div>${o.promote ? '<small>عايزه يظهر في «مختارة لك»</small>' : ''}${o.status === 'pending' ? `<div class="own-act"><button class="btn btn-dark" type="button" data-ok-off="${o.id}">موافق</button><button class="btn ghost" type="button" data-no-off="${o.id}">رفض</button></div>` : ''}</div>`).join('')}</div>` : ''}
+        ${of.length ? `<div class="own-offs"><b>العروض</b>${of.map((o) => `<div class="own-off"><div class="own-ot"><b>${dd(o.start_day)} – ${dd(o.end_day)}</b>${o.status === 'pending' ? '<span class="ch d">مستني موافقتك</span>' : '<span class="ch g">شغال</span>'}</div><div class="own-op"><span><small>سعر المالك</small>${m(o.owner_price)}</span><span><small>الويب سايت</small>${o.status === 'pending' ? `<input class="own-price" type="number" inputmode="numeric" min="0" step="50" data-op="${o.id}" placeholder="سعرك">` : m(o.price)}</span></div>${o.promote ? '<small>عايزه يظهر في «عروض خاصة»</small>' : ''}${o.status === 'pending' ? `<div class="own-act"><button class="btn btn-dark" type="button" data-ok-off="${o.id}">موافق</button><button class="btn ghost" type="button" data-no-off="${o.id}">رفض</button></div>` : ''}</div>`).join('')}</div>` : ''}
       </div>`;
     }).join('')}</div>`;
   main.oninput = (e) => { if (e.target.matches('[data-ow], [data-my]')) e.target.closest('.own-pr').querySelector('[data-psave]').hidden = false; };

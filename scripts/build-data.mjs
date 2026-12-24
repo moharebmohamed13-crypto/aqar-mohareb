@@ -63,6 +63,10 @@ for (const [name, rows] of Object.entries(out)) {
   if (old !== txt) { await writeFile(path, txt); changed++; console.log('اتحدث', path, rows.length); }
 }
 
+// مكان خيار «عروض خاصة» في الرئيسية: محجوز من أول لحظة لو في عروض، عشان الصفحة ما تتحركش
+{ const rentIds = new Set(out.chalets.filter((c) => c.offer_type === 'rent').map((c) => c.id)); const on = out.offers.some((o) => (o.kind || 'offer') === 'offer' && rentIds.has(o.chalet_id)) ? '1' : '';
+  const h0 = await readFile('index.html', 'utf8'); const h1 = h0.replace(/(<section class="x-hero" data-off=")[^"]*"/, `$1${on}"`); if (h1 !== h0) { await writeFile('index.html', h1); changed++; } }
+
 // خريطة الموقع بتتعمل لوحدها من الشاليهات والقرى الظاهرة
 const SITE = 'https://aqarmohareb.com/';
 const day = (x) => String(x || '').slice(0, 10) || iso(t0);

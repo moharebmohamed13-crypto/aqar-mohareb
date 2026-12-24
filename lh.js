@@ -33,7 +33,7 @@ footer(s);
 const p = params();
 const F = FOCUS() || DEF_F;
 if (F !== DEF_F) pending = loadVillage(F);
-const st = { o: p.o === 'sale' ? 'sale' : 'rent', rooms: p.r != null && p.r !== '' ? Number(p.r) : 'all' };
+const st = { o: p.o === 'sale' ? 'sale' : 'rent', rooms: p.r === 'off' && p.o !== 'sale' ? 'off' : p.r != null && p.r !== '' && p.r !== 'off' ? Number(p.r) : 'all' };
 
 const [{ data: v0 }, chRes] = await pending;
 const cs = chRes.data;
@@ -57,11 +57,13 @@ const bathW = (b) => (!b ? '' : EN ? `${b} ${b === 1 ? 'bathroom' : 'bathrooms'}
 const nameOf = (c) => (EN && !(c.title_en && c.title_en.trim()) ? chaletHeadline(c) : (L(c, 'title') && L(c, 'title').trim())) || (c.rooms === 0 ? tr('استوديو', 'Studio') : tr('شاليه', 'Chalet'));
 const roomsOf = (c) => (c.is_villa || c.rooms >= 4 ? 4 : Number(c.rooms) || 0);
 // الشاليه بيظهر تحت عدد غرفه الحقيقي، والفيلا كمان تحت «فيلا»، فالفيلا التلات غرف بتظهر في الاتنين
-const fits = (c, k) => k === 'all' || (k === 4 ? !!c.is_villa || Number(c.rooms) >= 4 : Number(c.rooms) === k && Number(c.rooms) < 4);
+const hasOff = (c) => c.offer_type === 'rent' && !!c._offer;
+const fits = (c, k) => k === 'all' || (k === 'off' ? hasOff(c) : (k === 4 ? !!c.is_villa || Number(c.rooms) >= 4 : Number(c.rooms) === k && Number(c.rooms) < 4));
 const KIND = EN ? { 0: 'studios', 1: '1-bedroom chalets', 2: '2-bedroom chalets', 3: '3-bedroom chalets', 4: 'villas' } : { 0: 'استوديو', 1: 'شاليه غرفة', 2: 'شاليه غرفتين', 3: 'شاليه ٣ غرف', 4: 'فيلا' };
 const ROOM_CH = EN
   ? [['all', 'All'], [0, 'Studio'], [1, '1 bedroom'], [2, '2 bedrooms'], [3, '3 bedrooms'], [4, 'Villa']]
   : [['all', 'الكل'], [0, 'استوديو'], [1, 'غرفة'], [2, 'غرفتين'], [3, '٣ غرف'], [4, 'فيلا أو أكثر']];
+const OFF_CH = ['off', tr('عروض خاصة', 'Special offers')];
 const countW = (n) => (EN ? (n === 0 ? 'Not available' : `${n} ${n === 1 ? 'chalet' : 'chalets'}`) : n === 0 ? 'غير متاح حاليًا' : n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهان' : `${num(n)} ${n < 11 ? 'شاليهات' : 'شاليه'}`);
 const chev = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
@@ -104,10 +106,13 @@ function drawTypes() {
   // آخر كلمة في العنوان بلون اللوجو
   const hv = esc(hh).replace(/(\S+)$/, '<em>$1</em>'); if (h1 && h1.innerHTML !== hv) h1.innerHTML = hv;
   const pool = ALL.filter((c) => c.offer_type === st.o);
-  $('#types').innerHTML = ROOM_CH.map(([k, l]) => {
+  // «عروض خاصة»: خيار تحت الأنواع، وبيظهر بس لو في عروض شغالة
+  const offN = ALL.filter(hasOff).length; $('.x-hero').dataset.off = offN ? '1' : '';
+  if (st.rooms === 'off' && !offN) { st.rooms = 'all'; sync(); }
+  $('#types').innerHTML = [...ROOM_CH, ...(st.o === 'rent' && offN ? [OFF_CH] : [])].map(([k, l]) => {
     const n = pool.filter((c) => fits(c, k)).length;
     if (!n && k !== 'all') return '';
-    return `<button type="button" class="x-t${n ? '' : ' none'}" role="radio" data-r="${k}" aria-checked="${String(st.rooms) === String(k)}"><b>${l}</b><small>${countW(n)}</small></button>`;
+    return `<button type="button" class="x-t${n ? '' : ' none'}${k === 'off' ? ' x-t-off' : ''}" role="radio" data-r="${k}" aria-checked="${String(st.rooms) === String(k)}"><b>${l}</b><small>${countW(n)}</small></button>`;
   }).join('');
 }
 
@@ -122,10 +127,10 @@ function drawList() {
   const pool = ALL.filter((c) => c.offer_type === st.o);
   const list = pool.filter((c) => fits(c, st.rooms));
   const key = st.o === 'rent' ? 'price_night' : 'price_total';
-  // ترتيب محارب من لوحة التحكم الأول (الرقم الأصغر فوق، والفاضي آخر حاجة)، وبعده الأرخص
+  // «أول القايمة» من لوحة التحكم، وبعده ترتيب محارب (الرقم الأصغر فوق، والفاضي آخر حاجة)، وبعده الأرخص
   const ord = (c) => (c.sort_order == null ? 9e9 : c.sort_order);
-  list.sort((a, b) => ord(a) - ord(b) || (Number(a[key]) || 9e9) - (Number(b[key]) || 9e9));
-  const label = (ROOM_CH.find(([k]) => k === st.rooms) || [])[1];
+  list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || ord(a) - ord(b) || (Number(a[key]) || 9e9) - (Number(b[key]) || 9e9));
+  const label = ([...ROOM_CH, OFF_CH].find(([k]) => k === st.rooms) || [])[1];
   const sale = st.o === 'sale';
   $('#res-k').textContent = sale ? tr('للتمليك', 'For sale') : tr('للإيجار', 'For rent');
   $('#res-h').textContent = st.rooms === 'all' ? (sale ? tr('شاليهات للتمليك', 'Chalets for sale') : tr('اختر إقامتك', 'Choose your stay')) : label;
@@ -133,34 +138,6 @@ function drawList() {
   const wa = s.whatsapp ? waLink(s, EN ? `Hello, I am looking for ${what} ${sale ? 'for sale' : 'for rent'} in ${v?.name || 'La Hacienda'}` : `مرحبًا، أبحث عن ${what} ${sale ? 'للتمليك' : 'للإيجار'} في ${v?.name || 'لا هاسياندا'}`) : '';
   const none = EN ? `No ${st.rooms === 'all' ? 'chalets' : KIND[st.rooms]} ${sale ? 'for sale' : 'for rent'} right now` : `لا يوجد ${st.rooms === 'all' ? 'شاليهات' : KIND[st.rooms]} ${sale ? 'للتمليك' : 'للإيجار'} حاليًا`;
   $('#list').innerHTML = list.length ? list.map(card).join('') : `<div class="x-empty"><b>${none}</b><small>${tr('أخبرنا بما تبحث عنه، ونبلغك فور توفره.', 'Tell us what you are looking for and we will let you know as soon as it is available.')}</small>${wa ? `<a class="xb" href="${esc(wa)}" target="_blank" rel="noopener">${tr('تواصل معنا', 'Contact us')}</a>` : ''}</div>`;
-}
-
-// أول شاشة: شاليهات بصورتها وسعرها وأقرب يوم فاضي، جنب بعض والعميل يسحبهم يمين وشمال.
-// المميزة (featured) الأول، وبعدها الأقرب فاضي، وبعدها الأرخص
-// نسخة صغيرة جدًا من الغلاف (بتتعمل في build-share). اسمها من اسم الغلاف، فلو الغلاف اتغير ولسه ما اتعملتش بنرجع للعادية
-const tiny = (c) => { const m = /\/v2\/([^/]+)\.webp$/.exec(c.cover_image || ''); return m ? `c/t/${m[1]}.webp` : thumb(c.cover_image); };
-function drawQuick() {
-  const box = $('#quick'); if (!box) return;
-  const t = (k) => (k ? Date.parse(k) : 9e15);
-  const rents = ALL.filter((c) => c.offer_type === 'rent' && c.status !== 'reserved' && Number(c.price_night) > 0);
-  // «مختارة لك» = الشاليهات المتعلّم عليها بالنجمة بس. لو مفيش، بنعرض الأقرب
-  const stars = rents.filter((c) => c.featured);
-  const low = (c) => (c._offer && Number(c._offer.price) > 0 ? Math.min(Number(c._offer.price), Number(c.price_night)) : Number(c.price_night));
-  const pick = (stars.length ? stars : rents)
-    .sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0) || t(nextFree(a)) - t(nextFree(b)) || Number(a.price_night) - Number(b.price_night))
-    .slice(0, 8);
-  if (!pick.length) { box.hidden = true; return; }
-  const chosen = pick.some((c) => c.featured);
-  box.innerHTML = `<p class="x-qk">${chosen ? tr('مختارة لك', 'Picked for you') : pick.some(isAsk) ? tr('شاليهات للإيجار', 'Chalets for rent') : tr('متاح قريب', 'Available soon')}${pick.length > 1 ? `<span>${tr('اسحب للمزيد', 'Swipe for more')}</span>` : ''}</p>
-    <div class="x-qrow">${pick.map((c, i) => {
-    const f = nextFree(c);
-    return `<a class="x-q" href="chalet.html?id=${c.id}">
-      <img src="${esc(tiny(c))}" data-full="${esc(thumb(c.cover_image))}" onerror="this.onerror=null;this.src=this.dataset.full" alt="${esc(nameOf(c))}" width="104" height="78" ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'}>
-      <span class="x-qt"><b>${esc(nameOf(c))}</b>${c.code ? `<small class="x-qc">${tr('رقم', 'No.')} <span dir="ltr">${esc(c.code)}</span></small>` : ''}
-        <span class="x-qp">${tr('تبدأ من', 'From')} <b>${money(low(c))}</b> ${tr('لليلة', '/ night')}</span>
-        ${f ? `<span class="x-qf">${esc(freeLabel(f))}</span>` : ''}</span></a>`;
-  }).join('')}</div>`;
-  box.hidden = false;
 }
 
 function drawVillage() {
@@ -181,7 +158,7 @@ document.addEventListener('click', (e) => {
   if (t) { st.o = t.dataset.o; st.rooms = 'all'; sync(); drawTypes(); drawList(); return; }
   const r = e.target.closest('[data-r]');
   if (r) {
-    st.rooms = r.dataset.r === 'all' ? 'all' : Number(r.dataset.r);
+    st.rooms = ['all', 'off'].includes(r.dataset.r) ? r.dataset.r : Number(r.dataset.r);
     sync(); drawTypes(); drawList();
   }
 });
@@ -396,28 +373,19 @@ document.addEventListener('click', (e) => {
 });
 
 wireCards($('#list'));
-wireCards($('#offers-list'));
-// قسم العروض الحصرية: يظهر بس لما يكون في عروض
-function drawOffers() {
-  const offC = ALL.filter((c) => c.offer_type === 'rent' && c._offer);
-  const sec = $('#offers');
-  if (!sec) return;
-  sec.hidden = !offC.length;
-  $('#offers-list').innerHTML = offC.map(card).join('');
-}
 drawTypes();
-drawOffers(); drawList(); drawQuick();
+drawList();
 requestAnimationFrame(() => setTimeout(startSb, 0));
 // العروض من قاعدة البيانات: نعيد الرسم بس لو اتغيرت عن الملف
 const offKey = () => ALL.filter((c) => c._offer).map((c) => `${c.id}|${c._offer.start_day}|${c._offer.end_day}|${Number(c._offer.price)}`).sort().join();
-offersP.then(({ data }) => { if (!data) return; const k0 = offKey(); ALL.forEach((c) => { delete c._offer; }); applyOffers(data); if (offKey() !== k0) { drawOffers(); drawList(); drawQuick(); } }, () => {});
+offersP.then(({ data }) => { if (!data) return; const k0 = offKey(); ALL.forEach((c) => { delete c._offer; }); applyOffers(data); if (offKey() !== k0) { drawTypes(); drawList(); } }, () => {});
 // لو الملف الثابت أقدم من قاعدة البيانات (شاليه اتعدل من شوية)، نحدّث الصفحة من قاعدة البيانات
 if (chRes.fromFile) {
   chaletsChanged(ALL).then(async (changed) => {
     if (!changed) return;
     const [{ data: fresh }, { data: offs }] = await Promise.all([liveChalets(F), offersP]);
     if (!fresh) return;
-    ALL = fresh; applyOffers(offs); drawTypes(); drawList(); drawOffers(); drawQuick();
+    ALL = fresh; applyOffers(offs); drawTypes(); drawList();
   });
 }
 drawVillage();

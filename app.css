@@ -1708,3 +1708,9 @@ body.lux .btn { border-radius: 2px !important; } .bar-lng { border-radius: 2px !
 .ow-id { display: flex; justify-content: space-between; align-items: center; min-height: 52px; font-size: 15px; color: #6E6458; text-decoration: none; } .ow-id b { font-weight: 600; color: #3F4937; text-decoration: underline; text-underline-offset: 3px; } body.own-v .ow { padding-bottom: 210px; } body.own-v .ow-bar { background: #fff; }
 /* زرار المشاركة على كارت الشاليه، جنب القلب */
 .x-share { inset-inline-end: 56px; }
+/* «عروض خاصة»: خيار بعرض المربع تحت الأنواع. مكانه محجوز من الأول عشان الصفحة ما تتحركش */
+.x-hero:not([data-off="1"]) .x-t-off { display: none !important; }
+.x-search .x-types .x-t.x-t-off { grid-column: 1 / -1; flex-direction: row !important; justify-content: center; align-items: baseline; gap: 10px; border-top: 1px solid rgba(255,255,255,.22) !important; border-inline-start: 0 !important; }
+.x-hero[data-off="1"] .x-in { bottom: 264px !important; }
+@media (max-width: 899px) { html:not(.ssn-on) .x-hero[data-off="1"] { height: calc(74vh + 26px) !important; min-height: 642px !important; max-height: 676px !important; } html.ssn-on .x-hero[data-off="1"] { height: calc(66vh + 88px) !important; min-height: 728px !important; max-height: 738px !important; } }
+@media (min-width: 900px) { .x-hero[data-off="1"] .x-in { bottom: 200px !important; } }
