@@ -2038,3 +2038,5 @@ html.nx.nx.nx.nx.nx body.lux .x-soc { min-height: 60px; } html.nx.nx.nx.nx.nx bo
 .x-hero > :is(.x-top, .x-in) { position: relative; z-index: 1; } .x-hero #x-search { position: relative; z-index: 2; }
 @media (min-width: 900px) { .x-hero > .x-dusk { height: 440px; } }
 html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-brand.x-brand img { filter: brightness(1.34) saturate(.8) hue-rotate(-7deg) drop-shadow(0 0 7px rgba(30,34,26,.6)) !important; } .x-hero .x-brand b, .x-hero .x-in h1 { text-shadow: 0 1px 10px rgba(30,34,26,.5); } html.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-in h1 em { color: #F3DFB0 !important; }
+/* عربي/English أنزل شوية: ضباب الآيفون فوق كان مغطيها */
+@media (max-width: 899px) { html.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-top.x-top.x-top { padding-top: 42px !important; } html.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-lng2.x-lng2 { margin-bottom: 8px !important; } .x-hero > .x-dusk { height: 350px; } }
