@@ -40,13 +40,13 @@ export const unitOf = (code, unit) => (String(unit || '').trim() ? `شاليه �
 // بطاقة جهة اتصال المستأجر: «اسمه مستأجر شاليه رقم كذا» برقمه، والموبايل بيفتحها جاهزة للحفظ
 export const contactUrl = (key) => `${SUPABASE_URL}/functions/v1/contact?k=${key}`;
 const DAY = (s) => new Date(`${s}T12:00:00`).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
-export function ownerText({ code, check_in, check_out, guests, rent, commission, housekeeping, wk = 0, wkP = 0, we = 0, weP = 0, ids = '', unit = '' }) {
+export function ownerText({ code, check_in, check_out, guests, rent, commission, housekeeping, wk = 0, wkP = 0, we = 0, weP = 0, ids = '', unit = '', given = 0 }) {
   const n = Math.round((new Date(check_out) - new Date(check_in)) / 864e5) || 1; const R = Number(rent) || 0; const C = Number(commission) || 0; const hk = Number(housekeeping) || 0; const net = Math.max(R - C, 0);
   [wk, wkP, we, weP] = [wk, wkP, we, weP].map((x) => Number(x) || 0); const known = wk + we === n && wk * wkP + we * weP === R;
   const flat = (C / n) % 50 === 0; const cut = (p) => (flat ? p - C / n : R ? p * (1 - C / R) : p); // مبلغ ثابت في الليلة، وإلا بنفس النسبة من كل ليلة
   const night = !known ? [['سعر الليلة', net / n]] : !we || !wk || wkP === weP ? [['سعر الليلة', cut(wk ? wkP : weP)]] : [['سعر الليلة العادية', cut(wkP)], ['سعر ليلة الويك إند', cut(weP)]];
   return [`تم تأكيد حجز ${unitOf(code, unit)}`, `الوصول: ${DAY(check_in)}`, `المغادرة: ${DAY(check_out)}`, `عدد الليالي: ${n.toLocaleString('ar-EG')}`, ...(guests ? [`عدد الأفراد: ${Number(guests).toLocaleString('ar-EG')}`] : []),
-    ...night.map(([l, v]) => `${l}: ${f0(v)}`), ...(hk ? [`الهاوس كيبنج: ${f0(hk)}`] : []), `الإجمالي: ${f0(net + hk)}`, ...(ids ? ['', 'صور البطايق:', `https://aqarmohareb.com/ids?v=${ids}`] : [])].join('\n');
+    ...night.map(([l, v]) => `${l}: ${f0(v)}`), ...(hk ? [`الهاوس كيبنج: ${f0(hk)}`] : []), `الإجمالي: ${f0(net + hk)}`, ...(Number(given) > 0 ? [`وصل لحضرتك: ${f0(given)}`, `الباقي لحضرتك: ${f0(Math.max(net + hk - given, 0))}`] : []), ...(ids ? ['', 'صور البطايق:', `https://aqarmohareb.com/ids?v=${ids}`] : [])].join('\n');
 }
 export const NO_IDS = 'صور البطايق لسه ما اترفعتش، فمش مكتوبة في الرسالة. الأسعار بعد خصم عمولتك. تقدر تعدّل قبل ما تبعت.';
 // ملخص فترة (شهر أو موسم) لصاحب الشاليه: كل حجز وصافي حسابه. لو في حجز من غير عمولة، الملخص بيطلع من غير فلوس بدل ما يكشف سعر العميل

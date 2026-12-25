@@ -723,3 +723,6 @@ html body.admin #confirm-yes { color: #fff !important; }
 html body.admin .side { background: #3F4937 !important; border: 0; } html body.admin .side :is(a, .linklike) { border-radius: 2px !important; color: #E9EBE2 !important; } html body.admin .side :is(a, .linklike) .icon { color: #C9CDB8 !important; } html body.admin .side nav a.active, html body.admin .side a.active { background: #4E5945 !important; color: #E7CF9C !important; } html body.admin .side a.active .icon { color: #E7CF9C !important; }
 @media (max-width: 960px) { html body.admin .toast { bottom: calc(104px + env(safe-area-inset-bottom)) !important; } }
 @media (max-width: 960px) { html body.admin .save-bar { bottom: calc(82px + env(safe-area-inset-bottom)); } }
+/* بعت كام للمالك */
+.op-q { display: flex; gap: 8px; margin: 10px 0; } .op-q button { flex: 1; min-height: 46px; padding: 0 6px; border: 1px solid #CFC7B6; background: none; color: #353D2E; font: inherit; font-size: 15px; cursor: pointer; } .op-q button[aria-pressed="true"] { background: #4A5541; border-color: #4A5541; color: #fff; } .op-hk { padding: 10px 0 2px; border-top: 1px solid #EFE9DD; } .op-hk span { font-size: 14px; color: #6B7061; }
+.kpi.wide.one { grid-template-columns: 1fr; }
