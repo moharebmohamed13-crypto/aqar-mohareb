@@ -20,14 +20,10 @@ export const fmtRange = (a, b) => {
 };
 
 // ---------- سطر المصاريف وأقرب يوم فاضي (للكروت) ----------
-// «الويك إند ٣٬٠٠٠ + ٥٠٠ نظافة + ٢٬٠٠٠ تأمين مسترد»: بالأرقام الحقيقية لكل شاليه، وأي رقم ناقص مش بيتكتب
+// الكارت من بره بيعرض سعر الشاليه بس (الليلة والويك إند). النظافة والتأمين بيظهروا في صفحة الشاليه وخطوة الحجز
 export function feesLine(c) {
-  if (!c || c.offer_type === 'sale') return '';
-  const p = [];
-  if (c.weekend_price != null && c.weekend_price !== '' && Number(c.weekend_price) !== Number(c.price_night)) p.push(`${tr('الويك إند', 'Weekend')} ${num(c.weekend_price)}`);
-  if (Number(c.housekeeping_fee) > 0) p.push(`${num(c.housekeeping_fee)} ${tr('نظافة', 'cleaning')}`);
-  if (Number(c.security_deposit) > 0) p.push(`${num(c.security_deposit)} ${tr('تأمين مسترد', 'refundable deposit')}`);
-  return p.join(' + ');
+  if (!c || c.offer_type === 'sale' || c.weekend_price == null || c.weekend_price === '' || Number(c.weekend_price) === Number(c.price_night)) return '';
+  return `${tr('الويك إند', 'Weekend')} ${money(c.weekend_price)}`;
 }
 // شاليه «اسأل عن الإتاحة»: الويب سايت ما يدّعيش إنه عارف أيامه الفاضية
 export const isAsk = (c) => !!c && c.offer_type === 'rent' && c.booking_mode === 'ask';

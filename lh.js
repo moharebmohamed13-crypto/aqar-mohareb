@@ -1,7 +1,7 @@
 import { SHOW, sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged, startSb } from './lib.js?v=40';
-import { $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, calendarSheet, nightRate, stayPrice, parse, nightsBetween, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=72';
+import { $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, calendarSheet, nightRate, stayPrice, parse, nightsBetween, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=74';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=19';
-import { placeSheet, mark } from './place.js?v=45';
+import { placeSheet, mark } from './place.js?v=47';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -81,7 +81,6 @@ const countW = (n) => (EN ? (n === 0 ? 'Not available' : `${n} ${n === 1 ? 'chal
 const chev = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
 const nightsW = (n) => (EN ? `for ${n} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'لليلة واحدة' : n === 2 ? 'لليلتين' : `لـ ${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`);
-const myFees = (m) => [m.hk ? tr('شامل النظافة', 'Cleaning included') : '', m.deposit ? `${tr('+', '+')} ${num(m.deposit)} ${tr('تأمين مسترد', 'refundable deposit')}` : ''].filter(Boolean).join(' ');
 const whenW = (r) => { const f = (k, o) => new Intl.DateTimeFormat(EN ? 'en-GB' : 'ar-EG', o).format(parse(k)).replace('،', ''); const same = r.from.slice(0, 7) === r.to.slice(0, 7); const n = nightsBetween(r.from, r.to);
   return EN ? `${f(r.from, { weekday: 'short', day: 'numeric', ...(same ? {} : { month: 'short' }) })} to ${f(r.to, { weekday: 'short', day: 'numeric', month: 'short' })}`
     : `${f(r.from, { weekday: 'long' })} ${f(r.from, { day: 'numeric', ...(same ? {} : { month: 'long' }) })} لـ ${f(r.to, { weekday: 'long' })} ${f(r.to, { day: 'numeric', month: 'long' })}`; };
@@ -117,7 +116,7 @@ function card(c) {
   let price;
   if (c.offer_type === 'sale') price = `<b>${money(c.price_total)}</b><span>${c.installment_period ? `${tr('تقسيط', 'Installments')} ${esc(c.installment_period)}` : tr('السعر الإجمالي', 'Total price')}</span>`;
   else price = `<span>${tr('تبدأ من', 'From')}</span><b>${money(c.price_night)}</b><span>${tr('لليلة', '/ night')}</span>`;
-  if (mp) price = `<b>${money(mp.total)}</b><span>${nightsW(mp.nights)}</span>`;
+  if (mp) price = `<b>${money(mp.rent)}</b><span>${nightsW(mp.nights)}</span>`;
   else if (c.offer_type === 'rent' && c._offer) price = `<span class="x-offd">${fmtRange(c._offer.start_day, c._offer.end_day)}</span><b>${money(c._offer.price)}</b><span>${tr('لليلة', '/ night')}</span>${Number(c.price_night) > Number(c._offer.price) ? `<s>${money(c.price_night)}</s>` : ''}`;
   return `<article class="rcard x-card"${isAsk(c) ? ' data-ask' : ''}>
     <div class="media">
@@ -137,7 +136,7 @@ function card(c) {
       ${feats.length ? `<div class="x-feats">${feats.map((f) => `<span>${esc(L(f, 'name'))}</span>`).join('')}</div>` : ''}
       ${c.offer_type === 'rent' && !mp && nextFree(c) ? `<p class="x-free">${esc(freeLabel(nextFree(c)))}</p>` : ''}
       <div class="x-price">${price}</div>
-      ${(mp ? myFees(mp) : feesLine(c)) ? `<p class="x-fees">${esc(mp ? myFees(mp) : feesLine(c))}</p>` : ''}
+      ${!mp && feesLine(c) ? `<p class="x-fees">${esc(feesLine(c))}</p>` : ''}
       <span class="x-cta">${c.offer_type === 'sale' ? tr('اطلب معاينة', 'Request a viewing') : isAsk(c) ? tr('احجز الشاليه', 'Book this chalet') : tr('احجز هذا الشاليه', 'Book this chalet')}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>
     </a>
   </article>`;
