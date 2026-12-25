@@ -28,7 +28,7 @@ let pending = loadVillage(DEF_F);
 const availP = staticData('avail');
 const s = await getSettings();
 footer(s);
-{ const b = socialBtns(s).btns; const el = $('#x-soc'); if (b && SHOW('socials')) { el.innerHTML = b; $$('a', el).forEach((a) => { const n = document.createElement('small'); n.textContent = a.getAttribute('aria-label') || ''; a.append(n); }); } else el.hidden = true; }
+{ const b = socialBtns(s).btns; const el = $('#x-soc'); if (b && SHOW('socials')) { el.innerHTML = b; $$('a', el).forEach((a) => { const n = document.createElement('small'); n.textContent = a.getAttribute('aria-label') || ''; a.append(n); }); } else { el.hidden = true; $('#x-soch').hidden = true; } }
 { const br = BRAND(); if (br.logo) $('#x-logo').src = img(br.logo); }
 
 const p = params();
@@ -446,6 +446,7 @@ document.addEventListener('click', (e) => {
   const fv = e.target.closest('[data-fav]');
   if (fv) { e.preventDefault(); e.stopPropagation(); const on = toggleFav(fv.dataset.fav); fv.setAttribute('aria-pressed', on); note(on ? tr(ACC ? 'اتحفظ في مفضلتك · تلاقيها في حسابك' : 'اتحفظ في مفضلتك · تلاقيها في «تسجيل دخول»', ACC ? 'Saved · find it in your account' : 'Saved · find it under Sign in') : tr('اتشال من المفضلة', 'Removed from favourites')); return; }
   if (e.target.closest('[data-favs]')) { favsSheet(); return; }
+  if (e.target.closest('[data-home]')) { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   if (e.target.closest('[data-reqs]')) { reqsSheet(); return; }
   if (e.target.closest('[data-acc]')) { accSheet(); return; }
   if (e.target.closest('[data-app]')) { const o = document.querySelectorAll('.scrim'); o.forEach((x) => x.click()); setTimeout(appAdd, o.length ? 250 : 0); /* الرجوع في السجل يخلص الأول */ return; }

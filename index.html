@@ -32,7 +32,7 @@
   window.__ps = get('site').then(function (d) { return d && d[0] ? d[0] : null; });
   window.__pc = get('chalets'); window.__sd = { offers: get('offers'), villages: get('villages'), avail: get('avail') }; })();
 </script>
-<link rel="modulepreload" href="lh.js?v=107">
+<link rel="modulepreload" href="lh.js?v=108">
 <link rel="modulepreload" href="lib.js?v=40">
 <link rel="modulepreload" href="ui.js?v=72">
 <link rel="modulepreload" href="guest.js?v=19">
@@ -41,7 +41,7 @@
 <link rel="preload" as="font" type="font/woff2" href="fonts/plex-ar-400.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/amiri-ar-400.woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css?v=1">
-<link rel="stylesheet" href="app.css?v=201">
+<link rel="stylesheet" href="app.css?v=202">
 <script>/* الموسم: نجهّز مكانه من أول لحظة عشان الصفحة ما تتحركش (نفس تواريخ season.js) */
 (function(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)},t=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if((t>='2026-12-15'&&t<='2027-01-07')||/[?&]season=1\b/.test(location.search)){document.documentElement.classList.add('ssn-on');document.write('<link rel="stylesheet" href="css/season.css?v=18">')}})();</script>
 <script type="module" src="season.js?v=20"></script>
@@ -69,6 +69,7 @@
     </div>
   </section>
 
+  <h2 class="x-soch" id="x-soch"><span data-en="Contact us">تواصل معانا</span></h2>
   <nav class="x-wrap x-soc" id="x-soc" aria-label="تابعنا وكلمنا" data-en-aria="Follow and contact us"></nav>
 
   <section class="x-wrap x-sec" id="res" aria-live="polite">
@@ -107,14 +108,14 @@
   </section>
 </main>
 <nav class="x-nav" aria-label="القايمة" data-en-aria="Menu">
-  <button type="button" data-profile><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-4 3.6-5.6 7-5.6s6.2 1.6 7 5.6"/></svg><span data-en="Who is<br>Mohareb?">مين<br>مُحارب؟</span></button>
+  <button type="button" data-home><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2L12 4l8 7.200V20h-5.500v-5.500h-5V20H4z"/></svg><span data-en="Home<br>page">الصفحة<br>الرئيسية</span></button>
   <button type="button" data-menu="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5"/><rect x="4" y="13.5" width="6.5" height="6.5"/><rect x="13.5" y="4" width="6.5" height="6.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5"/></svg><span data-en="Nearby<br>services">الخدمات<br>القريبة</span></button>
   <button type="button" class="c" data-dates><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg><span data-en="Choose<br>dates">اختار<br>أيامك</span></button>
-  <button type="button" data-menu="contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-11.8 7L4 20l1.5-4.1A8 8 0 1 1 20 11.5z"/></svg><span data-en="Contact<br>us">تواصل<br>معانا</span></button>
+  <button type="button" data-profile><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-4 3.6-5.6 7-5.6s6.2 1.6 7 5.6"/></svg><span data-en="Who is<br>Mohareb?">مين<br>مُحارب؟</span></button>
   <button type="button" data-acc id="x-nacc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 4H19v16h-5.5"/><path d="M4 12h10.500M11 8.500l3.500 3.500-3.500 3.500"/></svg><span data-en="Sign<br>in">تسجيل<br>دخول</span></button>
 </nav>
 <a class="x-see" id="x-see" href="#res" hidden></a>
 <footer id="contact"></footer>
-<script type="module" src="lh.js?v=107"></script>
+<script type="module" src="lh.js?v=108"></script>
 </body>
 </html>
