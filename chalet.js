@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=40';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=74';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=75';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=19';
-import { placeSheet, mark } from './place.js?v=47';
+import { placeSheet, mark } from './place.js?v=48';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -252,11 +252,12 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
   const nW = (n) => (EN ? `${n} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : `${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`);
   const gW = (n) => (EN ? `${n} ${n === 1 ? 'guest' : 'guests'}` : n === 1 ? 'فرد واحد' : n === 2 ? 'فردين' : `${num(n)} ${n < 11 ? 'أفراد' : 'فرد'}`);
   const toEnNum = (t) => String(t).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
-  const sumBox = () => `<div class="bk-sum2"><b>${esc(chaletHeadline(c))}</b><span>${tr('الوصول', 'Arrival')}: ${dayLabel(stay.from).replace('،', '')}</span><span>${tr('المغادرة', 'Departure')}: ${dayLabel(stay.to).replace('،', '')}</span><span>${[nW(nightsBetween(stay.from, stay.to)), gW(stay.guests)].join(tr('، ', ', '))}</span></div>`;
+  let gOk = false; // العميل اختار العدد بنفسه؟ الافتراضي ٢، وناس كتير بتبعت من غير ما تزوده
+  const sumBox = (g = true) => `<div class="bk-sum2"><b>${esc(chaletHeadline(c))}</b><span>${tr('الوصول', 'Arrival')}: ${dayLabel(stay.from).replace('،', '')}</span><span>${tr('المغادرة', 'Departure')}: ${dayLabel(stay.to).replace('،', '')}</span><span>${[nW(nightsBetween(stay.from, stay.to)), g ? gW(stay.guests) : ''].filter(Boolean).join(tr('، ', ', '))}</span></div>`;
   function openAsk() {
     step(1);
     calendarSheet(c, { from: stay?.from, to: stay?.to, guests: stay?.guests, villageName: v.name, quick: true, steps: stepW(1),
-      onDone: (r) => { stay = r; keep(r); history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${r.from}&to=${r.to}&g=${r.guests}`); render(); setTimeout(openWho, 0); } });
+      onDone: (r) => { if (stay && stay.guests !== r.guests) gOk = true; stay = r; keep(r); history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${r.from}&to=${r.to}&g=${r.guests}`); render(); setTimeout(openWho, 0); } });
   }
   // الأيام متحددة من قبل كده: نتأكد إنها لسه فاضية، وندخل على الاسم والرقم على طول
   let going = false;
@@ -277,27 +278,44 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
     if (last < iso(new Date())) return tr(`باقي أقل من ${num(Number(m[1]))} أيام على الوصول، فالعربون مش بيرجع لو لغيت.`, `Arrival is less than ${m[1]} days away, so the deposit is non-refundable.`);
     return tr(`العربون بيرجعلك لو لغيت لحد يوم ${dayLabel(last).replace('،', '')}.`, `Your deposit is refunded if you cancel by ${dayLabel(last)}.`);
   }
+  // الحساب كامل ومكشوف: سعر الليلة × عدد الليالي، والنظافة، والتأمين، وبعدهم الإجمالي والعربون والباقي
+  const billHtml = (pr) => {
+    const row = (l, v, cls = '', sub = '') => `<div${cls ? ` class="${cls}"` : ''}><span>${l}${sub ? ` <small>${sub}</small>` : ''}</span><b>${money(v)}</b></div>`;
+    const x1 = (n, each) => (each ? `${money(each)} × ${nW(n)}` : nW(n)); const one = [pr.normN, pr.wkN, pr.offN, pr.seaN].filter(Boolean).length === 1;
+    const L = [];
+    if (pr.normN) L.push(row(one ? tr('سعر الليلة', 'Nightly price') : tr('الليالي العادية', 'Weeknights'), pr.base * pr.normN, '', x1(pr.normN, pr.base)));
+    if (pr.wkN) L.push(row(tr('ليالي الويك إند', 'Weekend nights'), pr.wk * pr.wkN, '', x1(pr.wkN, pr.wk)));
+    if (pr.offN) L.push(row(tr('ليالي العرض', 'Offer nights'), pr.offRent, '', x1(pr.offN, Number.isInteger(pr.offRent / pr.offN) && pr.offN === 1 ? pr.offRent : 0)));
+    (pr.seas || []).forEach((g) => L.push(row(esc(g.name), g.sum, '', x1(g.n, g.n === 1 || g.same ? g.sum / g.n : 0))));
+    if (pr.hk) L.push(row(tr('النظافة', 'Cleaning'), pr.hk, '', tr('مرة واحدة للحجز', 'once per booking')));
+    if (pr.deposit) L.push(row(tr('التأمين', 'Security deposit'), pr.deposit, '', tr('بيرجعلك عند الخروج', 'refunded at check-out')));
+    return `<div class="bk-bill bk-full">${L.join('')}${row(tr('الإجمالي', 'Total'), pr.due, 'tt')}${pr.arboun ? row(tr('العربون', 'To confirm'), pr.arboun, '', tr('بعد ما نأكدلك إنه فاضي', 'once we say it is free')) + row(tr('الباقي عند الوصول', 'On arrival'), pr.rest) : ''}</div>`;
+  };
+  const gMax = Math.max(1, Number(c.max_guests) || 10); const gSel = () => (gOk || stay.guests !== 2 || gMax === 1 ? stay.guests : 0);
   function openWho(direct) {
     step(2);
     const pr = stayPrice(c, stay.from, stay.to);
     const top = (st0, h) => `<div class="sheet-handle"></div><div class="ab-top"><div>${st0 ? `<p class="bk-st">${st0}</p>` : ''}<h2>${h}</h2></div><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}">${x()}</button></div>`;
     const sh = sheet(`${top(direct === true ? '' : stepW(2), tr('نرد عليك فين؟', 'Where do we reply?'))}
       <form class="bk-form" novalidate><div class="bk-body">
-        <div class="bk-top">${sumBox()}<button type="button" class="bk-ed" data-back aria-label="${tr('غيّر الأيام أو عدد الأفراد', 'Change dates or guests')}">${tr('تغيير', 'Change')}</button></div>
+        <div class="bk-top">${sumBox(false)}<button type="button" class="bk-ed" data-back aria-label="${tr('غيّر الأيام', 'Change dates')}">${tr('تغيير', 'Change')}</button></div>
+        <div class="bk-g" role="radiogroup" aria-labelledby="bk-gl"><p id="bk-gl">${tr('هتيجوا كام فرد؟', 'How many of you?')} <small>${tr(`بالأطفال، والشاليه يكفي ${num(gMax)}`, `Children included, sleeps ${gMax}`)}</small></p><div>${Array.from({ length: gMax }, (_, i) => `<button type="button" role="radio" data-gn="${i + 1}" aria-checked="${gSel() === i + 1}" aria-label="${gW(i + 1)}">${num(i + 1)}</button>`).join('')}</div></div>
         <label class="field">${tr('اسمك', 'Your name')}<input name="nm" autocomplete="name" maxlength="80" value="${esc(me().name || '')}"></label>
         <label class="field">${tr('رقم الواتساب', 'WhatsApp number')}<input name="ph" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(me().phone || '')}"></label>
         <p class="err" role="alert" hidden></p>
         <div class="bk-ok"><b>${tr('مش هتدفع حاجة دلوقتي', 'Nothing to pay now')}</b><span>${tr('بنرد على واتساب خلال ساعة، من ١٠ الصبح لحد ٢ بالليل.', 'We reply on WhatsApp within an hour, 10 am to 2 am.')}</span></div>
-        <div class="bk-bill"><div><span>${tr('الإجمالي', 'Total')}${pr.deposit ? ` <small>${tr(`منه ${num(pr.deposit)} تأمين بيرجعلك`, `incl. ${num(pr.deposit)} refundable`)}</small>` : ''}</span><b>${money(pr.due)}</b></div>${pr.arboun ? `<div><span>${tr('العربون، بعد ما نأكدلك إنه فاضي', 'To confirm, once we say it is free')}</span><b>${money(pr.arboun)}</b></div><div><span>${tr('الباقي عند الوصول', 'On arrival')}</span><b>${money(pr.rest)}</b></div>` : ''}</div>
+        ${billHtml(pr)}
         ${pr.arboun ? `<p class="bk-ref">${esc(refundLine())}</p>` : ''}
-        ${pr.hk || pr.deposit ? `<details class="bk-more"><summary>${tr('التفاصيل', 'Details')}</summary><div class="bk-bill"><div><span>${tr('الإيجار', 'Rent')} (${nW(pr.nights)})</span><b>${money(pr.rent)}</b></div>${pr.hk ? `<div><span>${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(pr.hk)}</b></div>` : ''}${pr.deposit ? `<div><span>${tr('تأمين بيرجعلك عند الخروج', 'Deposit, refunded at check-out')}</span><b>${money(pr.deposit)}</b></div>` : ''}</div></details>` : ''}
       </div><div class="ab-foot"><button class="btn btn-dark btn-block" type="submit">${tr('ابعت الطلب', 'Send request')}</button></div></form>`, { label: tr('بيانات الحجز', 'Your details') });
     sh.el.classList.add('ab-sheet', 'bk-sheet');
     const f = $('form', sh.el); const er = $('.err', sh.el); const go = $('[type=submit]', f);
     const say = (m, el) => { er.textContent = m; er.hidden = !m; if (el) { el.focus(); er.scrollIntoView({ block: 'center' }); } };
     $('[data-back]', sh.el).onclick = () => { sh.close(); setTimeout(openAsk, 0); };
+    const gs = $$('[data-gn]', sh.el);
+    gs.forEach((b) => { b.onclick = () => { gOk = true; stay = { ...stay, guests: Number(b.dataset.gn) }; keep(stay); history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${stay.from}&to=${stay.to}&g=${stay.guests}`); gs.forEach((x2) => x2.setAttribute('aria-checked', x2 === b)); b.closest('.bk-g').classList.remove('bad'); say(''); }; });
     f.addEventListener('submit', async (e) => {
       e.preventDefault(); if (go.disabled) return;
+      if (!gSel()) { say(tr('اختار عدد الأفراد الأول.', 'Choose the number of guests first.')); gs[0].closest('.bk-g').classList.add('bad'); gs[0].closest('.bk-g').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
       const nm = f.nm.value.trim().replace(/\s+/g, ' '); const ph = toEnNum(f.ph.value).replace(/[^\d+]/g, '');
       if (nm.length < 2) return void say(tr('اكتب اسمك.', 'Enter your name.'), f.nm);
       if (!/^(?:(?:\+?20|0020)?0?1[0125]\d{8}|(?:\+|00)\d{8,15})$/.test(ph)) return void say(tr('الرقم مش مظبوط. اكتبه كده: 01xxxxxxxxx', 'Please check the number, with the country code if it is not Egyptian.'), f.ph);

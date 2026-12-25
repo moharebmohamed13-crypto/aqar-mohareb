@@ -67,7 +67,7 @@ export function stayPrice(c, from, to) {
       const k = ymd(d); const o = dayRate(c, k);
       const np = o ? Number(o.price) : isWeekendNight(d) ? wk : base;
       top = Math.max(top, np);
-      if (isSeason(o)) { const nm = seasonName(o); const g = sea.get(nm) || { name: nm, n: 0, sum: 0 }; g.n++; g.sum += np; sea.set(nm, g); }
+      if (isSeason(o)) { const nm = seasonName(o); const g = sea.get(nm) || { name: nm, n: 0, sum: 0, same: true }; if (g.n && g.sum / g.n !== np) g.same = false; g.n++; g.sum += np; sea.set(nm, g); }
       else if (o) { offN++; offRent += np; } else if (isWeekendNight(d)) { wkN++; rent += wk; } else rent += base;
     }
   }
