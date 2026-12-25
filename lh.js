@@ -28,8 +28,7 @@ let pending = loadVillage(DEF_F);
 const availP = staticData('avail');
 const s = await getSettings();
 footer(s);
-{ const b = socialBtns(s).btns; const el = $('#x-soc'); if (b && SHOW('socials')) { el.innerHTML = b; $$('a', el).forEach((a) => { const n = document.createElement('small'); n.textContent = a.getAttribute('aria-label') || ''; a.append(n); });
-  el.insertAdjacentHTML('beforeend', `<button type="button" data-app><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="3" width="11" height="18" rx="1.6"/><path d="M12 9v6M9 12h6"/></svg><small>${tr('أضف للشاشة', 'Add to screen')}</small></button>`); } else el.hidden = true; }
+{ const b = socialBtns(s).btns; const el = $('#x-soc'); if (b && SHOW('socials')) { el.innerHTML = b; $$('a', el).forEach((a) => { const n = document.createElement('small'); n.textContent = a.getAttribute('aria-label') || ''; a.append(n); }); } else el.hidden = true; }
 { const br = BRAND(); if (br.logo) $('#x-logo').src = img(br.logo); }
 
 const p = params();
@@ -394,28 +393,52 @@ const UA = navigator.userAgent;
 const IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const INAPP = /FBAN|FBAV|FB_IAB|Instagram|TikTok|musical_ly|Bytedance|Snapchat|Line\//i.test(UA);
 const bip = (ms) => new Promise((ok) => { if (window.__bip || !ms) return ok(window.__bip); const t = setTimeout(() => ok(null), ms); addEventListener('aqar-bip', () => { clearTimeout(t); ok(window.__bip); }, { once: true }); });
-async function appAdd() {
-  const ev = await bip(!IOS && !INAPP && window.chrome ? 1200 : 0);
-  if (ev) { window.__bip = null; try { ev.prompt(); await ev.userChoice; return; } catch { /* */ } }
+const APPQ = new URLSearchParams(location.search).get('add') === '1';
+if (APPQ) { const u = new URL(location.href); u.searchParams.delete('add'); history.replaceState(history.state, '', u); }
+let addBar = null; const closeAdd = () => { addBar?.remove(); addBar = null; };
+// شريط صغير فوق شريط المتصفح، من غير ما يغطي الصفحة: يفضل ظاهر وهو بيدوس
+const addCard = (inner, down = false) => { closeAdd(); addBar = document.createElement('div'); addBar.className = 'x-add'; addBar.setAttribute('role', 'dialog'); addBar.setAttribute('aria-label', tr('أضف للشاشة', 'Add to screen'));
+  addBar.innerHTML = `<button type="button" class="x-add-x" data-addx aria-label="${tr('إغلاق', 'Close')}">${SV('<path d="M6 6l12 12M18 6L6 18"/>')}</button>${inner}${down ? `<em class="x-add-d" aria-hidden="true">${SV('<path d="M12 4v15M6 13.5l6 6 6-6"/>')}</em>` : ''}`;
+  addBar.addEventListener('click', (e) => { if (e.target.closest('[data-addx]')) closeAdd(); }); document.body.append(addBar); };
+async function appAdd(auto = false) {
+  const ev = await bip(!IOS && !INAPP && window.chrome ? (auto ? 4000 : 1200) : 0);
+  if (ev) {
+    const go = async () => { window.__bip = null; closeAdd(); try { ev.prompt(); await ev.userChoice; } catch { /* */ } };
+    if (!auto) return go();
+    addCard(`<b>${tr('عقار مُحارب على شاشتك', 'Aqar Mohareb on your screen')}</b><button type="button" class="xb" data-go>${tr('أضف للشاشة', 'Add to screen')}</button>`); addBar.querySelector('[data-go]').onclick = go; return;
+  }
+  const home = `https://aqarmohareb.com/?add=1${EN ? '&lang=en' : ''}`;
+  if (INAPP) { // جوه فيسبوك وإنستجرام: نفتح سفاري أو كروم على طول، والشريط بيطلع هناك لوحده
+    const to = IOS ? `x-safari-${home}` : `intent://${home.slice(8)}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(home)};end`; const nm = IOS ? tr('افتح في سفاري', 'Open in Safari') : tr('افتح في كروم', 'Open in Chrome');
+    addCard(`<b>${tr('لازم من المتصفح', 'Needs your browser')}</b><div class="x-add-b"><a class="xb" href="${to}">${nm}</a><button type="button" class="xb line" data-cp>${tr('انسخ اللينك', 'Copy link')}</button></div>`);
+    addBar.querySelector('[data-cp]').onclick = () => navigator.clipboard.writeText(home).then(() => note(tr('اللينك اتنسخ', 'Link copied')), () => prompt('', home));
+    location.href = to; return;
+  }
   const share = SV('<path d="M12 15V3.5M8.5 6.5L12 3l3.5 3.5"/><path d="M8 10H5.5v11h13V10H16"/>'); const plus = SV('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/>');
-  const dots = (h) => SV([5.5, 12, 18.5].map((n) => `<circle cx="${h ? n : 12}" cy="${h ? 12 : n}" r="1.3" fill="currentColor" stroke="none"/>`).join('')); const lines = SV('<path d="M4 7h16M4 12h16M9 17h11"/>'); const phone = SV('<rect x="6.5" y="3" width="11" height="18" rx="1.6"/><path d="M12 7.5v6.6M9.4 11.6l2.6 2.6 2.6-2.6"/>');
-  const home = 'https://aqarmohareb.com/'; let extra = '';
-  const S = [share, tr('مشاركة', 'Share')]; const H = [plus, tr('إضافة إلى الشاشة الرئيسية', 'Add to Home Screen')]; let steps = [S, H];
+  const dots = (h) => SV([5.5, 12, 18.5].map((n) => `<circle cx="${h ? n : 12}" cy="${h ? 12 : n}" r="1.5" fill="currentColor" stroke="none"/>`).join('')); const lines = SV('<path d="M4 7h16M4 12h16M9 17h11"/>');
   // مكان «مشاركة» في سفاري بيختلف: iOS 27 جوه ≡ ، و iOS 26 جوه ••• ، والأقدم ظاهرة لوحدها
   const sv = /CriOS|FxiOS|EdgiOS/.test(UA) ? 0 : Number((UA.match(/Version\/(\d+)/) || [])[1] || 0);
-  if (INAPP) {
-    steps = [[SV('<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'), IOS ? tr('افتح في سفاري', 'Open in Safari') : tr('افتح في كروم', 'Open in Chrome')], [phone, tr('دوس «أضف للشاشة» تاني', 'Tap “Add to screen” again')]];
-    extra = `<a class="xb" href="${IOS ? `x-safari-${home}` : `intent://aqarmohareb.com/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(home)};end`}">${IOS ? tr('افتح في سفاري', 'Open in Safari') : tr('افتح في كروم', 'Open in Chrome')}</a><button type="button" class="xb line" data-cp>${tr('انسخ اللينك', 'Copy the link')}</button>`;
-  } else if (IOS) { if (sv >= 27) steps = [[lines, tr('جنب العنوان', 'By the address')], S, H]; else if (sv === 26) steps = [[dots(1), tr('جنب العنوان', 'By the address')], S, H]; extra = `<p>${tr('مش لاقيها في القايمة؟ دوس «عرض المزيد»', 'Not in the list? Tap “View More”')}</p>`; }
-  else if (/Android/.test(UA)) steps = [[dots(), tr('قايمة المتصفح', 'Browser menu')], H];
-  else if (/Safari/.test(UA) && !/Chrome|Chromium|Edg/.test(UA)) steps = [[share, tr('قايمة «ملف»', 'File menu')], [plus, tr('إضافة إلى Dock', 'Add to Dock')]];
-  else steps = [[dots(), tr('قايمة كروم أو إيدج', 'Chrome or Edge menu')], [plus, tr('تثبيت', 'Install')]];
-  const sh = sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><h2>${tr('أضف للشاشة', 'Add to screen')}</h2>${closeBtn}</div>
-    <div class="sheet-pad x-appadd"><ol>${steps.map(([i, t]) => `<li><i>${i}</i><span>${t}</span></li>`).join('')}</ol>${extra}</div>`, { label: tr('أضف للشاشة', 'Add to screen') });
-  const cp = sh.el.querySelector('[data-cp]'); if (cp) cp.onclick = () => navigator.clipboard.writeText(home).then(() => note(tr('اللينك اتنسخ', 'Link copied')), () => prompt('', home));
+  const S = [share, tr('مشاركة', 'Share')]; const H = [plus, tr('إضافة إلى الشاشة الرئيسية', 'Add to Home Screen')]; let steps = [S, H];
+  if (IOS) { if (sv >= 26) steps = [[sv >= 27 ? lines : dots(1), ''], S, H]; }
+  else if (/Android/.test(UA)) steps = [[dots(), ''], H];
+  else if (/Safari/.test(UA) && !/Chrome|Chromium|Edg/.test(UA)) steps = [S, [plus, tr('إضافة إلى Dock', 'Add to Dock')]];
+  else steps = [[dots(), ''], [plus, tr('تثبيت', 'Install')]];
+  addCard(`<b>${tr('دوس بالترتيب', 'Tap in this order')}</b><ol>${steps.map(([i, t]) => `<li>${i}${t ? `<span>${t}</span>` : ''}</li>`).join('')}</ol>${IOS ? `<small>${tr('مش ظاهرة؟ «عرض المزيد»', 'Not there? “View More”')}</small>` : ''}`, /iPhone|iPod/.test(UA) && sv > 0);
 }
-addEventListener('appinstalled', () => { const b = $('#x-app'); if (b) b.style.visibility = 'hidden'; });
+if (APPQ) setTimeout(() => appAdd(true), 400);
+addEventListener('appinstalled', closeAdd);
+
+// ============ سحب الصفحة لتحت = تحديث (الأيقونة على الآيفون). سفاري وكروم وأندرويد فيهم دي من نفسهم ============
+if (IOS && navigator.standalone) {
+  const el = document.createElement('div'); el.className = 'x-ptr'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = SV('<path d="M19.5 12a7.5 7.5 0 1 1-2.4-5.5"/><path d="M19.8 3.4v4h-4"/>'); document.body.append(el);
+  const NEED = 84; let y0 = null, x0 = 0, d = 0, busy = false;
+  const show = (v) => { const p = Math.min(v / NEED, 1); el.style.opacity = p; el.style.transform = `translate(-50%, ${Math.min(v * .5, 56)}px) rotate(${p * 300}deg)`; el.classList.toggle('on', p === 1); };
+  const reset = () => { y0 = null; d = 0; el.classList.add('back'); show(0); };
+  addEventListener('touchstart', (e) => { y0 = null; if (busy || e.touches.length !== 1 || scrollY > 0 || document.querySelector('.scrim, dialog[open], .x-add') || document.body.style.overflow === 'hidden') return; y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; d = 0; el.classList.remove('back'); }, { passive: true });
+  addEventListener('touchmove', (e) => { if (y0 === null) return; const t = e.touches[0]; const dy = t.clientY - y0; const dx = Math.abs(t.clientX - x0); if (e.touches.length > 1 || scrollY > 0 || (d === 0 && dx > 8 && dx > dy)) return reset(); d = Math.max(dy - 10, 0); show(d); }, { passive: true });
+  addEventListener('touchend', () => { if (y0 === null) return; if (d < NEED) return reset(); y0 = null; busy = true; el.classList.add('go'); setTimeout(() => location.reload(), 350); }, { passive: true });
+  addEventListener('touchcancel', () => { if (y0 !== null) reset(); }, { passive: true });
+}
 
 document.addEventListener('click', (e) => {
   const sc = e.target.closest('[data-sharec]');
@@ -425,7 +448,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-favs]')) { favsSheet(); return; }
   if (e.target.closest('[data-reqs]')) { reqsSheet(); return; }
   if (e.target.closest('[data-acc]')) { accSheet(); return; }
-  if (e.target.closest('[data-app]')) { appAdd(); return; }
+  if (e.target.closest('[data-app]')) { const o = document.querySelectorAll('.scrim'); o.forEach((x) => x.click()); setTimeout(appAdd, o.length ? 250 : 0); /* الرجوع في السجل يخلص الأول */ return; }
   if (e.target.closest('[data-profile]')) { profileSheet(); return; }
   const m = e.target.closest('[data-menu]');
   if (!m) return;
@@ -459,7 +482,7 @@ const G = '<svg class="g-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="
 // الطلبات والمفضلة في مكان واحد: جوه «تسجيل دخول» قبل التسجيل، وجوه «حسابي» بعده
 const accRow = (attr, ic, t, d, n = 0) => `<${attr ? `button type="button" ${attr}` : 'div'} class="acc-row">${ic}<span><b>${t}${n ? ` <i>${num(n)}</i>` : ''}</b><small>${d}</small></span>${attr ? `<em>${chevM}</em>` : ''}</${attr ? 'button' : 'div'}>`;
 const accRows = () => `<div class="acc-rows">${accRow('data-reqs', SV('<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 9h16M8 13h5M8 17h8"/>'), ACC ? tr('طلباتي', 'My requests') : tr('تراجع طلباتك', 'Review your requests'), tr('كل طلب بعته، واتأكد ولا لسه', 'Every request and whether it is confirmed'), ACC ? 0 : reqs().length)}${accRow('data-favs', heartSvg, ACC ? tr('مفضلتي', 'Favourites') : tr('تشوف مفضلتك', 'See your favourites'), tr('الشاليهات اللي حفظتها، على أي موبايل أو كمبيوتر', 'Chalets you saved, on any device'), favs().length)}${ACC ? '' : accRow('', SV('<path d="M4 20l1-4L16 5l3 3L8 19l-4 1z"/><path d="M14 7l3 3"/>'), tr('تحجز أسرع', 'Book faster'), tr('اسمك ورقمك بيتكتبوا لوحدهم', 'Your name and number are filled in'))}</div>`;
-const appRow = () => (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '' : `<button type="button" class="acc-app" data-app>${tr('أضف الويب سايت للشاشة', 'Add the website to your screen')}</button>`);
+const appRow = () => (matchMedia('(display-mode: standalone)').matches || navigator.standalone ? '' : `<button type="button" class="acc-app" data-app>${tr('أضف للشاشة', 'Add to screen')}</button>`);
 function accSheet() {
   const sh = sheet(`<div class="sheet-handle"></div>
     <div class="sheet-top"><div><h2>${ACC ? tr('حسابي', 'My account') : tr('تسجيل دخول', 'Sign in')}</h2><div class="sub">${ACC ? esc(ACC.email || '') : tr('حساب مجاني، من غير باسورد', 'Free account, no password')}</div></div>${closeBtn}</div>
