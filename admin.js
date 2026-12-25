@@ -225,6 +225,7 @@ const NAV = [
   ['chalets', '#/chalets', 'الشاليهات', 'roof', 'chalets'],
   ['seasons', '#/seasons', 'المواسم', 'coin', 'chalets'],
   ['owners', '#/owners', 'الملاك', 'key', 'chalets'],
+  ['post', '#/post', 'البوستات', 'image', 'chalets'],
   ['ledger', '#/ledger', 'الشيت', 'coin', 'money'],
   ['report', '#/report', 'الجرد', 'chart', 'money'],
   ['site', '#/site', 'الويب سايت', 'image', 'site'],
@@ -2289,6 +2290,75 @@ async function seasonsView() {
 
 // ============ التوجيه ============
 
+// ============ اعمل بوست: صور وكلام جاهزين لأي شاليه، وسجل نزل فين وإمتى ============
+const POST_PLACES = ['صفحة فيسبوك', 'جروب فيسبوك', 'إنستجرام', 'تيك توك', 'واتساب'];
+const agoTxt = (t) => { const f = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); const n = Math.round((Date.parse(f(Date.now())) - Date.parse(f(t))) / 864e5); return n <= 0 ? 'النهارده' : n === 1 ? 'امبارح' : n === 2 ? 'من يومين' : `من ${num(n)} ${n < 11 ? 'أيام' : 'يوم'}`; };
+// كلام البوست: نقط عامة بس، من غير أسعار ولا تفاصيل صغيرة
+function postText(c, k, wa) {
+  const F = new Set((c.chalet_features || []).map((x) => x.features?.name)); const sale = c.offer_type === 'sale'; const r = c.rooms;
+  const kind = c.is_villa ? `فيلا${r ? ` ${r === 1 ? 'غرفة' : r === 2 ? 'غرفتين' : `${num(r)} غرف`}` : ''}` : r === 0 ? 'ستوديو' : `شاليه${r ? ` ${r === 1 ? 'غرفة وريسبشن' : r === 2 ? 'غرفتين' : `${num(r)} غرف`}` : ''}`;
+  const place = 'لا هاسياندا، راس سدر'; const slug = String(c.code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  const open = sale ? [`${kind} للبيع في ${place}`, `بتدور على ${kind} تتملكه في راس سدر؟`, `${kind} للتمليك في ${place}`]
+    : [`${kind} للإيجار في ${place}`, `لو ناوي على يومين في راس سدر، شوف ${c.is_villa ? 'الفيلا دي' : 'الشاليه ده'}`, `محتاج تفصل شوية؟ ${kind} في ${place}`, `بتخطط لإجازة مع العيلة أو الصحاب؟ ${kind} في ${place}`];
+  const fl = { 'أول': 'دور أول', 'تاني': 'دور تاني', 'أرضي': 'دور أرضي', 'أرضي بجاردن': 'دور أرضي بجاردن', 'روف': 'دور علوي بروف' }[c.floor] || c.floor;
+  const L = [c.view ? `إطلالة على ${c.view === 'بحر' ? 'البحر' : c.view === 'حمام سباحة' ? 'حمام السباحة' : c.view === 'جاردن' ? 'الجاردن' : c.view}` : '', fl || '', F.has('مفروش بالكامل') ? `${c.is_villa ? 'مفروشة' : 'مفروش'} بالكامل${F.has('تكييف') ? ' ومكيف' + (c.is_villa ? 'ة' : '') : ''}` : F.has('تكييف') ? (c.is_villa ? 'مكيفة' : 'مكيف') : '', c.max_guests && !sale ? `${c.is_villa ? 'تكفي' : 'يكفي'} ${c.max_guests === 2 ? 'فردين' : `لحد ${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}`}` : ''].filter(Boolean);
+  const more = sale ? 'الصور والتفاصيل من هنا:' : ['الصور والأيام الفاضية من هنا:', 'شوف الصور كلها واحجز من هنا:'][k % 2];
+  return `${open[k % open.length]}\n\n${L.join('\n')}\n\n${more}\nhttps://aqarmohareb.com/${slug}\n\nأو كلمني واتساب:\n${wa}`;
+}
+const postPics = (c) => [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
+async function postList() {
+  const main = shell('post', '<div class="skeleton" style="min-height:300px"></div>');
+  const [{ data: cs, error }, { data: lg }] = await Promise.all([sb.from('chalets').select('id, code, title, cover_image, offer_type').eq('is_visible', true), sb.from('post_log').select('chalet_id, place, posted_at').order('posted_at', { ascending: false }).limit(1000)]);
+  if (error) return fail(error);
+  const last = new Map(); (lg || []).forEach((x) => { if (!last.has(x.chalet_id)) last.set(x.chalet_id, x); });
+  // اللي بقاله كتير ما نزلش يطلع الأول
+  const L = [...cs].sort((a, b) => (last.has(a.id) ? Date.parse(last.get(a.id).posted_at) : 0) - (last.has(b.id) ? Date.parse(last.get(b.id).posted_at) : 0) || String(a.code).localeCompare(b.code));
+  main.innerHTML = `<div class="admin-top"><div><h1>اعمل بوست</h1><p>اختار الشاليه، والصور والكلام يطلعوا جاهزين. اللي بقاله كتير ما نزلش بيطلع الأول.</p></div></div>
+    <div class="t-c sh-l">${L.map((c) => { const x = last.get(c.id); return `<a class="tk" href="#/post/${c.id}"><img src="${esc(thumb(c.cover_image))}" alt="" loading="lazy"><span class="tk-x"><b><bdi dir="ltr">${esc(c.code)}</bdi></b><small>${esc(c.title && c.title !== c.code ? c.title : OFFER[c.offer_type] || '')}</small></span><span class="ch ${x ? 'g' : 's'}">${x ? agoTxt(x.posted_at) : 'لسه ما نزلش'}</span></a>`; }).join('')}</div>`;
+}
+// الصورة من webp لـ JPG، عشان تترفع في أي حتة
+const jpgOf = async (url, name) => { const r = await fetch(url, { mode: 'cors' }); if (!r.ok) throw new Error('img'); const bm = await createImageBitmap(await r.blob()); const c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0); const b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92)); return new File([b], name, { type: 'image/jpeg' }); };
+async function postForm(id) {
+  const main = shell('post', '<div class="skeleton" style="min-height:300px"></div>');
+  const [{ data: c, error }, { data: st }, { data: lg }] = await Promise.all([sb.from('chalets').select('*, chalet_features(features(name))').eq('id', id).maybeSingle(), sb.from('site_settings').select('whatsapp, facebook, instagram').limit(1).maybeSingle(), sb.from('post_log').select('id, place, posted_at').eq('chalet_id', id).order('posted_at', { ascending: false }).limit(20)]);
+  if (error) return fail(error); if (!c) { main.innerHTML = '<div class="empty">الشاليه ده مش موجود</div>'; return; }
+  const P = postPics(c); const on = new Set(P.slice(0, 6)); let k = (lg || []).length; const wa = st?.whatsapp || '01271064555'; let log = lg || [];
+  const phone = matchMedia('(pointer: coarse)').matches && !!navigator.canShare; const link = (u) => (/^https:\/\//.test(u || '') ? u : 'https://www.facebook.com/');
+  main.innerHTML = `<div class="admin-top"><div><h1><bdi dir="ltr">${esc(c.code)}</bdi></h1>${c.title && c.title !== c.code ? `<p>${esc(c.title)}</p>` : ''}</div></div>
+    <section class="box"><h2>١. الصور</h2><p class="hint" data-n></p><div class="po-g">${P.map((u) => `<button type="button" data-u="${esc(u)}" aria-pressed="${on.has(u)}"><img src="${esc(thumb(u))}" alt="" loading="lazy"></button>`).join('')}</div>
+      <div class="olink-act"><button class="btn btn-dark" type="button" data-dl>${phone ? 'شارك الصور أو احفظها' : 'نزّل الصور'}</button><button class="btn" type="button" data-all>اختار الكل</button></div></section>
+    <section class="box"><h2>٢. الكلام</h2><textarea class="po-t" rows="13" aria-label="كلام البوست"></textarea>
+      <div class="olink-act"><button class="btn btn-dark" type="button" data-cp>انسخ الكلام</button><button class="btn" type="button" data-nx>كلام تاني</button></div></section>
+    <section class="box"><h2>٣. انشر</h2><p class="hint">انسخ الكلام، وافتح المكان اللي هتنشر فيه، والصقه وحط الصور.</p>
+      <div class="olink-act po-o"><a class="btn" target="_blank" rel="noopener" href="${esc(link(st?.facebook))}">صفحة فيسبوك</a><a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/groups/feed/">جروبات فيسبوك</a><a class="btn" target="_blank" rel="noopener" href="${esc(link(st?.instagram))}">إنستجرام</a></div></section>
+    <section class="box"><h2>٤. سجّل إنه نزل</h2><p class="hint">دوس على المكان بعد ما تنشر، عشان تعرف مين نزل ومين لسه.</p>
+      <div class="olink-act po-o">${POST_PLACES.map((x) => `<button class="btn" type="button" data-pl="${x}">${x}</button>`).join('')}</div><div class="sh-r" data-log></div></section>`;
+  const t = $('.po-t', main); const cnt = () => { $('[data-n]', main).textContent = `اخترت ${num(on.size)} من ${num(P.length)}. دوس على الصورة عشان تختارها أو تشيلها.`; $$('[data-u]', main).forEach((b) => b.setAttribute('aria-pressed', on.has(b.dataset.u))); };
+  const dlog = () => { $('[data-log]', main).innerHTML = log.map((x) => `<div><span>${esc(x.place)}</span><b>${agoTxt(x.posted_at)} <button class="linklike" type="button" data-rm="${x.id}">امسح</button></b></div>`).join(''); };
+  t.value = postText(c, k, wa); cnt(); dlog();
+  main.onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.u) { on.has(b.dataset.u) ? on.delete(b.dataset.u) : on.add(b.dataset.u); return cnt(); }
+    if (b.matches('[data-all]')) { on.size === P.length ? on.clear() : P.forEach((u) => on.add(u)); b.textContent = on.size ? 'شيل الكل' : 'اختار الكل'; return cnt(); }
+    if (b.matches('[data-nx]')) { k++; t.value = postText(c, k, wa); return; }
+    if (b.matches('[data-cp]')) { try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand('copy'); } return toast('الكلام اتنسخ'); }
+    if (b.matches('[data-dl]')) {
+      const L = P.filter((u) => on.has(u)); if (!L.length) return toast('اختار صورة واحدة على الأقل', true);
+      const was = b.textContent; b.disabled = true; const fs = []; let bad = 0; const nm = String(c.code).replace(/[\\/:*?"<>|]/g, ' ');
+      for (const [i, u] of L.entries()) { b.textContent = `بتتجهز ${num(i + 1)} من ${num(L.length)}`; try { fs.push(await jpgOf(img(u), `${nm} - ${String(i + 1).padStart(2, '0')}.jpg`)); } catch { bad++; } }
+      b.disabled = false; b.textContent = was; if (bad) toast(`${num(bad)} صورة ما اتجهزتش، جرّب تاني`, true); if (!fs.length) return;
+      const save = async () => { for (const f of fs) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); await new Promise((r) => setTimeout(r, 250)); } toast('الصور في فولدر التنزيلات'); };
+      if (!(phone && navigator.canShare({ files: fs }))) return save();
+      // الآيفون بيطلب دوسة جديدة بعد التجهيز
+      const d = document.createElement('dialog'); d.className = 'olink-dlg inq-dlg'; d.innerHTML = `<b>${num(fs.length)} صور جاهزة</b><p>اختار فيسبوك أو إنستجرام على طول، أو «حفظ الصور».</p><div class="olink-act"><button class="btn btn-dark" type="button" data-s>كمّل</button><button class="btn" type="button" data-x>رجوع</button></div>`;
+      document.body.append(d); d.showModal(); d.onclose = () => d.remove(); d.querySelector('[data-x]').onclick = () => d.close();
+      d.querySelector('[data-s]').onclick = async () => { try { await navigator.share({ files: fs }); d.close(); } catch (er) { if (er.name !== 'AbortError') { d.close(); save(); } } }; return;
+    }
+    if (b.dataset.pl) { b.disabled = true; const { data, error: er } = await sb.from('post_log').insert({ chalet_id: id, place: b.dataset.pl }).select('id, place, posted_at').single(); b.disabled = false; if (er) return fail(er); log = [data, ...log]; dlog(); return toast('اتسجل'); }
+    if (b.dataset.rm) { const { error: er } = await sb.from('post_log').delete().eq('id', b.dataset.rm); if (er) return fail(er); log = log.filter((x) => String(x.id) !== b.dataset.rm); dlog(); }
+  };
+}
+
 // ============ النهارده + سجل الحجوزات + الجرد ============
 const LM = (n) => `${nf0(n)} ج`;
 const yr = (y) => String(y).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -3008,6 +3078,8 @@ async function route() {
   if (h === '#/owners') return ownersView();
   if (h === '#/sheet') { location.hash = '#/ledger'; return; }
   if (h === '#/seasons') return seasonsView();
+  if (h === '#/post') return postList();
+  if ((m = h.match(/^#\/post\/([0-9a-f-]{36})$/))) return postForm(m[1]);
   return chaletsList();
 }
 

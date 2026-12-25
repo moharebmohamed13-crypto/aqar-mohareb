@@ -726,3 +726,8 @@ html body.admin .side { background: #3F4937 !important; border: 0; } html body.a
 /* بعت كام للمالك */
 .op-q { display: flex; gap: 8px; margin: 10px 0; } .op-q button { flex: 1; min-height: 46px; padding: 0 6px; border: 1px solid #CFC7B6; background: none; color: #353D2E; font: inherit; font-size: 15px; cursor: pointer; } .op-q button[aria-pressed="true"] { background: #4A5541; border-color: #4A5541; color: #fff; } .op-hk { padding: 10px 0 2px; border-top: 1px solid #EFE9DD; } .op-hk span { font-size: 14px; color: #6B7061; }
 .kpi.wide.one { grid-template-columns: 1fr; }
+/* اعمل بوست */
+.po-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin: 10px 0; } .po-g button { position: relative; aspect-ratio: 1; padding: 0; border: 0; background: #E9E3D4; cursor: pointer; overflow: hidden; } .po-g img { width: 100%; height: 100%; object-fit: cover; opacity: .45; } .po-g [aria-pressed="true"] img { opacity: 1; } .po-g [aria-pressed="true"] { outline: 3px solid #4A5541; outline-offset: -3px; }
+.po-g [aria-pressed="true"]::after { content: ''; position: absolute; top: 6px; inset-inline-start: 6px; width: 24px; height: 24px; background: #4A5541 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3'%3E%3Cpath d='M5 12.5l4.500 4.500L19 7.500'/%3E%3C/svg%3E") center/16px no-repeat; }
+.po-t.po-t { padding: 12px 14px !important; border: 1px solid #DDD6C6 !important; width: 100%; box-sizing: border-box; font-size: 17px !important; line-height: 1.7; } .po-o { flex-wrap: wrap; } .po-o .btn { flex: 1 1 130px; }
+@media (min-width: 900px) { .po-g { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
