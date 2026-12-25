@@ -2031,3 +2031,5 @@ html.nx.nx.nx.nx[lang="en"] body.lux .x-soc small { font-size: 11.5px; }
 /* «تواصل معانا» فوق أيقونات السوشيال */
 .x-soch.x-soch.x-soch { display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 430px; margin: 24px auto 0; padding: 0 20px; box-sizing: border-box; font: 400 22px/32px var(--serif); color: #4A5541; } .x-soch[hidden] { display: none !important; } .x-soch::before, .x-soch::after { content: ''; flex: 1; height: 1px; background: #E4DECF; }
 html.nx.nx.nx.nx body.lux .x-soc { margin-top: 12px !important; }
+/* أيقونات التواصل بسيطة: من غير دواير ولا ضل */
+html.nx.nx.nx.nx.nx body.lux .x-soc { min-height: 60px; } html.nx.nx.nx.nx.nx body.lux .x-soc a { gap: 4px; padding: 4px 0; } html.nx.nx.nx.nx.nx body.lux .x-soc a svg { width: 25px; height: 25px; padding: 0; border-radius: 0; background: none; box-shadow: none; color: #4A5541; } html.nx.nx.nx.nx.nx body.lux .x-soc a:active { opacity: .6; } html.nx.nx.nx.nx.nx body.lux .x-soc a:active svg { background: none; }
