@@ -675,7 +675,7 @@ async function trOne(s) {
 }
 async function trLine(l) {
   if (!/[\u0600-\u06FF]/.test(l)) return l; const parts = ['']; // الخدمة بتاخد جمل قصيرة
-  l.split(/(?<=[.؟!])\s+/).forEach((p) => { const k = parts.length - 1; if ((parts[k] + p).length > 210 && parts[k]) parts.push(p); else parts[k] = `${parts[k]} ${p}`.trim(); });
+  l.replace(/([.؟!])\s+/g, '$1\n').split('\n').forEach((p) => { const k = parts.length - 1; if ((parts[k] + p).length > 210 && parts[k]) parts.push(p); else parts[k] = `${parts[k]} ${p}`.trim(); });
   const out = []; for (const p of parts) out.push(await trOne(p.slice(0, 240))); return out.join(' ');
 }
 async function toEn(ar, oldAr, oldEn) {

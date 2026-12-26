@@ -204,7 +204,7 @@ function drawList() {
 
 function drawVillage() {
   if (!v) return;
-  const pts = String(v.description || '').split(/\n+|(?<=\.)\s+/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
+  const pts = String(v.description || '').replace(/\.\s+/g, '.\n').split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 3);
   $('#vil').innerHTML = `<div class="x-head"><p class="x-k dark">${esc(v.tagline || tr('القرية', 'The resort'))}</p><h2>${tr('عن', 'About')} ${esc(v.name)}</h2><hr></div>
     ${pts.length ? `<ul class="x-pts">${pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     <div class="x-acts">
