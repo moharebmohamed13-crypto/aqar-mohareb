@@ -1,0 +1,26 @@
+chromium 159.0.8154.112
+chromium Fold closed 280 | first card 707 of 653 | problems [] [] | booking وصل
+chromium iPhone SE1 320 | first card 707 of 568 | problems [] [] | booking وصل
+chromium Fold6 cover 344 | first card 707 of 882 | problems [] [] | booking وصل
+chromium Galaxy S 360 | first card 707 of 780 | problems [] [] | booking وصل
+chromium Android small 360 | first card 707 of 640 | problems [] [] | booking وصل
+chromium iPhone 8 375 | first card 707 of 667 | problems [] [] | booking وصل
+chromium iPhone 13 mini 375 | first card 707 of 812 | problems [] [] | booking وصل
+chromium Redmi 393 | first card 707 of 873 | problems [] [] | booking وصل
+chromium iPhone 15 393 | first card 707 of 852 | problems [] [] | booking وصل
+chromium iPhone 16 Pro 402 | first card 707 of 874 | problems [] [] | booking وصل
+chromium Pixel 7 412 | first card 707 of 915 | problems [] [] | booking وصل
+chromium iPhone 16 Pro Max 440 | first card 707 of 956 | problems [] [] | booking وصل
+chromium iPhone SE landscape 667 | first card 707 of 375 | problems [] [] | booking وصل
+chromium iPhone landscape 852 | first card 707 of 393 | problems [] [] | booking وصل
+chromium Android landscape 915 | first card 810 of 412 | problems [] [] | booking وصل
+chromium Fold open 673 | first card 707 of 841 | problems [] [] | booking وصل
+chromium Tab 800 | first card 707 of 1280 | problems [] [] | booking وصل
+chromium iPad mini 744 | first card 707 of 1133 | problems [] [] | booking وصل
+chromium iPad 820 | first card 707 of 1180 | problems [] [] | booking وصل
+chromium iPad landscape 1180 | first card 810 of 820 | problems [] [] | booking وصل
+chromium iPad Pro 13 1032 | first card 810 of 1376 | problems [] [] | booking وصل
+chromium Laptop 1280 | first card 810 of 720 | problems [] [] | booking وصل
+chromium Laptop 2 1536 | first card 810 of 864 | problems [] [] | booking وصل
+chromium PC 1920 | first card 810 of 1080 | problems [] [] | booking وصل
+chromium Big screen 2560 | first card 810 of 1440 | problems [] [] | booking وصل
