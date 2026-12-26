@@ -1,5 +1,5 @@
 import { sb, img, esc, num, icon, T, SHOW, waLink, FOCUS } from './lib.js?v=40';
-import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, villageHomeCardsHtml, sortVillages, soonSheet } from './ui.js?v=77';
+import { $, bar, footer, sheet, chaletCardHtml, wireCards, villageCardsHtml, villageHomeCardsHtml, sortVillages, soonSheet } from './ui.js?v=78';
 
 const s = await bar({ float: true });
 footer(s);
@@ -126,7 +126,7 @@ function reviewForm() {
       <p class="muted" style="margin:0 0 4px;font-size:13px">في الرد، والأمانة، والمتابعة… رأيك بيساعد غيرك. هيظهر بعد مراجعته.</p>
       <div class="rv-pick" role="radiogroup" aria-label="التقييم">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" data-n="${n}" aria-label="${n} من 5">★</button>`).join('')}</div>
       <label class="field">اسمك<input name="name" required minlength="2" maxlength="60" placeholder="مثلاً: أحمد محمد" autocomplete="name"></label>
-      <label class="field">القرية أو المدينة (اختياري)<input name="place" maxlength="80" placeholder="مثلاً: لاهاسيندا — القاهرة"></label>
+      <label class="field">القرية أو المدينة (اختياري)<input name="place" maxlength="80" placeholder="مثلاً: لا هاسياندا — القاهرة"></label>
       <label class="field">رقم الموبايل (اختياري — مش هيظهر لحد)<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
       <label class="field">رأيك<textarea name="body" required minlength="5" maxlength="600" rows="4" placeholder="احكيلنا تجربتك مع محارب…"></textarea></label>
       <button class="btn btn-gold btn-block" type="submit">ابعت رأيي</button>

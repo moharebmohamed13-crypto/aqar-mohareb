@@ -2075,3 +2075,6 @@ html.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-lng2.x-lng2 { opacity: 1 !i
   .x-soch.x-soch.x-soch.x-soch { margin-top: 12px; font-size: 20px; line-height: 28px; }
   html.nx.nx.nx.nx.nx.nx body.lux .x-soc { margin-top: 6px !important; } html.nx.nx.nx.nx.nx.nx body.lux .x-soc:not([hidden]) + #res { padding-top: 4px !important; }
 }
+
+.bk-g .bk-gn { margin-top: 8px; font-size: 14px; color: #4A5541; }
+@media (max-width: 899px) { html[lang="en"] .dock .p small { white-space: nowrap; } html.nx.nx.nx.nx[lang="en"] body.lux .c-side .dock .btn.btn-dark { min-width: 88px !important; padding-inline: 14px !important; } }

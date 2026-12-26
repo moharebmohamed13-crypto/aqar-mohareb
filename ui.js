@@ -29,7 +29,10 @@ export function feesLine(c) {
 export function seasonLine(c) {
   if (!c || c.offer_type === 'sale') return '';
   const t = iso(new Date());
-  const o = (Array.isArray(c._offers) ? c._offers : []).filter((x) => isSeason(x) && x.end_day >= t && Number(x.price) > 0).sort((a, b) => a.start_day.localeCompare(b.start_day))[0];
+  // كل ليالي الموسم اتحجزت: مفيش داعي نعرض سعره
+  const bk = new Set((_avail && _avail[c.id]) || []);
+  const gone = (x) => { for (let d = parse(x.start_day < t ? t : x.start_day); iso(d) <= x.end_day; d = addDays(d, 1)) if (!bk.has(iso(d))) return false; return true; };
+  const o = (Array.isArray(c._offers) ? c._offers : []).filter((x) => isSeason(x) && x.end_day >= t && Number(x.price) > 0 && !gone(x)).sort((a, b) => a.start_day.localeCompare(b.start_day))[0];
   return o ? `${seasonName(o)}: ${money(o.price)} ${tr('لليلة', '/ night')}` : '';
 }
 // شاليه «اسأل عن الإتاحة»: الويب سايت ما يدّعيش إنه عارف أيامه الفاضية

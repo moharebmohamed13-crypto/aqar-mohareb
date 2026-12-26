@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=40';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletTitle, chaletSubline, peopleW, nightsN, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=77';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletTitle, chaletSubline, peopleW, nightsN, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=78';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=20';
-import { placeSheet, mark } from './place.js?v=50';
+import { placeSheet, mark } from './place.js?v=51';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -181,7 +181,7 @@ if (!c) {
       </div>
       <div class="c-side">
         <div class="dock"><div class="wrap">
-          <div class="p">${rent ? `<b>${n ? money(pr.total) : (() => { const om = Math.min(...(c._offers || []).filter((o) => o.kind !== 'season').map((o) => Number(o.price)).filter((x) => x > 0)); return om < Number(c.price_night) ? `${tr('من ', 'From ')}${money(om)}` : money(c.price_night); })()}</b><small>${n ? `${EN ? `${n} ${n === 1 ? 'night' : 'nights'}` : nightsN(n)}${pr.deposit ? ` + ${tr('تأمين', 'deposit')} ${money(pr.deposit)}` : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
+          <div class="p">${rent ? `<b>${n ? money(pr.total) : (() => { const om = Math.min(...(c._offers || []).filter((o) => o.kind !== 'season').map((o) => Number(o.price)).filter((x) => x > 0)); return om < Number(c.price_night) ? `${tr('من ', 'From ')}${money(om)}` : money(c.price_night); })()}</b><small>${n ? `${EN ? `${n} ${n === 1 ? 'night' : 'nights'}` : nightsN(n)}${pr.deposit ? (EN ? ` · +${num(pr.deposit)} deposit` : ` + تأمين ${money(pr.deposit)}`) : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
           ${can ? `<button class="btn btn-dark am-cta" type="button" data-req>${esc(ASK ? tr('احجز', 'Book') : rent ? T('btnRequest') : T('btnViewing'))}</button>` : `<span class="badge b-off" style="padding:8px 12px">${c.status === 'sold' ? tr('تم البيع', 'Sold') : tr('غير متاح حاليًا', 'Not available')}</span>`}
           <a class="btn btn-soft" href="${waLink(s, ASK ? askMsg(stay) : (stay ? `${tr('أهلًا، عندي سؤال عن الشاليه ده', 'Hello, I have a question about this chalet')}\n\n${stayLines(stay)}` : waMessage(s, c, v)))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
         </div></div>
@@ -254,12 +254,11 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
   const nW = (n) => (EN ? `${n} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : `${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`);
   const gW = (n) => (EN ? `${n} ${n === 1 ? 'guest' : 'guests'}` : n === 1 ? 'فرد واحد' : n === 2 ? 'فردين' : `${num(n)} ${n < 11 ? 'أفراد' : 'فرد'}`);
   const toEnNum = (t) => String(t).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
-  let gOk = false; // العميل اختار العدد بنفسه؟ الافتراضي ٢، وناس كتير بتبعت من غير ما تزوده
   const sumBox = (g = true) => `<div class="bk-sum2"><b>${esc(chaletHeadline(c))}</b><span>${tr('الوصول', 'Arrival')}: ${dayLabel(stay.from).replace('،', '')}</span><span>${tr('المغادرة', 'Departure')}: ${dayLabel(stay.to).replace('،', '')}</span><span>${[nW(nightsBetween(stay.from, stay.to)), g ? gW(stay.guests) : ''].filter(Boolean).join(tr('، ', ', '))}</span></div>`;
   function openAsk() {
     step(1);
     calendarSheet(c, { from: stay?.from, to: stay?.to, guests: stay?.guests, villageName: v.name, quick: true, steps: stepW(1),
-      onDone: (r) => { if (stay && stay.guests !== r.guests) gOk = true; stay = r; keep(r); history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${r.from}&to=${r.to}&g=${r.guests}`); render(); setTimeout(openWho, 0); } });
+      onDone: (r) => { stay = r; keep(r); history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${r.from}&to=${r.to}&g=${r.guests}`); render(); setTimeout(openWho, 0); } });
   }
   // الأيام متحددة من قبل كده: نتأكد إنها لسه فاضية، وندخل على الاسم والرقم على طول
   let going = false;
@@ -293,7 +292,9 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
     if (pr.deposit) L.push(row(tr('التأمين', 'Security deposit'), pr.deposit, '', tr('بيرجعلك عند الخروج', 'refunded at check-out')));
     return `<div class="bk-bill bk-full">${L.join('')}${row(tr('الإجمالي', 'Total'), pr.due, 'tt')}${pr.arboun ? row(tr('العربون', 'To confirm'), pr.arboun, '', tr('بعد ما نأكدلك إنه فاضي', 'once we say it is free')) + row(tr('الباقي عند الوصول', 'On arrival'), pr.rest) : ''}</div>`;
   };
-  const gMax = Math.max(1, Number(c.max_guests) || 10); const gSel = () => (gOk || stay.guests !== 2 || gMax === 1 ? stay.guests : 0);
+  const gMax = Math.max(1, Number(c.max_guests) || 10); const gSel = () => Math.min(stay.guests || 2, gMax);
+  // العدد بيبدأ متحدد، والسطر ده بيفكّر العميل يغيّره لو هم أكتر
+  const gNote = () => (gMax === 1 ? '' : tr(`الطلب ${gSel() === 2 ? 'لفردين' : `لـ ${peopleW(gSel())}`}، غيّر العدد لو مختلف`, `Request is for ${gW(gSel())}, change it if needed`));
   function openWho(direct) {
     step(2);
     const pr = stayPrice(c, stay.from, stay.to);
@@ -301,7 +302,7 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
     const sh = sheet(`${top(direct === true ? '' : stepW(2), tr('نرد عليك فين؟', 'Where do we reply?'))}
       <form class="bk-form" novalidate><div class="bk-body">
         <div class="bk-top">${sumBox(false)}<button type="button" class="bk-ed" data-back aria-label="${tr('غيّر الأيام', 'Change dates')}">${tr('تغيير', 'Change')}</button></div>
-        <div class="bk-g" role="radiogroup" aria-labelledby="bk-gl"><p id="bk-gl">${tr('هتيجوا كام فرد؟', 'How many of you?')} <small>${tr(`بالأطفال، والشاليه يكفي ${num(gMax)}`, `Children included, sleeps ${gMax}`)}</small></p><div>${Array.from({ length: gMax }, (_, i) => `<button type="button" role="radio" data-gn="${i + 1}" aria-checked="${gSel() === i + 1}" aria-label="${gW(i + 1)}">${num(i + 1)}</button>`).join('')}</div></div>
+        <div class="bk-g" role="radiogroup" aria-labelledby="bk-gl"><p id="bk-gl">${tr('هتيجوا كام فرد؟', 'How many of you?')} <small>${tr(`بالأطفال، والشاليه يكفي ${num(gMax)}`, `Children included, sleeps ${gMax}`)}</small></p><div>${Array.from({ length: gMax }, (_, i) => `<button type="button" role="radio" data-gn="${i + 1}" aria-checked="${gSel() === i + 1}" aria-label="${gW(i + 1)}">${num(i + 1)}</button>`).join('')}</div><small class="bk-gn" data-gnote aria-live="polite">${gNote()}</small></div>
         <label class="field">${tr('اسمك', 'Your name')}<input name="nm" autocomplete="name" maxlength="80" value="${esc(me().name || '')}"></label>
         <label class="field">${tr('رقم الواتساب', 'WhatsApp number')}<input name="ph" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(me().phone || '')}"></label>
         <p class="err" role="alert" hidden></p>
@@ -314,10 +315,9 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
     const say = (m, el) => { er.textContent = m; er.hidden = !m; if (el) { el.focus(); er.scrollIntoView({ block: 'center' }); } };
     $('[data-back]', sh.el).onclick = () => { sh.close(); setTimeout(openAsk, 0); };
     const gs = $$('[data-gn]', sh.el);
-    gs.forEach((b) => { b.onclick = () => { gOk = true; stay = { ...stay, guests: Number(b.dataset.gn) }; keep(stay); history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${stay.from}&to=${stay.to}&g=${stay.guests}`); gs.forEach((x2) => x2.setAttribute('aria-checked', x2 === b)); b.closest('.bk-g').classList.remove('bad'); say(''); }; });
+    gs.forEach((b) => { b.onclick = () => { stay = { ...stay, guests: Number(b.dataset.gn) }; keep(stay); history.replaceState(history.state, '', `chalet.html?id=${c.id}&from=${stay.from}&to=${stay.to}&g=${stay.guests}`); gs.forEach((x2) => x2.setAttribute('aria-checked', x2 === b)); $('[data-gnote]', sh.el).textContent = gNote(); say(''); }; });
     f.addEventListener('submit', async (e) => {
       e.preventDefault(); if (go.disabled) return;
-      if (!gSel()) { say(tr('اختار عدد الأفراد الأول.', 'Choose the number of guests first.')); gs[0].closest('.bk-g').classList.add('bad'); gs[0].closest('.bk-g').scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
       const nm = f.nm.value.trim().replace(/\s+/g, ' '); const ph = toEnNum(f.ph.value).replace(/[^\d+]/g, '');
       if (nm.length < 2) return void say(tr('اكتب اسمك.', 'Enter your name.'), f.nm);
       if (!/^(?:(?:\+?20|0020)?0?1[0125]\d{8}|(?:\+|00)\d{8,15})$/.test(ph)) return void say(tr('الرقم مش مظبوط. اكتبه كده: 01xxxxxxxxx', 'Please check the number, with the country code if it is not Egyptian.'), f.ph);
