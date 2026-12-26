@@ -524,7 +524,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
       const pr = !past && !isB ? nightPrice(date, k) : null;
       h += `<button type="button" class="ab-d${past ? ' past' : ''}${isB ? ' booked' : ''}${PRICED ? ' has-p' : ''}${pr && pr.off ? ' off' : ''}${pr && pr.ssn ? ' ssn' : ''}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr('، محجوز', ', booked') : ''}${pr ? `، ${pr.v} ${tr('جنيه', 'EGP')}` : ''}"><span>${num(d)}</span>${isB && !past ? `<em class="bk">${tr('محجوز', 'Booked')}</em>` : PRICED ? `<em>${pr ? num(pr.v) : ''}</em>` : ''}</button>`;
     }
-    return `<section class="ab-m" data-m="${iso(m).slice(0, 7)}"><h3>${MONTHS[m.getMonth()]} ${EN ? m.getFullYear() : String(m.getFullYear()).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x])}${EN ? '' : `<small>شهر ${num(m.getMonth() + 1)}</small>`}</h3><div class="ab-g">${h}</div></section>`;
+    return `<section class="ab-m" data-m="${iso(m).slice(0, 7)}"><h3>${MONTHS[m.getMonth()]} ${EN ? m.getFullYear() : String(m.getFullYear()).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x])}</h3><div class="ab-g">${h}</div></section>`;
   }).join('');
   const cells = [...box.querySelectorAll('[data-day]')];
 
@@ -614,6 +614,13 @@ export function chaletHeadline(c) {
   // الفيلا بتتكتب «فيلا ٣ غرف» مش «شاليه ٣ غرف»
   if (EN) return [c.is_villa ? (c.rooms ? `${c.rooms}-bedroom villa` : 'Villa') : c.rooms === 0 ? 'Studio' : c.rooms != null ? `${c.rooms}-bedroom chalet` : 'Chalet', vt(c.floor)].filter(Boolean).join(' · ');
   return [c.is_villa ? (u ? `فيلا ${u}` : 'فيلا') : u ? (c.rooms === 0 ? 'استوديو' : `شاليه ${u}`) : 'شاليه', c.floor].filter(Boolean).join(' · ');
+}
+// عنوان صفحة الشاليه: «الاسم · الكود». لو الاسم هو الكود (زي La_09) يبقى «النوع · الكود»، ولو الكود نفسه اسم (زي Alzuhur) يتكتب مرة واحدة
+export function chaletTitle(c) {
+  const code = String(c.code || '').trim(); const name = String((EN ? c.title_en : c.title) || '').trim();
+  if (name && name !== code) return code && !name.includes(code) ? `${name} · ${code}` : name;
+  if (name && !/^[A-Za-z]{1,3}_?[A-Za-z]?\.?\d+$/.test(name)) return name;
+  return [chaletHeadline(c), code].filter(Boolean).join(' · ');
 }
 export function chaletSubline(c) {
   if (EN) return [c.max_guests ? `Sleeps ${c.max_guests}` : '', c.view ? `${vt(c.view)} view` : ''].filter(Boolean).join(' · ');

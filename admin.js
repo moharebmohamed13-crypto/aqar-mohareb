@@ -537,13 +537,13 @@ async function postBox(c, all = []) {
   const inAr = { r: /غرف/, b: /حمام(?!\s*(ال)?سباح)|حمامين|حمامات/, m: /\d\s*(م(?![\u0621-\u064A])|م²|متر)/, g: /أفراد|افراد|أشخاص|اشخاص|\bفرد/, a: /مكيف|تكييف/ };
   const inEn = { r: /bedroom|with a room/i, b: /bathroom/i, m: /\d\s*(m²|m2|sqm)/i, g: /guests?|sleeps|people|persons/i, a: /air.?condition/i };
   const nA = (k) => !inAr[k].test(descAr); const nE = (k) => !inEn[k].test(descEn);
-  const ar = [[`${kindAr} ${sale ? 'للبيع' : 'للإيجار'} في لا هاسياندا`, descAr,
+  const ar = [[`⛱️ ${kindAr} ${sale ? 'للبيع' : 'للإيجار'} في لا هاسياندا`, descAr,
     L([nA('r') && roomsAr, nA('b') && bathAr, nA('m') && n(c.area_m2) && `المساحة ${c.area_m2} م²`, nA('g') && n(c.max_guests) && `يستوعب لحد ${c.max_guests} أفراد`, nA('a') && ac && 'مكيف بالكامل'])].filter(Boolean).join('\n'),
-    ['للحجز والاستفسار:', phone && `📞 موبايل: ${phone}`, wa && `💬 واتساب: ${wa}`, 'محارب محمد'].filter(Boolean).join('\n'),
+    ['للحجز والاستفسار:', phone && `📞 موبايل: ${phone}`, wa && `💬 واتساب: ${wa}`, '•محارب محمد'].filter(Boolean).join('\n'),
     `🌐 أو احجز من الويب سايت:\n${link}`].filter(Boolean).join('\n\n');
-  const en = [`${kindEn} for ${sale ? 'Sale' : 'Rent'} in La Hacienda, Ras Sudr`, [descEn,
+  const en = [`🏖️ ${kindEn} for ${sale ? 'Sale' : 'Rent'} in La Hacienda, Ras Sudr`, [descEn,
     L([nE('r') && n(r) && `${r} bedroom${r == 1 ? '' : 's'}`, nE('b') && n(c.bathrooms) && `${c.bathrooms} bathroom${c.bathrooms == 1 ? '' : 's'}`, nE('m') && n(c.area_m2) && `Area ${c.area_m2} m²`, nE('g') && n(c.max_guests) && `Up to ${c.max_guests} guests`, nE('a') && ac && 'Fully air-conditioned'])].filter(Boolean).join('\n'),
-    ['For Booking:', phone && `📞 Mobile: ${phone}`, wa && `💬 WhatsApp: ${wa}`, 'Mohareb Mohamed'].filter(Boolean).join('\n'),
+    ['For Booking:', phone && `📞 Mobile: ${phone}`, wa && `💬 WhatsApp: ${wa}`, '•Mohareb Mohamed'].filter(Boolean).join('\n'),
     `🌐 Or you can book from the website\n${link}`].filter(Boolean).join('\n\n');
   const d = document.createElement('dialog'); d.className = 'olink-dlg post-dlg';
   d.innerHTML = `<div class="post-h"><b>بوست جاهز</b><button class="btn" type="button" data-x>إغلاق</button></div><p>${esc(c.code)} · ${esc(c.title)}</p>

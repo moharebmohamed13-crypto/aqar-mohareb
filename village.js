@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, waLink, FOCUS, tr, L, EN, staticData } from './lib.js?v=40';
-import { $, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards, setAvail } from './ui.js?v=75';
+import { $, params, bar, footer, slidesHtml, wireSlider, chaletCardHtml, wireCards, setAvail } from './ui.js?v=76';
 const availP = staticData('avail');
 
 const p = params();
@@ -8,7 +8,7 @@ const page = $('#page');
 const fromSite = document.referrer && new URL(document.referrer).host === location.host;
 const s = await bar({ back: fromSite ? 'javascript:history.back()' : 'index.html', title: tr('تفاصيل القرية', 'About the village') });
 footer(s);
-const key = p.v || p.id || '';
+const key = p.v || p.id || FOCUS() || 'la-hacienda'; // من غير ?v= تفتح لا هاسياندا
 const isUuid = /^[0-9a-f-]{36}$/i.test(key);
 const vList = await staticData('villages');
 const vHit = (vList || []).find((x) => (isUuid ? x.id === key : x.slug === key));

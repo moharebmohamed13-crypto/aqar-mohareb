@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=40';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=75';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletTitle, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=76';
 
-import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=19';
-import { placeSheet, mark } from './place.js?v=48';
+import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=20';
+import { placeSheet, mark } from './place.js?v=49';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -67,7 +67,7 @@ if (!c) {
   };
   const arboun = () => (stay ? stayPrice(c, stay.from, stay.to).arboun : null);
   staticData('avail').then((a) => { setAvail(a); if (ready && !stay && rent) render(); });
-  document.title = `${chaletHeadline(c)} – ${v.name || ''} | ${tr('عقار مُحارب', 'Aqar Mohareb')}`;
+  document.title = `${chaletTitle(c)} | ${tr('عقار محارب', 'Aqar Mohareb')}`;
   // لجوجل: وصف الشاليه واللينك الرسمي (صورة ونص المشاركة على فيسبوك وواتساب بييجوا من اللينك القصير)
   { const put = (sel, tag, at, k) => { let m = document.head.querySelector(sel); if (!m) { m = document.createElement(tag); Object.entries(at).forEach(([a, b]) => m.setAttribute(a, b)); document.head.append(m); } m.setAttribute(k[0], k[1]); };
     const txt = String(L(c, 'description') || '').replace(/\s+/g, ' ').trim(); const cut = txt.length > 150 ? `${txt.slice(0, 150).replace(/\s+\S*$/, '')}…` : txt;
@@ -90,7 +90,7 @@ if (!c) {
   const minTxt = (n) => (Number(n) === 1 ? 'دقيقة' : Number(n) === 2 ? 'دقيقتين' : `${num(n)} ${n <= 10 ? 'دقايق' : 'دقيقة'}`);
   const nearHtml = nearList.length && v.id ? `<div class="block c-near"><h2 class="h3">${tr('الأماكن القريبة', 'Around you')}</h2>
     <div class="near-row">${nearList.map((g, i) => `<button type="button" class="near" data-near="${g.id}"${i > 3 ? ' hidden' : ''}>
-      <span class="near-lg">${mark(g)}</span>
+      <span class="near-lg">${mark(g, true)}</span>
       <b>${esc(L(g, 'name'))}</b>
       <small>${g.min ? (g.by === 'car' ? (EN ? `${g.min} min by car` : `${minTxt(g.min)} بالعربية`) : (EN ? `${g.min} min walk` : `${minTxt(g.min)} مشي`)) : esc(L(g, 'subtitle') || '')}</small></button>`).join('')}</div>${nearList.length > 4 ? `<button type="button" class="all-ph" data-nearall>${EN ? `Show all ${nearList.length} places` : `شوف كل الأماكن (${num(nearList.length)})`}</button>` : ''}</div>` : '';
 
@@ -133,12 +133,12 @@ if (!c) {
         ${pics.length > 1 ? `<div class="thumbs" style="padding-inline:0">${pics.map((q, i) => `<button type="button" data-i="${i}" aria-label="صورة ${i + 1}" aria-current="${i === 0}"><img src="${esc(thumb(q))}" alt="" loading="lazy" onload="this.classList.add('ld')"></button>`).join('')}</div>` : ''}
         ${pics.length > 4 ? `<button type="button" class="all-ph" data-allph>${icon('grid')}${tr(`عرض كل الصور (${num(pics.length)})`, `Show all ${pics.length} photos`)}</button>` : ''}
         <div class="c-head am-up">
-          <div style="display:flex;gap:6px;align-items:center">${ASK && can ? '' : rent && can ? (stay ? (stayOk === false ? `<span class="badge b-warn">${tr('محجوز في التواريخ دي', 'Booked on these dates')}</span>` : stayOk ? `<span class="badge b-ok">${tr('متاح', 'Available')} ${esc(fmtRange(stay.from, stay.to))}</span>` : '') : nextFree(c) ? `<span class="badge b-ok">${esc(freeLabel(nextFree(c)))}</span>` : '') : statusBadge(c.status)}<span class="tag code" style="padding:2px 9px">${esc(c.code)}</span>
+          <div style="display:flex;gap:6px;align-items:center">${ASK && can ? '' : rent && can ? (stay ? (stayOk === false ? `<span class="badge b-warn">${tr('محجوز في التواريخ دي', 'Booked on these dates')}</span>` : stayOk ? `<span class="badge b-ok">${tr('متاح', 'Available')} ${esc(fmtRange(stay.from, stay.to))}</span>` : '') : nextFree(c) ? `<span class="badge b-ok">${esc(freeLabel(nextFree(c)))}</span>` : '') : statusBadge(c.status)}
             ${document.body.classList.contains('lux') ? `<button class="share-btn fav-btn" type="button" data-favc aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save')}">${heartSvg}<span>${tr('احفظ', 'Save')}</span></button>` : ''}
             ${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="${tr('مشاركة الشاليه', 'Share')}">${shareIcon()}<span>${tr('مشاركة', 'Share')}</span></button>` : ''}</div>
-          <h1>${esc(chaletHeadline(c))}</h1>
+          <h1>${esc(chaletTitle(c))}</h1>
           <span class="sub" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} ${tr('قرية', '')} ${esc(v.name || '')}${chaletSubline(c) ? ` · ${esc(chaletSubline(c))}` : ''}</span>
-          ${!(EN && !c.title_en) && L(c, 'title') && !chaletHeadline(c).includes(L(c, 'title').trim()) ? `<span class="sub" style="font-size:13px">${esc(L(c, 'title'))}</span>` : ''}
+          ${chaletTitle(c).includes(chaletHeadline(c)) ? '' : `<span class="sub" style="font-size:13px">${esc(chaletHeadline(c))}</span>`}
           ${L(c, 'description') ? `<p class="c-desc">${esc(L(c, 'description'))}</p>` : ''}
         </div>
         <div class="block am-up">
@@ -163,9 +163,8 @@ if (!c) {
             <div>${icon(ASK ? 'check' : 'cal')}<span>${tr('مفيش حد أدنى للحجز، تقدر تحجز أي عدد ليالي', 'No minimum stay, book any number of nights')}</span></div>
             <div>${icon('home')}<span>${tr('الكهربا والمياه شاملين في السعر', 'Electricity and water included')}</span></div>
             ${hasF('wifi') ? `<div>${icon('wifi')}<span>${tr('فيه واي فاي', 'Wi-Fi available')}</span></div>` : ''}
-            ${hasF('kitchen') ? `<div>${icon('kitchen')}<span>${tr('فيه مطبخ', 'Kitchen available')}</span></div>` : ''}
             <div>${icon('home')}<span>${tr('العنوان: لا هاسياندا، راس سدر. قدام القرية يافطة كبيرة عليها لوجو لا هاسياندا.', 'Address: La Hacienda, Ras Sudr. A large sign with the La Hacienda logo marks the entrance.')}${v.map_url ? ` <a href="${esc(v.map_url)}" target="_blank" rel="noopener">${tr('افتح اللوكيشن', 'Open location')}</a>` : ''}</span></div>
-            <div>${icon('pin')}<span>${tr('حوالي ٢٠٠ كم من القاهرة، يعني ساعتين ونص بالعربية تقريبًا عبر نفق الشهيد أحمد حمدي.', 'About 200 km from Cairo, roughly 2.5 hours by car via the Ahmed Hamdi Tunnel.')} <a href="ras-sedr.html#arrive">${tr('دليل راس سدر', 'Ras Sudr guide')}</a></span></div>
+            <div>${icon('pin')}<span>${tr('حوالي ٢٠٠ كم من القاهرة، يعني من ساعتين لساعتين ونص بالعربية عبر نفق الشهيد أحمد حمدي.', 'About 200 km from Cairo, 2 to 2.5 hours by car via the Ahmed Hamdi Tunnel.')} <a href="ras-sedr.html#arrive">${tr('دليل راس سدر', 'Ras Sudr guide')}</a></span></div>
             <div>${icon('whatsapp')}<span>${ASK ? tr('بنرد على الطلبات من ١٠ الصبح لحد ٢ بالليل', 'We reply to enquiries from 10 am to 2 am') : tr('بنرد على الطلبات من ١٠ الصبح لحد ٢ بالليل', 'We reply to requests from 10 am to 2 am')}</span></div>
             <div>${icon('clock')}<span>${esc(T('checkin'))}</span></div>
             <div>${icon('door')}<span>${esc(T('checkout'))}</span></div>
@@ -239,13 +238,16 @@ if (!c) {
   const step = (n) => { try { const vid = localStorage.getItem('aqar-vid'); if (!vid || localStorage.getItem('aqar-own') === '1' || navigator.webdriver) return; sb.rpc('log_step', { p_vid: vid, p_chalet: c.id, p_step: n }).then(() => {}, () => {}); } catch { /* */ } };
   // كل معلومة في سطر لوحدها
   function stayLines(r) {
-    return [[tr('الشاليه', 'Chalet'), c.code], [tr('القرية', 'Resort'), v.name], [tr('الوصول', 'Arrival'), fmtDay(r.from)], [tr('المغادرة', 'Departure'), fmtDay(r.to)], [tr('الليالي', 'Nights'), num(nightsBetween(r.from, r.to))], [tr('الأفراد', 'Guests'), num(r.guests)]].filter((x0) => x0[1]).map((x0) => x0.join(': ')).join('\n');
+    return [[tr('الشاليه', 'Chalet'), chaletTitle(c)], [tr('القرية', 'Resort'), v.name], [tr('الوصول', 'Arrival'), fmtDay(r.from)], [tr('المغادرة', 'Departure'), fmtDay(r.to)], [tr('الليالي', 'Nights'), num(nightsBetween(r.from, r.to))], [tr('الأفراد', 'Guests'), num(r.guests)]].filter((x0) => x0[1]).map((x0) => x0.join(': ')).join('\n');
   }
   function askMsg(r, sentRef = '') {
     if (!r) return waMessage(s, c, v);
+    // الإجمالي: الإيجار + الهاوس كيبنج، والتأمين في سطر لوحده عشان بيرجع
+    const pm = rent ? stayPrice(c, r.from, r.to) : null;
+    const cost = pm && pm.total ? `\n${tr(pm.hk ? 'الإجمالي بالهاوس كيبنج' : 'الإجمالي', pm.hk ? 'Total with housekeeping' : 'Total')}: ${money(pm.total)}${pm.deposit ? `\n${tr('تأمين بيرجع عند الخروج', 'Deposit, refunded at check-out')}: ${money(pm.deposit)}` : ''}` : '';
     return `${tr(sentRef ? 'أهلًا، بعت طلب حجز من الويب سايت' : 'أهلًا، عايز أحجز الشاليه ده', sentRef ? 'Hello, I sent a booking request on the website' : 'Hello, I would like to book this chalet')}
 
-${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}${sentRef ? `\n${tr('رقم الحجز', 'Booking no.')}: ${sentRef}` : ''}`;
+${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}${cost}${sentRef ? `\n${tr('رقم الحجز', 'Booking no.')}: ${sentRef}` : ''}`;
   }
   // الحجز بخطوتين: الأيام ← الاسم والرقم ← «طلبك وصل». العميل مش بيخرج من الويب سايت
   const stepW = (n) => tr(`خطوة ${num(n)} من ${num(2)}`, `Step ${n} of 2`);

@@ -1,6 +1,6 @@
 // صفحة مكان من دليل القرية (بتفتح فوق أي صفحة من غير ما تسيبها)
 import { img, esc, tr, L } from './lib.js?v=40';
-import { sheet } from './ui.js?v=75';
+import { sheet } from './ui.js?v=76';
 
 const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PIN = '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>';
@@ -18,17 +18,19 @@ const BRANDS = {
   'bfb6ce93-4d2d-4306-9ab2-23bb0b937b42': { k: 'bm' },
   'ef12234e-9408-496e-9546-2ec65e1b4a40': { k: 'sh' },
 };
+const kindWord = (g, w) => { const n = `${g.name || ''}`; return /ماركت|أسواق/.test(n) ? tr('سوبر ماركت', 'SUPERMARKET') : /حلواني/.test(n) ? tr('حلواني', 'SWEETS') : /صيدلية/.test(n) ? tr('صيدلية', 'PHARMACY') : w; };
 const KIND_W = { food: ['مطعم', 'RESTAURANT'], shop: ['تسوق', 'SHOP'], activity: ['نشاط', 'ACTIVITY'], service: ['خدمة', 'SERVICE'] };
-export function mark(g) {
+// kind: في «الأماكن القريبة» السطر الصغير تحت اللوجو يبقى نوع المكان، والمنطقة بتظهر في الاسم بس
+export function mark(g, kind = false) {
   const b = BRANDS[g.id];
   if (b?.k === 'soul') return `<span class="lg lg-soul" dir="ltr"><img src="${img('guide/soul/mark.png')}" alt="soul"><i>${b.sub}</i></span>`;
-  if (b?.k === 'bm') return `<span class="lg lg-bm"><span class="lg-ring" dir="ltr"><b>BM</b></span><i>${tr('باسم ماركت', 'BASEM MARKET')}</i></span>`;
+  if (b?.k === 'bm') return `<span class="lg lg-bm"><span class="lg-ring" dir="ltr"><b>BM</b></span><i>${kind ? tr('سوبر ماركت', 'SUPERMARKET') : tr('باسم ماركت', 'BASEM MARKET')}</i></span>`;
   if (b?.k === 'sh') return `<span class="lg lg-sh"><b>${tr('كامل الشعيري', 'Kamel El Shoairy')}</b><i>${tr('مطعم أسماك', 'SEAFOOD')}</i></span>`;
   let [n, br] = String(L(g, 'name') || '').split('·').map((x) => x.trim());
   let w = tr(...(KIND_W[g.kind] || KIND_W.service));
   const pre = n.match(/^(صيدلية|Pharmacy)\s+(.+)$/);
   if (pre) { w = tr('صيدلية', 'PHARMACY'); n = pre[2]; }
-  return `<span class="lg lg-wm"><b>${esc(n)}</b><i>${esc(br || w)}</i></span>`;
+  return `<span class="lg lg-wm"><b>${esc(n)}</b><i>${esc(kind ? kindWord(g, w) : br || w)}</i></span>`;
 }
 
 export function placeSheet(g, { onBack, backLabel } = {}) {

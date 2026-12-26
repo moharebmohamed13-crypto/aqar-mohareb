@@ -36,7 +36,7 @@ try { const d = `${homedir()}/.fonts`; await mkdir(d, { recursive: true }); for 
 let sharp = null;
 try { sharp = (await import('sharp')).default; } catch { console.warn('sharp مش موجود، صور المعاينة هتبقى صورة الغلاف نفسها'); }
 
-const rows = await get('chalets?select=id,code,title,offer_type,rooms,is_villa,floor,view,max_guests,bathrooms,price_night,price_total,cover_image,villages!inner(name,is_visible)&is_visible=eq.true');
+const rows = await get('chalets?select=id,code,title,description,offer_type,rooms,is_villa,floor,view,max_guests,bathrooms,price_night,price_total,cover_image,villages!inner(name,is_visible)&is_visible=eq.true');
 const list = rows.filter((c) => c.villages?.is_visible !== false);
 await mkdir('c/img', { recursive: true });
 await mkdir('c/t', { recursive: true });
@@ -64,9 +64,13 @@ async function ours(f) { try { return (await readFile(f, 'utf8')).includes(MARK)
 
 for (const c of list) {
   const v = c.villages?.name || '';
-  const title = `${headline(c)} – ${v} | عقار محارب`;
+  // نفس عنوان صفحة الشاليه (chaletTitle في ui.js)، والوصف أول سطرين من وصف الشاليه
+  const nm = String(c.title || '').trim(); const cd = String(c.code || '').trim();
+  const name = nm && nm !== cd ? (nm.includes(cd) ? nm : `${nm} · ${cd}`) : nm && !/^[A-Za-z]{1,3}_?[A-Za-z]?\.?\d+$/.test(nm) ? nm : `${headline(c)} · ${cd}`;
+  const title = `${name} | عقار محارب`;
   const rent = c.offer_type === 'rent';
-  const desc = [rent ? 'للإيجار' : 'للبيع', c.max_guests ? `يكفي ${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}` : '', c.view ? `فيو ${c.view}` : '', `كود ${c.code}`, 'راس سدر'].filter(Boolean).join(' · ');
+  const two = String(c.description || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 2).join(' ');
+  const desc = two ? (two.length > 200 ? `${two.slice(0, 200).replace(/\s+\S*$/, '')}…` : two) : [rent ? 'للإيجار' : 'للبيع', c.max_guests ? `يكفي ${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}` : '', c.view ? `فيو ${c.view}` : '', `كود ${c.code}`, 'راس سدر'].filter(Boolean).join(' · ');
   let image = abs(c.cover_image);
   if (sharp && c.cover_image) {
     try {
@@ -89,12 +93,13 @@ ${MARK}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="عقار محارب">
 <meta property="og:locale" content="ar_EG">
-<meta property="og:title" content="${esc(title)}">
+<meta property="og:title" content="${esc(name)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${esc(image)}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="${url}">
+<link rel="icon" href="/favicon.ico">
 <link rel="canonical" href="${official}">
 <meta name="twitter:card" content="summary_large_image">
 <meta http-equiv="refresh" content="0;url=${target}">
