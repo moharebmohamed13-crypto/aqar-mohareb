@@ -79,8 +79,11 @@ export const chaletLines = (c) => {
 
 // ============ اسأل المالك: الشاليه فاضي في الأيام دي؟ من غير اسم العميل ولا رقمه ولا السعر ============
 export const plainPhone = (s) => digits(s).replace(/[^\d+]/g, '');
-export function askOwnerText({ code, unit = '', check_in, check_out, name = '' }) {
-  const n = Math.round((new Date(check_out) - new Date(check_in)) / 864e5) || 1; const w = String(name || '').trim();
+// brief: صاحبه، فالرسالة تفاصيل على طول من غير تحية ولا مقدمة
+export function askOwnerText({ code, unit = '', check_in, check_out, name = '', brief = false }) {
+  const n = Math.round((new Date(check_out) - new Date(check_in)) / 864e5) || 1;
+  if (brief) return [String(unit || '').trim() ? unitOf(code, unit) : code, `الوصول: ${DAY(check_in)}`, `المغادرة: ${DAY(check_out)}`, `الليالي: ${n.toLocaleString('ar-EG')}`, 'فاضي؟'].join('\n');
+  const w = String(name || '').trim();
   const hi = !w ? 'أهلًا بحضرتك' : /^(أ\/|ا\/|د\/|م\/|أستاذ|استاذ|mr\b|ms\b|mrs\b|ميس|مدام|مستر|دكتور|باشمهندس|حاج)/i.test(w) ? `أهلًا ${w}` : `أهلًا أ/ ${w}`;
   return [hi, '', `${unitOf(code, unit)} فاضي في الأيام دي؟`, '', `الوصول: ${DAY(check_in)}`, `المغادرة: ${DAY(check_out)}`, `الليالي: ${n.toLocaleString('ar-EG')}`].join('\n');
 }
@@ -103,10 +106,10 @@ export function ownerForm({ code, owner = {}, btn = 'احفظ', save, onok = () 
 }
 // بيفتح شات المالك على طول. لو رقمه مش متسجل بيسجله الأول. بيرجّع true لو اتفتح واتساب
 export async function askOwner({ code, check_in, check_out, owner = {}, save, sent }) {
-  const open = (o) => { let n = plainPhone(o.phone).replace(/\D/g, '').replace(/^00/, ''); if (n.startsWith('0')) n = `2${n}`; const x = encodeURIComponent(askOwnerText({ code, unit: o.unit, check_in, check_out, name: o.name }));
+  const open = (o) => { let n = plainPhone(o.phone).replace(/\D/g, '').replace(/^00/, ''); if (n.startsWith('0')) n = `2${n}`; const x = encodeURIComponent(askOwnerText({ code, unit: o.unit, check_in, check_out, name: o.name, brief: owner.brief }));
     if (/iPhone|iPad|iPod/.test(navigator.userAgent)) location.href = `whatsapp-smb://send?phone=${n}&text=${x}`; else window.open(`https://wa.me/${n}?text=${x}`, '_blank', 'noopener'); };
   let p; const go = (o) => { p = sent(); open(o); };
-  if (owner.phone && String(owner.unit || '').trim()) go(owner); else if (!(await ownerForm({ code, owner, btn: 'احفظ واسأله', save, onok: go }))) return false;
+  if (owner.phone && (owner.brief || String(owner.unit || '').trim())) go(owner); else if (!(await ownerForm({ code, owner, btn: 'احفظ واسأله', save, onok: go }))) return false;
   await p; return true;
 }
 // خانة «المبلغ اللي وصل»: الفرق بيترحل على الباقي عند الوصول قدام عينه

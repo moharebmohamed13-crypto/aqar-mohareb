@@ -1,7 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, ownerForm, contactUrl } from './comm.js?v=15';
+import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, ownerForm, contactUrl } from './comm.js?v=16';
 import { enMsgs, langPick } from './msg.js?v=1';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=40';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=78';
@@ -262,7 +262,7 @@ async function act(a, el) {
   if (a === 'omsg') { // لو العمولة ناقصة يحددها الأول
     if (MSG.commission == null) { const v = await askComm(false); if (v === null) return; const { error: e } = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: v }); if (e) return void await load('العمولة ما اتحفظتش، جرّب تاني.'); MSG.commission = v; drawAdmin(); }
     // كل البيانات جاية مع الصفحة نفسها، فمش محتاجة دخول على لوحة التحكم
-    let o = MSG.owner || {}; if (!o.phone || !o.unit) { const v = await ownerForm({ code: q.chalet.code, owner: o, btn: 'احفظ وكمّل', save: saveOwn }); if (!v) return; o = v; MSG.owner = v; if (ownBad) { drawAdmin(ownBad); ownBad = ''; } }
+    let o = MSG.owner || {}; if (!o.phone || (!o.unit && !o.brief)) { const v = await ownerForm({ code: q.chalet.code, owner: o, btn: 'احفظ وكمّل', save: saveOwn }); if (!v) return; o = v; MSG.owner = v; if (ownBad) { drawAdmin(ownBad); ownBad = ''; } }
     const N = MSG.nights || {}; const hk = Number(q.housekeeping) || 0;
     return ownerMsgBox(ownerText({ code: q.chalet.code, unit: o.unit, check_in: q.check_in, check_out: q.check_out, guests: q.guests, rent: Math.max((Number(q.total) || 0) - hk, 0), commission: MSG.commission, housekeeping: MSG.hk_mine ? 0 : hk, given: MSG.owner_given, wk: N.wk, wkP: N.wkP, we: N.we, weP: N.weP, ids: Number(MSG.ids_count) ? MSG.ids_key : '' }), o.phone, undefined, Number(MSG.ids_count) ? undefined : NO_IDS, () => { keep('owner_sent', { p_kind: 'owner' }).catch(() => {}); MSG.steps = { ...MSG.steps, owner: true }; drawAdmin(); });
   }

@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=40';
-import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl } from './comm.js?v=15';
+import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl } from './comm.js?v=16';
 import { enMsgs, langPick } from './msg.js?v=1';
 
 const app = document.getElementById('app');
@@ -716,8 +716,8 @@ async function chaletForm(id) {
     id ? sb.from('chalets').select('*, chalet_features(feature_id)').eq('id', id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const { data: gplaces } = await sb.from('guide_places').select('id, name, dist_min, dist_by').eq('is_visible', true).order('sort_order');
-  const [, ow] = res.data ? await Promise.all([withPriv(res.data), sb.from('owner_links').select('owner_name, owner_phone, unit_no, hk_mine').eq('chalet_id', res.data.id).maybeSingle()]) : [];
-  if (ow?.error) return fail(ow.error); const ownP = ow?.data?.owner_phone || ''; const ownU = ow?.data?.unit_no || ''; const ownK = ow?.data?.hk_mine ?? null; const ownN = res.data?.owner_name || ow?.data?.owner_name || '';
+  const [, ow] = res.data ? await Promise.all([withPriv(res.data), sb.from('owner_links').select('owner_name, owner_phone, unit_no, hk_mine, ask_brief').eq('chalet_id', res.data.id).maybeSingle()]) : [];
+  if (ow?.error) return fail(ow.error); const ownP = ow?.data?.owner_phone || ''; const ownU = ow?.data?.unit_no || ''; const ownK = ow?.data?.hk_mine ?? null; const ownB = !!ow?.data?.ask_brief; const ownN = res.data?.owner_name || ow?.data?.owner_name || '';
   const c = res.data || { offer_type: 'rent', status: 'available', is_visible: true, gallery: [], chalet_features: [] };
   if (id && !res.data) { main.innerHTML = '<div class="empty">الشاليه ده مش موجود</div>'; return; }
   if (!villages?.length) { main.innerHTML = '<div class="empty">لازم تضيف قرية الأول. <a href="#/villages/new">إضافة قرية</a></div>'; return; }
@@ -748,6 +748,7 @@ async function chaletForm(id) {
           <label class="field">اسم المالك<input name="owner_name" maxlength="80" value="${esc(ownN)}"></label>
           <label class="field">رقم واتساب المالك<input name="owner_phone" type="tel" inputmode="tel" dir="ltr" style="text-align:right" maxlength="20" value="${esc(ownP)}" placeholder="01xxxxxxxxx"></label>
           <label class="field">رقم الشاليه في القرية<input name="unit_no" maxlength="40" value="${esc(ownU)}"></label>
+          <label class="field">رسالة «اسأل المالك»<select name="ask_brief"><option value="0">بتحية واسمه</option><option value="1"${ownB ? ' selected' : ''}>تفاصيل على طول من غير تحية</option></select></label>
           <label class="field">الهاوس كيبنج لمين؟<select name="hk_mine"><option value="">لسه ما اتحددش</option><option value="0"${ownK === false ? ' selected' : ''}>للمالك</option><option value="1"${ownK === true ? ' selected' : ''}>ليك إنت</option></select></label>
         </section>
         <section class="box"><h2>التقسيم والمواصفات</h2>
@@ -868,8 +869,8 @@ async function chaletForm(id) {
       let cid = id;
       if (id) { const { error } = await sb.from('chalets').update(row).eq('id', id); if (error) throw error; }
       else { const { data, error } = await sb.from('chalets').insert(row).select('id').single(); if (error) throw error; cid = data.id; }
-      { const on = sOrNull(form.owner_name.value); const op = plainPhone(form.owner_phone.value) || null; const ou = sOrNull(form.unit_no.value); const hm = form.hk_mine.value === '' ? null : form.hk_mine.value === '1'; const { error: pe } = await savePriv(cid, { owner_name: on }); if (pe) throw pe;
-        if (on !== (ownN || null) || op !== (ownP || null) || ou !== (ownU || null) || hm !== ownK) { const { error: oe } = await saveOwner(cid, { owner_name: on, owner_phone: op, unit_no: ou, hk_mine: hm }); if (oe) throw oe; } }
+      { const on = sOrNull(form.owner_name.value); const op = plainPhone(form.owner_phone.value) || null; const ou = sOrNull(form.unit_no.value); const hm = form.hk_mine.value === '' ? null : form.hk_mine.value === '1'; const ab = form.ask_brief.value === '1'; const { error: pe } = await savePriv(cid, { owner_name: on }); if (pe) throw pe;
+        if (on !== (ownN || null) || op !== (ownP || null) || ou !== (ownU || null) || hm !== ownK || ab !== ownB) { const { error: oe } = await saveOwner(cid, { owner_name: on, owner_phone: op, unit_no: ou, hk_mine: hm, ask_brief: ab }); if (oe) throw oe; } }
       const chosen = fd.getAll('feat');
       const { error: d } = await sb.from('chalet_features').delete().eq('chalet_id', cid); if (d) throw d;
       if (chosen.length) { const { error: i } = await sb.from('chalet_features').insert(chosen.map((f) => ({ chalet_id: cid, feature_id: f }))); if (i) throw i; }
@@ -1484,10 +1485,10 @@ async function requestsView(open, ref) {
       sb.from('inquiries').select('*, chalets(id, code, title, title_en, price_night, weekend_price, cover_image)').eq('status', 'new').gte('check_in', t0).order('created_at', { ascending: false }).limit(200),
       sb.from('blocked_dates').select('chalet_id, day, inquiry_id').gte('day', t0).limit(5000),
       sb.from('chalets').select('id, code, title').eq('offer_type', 'rent').order('code'),
-      sb.from('owner_links').select('chalet_id, owner_name, owner_phone, unit_no'),
+      sb.from('owner_links').select('chalet_id, owner_name, owner_phone, unit_no, ask_brief'),
     ]);
     if (error) fail(error);
-    const OW = new Map((ow || []).map((x) => [x.chalet_id, x])); (data || []).forEach((r) => { const o = OW.get(r.chalet_id); r.owner = { name: o?.owner_name || '', phone: o?.owner_phone || '', unit: o?.unit_no || '' }; });
+    const OW = new Map((ow || []).map((x) => [x.chalet_id, x])); (data || []).forEach((r) => { const o = OW.get(r.chalet_id); r.owner = { name: o?.owner_name || '', phone: o?.owner_phone || '', unit: o?.unit_no || '', brief: !!o?.ask_brief }; });
     inqs = data || []; shut = new Map((bd || []).map((x) => [`${x.chalet_id}|${x.day}`, x.inquiry_id || 0]));
     if (ref) inqs.sort((a, b) => (b.ref === ref) - (a.ref === ref)); CHS = cs || [];
   };
@@ -2438,9 +2439,9 @@ const sendOwner = async (id, saved = () => {}, sent = () => {}) => {
   await loadHK();
   let { data: b, error } = await sb.from('bookings').select('*').eq('id', id).single(); if (error || !b) return fail(error || new Error('booking'));
   if (!hasCm(b)) { b = await askCm(b, 'حدد عمولتك الأول'); if (!b) return; saved(b); }
-  let { data: o } = b.chalet_id ? await sb.from('owner_links').select('owner_name, owner_title, owner_phone, unit_no').eq('chalet_id', b.chalet_id).maybeSingle() : { data: null };
+  let { data: o } = b.chalet_id ? await sb.from('owner_links').select('owner_name, owner_title, owner_phone, unit_no, ask_brief').eq('chalet_id', b.chalet_id).maybeSingle() : { data: null };
   const { data: z } = b.request_id ? await sb.from('booking_requests').select('inquiries(ids_key, id_docs(id))').eq('id', b.request_id).maybeSingle() : { data: null }; const iq = [z?.inquiries].flat()[0]; const ids = iq?.id_docs?.length ? iq.ids_key : '';
-  if (b.chalet_id && !(o?.owner_phone && o?.unit_no)) { const v = await ownerForm({ code: (b.chalet_label || '').split(' · ')[0], owner: { name: o?.owner_name || b.owner || '', unit: o?.unit_no || '', phone: o?.owner_phone || '' }, btn: 'احفظ وكمّل', save: (x) => saveOwnerForm(b.chalet_id, x) }); if (!v) return; o = { owner_phone: v.phone, unit_no: v.unit }; }
+  if (b.chalet_id && !(o?.owner_phone && (o?.unit_no || o?.ask_brief))) { const v = await ownerForm({ code: (b.chalet_label || '').split(' · ')[0], owner: { name: o?.owner_name || b.owner || '', unit: o?.unit_no || '', phone: o?.owner_phone || '' }, btn: 'احفظ وكمّل', save: (x) => saveOwnerForm(b.chalet_id, x) }); if (!v) return; o = { owner_phone: v.phone, unit_no: v.unit }; }
   ownerMsgBox(ownerText({ ids, unit: o?.unit_no, code: (b.chalet_label || '').split(' · ')[0], check_in: b.check_in, check_out: b.check_out, guests: b.guests, rent: b.rent_total, commission: b.my_commission, housekeeping: ownHk(b), given: ownGiven(b), wk: b.weekday_nights, wkP: b.weekday_price, we: b.weekend_nights, weP: b.weekend_price }), o?.owner_phone, undefined, iq && !ids ? NO_IDS : undefined, async () => { const { error: e } = await sb.from('bookings').update({ owner_sent_at: new Date().toISOString() }).eq('id', id); if (!e) sent(); });
 };
 // ملخص فترة لصاحب الشاليه: من الجرد، ومن تذكير أول الشهر في «النهارده»
