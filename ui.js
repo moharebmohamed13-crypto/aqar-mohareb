@@ -25,6 +25,13 @@ export function feesLine(c) {
   if (!c || c.offer_type === 'sale' || c.weekend_price == null || c.weekend_price === '' || Number(c.weekend_price) === Number(c.price_night)) return '';
   return `${tr('الويك إند', 'Weekend')} ${money(c.weekend_price)}`;
 }
+// سعر الموسم الجاي (زي رأس السنة) بسطر صغير تحت السعر، قبل ما العميل يختار أيامه
+export function seasonLine(c) {
+  if (!c || c.offer_type === 'sale') return '';
+  const t = iso(new Date());
+  const o = (Array.isArray(c._offers) ? c._offers : []).filter((x) => isSeason(x) && x.end_day >= t && Number(x.price) > 0).sort((a, b) => a.start_day.localeCompare(b.start_day))[0];
+  return o ? `${seasonName(o)}: ${money(o.price)} ${tr('لليلة', '/ night')}` : '';
+}
 // شاليه «اسأل عن الإتاحة»: الويب سايت ما يدّعيش إنه عارف أيامه الفاضية
 export const isAsk = (c) => !!c && c.offer_type === 'rent' && c.booking_mode === 'ask';
 let _avail = null;
@@ -401,7 +408,7 @@ export function chaletPreview(c, { onDates, detailsHref, villageName } = {}) {
       <div class="feat-grid" style="margin-top:12px">
         <div class="feat">${icon('bed')}${c.rooms != null ? (c.rooms === 0 ? 'استوديو' : `${num(c.rooms)} غرف`) : '—'}</div>
         <div class="feat">${icon('bath')}${c.bathrooms != null ? `${num(c.bathrooms)} حمام` : '—'}</div>
-        <div class="feat">${icon('users')}${c.max_guests ? `${num(c.max_guests)} أفراد` : '—'}</div>
+        <div class="feat">${icon('users')}${c.max_guests ? peopleW(c.max_guests) : '—'}</div>
         <div class="feat">${icon('eye')}${esc(c.view || '—')}</div>
       </div>
       ${feats.length ? `<div class="mini-tags" style="margin-top:10px">${feats.map((f) => `<span>${esc(f.name)}</span>`).join('')}</div>` : ''}
@@ -433,7 +440,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
   const maxG = c.max_guests || 10;
   let st = { from: from || null, to: to || null, guests: Math.min(guests, maxG) };
   const WD = EN ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['سبت', 'أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة'];
-  const nightsW = (n) => (EN ? `${num(n)} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ليالي`);
+  const nightsW = (n) => (EN ? `${num(n)} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`);
   // العروض الجاية: سطر واحد فوق التقويم بيشرحها، وأقل سعر بيظهر تحت
   const td0 = new Date(); const today0 = `${td0.getFullYear()}-${String(td0.getMonth() + 1).padStart(2, '0')}-${String(td0.getDate()).padStart(2, '0')}`;
   const OFFS = (Array.isArray(c._offers) ? c._offers : []).filter((o) => !isSeason(o) && o.end_day >= today0 && Number(o.price) > 0);
@@ -622,9 +629,12 @@ export function chaletTitle(c) {
   if (name && !/^[A-Za-z]{1,3}_?[A-Za-z]?\.?\d+$/.test(name)) return name;
   return [chaletHeadline(c), code].filter(Boolean).join(' · ');
 }
+// العدد والمعدود: فرد واحد، فردين، ٣ أفراد، ١١ فرد
+export const peopleW = (n) => (n === 1 ? 'فرد واحد' : n === 2 ? 'فردين' : `${num(n)} ${n < 11 ? 'أفراد' : 'فرد'}`);
+export const nightsN = (n) => (n === 1 ? 'ليلة واحدة' : n === 2 ? 'ليلتين' : `${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`);
 export function chaletSubline(c) {
   if (EN) return [c.max_guests ? `Sleeps ${c.max_guests}` : '', c.view ? `${vt(c.view)} view` : ''].filter(Boolean).join(' · ');
-  return [c.max_guests ? `يكفي ${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}` : '', c.view ? `فيو ${c.view}` : ''].filter(Boolean).join(' · ');
+  return [c.max_guests ? `يكفي ${peopleW(c.max_guests)}` : '', c.view ? `فيو ${c.view}` : ''].filter(Boolean).join(' · ');
 }
 
 // ---------- كارت الشاليه (النتائج، صفحة القرية، الرئيسية) ----------

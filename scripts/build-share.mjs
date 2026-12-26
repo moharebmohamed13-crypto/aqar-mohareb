@@ -70,7 +70,7 @@ for (const c of list) {
   const title = `${name} | عقار محارب`;
   const rent = c.offer_type === 'rent';
   const two = String(c.description || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 2).join(' ');
-  const desc = two ? (two.length > 200 ? `${two.slice(0, 200).replace(/\s+\S*$/, '')}…` : two) : [rent ? 'للإيجار' : 'للبيع', c.max_guests ? `يكفي ${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}` : '', c.view ? `فيو ${c.view}` : '', `كود ${c.code}`, 'راس سدر'].filter(Boolean).join(' · ');
+  const desc = two ? (two.length > 200 ? `${two.slice(0, 200).replace(/\s+\S*$/, '')}…` : two) : [rent ? 'للإيجار' : 'للبيع', c.max_guests ? `يكفي ${c.max_guests === 1 ? 'فرد واحد' : c.max_guests === 2 ? 'فردين' : `${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}`}` : '', c.view ? `فيو ${c.view}` : '', `كود ${c.code}`, 'راس سدر'].filter(Boolean).join(' · ');
   let image = abs(c.cover_image);
   if (sharp && c.cover_image) {
     try {

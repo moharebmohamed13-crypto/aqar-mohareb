@@ -1,7 +1,7 @@
 import { SHOW, sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged, startSb } from './lib.js?v=40';
-import { $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, calendarSheet, nightRate, stayPrice, parse, nightsBetween, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=76';
+import { $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, seasonLine, peopleW, calendarSheet, nightRate, stayPrice, parse, nightsBetween, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=77';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=20';
-import { placeSheet, mark } from './place.js?v=49';
+import { placeSheet, mark } from './place.js?v=50';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -136,6 +136,7 @@ function card(c) {
       ${feats.length ? `<div class="x-feats">${feats.map((f) => `<span>${esc(L(f, 'name'))}</span>`).join('')}</div>` : ''}
       ${c.offer_type === 'rent' && !mp && nextFree(c) ? `<p class="x-free">${esc(freeLabel(nextFree(c)))}</p>` : ''}
       <div class="x-price">${price}</div>
+      ${!mp && seasonLine(c) ? `<p class="x-fees">${esc(seasonLine(c))}</p>` : ''}
       ${!mp && feesLine(c) ? `<p class="x-fees">${esc(feesLine(c))}</p>` : ''}
       <span class="x-cta">${c.offer_type === 'sale' ? tr('اطلب معاينة', 'Request a viewing') : isAsk(c) ? tr('احجز الشاليه', 'Book this chalet') : tr('احجز هذا الشاليه', 'Book this chalet')}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>
     </a>
@@ -152,11 +153,16 @@ function drawTypes() {
   // «عروض خاصة»: خيار تحت الأنواع، وبيظهر بس لو في عروض شغالة
   const offN = ALL.filter(hasOff).length; $('.x-hero').dataset.off = offN ? '1' : '';
   if (st.rooms === 'off' && !offN) { st.rooms = 'all'; sync(); }
+  // كل شاليهات النوع ده أصغر من عدد الأفراد (مش محجوزة)
+  const small = (k) => stay && st.o === 'rent' && pool.filter((c) => fits(c, k)).every((c) => c.max_guests && c.max_guests < stay.guests);
   $('#types').innerHTML = [...ROOM_CH, ...(st.o === 'rent' && offN ? [OFF_CH] : [])].map(([k, l]) => {
     const n = pool.filter((c) => fits(c, k) && isFree(c)).length;
     if (!n && k !== 'all' && (!stay || k === 'off' || !pool.some((c) => fits(c, k)))) return '';
-    return `<button type="button" class="x-t${n ? '' : ' none'}${k === 'off' ? ' x-t-off' : ''}" role="radio" data-r="${k}" aria-checked="${String(st.rooms) === String(k)}"><b>${l}</b><small>${countW(n)}</small></button>`;
+    return `<button type="button" class="x-t${n ? '' : ' none'}${k === 'off' ? ' x-t-off' : ''}" role="radio" data-r="${k}" aria-checked="${String(st.rooms) === String(k)}"><b>${l}</b><small>${!n && small(k) ? tr('مش بتكفي العدد', 'Too small') : countW(n)}</small></button>`;
   }).join('');
+  // سطر بيشرح إن القايمة متفلترة بعدد الأفراد
+  const gn = $('#x-gn'); gn.hidden = !(st.o === 'rent' && stay && stay.guests > 2);
+  if (!gn.hidden) gn.textContent = EN ? `Showing chalets that sleep ${stay.guests} guests. Change the number or the dates any time.` : `بندوّر على شاليهات تكفي ${peopleW(stay.guests)}. غيّر العدد أو الأيام لو تحب.`;
 }
 
 function sync() {

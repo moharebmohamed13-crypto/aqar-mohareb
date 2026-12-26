@@ -1,8 +1,8 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=40';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletTitle, chaletSubline, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=76';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletTitle, chaletSubline, peopleW, nightsN, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=77';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=20';
-import { placeSheet, mark } from './place.js?v=49';
+import { placeSheet, mark } from './place.js?v=50';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -113,7 +113,7 @@ if (!c) {
     ['area', c.area_m2 ? `${num(c.area_m2)} ${tr('م²', 'm²')}` : null, ''],
     ['floor', vt(c.floor), ''],
     ['eye', c.view ? (EN ? `${vt(c.view)} view` : `فيو ${c.view}`) : null, ''],
-    ['users', c.max_guests ? num(c.max_guests) : null, tr('أفراد', 'guests')],
+    ['users', c.max_guests ? (EN ? num(c.max_guests) : peopleW(c.max_guests)) : null, EN ? 'guests' : ''],
   ].filter((x) => x[1]);
 
   // تعليمات الإقامة (بتتعدل من لوحة التحكم ← النصوص)
@@ -181,7 +181,7 @@ if (!c) {
       </div>
       <div class="c-side">
         <div class="dock"><div class="wrap">
-          <div class="p">${rent ? `<b>${n ? money(pr.total) : (() => { const om = Math.min(...(c._offers || []).filter((o) => o.kind !== 'season').map((o) => Number(o.price)).filter((x) => x > 0)); return om < Number(c.price_night) ? `${tr('من ', 'From ')}${money(om)}` : money(c.price_night); })()}</b><small>${n ? `${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.deposit ? ` + ${tr('تأمين', 'deposit')} ${money(pr.deposit)}` : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
+          <div class="p">${rent ? `<b>${n ? money(pr.total) : (() => { const om = Math.min(...(c._offers || []).filter((o) => o.kind !== 'season').map((o) => Number(o.price)).filter((x) => x > 0)); return om < Number(c.price_night) ? `${tr('من ', 'From ')}${money(om)}` : money(c.price_night); })()}</b><small>${n ? `${EN ? `${n} ${n === 1 ? 'night' : 'nights'}` : nightsN(n)}${pr.deposit ? ` + ${tr('تأمين', 'deposit')} ${money(pr.deposit)}` : ''}` : tr('/ الليلة', '/ night')}</small>` : `<b>${money(c.price_total)}</b><small>${c.down_payment ? `${tr('مقدم', 'Down payment')} ${money(c.down_payment)}` : tr('السعر الإجمالي', 'Total price')}</small>`}</div>
           ${can ? `<button class="btn btn-dark am-cta" type="button" data-req>${esc(ASK ? tr('احجز', 'Book') : rent ? T('btnRequest') : T('btnViewing'))}</button>` : `<span class="badge b-off" style="padding:8px 12px">${c.status === 'sold' ? tr('تم البيع', 'Sold') : tr('غير متاح حاليًا', 'Not available')}</span>`}
           <a class="btn btn-soft" href="${waLink(s, ASK ? askMsg(stay) : (stay ? `${tr('أهلًا، عندي سؤال عن الشاليه ده', 'Hello, I have a question about this chalet')}\n\n${stayLines(stay)}` : waMessage(s, c, v)))}" target="_blank" rel="noopener" aria-label="${tr('تواصل عبر واتساب', 'WhatsApp')}">${icon('whatsapp')}</a>
         </div></div>
@@ -382,7 +382,7 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
       <div class="sheet-top"><h2>${title}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
       <form class="sheet-pad rq-form" id="rq" novalidate>
         <div class="sum"><img src="${esc(thumb(c.cover_image))}" alt=""><div><b>${esc(EN && !c.title_en ? chaletHeadline(c) : L(c, 'title'))}</b><span>${esc(v.name || '')} · ${esc(c.code)}</span>
-          ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)}، ${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}، ${num(stay.guests)} ${tr('أفراد', 'guests')}</span><b>${money(pr.total)}${pr.hk ? ` <small style="font-weight:400;color:var(--muted)">${tr('شامل هاوس كيبنج', 'incl. housekeeping')}</small>` : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
+          ${stay ? `<span style="color:var(--ink)">${fmtRange(stay.from, stay.to)}، ${EN ? `${n} ${n === 1 ? 'night' : 'nights'}` : nightsN(n)}، ${EN ? `${stay.guests} guests` : peopleW(stay.guests)}</span><b>${money(pr.total)}${pr.hk ? ` <small style="font-weight:400;color:var(--muted)">${tr('شامل هاوس كيبنج', 'incl. housekeeping')}</small>` : ''}</b>` : `<b>${money(c.price_total)}</b>`}</div></div>
         ${stay ? `<button type="button" class="rq-recal" data-recal>${calIcon()} ${tr('تعديل التواريخ أو عدد الأفراد', 'Change dates or guests')}</button>` : ''}
         ${stay ? `<div class="price-note-box" style="margin:0">${esc(T('checkin'))} · ${esc(T('checkout'))}</div>` : ''}
         ${pr && pr.nights ? `<div class="rows pay-rows">${pr.hk ? `<div><span>${tr('الإيجار', 'Rent')} (${num(pr.nights)} ${tr(pr.nights === 1 ? 'ليلة' : pr.nights === 2 ? 'ليلتين' : 'ليالي', pr.nights === 1 ? 'night' : 'nights')})</span><b>${money(pr.rent)}</b></div><div><span>+ ${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(pr.hk)}</b></div>` : ''}${payRowsHtml(pr)}</div>` : ''}
@@ -490,7 +490,7 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
         <p>${tr('رقم الطلب', 'Request')} <b style="color:var(--ink)">#${esc(id)}</b><br>${EN ? `We will contact you on your number ${esc(phone)}.` : `هنتواصل معاك على رقمك <bdi dir="ltr">${esc(phone)}</bdi>.`}${mailSent ? `<br>${EN ? `We sent a link to ${esc(email)} to follow your booking.` : `بعتنالك لينك على <bdi dir="ltr">${esc(email)}</bdi> تتابع منه حجزك.`}` : ''}</p>
         <div class="rows done-sum">
           ${row(tr('الشاليه', 'Chalet'), `${esc(c.code)}${v.name ? ` · ${esc(v.name)}` : ''}`)}
-          ${stay ? row(tr('التواريخ', 'Dates'), `${esc(fmtRange(stay.from, stay.to))} <small>${num(n)} ${tr(n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : 'ليالي', n === 1 ? 'night' : 'nights')}</small>`) + row(tr('الأفراد', 'Guests'), num(stay.guests)) : ''}
+          ${stay ? row(tr('التواريخ', 'Dates'), `${esc(fmtRange(stay.from, stay.to))} <small>${EN ? `${n} ${n === 1 ? 'night' : 'nights'}` : nightsN(n)}</small>`) + row(tr('الأفراد', 'Guests'), num(stay.guests)) : ''}
           ${pr && pr.deposit ? row(tr('الإيجار', 'Rent'), money(pr.total)) + row(tr('+ تأمين بيرجعلك عند الخروج', '+ Deposit, refunded at check-out'), money(pr.deposit)) : ''}
           ${pr ? row(tr('الإجمالي', 'Total'), money(pr.due)) : !rent ? row(tr('السعر', 'Price'), money(c.price_total)) : ''}
           ${dep ? row(tr('عربون تأكيد الحجز بإنستا باي بعد التواصل', 'Confirmation deposit via InstaPay, after we contact you'), money(dep)) + row(tr('الباقي عند الوصول', 'Paid on arrival'), money(pr.rest)) : ''}

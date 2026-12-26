@@ -32,16 +32,16 @@
   window.__ps = get('site').then(function (d) { return d && d[0] ? d[0] : null; });
   window.__pc = get('chalets'); window.__sd = { offers: get('offers'), villages: get('villages'), avail: get('avail') }; })();
 </script>
-<link rel="modulepreload" href="lh.js?v=113">
+<link rel="modulepreload" href="lh.js?v=114">
 <link rel="modulepreload" href="lib.js?v=40">
-<link rel="modulepreload" href="ui.js?v=76">
+<link rel="modulepreload" href="ui.js?v=77">
 <link rel="modulepreload" href="guest.js?v=20">
-<link rel="modulepreload" href="place.js?v=49">
+<link rel="modulepreload" href="place.js?v=50">
 
 <link rel="preload" as="font" type="font/woff2" href="fonts/plex-ar-400.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/amiri-ar-400.woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css?v=1">
-<link rel="stylesheet" href="app.css?v=210">
+<link rel="stylesheet" href="app.css?v=211">
 <script>/* الموسم: نجهّز مكانه من أول لحظة عشان الصفحة ما تتحركش (نفس تواريخ season.js) */
 (function(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)},t=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if((t>='2026-12-15'&&t<='2027-01-07')||/[?&]season=1\b/.test(location.search)){document.documentElement.classList.add('ssn-on');document.write('<link rel="stylesheet" href="css/season.css?v=18">')}})();</script>
 <script type="module" src="season.js?v=20"></script>
@@ -66,6 +66,7 @@
     <div class="x-search" id="x-search">
       <div class="x-tabs" role="tablist"><button type="button" role="tab" data-o="rent" aria-selected="true" data-en="Rent">للإيجار</button><button type="button" role="tab" data-o="sale" aria-selected="false" data-en="Buy">للتمليك</button></div>
       <div class="x-strip x-types" id="types" role="radiogroup" aria-label="نوع الشاليه" data-en-aria="Chalet type"><button type="button" class="x-t" role="radio" data-r="all" aria-checked="true"><b data-en="All">الكل</b><small>&nbsp;</small></button><button type="button" class="x-t" role="radio" data-r="0" aria-checked="false"><b data-en="Studio">استوديو</b><small>&nbsp;</small></button><button type="button" class="x-t" role="radio" data-r="1" aria-checked="false"><b data-en="1 bedroom">غرفة</b><small>&nbsp;</small></button><button type="button" class="x-t" role="radio" data-r="2" aria-checked="false"><b data-en="2 bedrooms">غرفتين</b><small>&nbsp;</small></button><button type="button" class="x-t" role="radio" data-r="3" aria-checked="false"><b data-en="3 bedrooms">٣ غرف</b><small>&nbsp;</small></button><button type="button" class="x-t" role="radio" data-r="4" aria-checked="false"><b data-en="Villa">فيلا</b><small>&nbsp;</small></button><button type="button" class="x-t x-t-off" role="radio" data-r="off" aria-checked="false"><b data-en="Special offers">عروض خاصة</b><small>&nbsp;</small></button></div>
+      <p class="x-gn" id="x-gn" aria-live="polite" hidden></p>
       <button type="button" class="x-when" id="x-when"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg><span><b data-en="Choose your dates">اختار أيام الحجز</b><small></small></span><u></u><svg class="go" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
     </div>
   </section>
@@ -117,6 +118,6 @@
 </nav>
 <a class="x-see" id="x-see" href="#res" hidden></a>
 <footer id="contact"></footer>
-<script type="module" src="lh.js?v=113"></script>
+<script type="module" src="lh.js?v=114"></script>
 </body>
 </html>

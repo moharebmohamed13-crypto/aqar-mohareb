@@ -4,7 +4,7 @@
 import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, ownerForm, contactUrl } from './comm.js?v=15';
 import { enMsgs, langPick } from './msg.js?v=1';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=40';
-import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=76';
+import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=77';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 import { me, saveMe, addReq } from './guest.js?v=20';
 

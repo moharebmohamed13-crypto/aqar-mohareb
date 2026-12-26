@@ -2056,3 +2056,22 @@ html.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-lng2.x-lng2 { opacity: 1 !i
 
 /* أول الصفحة على الموبايل: اللغة واللوجو أعلى شوية، واللي تحتهم ثابت مكانه */
 @media (max-width: 899px) { html.nx.nx.nx.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-top.x-top.x-top { padding-top: 18px !important; } html.nx.nx.nx.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-lng2.x-lng2 { margin: 0 0 16px !important; } html.nx.nx.nx.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-in.x-in.x-in { margin-top: 22px !important; } }
+
+/* سطر عدد الأفراد تحت أنواع الشاليهات */
+.x-gn { margin: 10px auto 4px; padding: 0 20px; max-width: 560px; font-size: 14px; line-height: 1.6; text-align: center; color: #5C6155; } .x-gn[hidden] { display: none; }
+
+/* أول شاشة على الموبايل: كل حاجة أقرب لبعض عشان أيقونات التواصل وأول شاليه يبانوا من غير سكرول */
+@media (max-width: 899px) {
+  html.nx.nx.nx.nx.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-top.x-top.x-top { padding-top: 14px !important; }
+  html.nx.nx.nx.nx.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-lng2.x-lng2 { margin: 0 0 10px !important; }
+  html.nx.nx.nx.nx.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-brand.x-brand img { width: 54px !important; height: 62px !important; margin-bottom: 8px !important; }
+  html.nx.nx.nx.nx.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-in.x-in.x-in { margin: 14px 0 10px !important; } .x-where.x-where.x-where { margin-top: 0; }
+  html.ssn-on .x-27 svg { top: -26px; }
+  html.nx.nx.nx.nx.nx.nx body.lux #res .x-head { margin-bottom: 8px !important; } html.nx.nx.nx.nx.nx.nx body.lux #res .x-head h2 { font-size: 26px !important; line-height: 34px !important; }
+  html.nx.nx.nx.nx.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] #x-search .x-types { gap: 2px 6px !important; padding: 8px 20px 0 !important; }
+  html.nx.nx.nx.nx.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] #x-search .x-types .x-t { height: 48px !important; }
+  html.nx.nx.nx.nx.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] #x-search .x-types .x-t.x-t-off { height: 36px !important; }
+  .x-gn { margin: 4px auto 0; }
+  .x-soch.x-soch.x-soch.x-soch { margin-top: 12px; font-size: 20px; line-height: 28px; }
+  html.nx.nx.nx.nx.nx.nx body.lux .x-soc { margin-top: 6px !important; } html.nx.nx.nx.nx.nx.nx body.lux .x-soc:not([hidden]) + #res { padding-top: 4px !important; }
+}
