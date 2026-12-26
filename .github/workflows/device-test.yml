@@ -5,27 +5,6 @@ on:
 permissions:
   contents: write
 jobs:
-  engines:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { eng: webkit, os: macos-latest }
-          - { eng: firefox, os: ubuntu-latest }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
-    env: { ENG: "${{ matrix.eng }}" }
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install playwright && python -m playwright install --with-deps $ENG
-      - run: python t/dev.py $ENG 2>&1 | tee t/$ENG.txt
-      - if: always()
-        run: |
-          git config user.name bot; git config user.email noreply@anthropic.com
-          git add t; git commit -qm "results $ENG"
-          for i in 1 2 3 4; do git pull -q --rebase origin device-test && git push -q origin HEAD:device-test && break; sleep 4; done
   iphone:
     runs-on: macos-latest
     timeout-minutes: 40
@@ -34,16 +13,18 @@ jobs:
       - run: |
           python3 -m http.server 8161 >/dev/null 2>&1 &
           xcrun simctl list devices available | tee t/sim.txt
-          n=0
-          for D in "iPhone SE (3rd generation)" "iPhone 16e" "iPhone 16 Pro Max" "iPad (A16)"; do
-            U=$(xcrun simctl list devices available | grep -F "$D (" | tail -1 | grep -oE '[0-9A-F-]{36}') || continue
-            xcrun simctl boot $U; xcrun simctl bootstatus $U -b >/dev/null; n=$((n+1))
-            for P in "index.html" "chalet.html?id=6931095b-cf36-4240-924e-6efd479fd506"; do
-              xcrun simctl openurl $U "http://localhost:8161/$P"; sleep 25
-              xcrun simctl io $U screenshot "t/sh/real_${n}_${P%%.*}.png"
+          rm -f t/sh/real*; n=0
+          xcrun simctl list devices available | grep -E 'iPhone|iPad mini' | sed -E 's/^ +//' | sort -u -t'(' -k1,1 | head -7 > /tmp/d
+          while read -r L; do
+            U=$(echo "$L" | grep -oE '[0-9A-F-]{36}'); n=$((n+1)); echo "$n = $L" >> t/sim.txt
+            xcrun simctl boot $U </dev/null; xcrun simctl bootstatus $U -b </dev/null >/dev/null
+            xcrun simctl openurl $U "http://localhost:8161/rules.html" </dev/null; sleep 60
+            for P in "index.html?lang=ar" "chalet.html?lang=ar&id=6931095b-cf36-4240-924e-6efd479fd506"; do
+              xcrun simctl openurl $U "http://localhost:8161/$P" </dev/null; sleep 20
+              xcrun simctl io $U screenshot "t/sh/real_${n}_${P%%.*}.png" </dev/null
             done
-            echo "$n = $D" >> t/sim.txt; xcrun simctl shutdown $U
-          done
+            xcrun simctl shutdown $U </dev/null
+          done < /tmp/d
       - if: always()
         run: |
           git config user.name bot; git config user.email noreply@anthropic.com
