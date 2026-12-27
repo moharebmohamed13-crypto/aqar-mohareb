@@ -1,7 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, ownerForm, contactUrl } from './comm.js?v=16';
+import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, priceBox, ownerForm, contactUrl } from './comm.js?v=17';
 import { enMsgs, langPick } from './msg.js?v=1';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=40';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=78';
@@ -186,7 +186,8 @@ const ownPage = ({ title, steps = '', note = '', bill = '', main = '', more = ''
   </div>${main ? `<div class="ow-bar"><div>${WA.test(main) ? pick : ''}${main}</div></div>` : ''}`;
 };
 const billHtml = () => { const tot = Number(q.total) || 0; const dep = Number(q.deposit) || 0; const arb = Number(q.arboun) || 0; const r = (l, v, k = '') => `<div class="ow-r ${k}"><span>${l}</span><b>${money(v)}</b></div>`;
-  return `<section class="ow-c">${r('إجمالي الإيجار', tot)}${dep ? r('تأمين بيرجع عند الخروج', dep) + r('الإجمالي', tot + dep) : ''}${r('الباقي عند الوصول', tot + dep - arb)}${r(paid ? 'العربون وصل' : 'العربون', arb, 'big')}</section>`; };
+  const np = Number(MSG.night_price) || 0;
+  return `<section class="ow-c">${np ? r('سعر الليلة المتفق عليه', np) : ''}${r('إجمالي الإيجار', tot)}${dep ? r('تأمين بيرجع عند الخروج', dep) + r('الإجمالي', tot + dep) : ''}${r('الباقي عند الوصول', tot + dep - arb)}${r(paid ? 'العربون وصل' : 'العربون', arb, 'big')}</section>${row?.status === 'new' ? `<div class="ow-m">${btn('price', 'غيّر سعر الليلة', 'btn-soft')}</div>` : ''}`; };
 const commHtml = () => `<section class="ow-c"><div class="ow-r"><span>عمولتك</span><b>${MSG.commission == null ? 'لسه ما اتحددتش' : money(MSG.commission)}</b></div></section>`;
 const stepsHtml = (at) => `<ol class="ow-s">${['متاح', 'الرد', 'العربون', 'تم الحجز'].map((x, i) => `<li class="${i < at ? 'ok' : i === at ? 'now' : ''}"><i>${i < at ? sv(CK) : num(i + 1)}</i>${x}</li>`).join('')}</ol>`;
 const noteHtml = (a, b = '') => `<div class="ow-n"><span>${a}</span>${b ? `<b>${b}</b>` : ''}</div>`;
@@ -238,6 +239,19 @@ const askComm = (pay) => new Promise((res) => {
   f.onsubmit = (e) => { const ar = ax ? ax.read() : null; if (ar?.err) { e.preventDefault(); er.textContent = ar.err; er.hidden = false; ax.focus(); return; } const r = cx.read(); if (r.err) { e.preventDefault(); er.textContent = r.err; er.hidden = false; cx.focus(); return; } out = ax ? { cm: r.v, arb: ar.v } : r.v; };
   d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; d.showModal(); (ax || cx).focus();
 });
+// سعر الحجز ده بس. سعر الويب سايت زي ما هو
+const askPrice = () => new Promise((res) => {
+  const d = document.createElement('dialog'); d.className = 'ow-d'; let out = null; const nights = nightsBetween(q.check_in, q.check_out); const site = Number(MSG.site_rent) || 0;
+  d.innerHTML = `<form method="dialog"><h2>سعر الليلة في الحجز ده</h2><p>سعر الويب سايت ما بيتغيرش. لو سبت سعر العميل فاضي، يرجع لسعر الويب سايت: ${money(site)} لـ ${nightsW(nights)}.</p><div data-pbx></div><p class="err" role="alert" hidden></p><button class="btn btn-dark btn-block" value="ok">احفظ</button><button class="btn btn-soft btn-block" type="button" data-x>رجوع</button></form>`;
+  document.body.appendChild(d); const er = d.querySelector('.err'); let warned = false; const go = d.querySelector('button[value]');
+  const px = priceBox(d.querySelector('[data-pbx]'), { night: MSG.night_price, owner: MSG.owner_price, nights, hk: Number(q.housekeeping) || 0, deposit: Number(q.deposit) || 0, site });
+  d.querySelector('form').oninput = () => { warned = false; er.hidden = true; go.textContent = 'احفظ'; };
+  d.querySelector('form').onsubmit = (e) => { const r = px.read(); const stop = (t) => { e.preventDefault(); er.textContent = t; er.hidden = false; };
+    if (r.err) { px.focus(); return stop(r.err); }
+    if (r.mine < 0 && !warned) { warned = true; go.textContent = 'احفظ برضه'; return stop('السعر ده أقل من سعر المالك. متأكد؟'); }
+    out = { p_night: r.night, p_owner: r.owner }; };
+  d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; d.showModal(); px.focus();
+});
 const sumOf = () => ({ full: Number(q.arboun) || 0, total: Number(q.total) || 0, deposit: Number(q.deposit) || 0 });
 let ownBad = ''; const saveOwn = (o) => keep('owner_contact', { p_phone: o.phone, p_name: o.name || null, p_unit: o.unit || null }).catch(() => { ownBad = 'بيانات المالك ما اتحفظتش، جرّب تاني.'; });
 const askArb = () => new Promise((res) => {
@@ -257,6 +271,7 @@ async function act(a, el) {
       save: saveOwn, sent: () => keep('owner_sent', { p_kind: 'ask' }).catch(() => {}) });
     if (went) { await load(ownBad); ownBad = ''; } return;
   }
+  if (a === 'price') { const v = await askPrice(); if (!v) return; const { error: e } = await sb.rpc('owner_price', { p_key: ownKey(), ...v }); await load(e ? 'السعر ما اتغيرش، جرّب تاني.' : ''); return; }
   if (a === 'arb') { const v = await askArb(); if (v === null) return; const { error: e } = await sb.rpc('owner_paid', { p_key: ownKey(), p_amount: v }); await load(e ? 'العربون ما اتعدلش، جرّب تاني.' : ''); return; }
   let cm = null; let got = 0;
   if (a === 'omsg') { // لو العمولة ناقصة يحددها الأول

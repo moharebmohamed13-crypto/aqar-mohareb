@@ -121,3 +121,13 @@ export function arbBox(host, { full, total, deposit }) {
   const show = () => { const r = read(); l.textContent = r.err || 'الباقي عند الوصول'; v.textContent = r.err ? '—' : f0(total + deposit - r.v); };
   i.addEventListener('input', show); show(); return { read, focus: () => { i.focus(); i.select(); } };
 }
+// سعر الليلة المتفق عليه في الحجز ده بس. سعر المالك لمحارب لوحده، ومنه بيبان هيفضله كام
+export function priceBox(host, { night, owner, nights, hk, deposit, site }) {
+  if (!document.getElementById('cmx-css')) { const s = document.createElement('style'); s.id = 'cmx-css'; s.textContent = css; document.head.append(s); }
+  host.classList.add('cmx'); host.innerHTML = `<div class="cmx-2"><label>سعر الليلة للعميل<input data-pn inputmode="numeric" autocomplete="off" value="${Number(night) || ''}" placeholder="${f0(Math.round(site / nights))}"></label><label>سعر المالك لليلة<input data-po inputmode="numeric" autocomplete="off" value="${Number(owner) || ''}" placeholder="اختياري"></label></div>${['إيجار الليالي', 'الإجمالي بالهاوس والتأمين', 'العربون', 'هيفضلك'].map((x) => `<div class="cmx-r"><span>${x}</span><b></b></div>`).join('')}`;
+  const [pn, po] = host.querySelectorAll('input'); const v = [...host.querySelectorAll('.cmx-r b')]; const val = (i) => { const x = digits(i.value); return x === '' ? null : /^\d+$/.test(x) ? Number(x) : NaN; };
+  const read = () => { const a = val(pn); const b = val(po); if (Number.isNaN(a) || a === 0 || a > 1e6) return { err: 'اكتب سعر الليلة صح' }; if (Number.isNaN(b) || b > 1e6) return { err: 'اكتب سعر المالك صح' };
+    const rent = a == null ? site : a * nights; return { night: a, owner: b || null, rent, mine: b ? rent - b * nights : null }; };
+  const show = () => { const r = read(); const x = r.err ? ['—', '—', '—', '—'] : [f0(r.rent), f0(r.rent + hk + deposit), r.night == null ? 'زي الويب سايت' : f0(r.night), r.mine == null ? '—' : r.mine < 0 ? `أقل من المالك بـ ${f0(-r.mine)}` : f0(r.mine)]; v.forEach((b, i) => { b.textContent = x[i]; }); };
+  [pn, po].forEach((i) => i.addEventListener('input', show)); show(); return { read, focus: () => { pn.focus(); pn.select(); } };
+}
