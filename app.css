@@ -2078,3 +2078,22 @@ html.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-lng2.x-lng2 { opacity: 1 !i
 
 .bk-g .bk-gn { margin-top: 8px; font-size: 14px; color: #4A5541; }
 @media (max-width: 899px) { html[lang="en"] .dock .p small { white-space: nowrap; } html.nx.nx.nx.nx[lang="en"] body.lux .c-side .dock .btn.btn-dark { min-width: 88px !important; padding-inline: 14px !important; } }
+
+/* الصور كاملة من غير قص: إطار مربع ثابت، والفراغ بلون خلفية الصفحة (28 ديسمبر 2026) */
+html.nx body.lux .x-card .media.media, html.nx body.lux .v-list .media.media, html.nx.nx.nx body.lux .c-layout .gal.slider { background: #F8F6F0 !important; }
+html.nx.nx.nx body.lux .x-card .mslides img, html.nx.nx.nx body.lux .v-list .mslides img, html.nx.nx.nx body.lux .c-layout .slider .slides img { object-fit: contain !important; }
+html.nx.nx.nx body.lux .ph-grid img, html.nx.nx.nx body.lux .ph-grid button:first-child img { aspect-ratio: 1 / 1; object-fit: contain; background: #F1EDE2; }
+@media (max-width: 899px) {
+  html.nx.nx.nx.nx body.lux .x-card .media, html.nx.nx.nx.nx body.lux .v-list .media { aspect-ratio: 1 / 1 !important; max-height: 600px; }
+  html.nx.nx.nx.nx body.lux .c-layout .gal.slider { height: min(100vw, 600px) !important; }
+  html.nx.nx.nx #page > .wrap > .skel { min-height: min(100vw, 600px) !important; }
+  .x-skel i, .v-skel-cards i { aspect-ratio: 1 / 1; max-height: 600px; }
+}
+@media (min-width: 900px) {
+  html.nx.nx.nx body.lux .x-card .media { height: 480px; min-height: 0; align-self: center; }
+  html.nx.nx.nx body.lux .c-layout .gal.slider { height: 560px !important; }
+}
+/* الأيقونات والأسهم تبان على الصورة وعلى الفراغ */
+html.nx.nx.nx.nx body.lux .x-card .media .x-fav.x-fav, html.nx.nx.nx.nx body.lux .media .marr.marr { color: #3F4937 !important; filter: none !important; background: radial-gradient(circle at center, rgba(248,246,240,.9) 0 17px, transparent 17.5px) !important; }
+html.nx.nx.nx body.lux .media .mdots i, html.nx.nx.nx body.lux .c-layout .sdots i { background: #B9B8A6; box-shadow: 0 0 0 1px rgba(248,246,240,.85); }
+html.nx.nx.nx body.lux .media .mdots i.on, html.nx.nx.nx body.lux .c-layout .sdots i.on { background: #4A5541; }
