@@ -458,6 +458,20 @@ async function postBox(c, all = []) {
   });
 }
 
+// أنواع الوحدات: نفس تقسيم الرئيسية عند العميل
+const UNITS = [[0, 'ستوديو'], [1, 'غرفة'], [2, 'غرفتين'], [3, '٣ غرف'], [4, 'فيلا']];
+const unitKind = (c) => (c.is_villa || Number(c.rooms) >= 4 ? 4 : c.rooms == null ? null : Number(c.rooms));
+// الأسماء الإنجليزي بتتلاقى لو اتكتبت عربي زي ما بتتنطق: «ماونتن» = Mountain
+const SND = { ب: 'b', پ: 'b', p: 'b', ت: 't', ط: 't', ث: 's', س: 's', ص: 's', ز: 's', ظ: 's', ذ: 's', z: 's', ج: 'g', غ: 'g', j: 'g', ح: 'h', ه: 'h', خ: 'k', ك: 'k', ق: 'k', q: 'k', c: 'k', د: 'd', ض: 'd', ر: 'r', ش: '$', ف: 'f', ڤ: 'f', v: 'f', ل: 'l', م: 'm', ن: 'n' };
+const sound = (x) => String(x || '').toLowerCase().replace(/sh|ch/g, '$').replace(/ph/g, 'f').replace(/x/g, 'ks').replace(/c(?=[eiy])/g, 's').replace(/([^\s\d])\1+/g, '$1').replace(/[aeiouwyاأإآىيوؤئءعة]/g, '').replace(/[^\s]/g, (h) => SND[h] || (/[a-z$]/.test(h) ? h : ''));
+function findChalets(list, text) {
+  const words = String(text || '').trim().split(/\s+/).map(plain).filter(Boolean); if (!words.length) return list;
+  const hay = (c) => { const k = unitKind(c); return plain([c.title, c.title_en, c.code, k == null ? '' : UNITS[k][1]].join('|')) + `|${plain(String(c.code).replace(/(\D)0+(?=\d)/g, '$1'))}`; };
+  const hit = list.filter((c) => { const h = hay(c); return words.every((w) => h.includes(w)); }); if (hit.length || !/[\u0600-\u06FF]/.test(text)) return hit;
+  const snd = sound(text).split(/\s+/).filter(Boolean); if (!snd.length || snd.join('').length < 2) return [];
+  return list.filter((c) => { const w = sound(`${c.title} ${c.code}`).split(/\s+/); return snd.every((q) => w.some((y) => y.startsWith(q))); });
+}
+let CLF = null; // البحث بيفضل زي ما هو لما تفتح شاليه وترجع
 async function chaletsList() {
   const main = shell('chalets', '<div class="skeleton"></div>');
   const [{ data: chalets, error }, { data: villages }, { data: olinks }] = await Promise.all([
@@ -467,30 +481,35 @@ async function chaletsList() {
   ]);
   const OL = new Map((olinks || []).map((x) => [x.chalet_id, x.token]));
   if (error) return fail(error);
-  const f = { q: '', village: '', type: '', status: '' };
+  const NOF = { q: '', village: '', type: '', status: '', unit: '' }; const f = CLF = { ...NOF, ...CLF };
   const cnt = (f) => num(chalets.filter(f).length); const vs = (villages || []).filter((v) => chalets.some((c) => c.village_id === v.id));
   main.innerHTML = `
     <div class="sh-top"><a class="btn btn-dark" href="#/chalets/new">${PLUS} شاليه جديد</a><button class="btn btn-outline" type="button" id="lighten">خفّف الصور</button></div>
-    <input type="search" class="sh-q" placeholder="دور بالكود أو العنوان" aria-label="بحث" data-f="q">
+    <input type="search" class="sh-q" placeholder="دور باسم الشاليه أو الكود" aria-label="دور على شاليه" data-f="q" autocomplete="off" enterkeyhint="search">
+    <div class="ut" role="group" aria-label="نوع الوحدة"></div>
     <div class="cl-f">
       ${vs.length > 1 ? `<select data-f="village" aria-label="القرية"><option value="">كل القرى</option>${vs.map((v) => `<option value="${v.id}">${esc(v.name)}</option>`).join('')}</select>` : ''}
       <select data-f="type" aria-label="نوع العرض"><option value="">بيع وإيجار (${num(chalets.length)})</option><option value="rent">إيجار (${cnt((c) => c.offer_type === 'rent')})</option><option value="sale">بيع (${cnt((c) => c.offer_type === 'sale')})</option></select>
       <select data-f="status" aria-label="الحالة"><option value="">كل الحالات</option><option value="available">متاح</option><option value="reserved">محجوز</option><option value="sold">تم البيع</option><option value="hidden">مخفي (${cnt((c) => !c.is_visible)})</option></select></div>
+    <div class="ut-n"><span aria-live="polite"></span><button class="linklike" type="button">امسح الاختيارات</button></div>
     <div id="rows" class="cl"></div>`;
-  const rows = $('#rows', main);
+  const rows = $('#rows', main); const ut = $('.ut', main); const utn = $('.ut-n', main);
+  const show = () => $$('[data-f]', main).forEach((el) => { el.value = f[el.dataset.f]; if (el.selectedIndex === -1) { f[el.dataset.f] = ''; el.value = ''; } });
+  show();
   const draw = () => {
     const op = new Set($$('.cl-m[open]', rows).map((d) => d.closest('[data-id]').dataset.id));
-    const q = f.q.toLowerCase();
-    const list = chalets.filter((c) =>
-      (!q || c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q)) &&
+    const base = findChalets(chalets, f.q).filter((c) =>
       (!f.village || c.village_id === f.village) && (!f.type || c.offer_type === f.type) && (!f.status || (f.status === 'hidden' ? !c.is_visible : c.status === f.status)));
+    const list = base.filter((c) => f.unit === '' || unitKind(c) === f.unit);
+    ut.innerHTML = [['', 'الكل'], ...UNITS.filter(([k]) => chalets.some((c) => unitKind(c) === k))].map(([k, n]) => { const m = k === '' ? base.length : base.filter((c) => unitKind(c) === k).length; return `<button type="button" data-u="${k}" aria-pressed="${f.unit === k}" class="${m ? '' : 'z'}">${n} <small>${num(m)}</small></button>`; }).join('');
+    utn.lastElementChild.hidden = !Object.keys(NOF).some((k) => f[k] !== ''); utn.firstElementChild.textContent = list.length === 1 ? 'شاليه واحد' : list.length === 2 ? 'شاليهين' : `${num(list.length)} ${list.length > 2 && list.length < 11 ? 'شاليهات' : 'شاليه'}`;
     const ord = (c) => (c.sort_order == null ? 9e9 : c.sort_order);
     list.sort((a, b) => ord(a) - ord(b) || String(b.created_at).localeCompare(String(a.created_at)));
     rows.innerHTML = list.length ? list.map((c) => {
       const st = STATUS[c.status]; const rent = c.offer_type === 'rent';
       const pr = !rent ? money(c.price_total) : `${money(c.price_night)}${c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? ` · الويك إند ${money(c.weekend_price)}` : ''}`;
       return `<article class="t-c cl-c ${c.is_visible ? '' : 'off'}" data-id="${c.id}">
-        <a class="cl-h" href="#/chalets/${c.id}">${c.cover_image ? `<img src="${esc(thumb(c.cover_image))}" alt="" loading="lazy">` : `<span class="tk-i">${icon('roof')}</span>`}<span class="tk-x"><b>${esc(c.title)}</b><small><bdi dir="ltr">${esc(c.code)}</bdi> · ${rent ? 'إيجار' : 'بيع'}</small><strong>${pr}</strong>${c.status === 'available' && c.is_visible ? '' : `<span class="ch ${c.is_visible ? 's' : 'n'}">${c.is_visible ? st.label : 'مخفي من الويب سايت'}</span>`}</span></a>
+        <a class="cl-h" href="#/chalets/${c.id}">${c.cover_image ? `<img src="${esc(thumb(c.cover_image))}" alt="" loading="lazy">` : `<span class="tk-i">${icon('roof')}</span>`}<span class="tk-x"><b>${esc(c.title)}</b><small><bdi dir="ltr">${esc(c.code)}</bdi> · ${unitKind(c) == null ? '' : `${UNITS[unitKind(c)][1]} · `}${rent ? 'إيجار' : 'بيع'}</small><strong>${pr}</strong>${c.status === 'available' && c.is_visible ? '' : `<span class="ch ${c.is_visible ? 's' : 'n'}">${c.is_visible ? st.label : 'مخفي من الويب سايت'}</span>`}</span></a>
         <div class="cl-b"><a class="btn btn-dark" href="#/chalets/${c.id}">تعديل</a><button class="btn" type="button" data-post>بوست جاهز</button>${rent ? '<button class="btn" type="button" data-olink>لينك المالك</button>' : ''}<a class="btn" href="${ROOT}chalet.html?id=${c.id}" target="_blank" rel="noopener">شوفه</a></div>
         <details class="cl-m"><summary>الظهور والترتيب وطريقة الحجز</summary>
           <label class="switch"><span>ظاهر في الويب سايت</span><input type="checkbox" data-vis ${c.is_visible ? 'checked' : ''}></label>
@@ -502,6 +521,8 @@ async function chaletsList() {
     op.forEach((id) => rows.querySelector(`[data-id="${id}"] .cl-m`)?.setAttribute('open', ''));
   };
   $$('[data-f]', main).forEach((el) => el.addEventListener('input', () => { f[el.dataset.f] = el.value; draw(); }));
+  ut.onclick = (e) => { const b = e.target.closest('[data-u]'); if (!b) return; const k = b.dataset.u === '' ? '' : Number(b.dataset.u); f.unit = f.unit === k ? '' : k; draw(); ut.querySelector(`[data-u="${f.unit}"]`)?.focus({ preventScroll: true }); };
+  utn.lastElementChild.onclick = () => { Object.assign(f, NOF); show(); draw(); };
   rows.addEventListener('change', async (e) => {
     if (e.target.matches('[data-ord]')) {
       const oid = e.target.closest('[data-id]').dataset.id;

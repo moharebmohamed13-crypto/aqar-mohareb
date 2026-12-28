@@ -777,3 +777,12 @@ html body.admin .req-dn.wt a { background: #fff; border: 1px solid #CFC7B6; } .r
 .mm-vb button { min-height: 46px; padding: 0 4px; border: 1px solid #C9BFA9; border-radius: 2px; background: none; color: #535F49; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .mm-vb button:disabled { opacity: .45; cursor: default; } .mm-vb .bad { color: #8A2E22; }
 @media (prefers-reduced-motion: reduce) { .mm-g .mm-i.mm-i { transition: none; } }
+
+/* أنواع الوحدات فوق قايمة الشاليهات */
+.ut { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+@media (min-width: 700px) { .ut { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.ut button { min-height: 46px; padding: 0 6px; border: 1px solid #DDD6C6; border-radius: 2px; background: #fff; color: #30312D; font: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
+.ut button small { font-size: 13px; color: #6B7061; font-weight: 400; }
+.ut button[aria-pressed="true"] { background: #4A5541; border-color: #4A5541; color: #F8F6F0; } .ut button[aria-pressed="true"] small { color: #E8DDCC; }
+.ut button.z:not([aria-pressed="true"]) { background: none; color: #8F8A7C; } .ut button:focus-visible { outline: 2px solid #535F49; outline-offset: 2px; }
+.ut-n { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: 6px; font-size: 14px; color: #6B7061; } .ut-n button[hidden] { display: none; } .ut-n button { min-height: 44px; color: #535F49; font-weight: 600; }
