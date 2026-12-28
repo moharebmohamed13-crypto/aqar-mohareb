@@ -16,7 +16,7 @@ export function mediaManager(el, { images = [], videos = null, folder, current =
   const photo = (u) => ({ id: ++seq, k: 'p', u });
   let items = images.map(photo);
   // مكان كل فيديو متسجل معاه (pos)، والقديم اللي من غير مكان بيبقى بعد الغلاف
-  (videos || []).map((v) => ({ ...v, pos: Number.isInteger(v.pos) ? v.pos : 1 })).sort((a, b) => a.pos - b.pos).forEach((v) => items.splice(Math.min(v.pos, items.length), 0, { id: ++seq, k: 'v', url: v.url, posterUrl: v.poster }));
+  (videos || []).map((v, i) => ({ ...v, pos: Number.isInteger(v.pos) ? v.pos : i + 1 })).sort((a, b) => a.pos - b.pos).forEach((v) => items.splice(Math.min(v.pos, items.length), 0, { id: ++seq, k: 'v', url: v.url, posterUrl: v.poster }));
   let cur = pickMode ? items.find((x) => x.u === current) || (current ? null : items[0]) : null;
   const orphan = pickMode && current && !cur ? current : null; // صورة ظاهرة مش من القايمة
   const made = []; let job = null; let mute = false; let undo = null; let drag = null; let late = false;

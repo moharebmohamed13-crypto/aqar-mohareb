@@ -243,7 +243,7 @@ export function sheet(html, { label = '', onClose } = {}) {
 // على الموبايل المعرض بيحمّل المقاس المناسب، والصورة الكاملة لما العميل يكبّرها
 const SMALL = Math.min(window.innerWidth, window.innerHeight) < 700;
 // كل فيديو في المكان اللي محارب حطه فيه وسط الصور (pos)، ومن غير مكان بيبقى بعد الغلاف
-export const mixMedia = (pics, videos, f = (v) => v) => { const out = [...pics]; videos.map((v, i) => ({ v, i, pos: Number.isInteger(v.pos) ? v.pos : 1 })).sort((a, b) => a.pos - b.pos).forEach(({ v, i, pos }) => out.splice(Math.min(pos, out.length), 0, f(v, i))); return out; };
+export const mixMedia = (pics, videos, f = (v) => v) => { const out = [...pics]; videos.map((v, i) => ({ v, i, pos: Number.isInteger(v.pos) ? v.pos : i + 1 })).sort((a, b) => a.pos - b.pos).forEach(({ v, i, pos }) => out.splice(Math.min(pos, out.length), 0, f(v, i))); return out; };
 export const chaletVideos = (c) => (Array.isArray(c.videos) ? c.videos : []).filter((v) => v && v.url && v.poster);
 const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8L18.6 12z"/></svg>';
 export function videoBox(v) {
@@ -673,7 +673,7 @@ const chev = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 export function chaletCardHtml(c, { rate, village = true } = {}) {
   const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order).slice(0, 2);
   const rent = c.offer_type === 'rent';
-  const ps = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
+  const ps = cardMedia(c);
   const sub = chaletSubline(c);
   return `<article class="rcard">
     <div class="media">
@@ -694,9 +694,15 @@ export function chaletCardHtml(c, { rate, village = true } = {}) {
     </a>
   </article>`;
 }
+// اللي بيظهر في الكارت: ٨ بالكتير بنفس ترتيب محارب، والفيديوهات دايمًا منهم
+export const cardMedia = (c) => {
+  const m = mixMedia([c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i), chaletVideos(c));
+  for (let i = m.length - 1; i > 0 && m.length > 8; i--) if (typeof m[i] === 'string') m.splice(i, 1);
+  return m;
+};
 // صور الكارت: الأولى بس بتتحمل، والباقي (data-src) لما العميل يقرّب يسحب
-export const cardImgs = (ps, name, eager = false) => (ps.length ? ps : ['']).map((u, i) => `<img ${i ? 'data-src' : 'src'}="${esc(thumb(u))}" alt="${i ? '' : `${esc(name)} – ${tr('صورة', 'photo')} 1`}"${i ? '' : eager ? ' fetchpriority="high"' : ' loading="lazy"'} draggable="false">`).join('');
-const fillTo = (tr, k) => { for (let i = 0; i <= Math.min(k, tr.children.length - 1); i++) { const m = tr.children[i]; if (m.dataset.src) { m.src = m.dataset.src; m.removeAttribute('data-src'); } } };
+export const cardImgs = (ps, name, eager = false) => (ps.length ? ps : ['']).map((u, i) => (u && u.url ? `<span class="vslide" role="button" tabindex="0" data-src="${esc(u.url)}" data-poster="${esc(u.poster)}" aria-label="${tr('شغّل فيديو الشاليه', 'Play the chalet video')}"><img ${i ? 'data-src' : 'src'}="${esc(thumb(u.poster))}" alt="" draggable="false"><span class="vplay">${PLAY}</span></span>` : `<img ${i ? 'data-src' : 'src'}="${esc(thumb(u))}" alt="${i ? '' : `${esc(name)} – ${tr('صورة', 'photo')} 1`}"${i ? '' : eager ? ' fetchpriority="high"' : ' loading="lazy"'} draggable="false">`)).join('');
+const fillTo = (tr, k) => { for (let i = 0; i <= Math.min(k, tr.children.length - 1); i++) { const k0 = tr.children[i]; const m = k0.classList.contains('vslide') ? k0.firstElementChild : k0; if (m.dataset.src) { m.src = m.dataset.src; m.removeAttribute('data-src'); } } };
 // الكارت اللي العميل واقف عنده ثانية: نجهز صورته التانية بس، عشان السحب يبقى ناعم
 const seen2 = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => {
   const m = e.target; clearTimeout(m._t);
@@ -738,6 +744,9 @@ export function wireCards(list) {
   watch(); new MutationObserver(watch).observe(list, { childList: true, subtree: true });
   const near = (e) => { const m = e.target.closest && e.target.closest('.media'); const sl = m && m.querySelector('.mslides'); if (sl) fillTo(sl, Math.round(sl.scrollLeft / (sl.clientWidth || 1)) + 2); };
   list.addEventListener('touchstart', near, { passive: true }); list.addEventListener('pointerover', near, { passive: true });
+  const play = (e) => { const v = e.target.closest && e.target.closest('.mslides .vslide'); if (!v || e.defaultPrevented) return; e.preventDefault(); e.stopPropagation(); videoBox({ url: v.dataset.src, poster: v.dataset.poster }); };
+  list.addEventListener('click', play, true);
+  list.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') play(e); }, true);
   list.addEventListener('click', (e) => {
     const mv = e.target.closest('[data-mv]');
     if (!mv) return;

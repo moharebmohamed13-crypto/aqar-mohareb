@@ -1,7 +1,7 @@
 import { SHOW, sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged, startSb } from './lib.js?v=40';
-import { chaletVideos, $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, seasonLine, peopleW, calendarSheet, nightRate, stayPrice, parse, nightsBetween, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=81';
+import { chaletVideos, cardMedia, $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, seasonLine, peopleW, calendarSheet, nightRate, stayPrice, parse, nightsBetween, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=82';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=20';
-import { placeSheet, mark } from './place.js?v=54';
+import { placeSheet, mark } from './place.js?v=55';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -113,7 +113,7 @@ try { if (localStorage.getItem('aqar-sw')) document.documentElement.classList.ad
 document.addEventListener('scroll', function sw(e) { const t = e.target; if (!t.classList || !t.classList.contains('mslides') || t.scrollLeft < 60) return;
   document.removeEventListener('scroll', sw, true); document.documentElement.classList.add('sw-ok'); try { localStorage.setItem('aqar-sw', '1'); } catch { /* */ } }, true);
 function card(c) {
-  const ps = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i); const np = ps.length; ps.splice(8);
+  const np = new Set([c.cover_image, ...(c.gallery || [])].filter(Boolean)).size; const ps = cardMedia(c);
   const my = stay && c.offer_type === 'rent' ? stay : null; const mp = my ? stayPrice(c, my.from, my.to) : null;
   const href = `chalet.html?id=${c.id}${my ? `&from=${my.from}&to=${my.to}&g=${my.guests}` : ''}`;
   const specs = [c.max_guests ? guestsW(c.max_guests) : '', roomsW(c.rooms), bathW(c.bathrooms), c.area_m2 ? `${num(c.area_m2)} ${tr('متر', 'm²')}` : ''].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('<i aria-hidden="true">·</i>');
@@ -127,7 +127,7 @@ function card(c) {
     <div class="media">
       <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${cardImgs(ps, nameOf(c))}</a>
       ${hasOff(c) ? `<span class="x-offtag">${tr('عرض خاص', 'Special offer')}</span>` : ''}
-      ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div><span class="x-np"><em>${tr('اسحب', 'Swipe')}</em>${chaletVideos(c).length ? `<svg class="x-npv" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8L18.6 12z"/></svg>${tr('فيديو', 'Video')} · ` : ''}${np === 2 ? tr('صورتين', '2 photos') : `${num(np)} ${EN ? 'photos' : np < 11 ? 'صور' : 'صورة'}`}</span>` : ''}
+      ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div><span class="x-np">${chaletVideos(c).length ? `<svg class="x-npv" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8L18.6 12z"/></svg>${chaletVideos(c).length > 1 ? (EN ? `${chaletVideos(c).length} videos` : chaletVideos(c).length === 2 ? 'فيديوهين' : `${num(chaletVideos(c).length)} فيديوهات`) : tr('فيديو', 'Video')} · ` : `<em>${tr('اسحب', 'Swipe')}</em>`}${np === 2 ? tr('صورتين', '2 photos') : `${num(np)} ${EN ? 'photos' : np < 11 ? 'صور' : 'صورة'}`}</span>` : ''}
     </div>
     <div class="x-body">
     <a class="x-txt" href="${href}">
