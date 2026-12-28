@@ -85,3 +85,14 @@ html.ssn-on body.lux > main:has(> .x-hero) + .foot { margin-top: 0; }
 html .x-hero.x-hero[data-plain="1"] .ssn-snow { z-index: 0; }
 html .x-hero.x-hero[data-plain="1"] .x-top, html .x-hero.x-hero[data-plain="1"] .x-in, html .x-hero.x-hero[data-plain="1"] .x-search { position: relative !important; inset: auto !important; z-index: 2; }
 
+
+/* التلج المتراكم فوق الأيقونات والشرايط (season.js) */
+html.ssn-on :is(.x-nav, .x-soc, .x-act, .x-mb, .x-when, .share-btn, .all-ph, .spec, .am-hi, .c-beds, .dock) svg { overflow: visible; }
+.sn-i { fill: #fff !important; stroke: none !important; }
+.sn-i.lt { stroke: #A9B8C1 !important; stroke-width: .6px !important; stroke-linejoin: round; }
+html.ssn-on .x-when { position: relative; }
+.sn-b { overflow: visible !important; max-width: none !important; position: absolute !important; z-index: 1; top: -9px; left: 0; right: 0; height: 15px; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; pointer-events: none; }
+.sn-b.sn-b.sn-b svg { display: block !important; position: absolute; left: 0; top: 0; width: 100% !important; height: 15px !important; max-width: none !important; margin: 0 !important; overflow: visible; }
+.sn-b path { fill: #fff; stroke: #B4C1C8; stroke-width: .6px; }
+@media print { .sn-b, .sn-i { display: none; } }
+@media (min-width: 900px) { html.ssn-on body .dock:not([style*="position"]) { position: relative; } }
