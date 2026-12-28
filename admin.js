@@ -471,6 +471,8 @@ function findChalets(list, text) {
   const snd = sound(text).split(/\s+/).filter(Boolean); if (!snd.length || snd.join('').length < 2) return [];
   return list.filter((c) => { const w = sound(`${c.title} ${c.code}`).split(/\s+/); return snd.every((q) => w.some((y) => y.startsWith(q))); });
 }
+const unitBtns = (all, base, cur) => [['', 'الكل'], ...UNITS.filter(([k]) => all.some((c) => unitKind(c) === k))].map(([k, n]) => { const m = k === '' ? base.length : base.filter((c) => unitKind(c) === k).length; return `<button type="button" data-u="${k}" aria-pressed="${cur === k}" class="${m ? '' : 'z'}">${n} <small>${num(m)}</small></button>`; }).join('');
+const chCount = (n) => (n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهين' : `${num(n)} ${n > 2 && n < 11 ? 'شاليهات' : 'شاليه'}`);
 let CLF = null; // البحث بيفضل زي ما هو لما تفتح شاليه وترجع
 async function chaletsList() {
   const main = shell('chalets', '<div class="skeleton"></div>');
@@ -501,8 +503,8 @@ async function chaletsList() {
     const base = findChalets(chalets, f.q).filter((c) =>
       (!f.village || c.village_id === f.village) && (!f.type || c.offer_type === f.type) && (!f.status || (f.status === 'hidden' ? !c.is_visible : c.status === f.status)));
     const list = base.filter((c) => f.unit === '' || unitKind(c) === f.unit);
-    ut.innerHTML = [['', 'الكل'], ...UNITS.filter(([k]) => chalets.some((c) => unitKind(c) === k))].map(([k, n]) => { const m = k === '' ? base.length : base.filter((c) => unitKind(c) === k).length; return `<button type="button" data-u="${k}" aria-pressed="${f.unit === k}" class="${m ? '' : 'z'}">${n} <small>${num(m)}</small></button>`; }).join('');
-    utn.lastElementChild.hidden = !Object.keys(NOF).some((k) => f[k] !== ''); utn.firstElementChild.textContent = list.length === 1 ? 'شاليه واحد' : list.length === 2 ? 'شاليهين' : `${num(list.length)} ${list.length > 2 && list.length < 11 ? 'شاليهات' : 'شاليه'}`;
+    ut.innerHTML = unitBtns(chalets, base, f.unit);
+    utn.lastElementChild.hidden = !Object.keys(NOF).some((k) => f[k] !== ''); utn.firstElementChild.textContent = chCount(list.length);
     const ord = (c) => (c.sort_order == null ? 9e9 : c.sort_order);
     list.sort((a, b) => ord(a) - ord(b) || String(b.created_at).localeCompare(String(a.created_at)));
     rows.innerHTML = list.length ? list.map((c) => {
@@ -2188,7 +2190,7 @@ async function seasonsView() {
   const main = shell('seasons', '<div class="skeleton"></div>');
   const today = new Date().toISOString().slice(0, 10);
   const [{ data: chalets, error }, { data: rows, error: e2 }] = await Promise.all([
-    sb.from('chalets').select('id, code, title, price_night, weekend_price').eq('offer_type', 'rent').order('code'),
+    sb.from('chalets').select('id, code, title, title_en, rooms, is_villa, price_night, weekend_price').eq('offer_type', 'rent').order('code'),
     sb.from('price_offers').select('id, chalet_id, start_day, end_day, price, label, label_en').eq('kind', 'season').gte('end_day', today).order('start_day'),
   ]);
   if (error || e2) return fail(error || e2);
@@ -2208,16 +2210,37 @@ async function seasonsView() {
       <label class="field">الاسم بالإنجليزي (للنسخة الإنجليزي)<input name="label_en" maxlength="40" placeholder="New Year rate" dir="ltr" value="${esc(G?.label_en || '')}"></label>
       <div class="two-d"><label class="field">أول ليلة<input type="date" name="from" required value="${G?.from || ''}"></label><label class="field">آخر ليلة<input type="date" name="to" required value="${G?.to || ''}"></label></div>
       <p class="hint">آخر ليلة يعني آخر ليلة العميل بيبات فيها بالسعر ده، مش يوم المغادرة.</p>
+      <div class="sea-s"><input type="search" class="sh-q" placeholder="دور باسم الشاليه أو الكود" aria-label="دور على شاليه" autocomplete="off" enterkeyhint="search">
+        <div class="ut" role="group" aria-label="نوع الوحدة"></div>
+        <div class="ut-n"><span aria-live="polite"></span><button class="linklike" type="button">امسح الاختيارات</button></div></div>
       <div class="sea-p"><span>زيادة على أعلى سعر عادي</span><i><input class="own-price" type="number" inputmode="numeric" id="sea-pct" min="0" max="500" step="5" placeholder="40">٪</i><button type="button" class="btn btn-outline btn-sm" id="sea-apply">طبّق على كل الشاليهات</button></div>
       <div class="table-wrap"><table><thead><tr><th>الشاليه</th><th>السعر العادي</th><th>سعر الموسم / الليلة</th></tr></thead><tbody>
-        ${(chalets || []).map((c) => `<tr><td><b>${esc(c.code)}</b> <span class="muted">${esc(c.title || '')}</span></td><td>${money(c.price_night)}${c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? ` · ويك إند ${money(c.weekend_price)}` : ''}</td><td><input class="own-price" type="number" min="0" step="50" data-sp="${c.id}" data-top="${top(c)}" value="${priceOf(c.id)}"></td></tr>`).join('')}
-      </tbody></table></div>
+        ${(chalets || []).map((c) => `<tr data-row="${c.id}"><td><b>${esc(c.code)}</b> <span class="muted">${esc(c.title || '')}</span></td><td>${money(c.price_night)}${c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? ` · ويك إند ${money(c.weekend_price)}` : ''}</td><td><input class="own-price" type="number" min="0" step="50" data-sp="${c.id}" data-top="${top(c)}" value="${priceOf(c.id)}"></td></tr>`).join('')}
+      </tbody></table></div><p class="empty sea-no" hidden>مفيش شاليه بالاختيارات دي</p>
+      <p class="hint sea-c" aria-live="polite"></p>
       <div class="own-act" style="margin-top:16px"><button class="btn btn-dark" type="submit">${G ? 'احفظ التعديل' : 'احفظ الموسم'}</button>${G ? '<button class="btn ghost" type="button" id="sea-cancel">إلغاء</button>' : ''}</div>
     </form>`;
   const f = $('#sea-f', main);
+  // البحث والنوع بيخفوا الصفوف بس: أي سعر مكتوب بيفضل محفوظ في مكانه وبيتحفظ مع الموسم
+  const sq = $('.sea-s .sh-q', f); const ut = $('.ut', f); const utn = $('.ut-n', f); let unit = '';
+  const filled = () => { const l = $$('[data-sp]', f).filter((i) => Number(i.value) > 0); const n = l.length; const h = l.filter((i) => i.closest('[data-row]').hidden).length; $('.sea-c', f).textContent = n ? `هيتحفظ سعر الموسم لـ ${chCount(n)}${h ? `، منهم ${num(h)} مش ظاهرين دلوقتي` : ''}` : 'لسه ما كتبتش سعر لأي شاليه'; };
+  const sift = () => {
+    const base = findChalets(chalets, sq.value); const list = base.filter((c) => unit === '' || unitKind(c) === unit); const on = new Set(list.map((c) => c.id)); const any = !!sq.value.trim() || unit !== '';
+    $$('[data-row]', f).forEach((t) => { t.hidden = !on.has(t.dataset.row); }); $('.table-wrap', f).hidden = !list.length; $('.sea-no', f).hidden = !!list.length;
+    ut.innerHTML = unitBtns(chalets, base, unit); utn.firstElementChild.textContent = chCount(list.length); utn.lastElementChild.hidden = !any;
+    const ap = $('#sea-apply', f); ap.disabled = !list.length; ap.textContent = any ? `طبّق على ${list.length === 1 ? 'الشاليه الظاهر' : `الظاهرين بس (${num(list.length)})`}` : 'طبّق على كل الشاليهات'; filled();
+  };
+  const wipe = () => { sq.value = ''; unit = ''; sift(); };
+  sq.oninput = sift; sq.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); sq.blur(); } };
+  ut.onclick = (e) => { const b = e.target.closest('[data-u]'); if (!b) return; const k = b.dataset.u === '' ? '' : Number(b.dataset.u); unit = unit === k ? '' : k; sift(); ut.querySelector(`[data-u="${unit}"]`)?.focus({ preventScroll: true }); };
+  utn.lastElementChild.onclick = wipe;
+  f.addEventListener('input', (e) => { if (e.target.matches('[data-sp]')) filled(); });
+  // سعر مكتوب غلط في صف مخفي: يظهر عشان يتصلح
+  f.addEventListener('invalid', (e) => { if (e.target.closest('[data-row]')?.hidden) wipe(); }, true);
+  sift();
   $('#sea-apply', main).onclick = () => {
     const p = Number($('#sea-pct', main).value); if (!(p >= 0)) return toast('اكتب نسبة الزيادة الأول', true);
-    $$('[data-sp]', f).forEach((i) => { const t = Number(i.dataset.top); if (t) i.value = Math.round((t * (1 + p / 100)) / 50) * 50; });
+    $$('[data-row]:not([hidden]) [data-sp]', f).forEach((i) => { const t = Number(i.dataset.top); if (t) i.value = Math.round((t * (1 + p / 100)) / 50) * 50; }); filled();
   };
   if ($('#sea-cancel', main)) $('#sea-cancel', main).onclick = () => { SEA_EDIT = null; seasonsView(); };
   main.onclick = async (e) => {

@@ -786,3 +786,4 @@ html body.admin .req-dn.wt a { background: #fff; border: 1px solid #CFC7B6; } .r
 .ut button[aria-pressed="true"] { background: #4A5541; border-color: #4A5541; color: #F8F6F0; } .ut button[aria-pressed="true"] small { color: #E8DDCC; }
 .ut button.z:not([aria-pressed="true"]) { background: none; color: #8F8A7C; } .ut button:focus-visible { outline: 2px solid #535F49; outline-offset: 2px; }
 .ut-n { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: 6px; font-size: 14px; color: #6B7061; } .ut-n button[hidden] { display: none; } .ut-n button { min-height: 44px; color: #535F49; font-weight: 600; }
+.sea-s { margin-top: 18px; } #sea-f [hidden] { display: none !important; } #sea-apply:disabled { opacity: .5; }
