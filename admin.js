@@ -2294,13 +2294,13 @@ async function postForm(id) {
   const main = shell('post', '<div class="skeleton" style="min-height:300px"></div>');
   const [{ data: c, error }, { data: st }, { data: lg }, { data: codes }] = await Promise.all([sb.from('chalets').select('*, chalet_features(features(name))').eq('id', id).maybeSingle(), sb.from('site_settings').select('whatsapp, facebook, instagram').limit(1).maybeSingle(), sb.from('post_log').select('id, place, posted_at').eq('chalet_id', id).order('posted_at', { ascending: false }).limit(20), sb.from('chalets').select('id, code')]);
   if (error) return fail(error); if (!c) { main.innerHTML = '<div class="empty">الشاليه ده مش موجود</div>'; return; }
-  const P = postPics(c); const on = new Set(P.slice(0, 6)); const TX = await postTexts(c, codes || []); let log = lg || [];
+  const P = postPics(c); const on = new Set(P); const TX = await postTexts(c, codes || []); let log = lg || [];
   const phone = matchMedia('(pointer: coarse)').matches && !!navigator.canShare; const link = (u) => (/^https:\/\//.test(u || '') ? u : 'https://www.facebook.com/');
   main.innerHTML = `<div class="admin-top"><div><h1><bdi dir="ltr">${esc(c.code)}</bdi></h1>${c.title && c.title !== c.code ? `<p>${esc(c.title)}</p>` : ''}</div></div>
     <section class="box po-s"><h2>شارك بدوسة واحدة</h2><p class="hint">${phone ? 'الكلام بيتنسخ لوحده وقايمة المشاركة بتفتح بالصور. اختار المكان، والصق الكلام وانشر.' : 'الكلام بيتنسخ لوحده والصور بتنزل في فولدر التنزيلات. اختار المكان، والصق الكلام واسحب الصور.'}</p>
       <div class="olink-act"><button class="btn btn-dark" type="button" data-sh="ar">شارك بالعربي</button><button class="btn btn-dark" type="button" data-sh="en">شارك بالإنجليزي</button></div><p class="po-r" aria-live="polite"></p></section>
     <section class="box"><h2>الصور</h2><p class="hint" data-n></p><div class="po-g">${P.map((u) => `<button type="button" data-u="${esc(u)}" aria-pressed="${on.has(u)}"><img src="${esc(thumb(u))}" alt="" loading="lazy"></button>`).join('')}</div>
-      <div class="olink-act"><button class="btn btn-dark" type="button" data-dl>${phone ? 'احفظ الصور' : 'نزّل الصور'}</button><button class="btn" type="button" data-all>اختار الكل</button></div></section>
+      <div class="olink-act"><button class="btn btn-dark" type="button" data-dl>${phone ? 'احفظ الصور' : 'نزّل الصور'}</button><button class="btn" type="button" data-all>شيل الكل</button></div></section>
     <section class="box"><h2>الكلام</h2>${TX.descEn ? '' : NO_EN}
       <div class="post-blk"><span>عربي</span><textarea class="po-t" data-l="ar" dir="rtl" aria-label="البوست بالعربي">${esc(TX.ar)}</textarea><button class="btn" type="button" data-cp>انسخ العربي</button></div>
       <div class="post-blk"><span>English</span><textarea class="po-t" data-l="en" dir="ltr" aria-label="البوست بالإنجليزي">${esc(TX.en)}</textarea><button class="btn" type="button" data-cp>انسخ الإنجليزي</button></div></section>
@@ -2308,15 +2308,17 @@ async function postForm(id) {
       <div class="olink-act po-o"><a class="btn" target="_blank" rel="noopener" href="${esc(link(st?.facebook))}">صفحة فيسبوك</a><a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/groups/feed/">جروبات فيسبوك</a><a class="btn" target="_blank" rel="noopener" href="${esc(link(st?.instagram))}">إنستجرام</a></div></section>
     <section class="box"><h2>سجّل إنه نزل</h2><p class="hint">دوس على المكان بعد ما تنشر، عشان تعرف مين نزل ومين لسه.</p>
       <div class="olink-act po-o">${POST_PLACES.map((x) => `<button class="btn" type="button" data-pl="${x}">${x}</button>`).join('')}</div><div class="sh-r" data-log></div></section>`;
-  const fit = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 4}px`; }; $$('.po-t', main).forEach((t) => { fit(t); t.oninput = () => fit(t); }); const cnt = () => { $('[data-n]', main).textContent = `اخترت ${num(on.size)} من ${num(P.length)}. دوس على الصورة عشان تختارها أو تشيلها.`; $$('[data-u]', main).forEach((b) => b.setAttribute('aria-pressed', on.has(b.dataset.u))); prep(); };
+  const fit = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 4}px`; }; $$('.po-t', main).forEach((t) => { fit(t); t.oninput = () => fit(t); }); const cnt = () => { $('[data-n]', main).textContent = `اخترت ${num(on.size)} من ${num(P.length)}. دوس على الصورة عشان تختارها أو تشيلها.`; $$('[data-u]', main).forEach((b) => b.setAttribute('aria-pressed', on.has(b.dataset.u))); $('[data-all]', main).textContent = on.size === P.length ? 'شيل الكل' : 'اختار الكل'; prep(); };
   // الصور بتتجهز في الخلفية أول ما الصفحة تفتح، عشان المشاركة تبقى بدوسة واحدة
   const FC = new Map(); let run = 0; const chosen = () => P.filter((u) => on.has(u)); const nm = String(c.code).replace(/[\\/:*?"<>|]/g, ' ');
   const note = () => { const L = chosen(); const ok = L.filter((u) => FC.get(u)).length; const el = $('.po-r', main); if (el) el.textContent = !L.length ? 'اختار صورة واحدة على الأقل' : ok === L.length ? `${num(ok)} ${ok > 2 && ok < 11 ? 'صور جاهزة' : 'صورة جاهزة'}` : run ? `الصور بتتجهز، ${num(ok)} من ${num(L.length)}` : `${num(L.length - ok)} صورة ما اتجهزتش. دوس مشاركة وهنجرّب تاني`; };
   let going = null;
   function prep() {
     if (going) { note(); return going; }
-    going = (async () => { run = 1; const bad = new Set(); let u;
-      while ((u = chosen().find((x) => !FC.has(x) && !bad.has(x))) && main.isConnected) { note(); try { FC.set(u, await jpgOf(img(u), `${nm} - ${String(P.indexOf(u) + 1).padStart(2, '0')}.jpg`)); } catch { bad.add(u); } }
+    going = (async () => { run = 1; const bad = new Set(); const act = new Set();
+      // ٣ صور مع بعض عشان تجهز أسرع
+      const work = async () => { let u; while ((u = chosen().find((x) => !FC.has(x) && !bad.has(x) && !act.has(x))) && main.isConnected) { act.add(u); note(); try { FC.set(u, await jpgOf(img(u), `${nm} - ${String(P.indexOf(u) + 1).padStart(2, '0')}.jpg`)); } catch { bad.add(u); } act.delete(u); } };
+      await Promise.all([work(), work(), work()]);
       run = 0; going = null; note(); })(); note(); return going;
   }
   const copyNow = (v) => { const x = document.createElement('textarea'); x.value = v; x.readOnly = true; x.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.append(x); x.select(); x.setSelectionRange(0, v.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* */ } x.remove(); if (!ok) navigator.clipboard?.writeText(v).catch(() => toast('الكلام ما اتنسخش، انسخه من تحت', true)); };
@@ -2334,7 +2336,7 @@ async function postForm(id) {
     if (busy) return; const L = chosen(); if (!L.length) return toast('اختار صورة واحدة على الأقل', true);
     busy = true; if (text) copyNow(text);
     try {
-      if (!L.every((u) => FC.has(u))) await prep();
+      for (let k = 0; k < 2 && !L.every((u) => FC.has(u)); k++) await prep();
       const fs = L.map((u) => FC.get(u)).filter(Boolean); if (!fs.length) return toast('الصور ما اتجهزتش. اتأكد من النت وجرّب تاني', true);
       if (fs.length < L.length) toast(`${num(L.length - fs.length)} صورة ما اتجهزتش`, true);
       if (!phone || !navigator.canShare({ files: fs })) { if (!text || saved !== L.join()) await save(fs); return text ? askWhere(true) : toast('الصور في فولدر التنزيلات'); }
@@ -2353,7 +2355,7 @@ async function postForm(id) {
   main.onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.u) { on.has(b.dataset.u) ? on.delete(b.dataset.u) : on.add(b.dataset.u); return cnt(); }
-    if (b.matches('[data-all]')) { on.size === P.length ? on.clear() : P.forEach((u) => on.add(u)); b.textContent = on.size ? 'شيل الكل' : 'اختار الكل'; return cnt(); }
+    if (b.matches('[data-all]')) { on.size === P.length ? on.clear() : P.forEach((u) => on.add(u)); return cnt(); }
     if (b.matches('[data-cp]')) { const t = b.parentElement.querySelector('textarea'); try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand('copy'); } return toast('الكلام اتنسخ'); }
     if (b.dataset.sh) return send($(`.po-t[data-l="${b.dataset.sh}"]`, main).value.trim());
     if (b.matches('[data-dl]')) return send(null);
