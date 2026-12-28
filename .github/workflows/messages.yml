@@ -1,0 +1,19 @@
+name: Messages check
+
+# بيفحص كل رسايل العميل والمالك مع أي تعديل فيها. لو رسالة ناقصها لينك أو رقم، الفحص بيقع وجيت هاب بيبعت إيميل.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['msg.js', 'comm.js', 'b.js', 'admin.js', 'scripts/check-messages.mjs']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/check-messages.mjs

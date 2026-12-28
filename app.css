@@ -2133,3 +2133,6 @@ html.nx.nx.nx.nx body.lux .media .mdots i.on, html.nx.nx.nx.nx body.lux .c-layou
 /* التأمين: سطر هادي في آخر الحساب */
 .rows .dep-l { justify-content: flex-start; border-bottom: 0; } .rows .dep-l p { margin: 0; font-size: 14px; line-height: 1.7; color: #6B7061; }
 .c-ok { margin-top: 14px; font-size: 15px; line-height: 1.7; } .c-ok b { font-weight: 600; }
+
+/* رسالة ناقصة: بتظهر مكان زرار الإرسال */
+.msg-gap { text-align: start; display: grid; gap: 4px; width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid #C2A05F; border-radius: 2px; background: #F8F6F0; color: #30312D; font-size: 15px; line-height: 1.7; } .msg-gap b { font-weight: 600; } .msg-gap span { color: #6B7061; font-size: 14px; } .msg-gap a { display: inline-grid; align-items: center; justify-self: start; min-height: 44px; color: #535F49; text-decoration: underline; }

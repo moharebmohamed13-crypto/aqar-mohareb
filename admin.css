@@ -789,3 +789,6 @@ html body.admin .req-dn.wt a { background: #fff; border: 1px solid #CFC7B6; } .r
 .sea-s { margin-top: 18px; } #sea-f [hidden] { display: none !important; } #sea-apply:disabled { opacity: .5; }
 .po-s .olink-act .btn { min-height: 54px; font-size: 16px; } .po-r { min-height: 22px; margin: 10px 0 0; font-size: 14px; color: #6B7061; }
 .po-d > hr + b { font-family: Amiri, 'IBM Plex Sans Arabic', serif !important; font-size: 24px; font-weight: 400; color: #4A5541; } .po-d hr { border: 0; border-top: 1px solid #E4DECF; margin: 16px 0; } .po-d .olink-act { margin-top: 10px; }
+
+/* رسالة ناقصة: بتظهر مكان زرار الإرسال */
+.msg-gap { text-align: start; display: grid; gap: 4px; width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid #C2A05F; border-radius: 2px; background: #F8F6F0; color: #30312D; font-size: 15px; line-height: 1.7; } .msg-gap b { font-weight: 600; } .msg-gap span { color: #6B7061; font-size: 14px; } .msg-gap a { display: inline-grid; align-items: center; justify-self: start; min-height: 44px; color: #535F49; text-decoration: underline; }

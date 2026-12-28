@@ -71,12 +71,6 @@ export function ownerMsgBox(text, phone = '', head = 'رسالة صاحب الش
   d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }; d.onclose = () => d.remove(); document.body.append(d); d.showModal();
 }
 
-// الشاليه في رسالة العميل: الكود واسمه ولينك صفحته (واتساب بيطلّع صورته مع اللينك)
-export const chaletLines = (c) => {
-  const code = String(c?.code || ''); const slug = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase(); const t = String(c?.title || '').trim();
-  return [`الشاليه: ${code}`, ...(t && t !== code ? [t] : []), ...(slug ? ['صور الشاليه:', `https://aqarmohareb.com/${slug}`, ''] : [])].join('\n');
-};
-
 // ============ اسأل المالك: الشاليه فاضي في الأيام دي؟ من غير اسم العميل ولا رقمه ولا السعر ============
 export const plainPhone = (s) => digits(s).replace(/[^\d+]/g, '');
 // brief: صاحبه، فالرسالة تفاصيل على طول من غير تحية ولا مقدمة
@@ -121,7 +115,7 @@ export function arbBox(host, { full, total, deposit, given = 0 }) {
   const ws = [...host.querySelectorAll('[data-w]')]; const mark = () => ws.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.w) === w))); ws.forEach((b) => { b.onclick = () => { w = Number(b.dataset.w); mark(); }; }); mark();
   const i = host.querySelector('input'); const [l, v] = host.querySelector('.cmx-r').children;
   const read = () => { const a = digits(i.value); if (!/^\d+$/.test(a) || Number(a) < 1) return { err: 'اكتب المبلغ اللي وصل' }; if (total > 0 && Number(a) > total) return { err: `أكبر من إجمالي الإيجار (${f0(total)})` }; return { v: Number(a), given: w === null ? Math.min(g0, Number(a)) : w ? (g0 > f1 ? Math.max(g0, Number(a)) : Number(a)) : 0 }; };
-  const show = () => { const r = read(); l.textContent = r.err || 'الباقي عند الوصول'; v.textContent = r.err ? '—' : f0(total + deposit - r.v); };
+  const show = () => { const r = read(); l.textContent = r.err || 'الباقي عند الوصول'; v.textContent = r.err ? '—' : f0(Math.max(total - r.v, 0)); };
   i.addEventListener('input', show); show(); return { read, focus: () => { i.focus(); i.select(); } };
 }
 // سعر الليلة المتفق عليه في الحجز ده بس. سعر المالك لمحارب لوحده، ومنه بيبان هيفضله كام

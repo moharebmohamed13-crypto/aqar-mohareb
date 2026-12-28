@@ -1,8 +1,8 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { idsLine, NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, priceBox, ownerForm, contactUrl } from './comm.js?v=19';
-import { enMsgs, langPick } from './msg.js?v=1';
+import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, priceBox, ownerForm, contactUrl } from './comm.js?v=20';
+import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=2';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=40';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=83';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
@@ -105,63 +105,25 @@ const dates = () => `الشاليه: ${q.chalet.code}
 let MSG = {};
 // الرسالة بلغة العميل (بتتسجل مع طلبه)، ومحارب يقدر يغيّرها بدوسة
 const isEn = () => MSG.lang === 'en';
-const em = (over = {}) => enMsgs({ ...q, name: row?.name, map_url: MSG.map_url, ...over });
+const M = (over = {}) => clientMsgs({ ...q, name: row?.name, map_url: MSG.map_url, ...over }, MSG.lang);
 // سطر البطايق في بيانات التحويل بيتبدل بلينك الرفع
 const withIds = (tpl) => (MSG.ids_key ? idsLine(tpl, k, isEn()) : String(tpl || ''));
-const hello = () => { const w = String(row?.name || '').trim(); return !w || w.startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا بحضرتك أ/ ${w.split(/\s+/)[0]}`; };
-// الحساب كله، كل رقم في سطر
-const sums = (got) => { const tot = Number(q.total) || 0; const dep = Number(q.deposit) || 0; const arb = Number(q.arboun) || 0;
-  return [`إجمالي الإيجار: ${money(tot)}`, ...(dep ? [`تأمين بيرجعلك عند الخروج: ${money(dep)}`, `الإجمالي: ${money(tot + dep)}`] : []), `${got ? 'العربون (وصل)' : 'العربون'}: ${money(arb)}`, `الباقي عند الوصول: ${money(tot + dep - arb)}`].join('\n'); };
-const bill = () => `رقم الحجز: ${q.ref}
-${dates().replace(/^.*$/m, () => chaletLines(q.chalet))}${q.guests ? `\nالأفراد: ${num(q.guests)}` : ''}
-
-${sums(false)}`;
-// «متاح» + الحساب + بيانات التحويل، كله في رسالة واحدة
-const reply = () => isEn() ? em().reply(withIds(MSG.confirm_msg_en), more()) : `${hello()}، الشاليه متاح
-
-${bill()}
-
-الشاليه محجوزلك ${more() ? 'لحد' : 'ساعة واحدة\nلحد'}: الساعة ${till()}
-لو محتاج وقت زيادة، قولّي وأزوّدهولك.
-
-${withIds(MSG.confirm_msg)}`;
-// الوقت اتزوّد (باقي أكتر من ساعة)
-const more = () => new Date(q.hold_until) - Date.now() > 61 * 6e4;
-const payMsg = () => isEn() ? em().pay(withIds(MSG.confirm_msg_en)) : `${hello()}، حجزك اتسجل وفاضل العربون
-
-${bill()}
-
-${withIds(MSG.confirm_msg)}`;
-const noMsg = () => isEn() ? em().no() : `${hello()}
-
-للأسف الشاليه مش متاح في الأيام دي
-
-${dates()}
-
-لو تحب أرشحلك شاليه تاني، قولّي.
-
-باقي الشاليهات:
-https://aqarmohareb.com`;
-const doneMsg = () => { if (isEn()) return em().done(MSG.booked_msg_en); const m = { 'الشاليه': `${q.chalet.code}${q.chalet.title ? ` (${q.chalet.title})` : ''}`, 'الوصول': fmtDay(q.check_in), 'المغادرة': fmtDay(q.check_out), 'الليالي': num(nightsBetween(q.check_in, q.check_out)), 'اللينك': `https://aqarmohareb.com/${String(q.chalet.code).replace(/[^A-Za-z0-9]/g, '').toUpperCase() || `chalet.html?id=${q.chalet.id}`}`, 'اللوكيشن': MSG.map_url || '' };
-  const rest = sums(true);
-  const body = String(MSG.booked_msg || '').replace(/\{([^}]+)\}/g, (x, w) => (w in m ? m[w] : x));
-  return `${hello()}\n\n${body.includes('\n\nالاستلام') ? body.replace('\n\nالاستلام', () => `\n\n${rest}\n\nالاستلام`) : `${body}\n\n${rest}`}`; };
-const remind = () => isEn() ? em().remind() : `الوقت خلص والشاليه مابقاش محجوزلك
-
-${dates()}
-
-لو لسه عايزه، قولّي وأحجزهولك تاني.`;
-const gone = () => isEn() ? em().gone() : `الحجز اتلغى عشان العربون ما وصلش
-
-رقم الحجز: ${q.ref}
-${dates()}
-
-لو لسه عايزه، قولّي وأحجزهولك تاني.`;
+// نص كل رسالة في msg.js، نفس اللي لوحة التحكم بتبعته
+const more = () => new Date(q.hold_until) - Date.now() > 61 * 6e4; // الوقت اتزوّد (باقي أكتر من ساعة)
+const payTpl = () => withIds(isEn() ? MSG.confirm_msg_en : MSG.confirm_msg);
+const reply = () => M().reply(payTpl(), more());
+const payMsg = () => M().pay(payTpl());
+const noMsg = () => M().no();
+const doneMsg = () => M().done(isEn() ? MSG.booked_msg_en : MSG.booked_msg);
+const remind = () => M().remind();
+const gone = () => M().gone();
 // محارب عنده واتسابين على الآيفون: whatsapp-smb بيفتح «واتساب للأعمال» على محادثة العميل على طول. و wa.me بيفتح الشخصي
 const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
-const waOut = (text, label, cls = 'btn-dark', sent = '') => {
+// kind: نوع الرسالة. لو ناقصها حاجة مهمة، بيظهر الناقص مكان الزرار
+const waOut = (text, label, cls = 'btn-dark', sent = '', kind = '') => {
   let n = String(row?.phone || '').replace(/\D/g, '').replace(/^00/, ''); if (n.startsWith('0')) n = `2${n}`;
   const x = encodeURIComponent(text); const web = `https://wa.me/${n}?text=${x}`; const biz = IOS && n;
+  const gaps = kind ? msgGaps(kind, text, { ...q, map_url: MSG.map_url }) : []; if (gaps.length) return cls === 'btn-dark' ? gapBox(gaps, `<a ${sent ? `data-sent="${sent}"` : ''} href="${web}" target="_blank" rel="noopener">ابعتها ناقصة</a>`) : '';
   return `<a class="btn ${cls} btn-block" ${sent ? `data-sent="${sent}"` : ''} ${biz ? '' : 'target="_blank" rel="noopener"'} href="${biz ? `whatsapp-smb://send?phone=${n}&text=${x}` : web}">${icon('whatsapp')} ${label}</a>${biz && cls === 'btn-dark' ? `<a class="ow-w" ${sent ? `data-sent="${sent}"` : ''} href="${web}" target="_blank" rel="noopener">مفتحش؟ جرّب من هنا</a>` : ''}`;
 };
 // صفحة محارب: الخطوات فوق، والزرار الكبير ثابت تحت
@@ -185,7 +147,7 @@ const ownPage = ({ title, steps = '', note = '', bill = '', main = '', more = ''
 };
 const billHtml = () => { const tot = Number(q.total) || 0; const dep = Number(q.deposit) || 0; const arb = Number(q.arboun) || 0; const r = (l, v, k = '') => `<div class="ow-r ${k}"><span>${l}</span><b>${money(v)}</b></div>`;
   const np = Number(MSG.night_price) || 0;
-  return `<section class="ow-c">${np ? r('سعر الليلة المتفق عليه', np) : ''}${r('إجمالي الإيجار', tot)}${dep ? r('تأمين بيرجع عند الخروج', dep) + r('الإجمالي', tot + dep) : ''}${r('الباقي عند الوصول', tot + dep - arb)}${r(paid ? 'العربون وصل' : 'العربون', arb, 'big')}</section>${row?.status === 'new' ? `<div class="ow-m">${btn('price', 'غيّر سعر الليلة', 'btn-soft')}</div>` : ''}`; };
+  return `<section class="ow-c">${np ? r('سعر الليلة المتفق عليه', np) : ''}${r(Number(q.housekeeping) ? 'الإجمالي بالهاوس كيبنج' : 'الإجمالي', tot)}${r('الباقي عند الوصول', Math.max(tot - arb, 0))}${dep ? r('تأمين، بيتدفع عند الوصول وبيرجعله', dep) : ''}${r(paid ? 'العربون وصل' : 'العربون', arb, 'big')}</section>${row?.status === 'new' ? `<div class="ow-m">${btn('price', 'غيّر سعر الليلة', 'btn-soft')}</div>` : ''}`; };
 // العربون معاه ولا عند المالك
 const arbWith = () => { const g = Number(MSG.owner_given) || 0; const a = Number(q.arboun) || 0; return `<div class="ow-r"><span>${g > a ? 'وصل للمالك' : 'العربون مع مين'}</span><b>${!g ? 'معاك' : g > a ? money(g) : g === a ? 'عند المالك' : `عند المالك ${money(g)}، ومعاك ${money(a - g)}`}</b></div>`; };
 const commHtml = () => `<section class="ow-c"><div class="ow-r"><span>عمولتك</span><b>${MSG.commission == null ? 'لسه ما اتحددتش' : money(MSG.commission)}</b></div>${arbWith()}</section>`;
@@ -199,12 +161,12 @@ function drawAdmin(msg = '') {
   const re = MSG.replied; const got = Number(MSG.ids_count) > 0; const S = (x, y) => btn(x, y, 'btn-soft');
   if (st === 'open') {
     Object.assign(o, { steps: stepsHtml(re || got ? 2 : 1), note: noteHtml(got ? `البطايق وصلت، فاضل العربون. محجوز لحد ${till()}` : `محجوز لحد الساعة ${till()}`, left > 60 ? `${num(Math.floor(left / 60))} س ${num(left % 60)} د` : `${num(left)} دقيقة`), bill: billHtml() });
-    o.main = re || got ? btn('paid', 'العربون وصل، أكّد الحجز') : waOut(reply(), 'ابعت الرد للعميل', 'btn-dark', 'reply');
-    o.more = (got ? '' : re ? waOut(reply(), 'ابعت الرد تاني', 'btn-soft', 'reply') : S('paid', 'العربون وصل')) + S('more', 'زوّدله ساعة') + (row?.phone ? '' : S('copy', 'انسخ الرد')) + S('no', 'إلغاء');
+    o.main = re || got ? btn('paid', 'العربون وصل، أكّد الحجز') : waOut(reply(), 'ابعت الرد للعميل', 'btn-dark', 'reply', 'reply');
+    o.more = (got ? '' : re ? waOut(reply(), 'ابعت الرد تاني', 'btn-soft', 'reply', 'reply') : S('paid', 'العربون وصل')) + S('more', 'زوّدله ساعة') + (row?.phone ? '' : S('copy', 'انسخ الرد')) + S('no', 'إلغاء');
   } else if (st === 'done' && bk && !paid) {
-    Object.assign(o, { steps: stepsHtml(2), note: noteHtml('الأيام مقفولة ومستنيين العربون'), bill: billHtml(), main: btn('paid', 'العربون وصل'), more: waOut(payMsg(), 'ابعت بيانات التحويل', 'btn-soft', 'reply') + S('cancel', 'إلغاء الحجز') });
+    Object.assign(o, { steps: stepsHtml(2), note: noteHtml('الأيام مقفولة ومستنيين العربون'), bill: billHtml(), main: btn('paid', 'العربون وصل'), more: waOut(payMsg(), 'ابعت بيانات التحويل', 'btn-soft', 'reply', 'pay') + S('cancel', 'إلغاء الحجز') });
   } else if (st === 'done') { const sp = MSG.steps || {}; // بعد التأكيد: صاحب الشاليه، وبعده جهة الاتصال
-    Object.assign(o, { steps: stepsHtml(MSG.done_sent ? 4 : 3), note: noteHtml(MSG.done_sent ? (sp.owner && sp.contact ? 'كله تمام: العميل وصاحب الشاليه اتبعتلهم، والرقم اتسجل' : 'العميل اتبعتله التأكيد، والحجز في الشيت') : 'اتسجل في الشيت، فاضل تبعتله التأكيد'), bill: billHtml() + commHtml(), main: MSG.done_sent ? (!sp.owner ? btn('omsg', 'ابعت لصاحب الشاليه') : !sp.contact ? ctBtn('btn-dark') : '') : waOut(doneMsg(), 'ابعتله «تم الحجز»', 'btn-dark', 'done'), more: (MSG.done_sent ? waOut(doneMsg(), 'ابعت التأكيد تاني', 'btn-soft', 'done') : '') + S('arb', 'تعديل العربون') + S('comm', MSG.commission == null ? 'حدد عمولتك' : 'تعديل عمولتك') + (MSG.done_sent && !sp.owner ? '' : S('omsg', sp.owner ? 'ابعت لصاحب الشاليه تاني' : 'ابعت لصاحب الشاليه')) + (MSG.done_sent && sp.owner && !sp.contact ? '' : ctBtn('btn-soft')) + S('unpaid', 'العربون لسه ما وصلش') });
+    Object.assign(o, { steps: stepsHtml(MSG.done_sent ? 4 : 3), note: noteHtml(MSG.done_sent ? (sp.owner && sp.contact ? 'كله تمام: العميل وصاحب الشاليه اتبعتلهم، والرقم اتسجل' : 'العميل اتبعتله التأكيد، والحجز في الشيت') : 'اتسجل في الشيت، فاضل تبعتله التأكيد'), bill: billHtml() + commHtml(), main: MSG.done_sent ? (!sp.owner ? btn('omsg', 'ابعت لصاحب الشاليه') : !sp.contact ? ctBtn('btn-dark') : '') : waOut(doneMsg(), 'ابعتله «تم الحجز»', 'btn-dark', 'done', 'done'), more: (MSG.done_sent ? waOut(doneMsg(), 'ابعت التأكيد تاني', 'btn-soft', 'done', 'done') : '') + S('arb', 'تعديل العربون') + S('comm', MSG.commission == null ? 'حدد عمولتك' : 'تعديل عمولتك') + (MSG.done_sent && !sp.owner ? '' : S('omsg', sp.owner ? 'ابعت لصاحب الشاليه تاني' : 'ابعت لصاحب الشاليه')) + (MSG.done_sent && sp.owner && !sp.contact ? '' : ctBtn('btn-soft')) + S('unpaid', 'العربون لسه ما وصلش') });
   } else if (st === 'closed') {
     const no = row?.status === 'dismissed';
     Object.assign(o, { note: noteHtml(no ? 'قلت إنه مش متاح' : 'الحجز اتلغى والأيام اتفتحت'), main: no ? waOut(noMsg(), 'بلّغ العميل') : waOut(gone(), 'بلّغ العميل إنه اتلغى'), more: no ? S('yes', 'لأ، متاح') : '' });
@@ -263,7 +225,7 @@ const askArb = () => new Promise((res) => {
 });
 const keep = (fn, body) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_key: ownKey(), ...body }) }).then((r) => { if (!r.ok) throw new Error(fn); });
 async function act(a, el) {
-  if (a === 'copy') { try { await navigator.clipboard.writeText(reply()); el.textContent = 'اتنسخ. افتح محادثة العميل على واتساب والزقه'; } catch { prompt('انسخ الرد', reply()); } return; }
+  if (a === 'copy') { const gp = msgGaps('reply', reply(), q); if (gp.length) { el.textContent = `ناقصها: ${gp.join('، ')}`; return; } try { await navigator.clipboard.writeText(reply()); el.textContent = 'اتنسخ. افتح محادثة العميل على واتساب والزقه'; } catch { prompt('انسخ الرد', reply()); } return; }
   if (a === 'cancel' && !confirm('تلغي الحجز وتفتح الأيام؟')) return;
   if (a === 'ask') {
     const o = MSG.owner || {};
@@ -306,6 +268,7 @@ async function load(msg = '') {
     if (q) return null; // تحديث في الخلفية فشل: الصفحة تفضل زي ما هي
     return box(tr('اللينك ده مش شغال', 'This link does not work'), '', (error ? `<button class="btn btn-dark btn-block" type="button" data-again>${tr('جرّب تاني', 'Try again')}</button>` : '') + wa(tr('أهلًا، لينك الحجز مش بيفتح معايا', 'Hello, my booking link does not open'), tr('كلمنا على واتساب', 'Message us on WhatsApp'), error ? 'btn-soft' : 'btn-dark'));
   }
+  if (own && data.booking) { location.replace(`admin.html#/ledger/${encodeURIComponent(data.booking)}`); return null; } // حجز متسجل بالإيد: مكانه الشيت
   q = data; if (own) k = q.token;
   paid = own ? !!q.paid : q.state === 'done' ? !!(await sb.rpc('inquiry_paid', { p_token: k })).data : false;
   cancelled = !own && !adm && q.state === 'closed' && (await sb.rpc('inquiry_row_status', { p_token: k })).data === 'confirmed';
@@ -327,19 +290,13 @@ async function stayPage(key, have = null) {
   const edit = `<p class="ow-e"><a href="admin.html#/ledger/${esc(data.id)}">تفاصيل الحجز في الشيت</a></p>`;
   if (data.status !== 'active') return ownPage({ title: 'الحجز ده اتلغى', edit });
   const t = ['arrive', 'leave', 'review'].includes(qs.get('t')) ? qs.get('t') : data.check_in >= data.today ? 'arrive' : data.check_out >= data.today ? 'leave' : 'review';
-  const dep = Number(q.deposit) || 0; const rest = (q.paid_full ? 0 : Math.max((Number(q.total) || 0) - (Number(q.arboun) || 0), 0)) + dep;
-  const m = { 'الاسم': q.name || '', 'الشاليه': `${q.chalet.code}${q.chalet.title ? ` (${q.chalet.title})` : ''}`, 'الوصول': fmtDay(q.check_in), 'المغادرة': fmtDay(q.check_out), 'الباقي': rest ? money(rest) : '', 'التأمين': dep ? money(dep) : '', 'اللوكيشن': q.map_url || '',
-    'اللينك': (() => { const x = q.chalet.id ? String(q.chalet.code).toLowerCase().replace(/[^a-z0-9]/g, '') : ''; return `https://aqarmohareb.com/r${x ? `?${x}` : ''}`; })() };
-  // السطر اللي معلومته مش موجودة بيتشال كله، ومعاه عنوانه
-  const fillT = (tpl) => String(tpl || '').replace(/^.*بيرجعلك بعد استلام.*\n?/gm, (x) => (dep ? x : ''))
-    .split('\n').filter((l, i, a) => { const none = (x) => [...String(x || '').matchAll(/\{([^}]+)\}/g)].some(([, w]) => w in m && !m[w]); return !none(l) && !(/:\s*$/.test(l) && none(a[i + 1])); })
-    .join('\n').replace(/\{([^}]+)\}/g, (x, w) => (w in m ? m[w] : x)).replace(/\n{3,}/g, '\n\n').trim();
-  const revEn = m['اللينك'];
-  const msg = (tpl, en, over) => isEn() ? em({ due: rest }).fill(en, over) : `${hello()}\n\n${fillT(tpl).replace(/^أهلًا بحضرتك[،,]?\s*/, '')}`;
+  const dep = Number(q.deposit) || 0; const rest = q.paid_full ? 0 : Math.max((Number(q.total) || 0) - (Number(q.arboun) || 0), 0);
+  const x = q.chalet.id ? String(q.chalet.code).toLowerCase().replace(/[^a-z0-9]/g, '') : ''; const rev = `https://aqarmohareb.com/r${x ? `?${x}` : ''}`;
+  const msg = (ar, en, over) => M({ due: rest }).fill(isEn() ? en : ar, isEn() ? over : { 'اللينك': rev });
   if (t === 'arrive') { const now = q.check_in <= q.today; const txt = msg(q.arrive_msg, q.arrive_msg_en);
-    return ownPage({ title: now ? 'واصل النهارده' : q.check_in === iso1(q.today) ? 'واصل بكره' : `واصل ${fmtDay(q.check_in)}`, note: rest ? noteHtml('هتستلم منه عند الوصول', money(rest)) : '', main: waOut(now ? txt.replace('مستنينك بكره', 'مستنينك النهارده').replace('See you tomorrow', 'See you today') : txt, 'ابعتله «مستنينك»', 'btn-dark', 'arrive'), edit }); }
-  if (t === 'leave') return ownPage({ title: q.check_out === q.today ? 'خارج النهارده' : `خارج ${fmtDay(q.check_out)}`, note: dep ? noteHtml('التأمين، يرجعله بعد ما تستلم الشاليه', money(dep)) : '', main: waOut(msg(q.leave_msg, q.leave_msg_en), 'ابعتله رسالة المغادرة', 'btn-dark', 'leave'), edit });
-  return ownPage({ title: 'خد رأيه في الإقامة', main: waOut(msg(q.review_msg, q.review_msg_en, { link: revEn }), 'اطلب رأيه', 'btn-dark', 'review'), edit });
+    return ownPage({ title: now ? 'واصل النهارده' : q.check_in === iso1(q.today) ? 'واصل بكره' : `واصل ${fmtDay(q.check_in)}`, note: rest + dep ? noteHtml(dep ? `هتستلم منه عند الوصول، منهم ${money(dep)} تأمين` : 'هتستلم منه عند الوصول', money(rest + dep)) : '', main: waOut(now ? txt.replace('مستنينك بكره', 'مستنينك النهارده').replace('See you tomorrow', 'See you today') : txt, 'ابعتله «مستنينك»', 'btn-dark', 'arrive', 'arrive'), edit }); }
+  if (t === 'leave') return ownPage({ title: q.check_out === q.today ? 'خارج النهارده' : `خارج ${fmtDay(q.check_out)}`, note: dep ? noteHtml('التأمين، يرجعله بعد ما تستلم الشاليه', money(dep)) : '', main: waOut(msg(q.leave_msg, q.leave_msg_en), 'ابعتله رسالة المغادرة', 'btn-dark', 'leave', 'leave'), edit });
+  return ownPage({ title: 'خد رأيه في الإقامة', main: waOut(msg(q.review_msg, q.review_msg_en, { link: rev }), 'اطلب رأيه', 'btn-dark', 'review', 'review'), edit });
 }
 const iso1 = (d) => { const [y, mo, da] = d.split('-').map(Number); return new Date(Date.UTC(y, mo - 1, da + 1)).toISOString().slice(0, 10); };
 if (qs.get('s')) await stayPage(qs.get('s')); else await load();
