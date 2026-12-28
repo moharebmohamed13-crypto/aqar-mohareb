@@ -69,15 +69,16 @@ const bathW = (b) => (!b ? '' : EN ? `${b} ${b === 1 ? 'bathroom' : 'bathrooms'}
 // بالإنجليزي: لو مفيش عنوان إنجليزي نكتب وصف الشاليه بالإنجليزي بدل ما يظهر العنوان العربي
 const nameOf = (c) => (EN && !(c.title_en && c.title_en.trim()) ? chaletHeadline(c) : (L(c, 'title') && L(c, 'title').trim())) || (c.rooms === 0 ? tr('استوديو', 'Studio') : tr('شاليه', 'Chalet'));
 const roomsOf = (c) => (c.is_villa || c.rooms >= 4 ? 4 : Number(c.rooms) || 0);
-// الشاليه بيظهر تحت عدد غرفه الحقيقي، والفيلا كمان تحت «فيلا»، فالفيلا التلات غرف بتظهر في الاتنين
+// الفيلا بتظهر تحت «فيلا» بس، عشان مجموع الأنواع يساوي عدد «الكل»
 const hasOff = (c) => c.offer_type === 'rent' && !!c._offer && (!stay || (c._offer.start_day < stay.to && c._offer.end_day >= stay.from));
-const fits = (c, k) => k === 'all' || (k === 'off' ? hasOff(c) : (k === 4 ? !!c.is_villa || Number(c.rooms) >= 4 : Number(c.rooms) === k && Number(c.rooms) < 4));
+const fits = (c, k) => k === 'all' || (k === 'off' ? hasOff(c) : (k === 4 ? !!c.is_villa || Number(c.rooms) >= 4 : !c.is_villa && Number(c.rooms) === k));
 const KIND = EN ? { 0: 'studios', 1: '1-bedroom chalets', 2: '2-bedroom chalets', 3: '3-bedroom chalets', 4: 'villas' } : { 0: 'استوديو', 1: 'شاليه غرفة', 2: 'شاليه غرفتين', 3: 'شاليه ٣ غرف', 4: 'فيلا' };
 const ROOM_CH = EN
   ? [['all', 'All'], [0, 'Studio'], [1, '1 bedroom'], [2, '2 bedrooms'], [3, '3 bedrooms'], [4, 'Villa']]
   : [['all', 'الكل'], [0, 'استوديو'], [1, 'غرفة'], [2, 'غرفتين'], [3, '٣ غرف'], [4, 'فيلا']];
 const OFF_CH = ['off', tr('عروض خاصة', 'Special offers')];
-const countW = (n) => (EN ? (n === 0 ? 'Not available' : `${n} ${n === 1 ? 'chalet' : 'chalets'}`) : n === 0 ? 'غير متاح حاليًا' : n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهان' : `${num(n)} ${n < 11 ? 'شاليهات' : 'شاليه'}`);
+const villasW = (n) => (EN ? `${n} ${n === 1 ? 'villa' : 'villas'}` : n === 1 ? 'فيلا واحدة' : n === 2 ? 'فيلتين' : `${num(n)} ${n < 11 ? 'فيلات' : 'فيلا'}`);
+const countW = (n, k = st.rooms) => (n && k === 4 ? villasW(n) : EN ? (n === 0 ? 'Not available' : `${n} ${n === 1 ? 'chalet' : 'chalets'}`) : n === 0 ? 'غير متاح حاليًا' : n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهان' : `${num(n)} ${n < 11 ? 'شاليهات' : 'شاليه'}`);
 const chev = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 
 const nightsW = (n) => (EN ? `for ${n} ${n === 1 ? 'night' : 'nights'}` : n === 1 ? 'لليلة واحدة' : n === 2 ? 'لليلتين' : `لـ ${num(n)} ${n < 11 ? 'ليالي' : 'ليلة'}`);
@@ -154,7 +155,7 @@ function card(c) {
 function drawTypes() {
   drawWhen();
   $$('.x-tabs [data-o]').forEach((b) => b.setAttribute('aria-selected', b.dataset.o === st.o));
-  const h1 = $('#h'); const hh = st.o === 'sale' ? tr('اختر شاليهك', 'Choose your chalet') : L(s, 'hero_title') || tr('إقامة تبقى في الذاكرة', 'A stay to remember');
+  const h1 = $('#h'); const hh = st.o === 'sale' ? tr('اختار شاليهك', 'Choose your chalet') : L(s, 'hero_title') || tr('إقامة تبقى في الذاكرة', 'A stay to remember');
   // آخر كلمة في العنوان بلون اللوجو
   const hv = esc(hh).replace(/(\S+)$/, '<em>$1</em>'); if (h1 && h1.innerHTML !== hv) h1.innerHTML = hv;
   const pool = ALL.filter((c) => c.offer_type === st.o);
@@ -166,7 +167,7 @@ function drawTypes() {
   $('#types').innerHTML = [...ROOM_CH, ...(st.o === 'rent' && offN ? [OFF_CH] : [])].map(([k, l]) => {
     const n = pool.filter((c) => fits(c, k) && isFree(c)).length;
     if (!n && k !== 'all' && (!stay || k === 'off' || !pool.some((c) => fits(c, k)))) return '';
-    return `<button type="button" class="x-t${n ? '' : ' none'}${k === 'off' ? ' x-t-off' : ''}" role="radio" data-r="${k}" aria-checked="${String(st.rooms) === String(k)}"><b>${l}</b><small>${!n && small(k) ? tr('مش بتكفي العدد', 'Too small') : countW(n)}</small></button>`;
+    return `<button type="button" class="x-t${n ? '' : ' none'}${k === 'off' ? ' x-t-off' : ''}" role="radio" data-r="${k}" aria-checked="${String(st.rooms) === String(k)}"><b>${l}</b><small>${!n && small(k) ? tr('مش بتكفي العدد', 'Too small') : countW(n, k)}</small></button>`;
   }).join('');
   // سطر بيشرح إن القايمة متفلترة بعدد الأفراد
   const gn = $('#x-gn'); gn.hidden = !(st.o === 'rent' && stay && stay.guests > 2);
@@ -186,7 +187,7 @@ const see = $('#x-see');
 let seeDates = false; let inList = false; let preList = true; let pastWhen = false; let seeN = 0;
 const paintSee = () => { if (!see) return; const need = !stay && st.o === 'rent'; const wr = $('#x-when').getBoundingClientRect(); const seen = wr.height ? (innerHeight - wr.top) / wr.height : 1; // الجزء الباين من شريط الأيام
   const d = need && ((pastWhen && inList) || (preList && !pastWhen && seen < .4)); if (d !== seeDates) { seeDates = d; see.classList.toggle('dates', d); seeText(seeN); } see.hidden = !d && (!preList || (need && !pastWhen && wr.bottom > innerHeight - 72)); };
-const seeText = (n) => { seeN = n; if (see && seeDates) see.innerHTML = `<span>${tr('اختار أيام الحجز', 'Choose your dates')}</span>`; else if (see) see.innerHTML = `<span>${EN ? (n ? `See ${countW(n)}` : 'See more') : n ? `شوف ${n === 1 ? 'الشاليه' : n === 2 ? 'الشاليهين' : !stay && n === (ALL.filter((c) => c.offer_type === st.o).length) ? `كل الشاليهات (${num(n)})` : `${countW(n)}`}` : 'كمّل لتحت'}</span>${chev('M6 9l6 6 6-6')}`; };
+const seeText = (n) => { seeN = n; if (see && seeDates) see.innerHTML = `<span>${tr('اختار أيام الحجز', 'Choose your dates')}</span>`; else if (see) see.innerHTML = `<span>${EN ? (n ? `See ${countW(n)}` : 'See more') : n ? `شوف ${st.rooms === 4 ? countW(n) : n === 1 ? 'الشاليه' : n === 2 ? 'الشاليهين' : !stay && n === (ALL.filter((c) => c.offer_type === st.o).length) ? `كل الشاليهات (${num(n)})` : `${countW(n)}`}` : 'كمّل لتحت'}</span>${chev('M6 9l6 6 6-6')}`; };
 if (see) {
   see.addEventListener('click', (e) => { e.preventDefault(); if (seeDates) return pickDates(); $('#res').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
   // يختفي أول ما صورة أول شاليه تبان، ويرجع لو طلع لفوق تاني
@@ -209,7 +210,7 @@ function drawList() {
   const label = ([...ROOM_CH, OFF_CH].find(([k]) => k === st.rooms) || [])[1];
   const sale = st.o === 'sale';
   $('#res-k').textContent = sale ? tr('للتمليك', 'For sale') : tr('للإيجار', 'For rent');
-  $('#res-h').textContent = st.rooms === 'all' ? (sale ? tr('شاليهات للتمليك', 'Chalets for sale') : tr('اختر إقامتك', 'Choose your stay')) : label;
+  $('#res-h').textContent = st.rooms === 'all' ? (sale ? tr('شاليهات للتمليك', 'Chalets for sale') : tr('اختار إقامتك', 'Choose your stay')) : label;
   const what = st.rooms !== 'all' ? KIND[st.rooms] : tr('شاليه', 'chalets');
   const wa = s.whatsapp ? waLink(s, EN ? `Hello, I am looking for ${what} ${sale ? 'for sale' : 'for rent'} in ${v?.name || 'La Hacienda'}` : `مرحبًا، أبحث عن ${what} ${sale ? 'للتمليك' : 'للإيجار'} في ${v?.name || 'لا هاسياندا'}`) : '';
   const none = EN ? `No ${st.rooms === 'all' ? 'chalets' : KIND[st.rooms]} ${sale ? 'for sale' : 'for rent'} right now` : `لا يوجد ${st.rooms === 'all' ? 'شاليهات' : KIND[st.rooms]} ${sale ? 'للتمليك' : 'للإيجار'} حاليًا`;

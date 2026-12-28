@@ -2101,7 +2101,7 @@ html.nx.nx.nx body.lux .media .mdots i.on, html.nx.nx.nx body.lux .c-layout .sdo
 
 /* القلب والمشاركة جنب اسم الشاليه، والصورة من غير أزرار. الأسهم للماوس بس، اللمس بيقلّب بالسحب (28 ديسمبر 2026) */
 .x-body { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-.x-acts { position: absolute; top: 14px; inset-inline-end: 0; display: flex; }
+.x-body .x-acts { position: absolute; top: 14px; inset-inline-end: 0; display: flex; }
 .x-act { width: 40px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: #4A5541; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .x-act svg { width: 22px; height: 22px; }
 .x-act[aria-pressed="true"] svg { fill: #4A5541; }
