@@ -1,7 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { idsLine, NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, priceBox, ownerForm, contactUrl } from './comm.js?v=18';
+import { idsLine, NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, priceBox, ownerForm, contactUrl } from './comm.js?v=19';
 import { enMsgs, langPick } from './msg.js?v=1';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=40';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=79';
@@ -186,7 +186,9 @@ const ownPage = ({ title, steps = '', note = '', bill = '', main = '', more = ''
 const billHtml = () => { const tot = Number(q.total) || 0; const dep = Number(q.deposit) || 0; const arb = Number(q.arboun) || 0; const r = (l, v, k = '') => `<div class="ow-r ${k}"><span>${l}</span><b>${money(v)}</b></div>`;
   const np = Number(MSG.night_price) || 0;
   return `<section class="ow-c">${np ? r('سعر الليلة المتفق عليه', np) : ''}${r('إجمالي الإيجار', tot)}${dep ? r('تأمين بيرجع عند الخروج', dep) + r('الإجمالي', tot + dep) : ''}${r('الباقي عند الوصول', tot + dep - arb)}${r(paid ? 'العربون وصل' : 'العربون', arb, 'big')}</section>${row?.status === 'new' ? `<div class="ow-m">${btn('price', 'غيّر سعر الليلة', 'btn-soft')}</div>` : ''}`; };
-const commHtml = () => `<section class="ow-c"><div class="ow-r"><span>عمولتك</span><b>${MSG.commission == null ? 'لسه ما اتحددتش' : money(MSG.commission)}</b></div></section>`;
+// العربون معاه ولا عند المالك
+const arbWith = () => { const g = Number(MSG.owner_given) || 0; const a = Number(q.arboun) || 0; return `<div class="ow-r"><span>${g > a ? 'وصل للمالك' : 'العربون مع مين'}</span><b>${!g ? 'معاك' : g > a ? money(g) : g === a ? 'عند المالك' : `عند المالك ${money(g)}، ومعاك ${money(a - g)}`}</b></div>`; };
+const commHtml = () => `<section class="ow-c"><div class="ow-r"><span>عمولتك</span><b>${MSG.commission == null ? 'لسه ما اتحددتش' : money(MSG.commission)}</b></div>${arbWith()}</section>`;
 const stepsHtml = (at) => `<ol class="ow-s">${['متاح', 'الرد', 'العربون', 'تم الحجز'].map((x, i) => `<li class="${i < at ? 'ok' : i === at ? 'now' : ''}"><i>${i < at ? sv(CK) : num(i + 1)}</i>${x}</li>`).join('')}</ol>`;
 const noteHtml = (a, b = '') => `<div class="ow-n"><span>${a}</span>${b ? `<b>${b}</b>` : ''}</div>`;
 const askBtn = () => btn('ask', MSG.asked_at ? 'اسأل المالك تاني' : 'اسأل المالك', 'btn-soft');
@@ -234,7 +236,7 @@ const askComm = (pay) => new Promise((res) => {
   document.body.appendChild(d); let out = null; const f = d.querySelector('form'); const er = d.querySelector('.err'); const ax = pay ? arbBox(d.querySelector('[data-arbx]'), sumOf()) : null;
   const cx = commBox(d.querySelector('[data-cmx]'), { rent: () => rent, nights: () => nightsBetween(q.check_in, q.check_out), cur, onchange: () => { er.hidden = true; } });
   if (cur == null) commHint(sb, { chalet: q.chalet.id, from: q.check_in, to: q.check_out, rent }).then(cx.suggest);
-  f.onsubmit = (e) => { const ar = ax ? ax.read() : null; if (ar?.err) { e.preventDefault(); er.textContent = ar.err; er.hidden = false; ax.focus(); return; } const r = cx.read(); if (r.err) { e.preventDefault(); er.textContent = r.err; er.hidden = false; cx.focus(); return; } out = ax ? { cm: r.v, arb: ar.v } : r.v; };
+  f.onsubmit = (e) => { const ar = ax ? ax.read() : null; if (ar?.err) { e.preventDefault(); er.textContent = ar.err; er.hidden = false; ax.focus(); return; } const r = cx.read(); if (r.err) { e.preventDefault(); er.textContent = r.err; er.hidden = false; cx.focus(); return; } out = ax ? { cm: r.v, arb: ar.v, given: ar.given } : r.v; };
   d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; d.showModal(); (ax || cx).focus();
 });
 // سعر الحجز ده بس. سعر الويب سايت زي ما هو
@@ -250,14 +252,14 @@ const askPrice = () => new Promise((res) => {
     out = { p_night: r.night, p_owner: r.owner }; };
   d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; d.showModal(); px.focus();
 });
-const sumOf = () => ({ full: Number(q.arboun) || 0, total: Number(q.total) || 0, deposit: Number(q.deposit) || 0 });
+const sumOf = () => ({ full: Number(q.arboun) || 0, total: Number(q.total) || 0, deposit: Number(q.deposit) || 0, given: Number(MSG.owner_given) || 0 });
 let ownBad = ''; const saveOwn = (o) => keep('owner_contact', { p_phone: o.phone, p_name: o.name || null, p_unit: o.unit || null }).catch(() => { ownBad = 'بيانات المالك ما اتحفظتش، جرّب تاني.'; });
 const askArb = () => new Promise((res) => {
   const d = document.createElement('dialog'); d.className = 'ow-d'; let out = null;
   d.innerHTML = '<form method="dialog"><h2>تعديل العربون</h2><p>اكتب كل اللي وصلك لحد دلوقتي.</p><div data-arbx></div><p class="err" hidden></p><button class="btn btn-dark btn-block" value="ok">احفظ</button><button class="btn btn-soft btn-block" type="button" data-x>رجوع</button></form>';
   document.body.appendChild(d); const ax = arbBox(d.querySelector('[data-arbx]'), sumOf()); const er = d.querySelector('.err');
-  d.querySelector('form').onsubmit = (e) => { const r = ax.read(); if (r.err) { e.preventDefault(); er.textContent = r.err; er.hidden = false; ax.focus(); return; } out = r.v; };
-  d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; d.showModal(); ax.focus();
+  d.querySelector('form').onsubmit = (e) => { const r = ax.read(); if (r.err) { e.preventDefault(); er.textContent = r.err; er.hidden = false; ax.focus(); return; } out = r; };
+  d.querySelector('[data-x]').onclick = () => d.close(); d.onclose = () => { d.remove(); res(out); }; d.showModal(); d.querySelector('h2').tabIndex = -1; d.querySelector('h2').focus(); // من غير كيبورد، عشان الخانتين والحفظ يبانوا مع بعض
 });
 const keep = (fn, body) => fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_key: ownKey(), ...body }) }).then((r) => { if (!r.ok) throw new Error(fn); });
 async function act(a, el) {
@@ -270,8 +272,8 @@ async function act(a, el) {
     if (went) { await load(ownBad); ownBad = ''; } return;
   }
   if (a === 'price') { const v = await askPrice(); if (!v) return; const { error: e } = await sb.rpc('owner_price', { p_key: ownKey(), ...v }); await load(e ? 'السعر ما اتغيرش، جرّب تاني.' : ''); return; }
-  if (a === 'arb') { const v = await askArb(); if (v === null) return; const { error: e } = await sb.rpc('owner_paid', { p_key: ownKey(), p_amount: v }); await load(e ? 'العربون ما اتعدلش، جرّب تاني.' : ''); return; }
-  let cm = null; let got = 0;
+  if (a === 'arb') { const v = await askArb(); if (v === null) return; const { error: e } = await sb.rpc('owner_paid', { p_key: ownKey(), p_amount: v.v }); const g = e ? null : await sb.rpc('owner_arb_with', { p_key: ownKey(), p_given: v.given }); await load(e ? 'العربون ما اتعدلش، جرّب تاني.' : g.error ? 'المبلغ اتحفظ، بس «العربون مع مين» ما اتحفظتش. جرّب تاني.' : ''); return; }
+  let cm = null; let got = 0; let gv = 0;
   if (a === 'omsg') { // لو العمولة ناقصة يحددها الأول
     if (MSG.commission == null) { const v = await askComm(false); if (v === null) return; const { error: e } = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: v }); if (e) return void await load('العمولة ما اتحفظتش، جرّب تاني.'); MSG.commission = v; drawAdmin(); }
     // كل البيانات جاية مع الصفحة نفسها، فمش محتاجة دخول على لوحة التحكم
@@ -279,7 +281,7 @@ async function act(a, el) {
     const N = MSG.nights || {}; const hk = Number(q.housekeeping) || 0;
     return ownerMsgBox(ownerText({ code: q.chalet.code, unit: o.unit, check_in: q.check_in, check_out: q.check_out, guests: q.guests, rent: Math.max((Number(q.total) || 0) - hk, 0), commission: MSG.commission, housekeeping: MSG.hk_mine ? 0 : hk, given: MSG.owner_given, wk: N.wk, wkP: N.wkP, we: N.we, weP: N.weP, ids: Number(MSG.ids_count) ? MSG.ids_key : '' }), o.phone, undefined, Number(MSG.ids_count) ? undefined : NO_IDS, () => { keep('owner_sent', { p_kind: 'owner' }).catch(() => {}); MSG.steps = { ...MSG.steps, owner: true }; drawAdmin(); });
   }
-  if (a === 'paid' || a === 'comm') { cm = await askComm(a === 'paid'); if (cm === null) return; if (a === 'paid') { got = cm.arb; cm = cm.cm; } }
+  if (a === 'paid' || a === 'comm') { cm = await askComm(a === 'paid'); if (cm === null) return; if (a === 'paid') { got = cm.arb; gv = cm.given; cm = cm.cm; } }
   if (a === 'comm') { const { error: e } = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: cm }); await load(e ? 'العمولة ما اتحفظتش، جرّب تاني.' : ''); return; }
   if (a === 'unpaid' && !confirm('ترجّع الحجز لـ «مستني العربون»؟')) return;
   if (a === 'renew') { el.disabled = true; const { data, error } = await sb.rpc('renew_inquiry', { p_token: k }); taken = !error && data === 'taken'; await load(); scrollTo(0, 0); return; }
@@ -287,8 +289,9 @@ async function act(a, el) {
   page.querySelectorAll('[data-a]').forEach((b) => { b.disabled = true; });
   let error;
   ({ error } = a === 'paid' ? await sb.rpc('owner_paid', { p_key: ownKey(), p_amount: got }) : await sb.rpc('owner_act', { p_key: ownKey(), p_action: a }));
+  let gBad = false; if (!error && a === 'paid' && gv) gBad = !!(await sb.rpc('owner_arb_with', { p_key: ownKey(), p_given: gv })).error;
   if (!error && a === 'paid') { const r = await sb.rpc('owner_commission', { p_key: own || row?.owner_key || '', p_amount: cm }); if (r.error) { await load('الحجز اتأكد، بس العمولة ما اتحفظتش. دوس «حدد عمولتك».'); return; } }
-  await load(error ? (String(error.message).includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة عندك. افتحها أو عدّل التواريخ من لوحة التحكم.' : 'حصلت مشكلة، جرّب تاني.') : '');
+  await load(error ? (String(error.message).includes('dates_conflict') ? 'فيه أيام منهم محجوزة أو مقفولة عندك. افتحها أو عدّل التواريخ من لوحة التحكم.' : 'حصلت مشكلة، جرّب تاني.') : gBad ? 'الحجز اتأكد، بس «العربون مع مين» ما اتحفظتش. دوس «تعديل العربون».' : '');
 }
 // حجز اتلغى والعميل بيطلبه تاني: ننسى الرقم القديم عشان ياخد لينك جديد
 page.addEventListener('click', (e) => { if (!e.target.closest('[data-new]')) return; try { const m = JSON.parse(localStorage.getItem('aqar-ask-links')) || {}; Object.keys(m).forEach((x) => { if (m[x] === k) delete m[x]; }); localStorage.setItem('aqar-ask-links', JSON.stringify(m)); } catch { /* */ } });
