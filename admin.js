@@ -1,5 +1,6 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=40';
 import { idsLine, NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl } from './comm.js?v=19';
+import { mediaManager, dropVideos } from './media.js?v=1';
 import { enMsgs, langPick } from './msg.js?v=1';
 
 const app = document.getElementById('app');
@@ -102,165 +103,12 @@ async function lightenAll(btn) {
   toast(bad ? `اتخفف ${num(map.size)} صورة، و${num(bad)} ما اتخففتش` : `اتخفف ${num(map.size)} صورة`);
 }
 
-// مدير الفيديوهات: كل فيديو بيتجهّز هنا على الجهاز، وما يترفعش غير مع «حفظ الشاليه»
-const VID_MAX = 5;
-const vidPath = (u) => decodeURIComponent((/\/videos\/(.+)$/.exec(String(u || '')) || [])[1] || '');
-const dropVideos = async (list) => { const ps = list.map((v) => vidPath(v.url)).filter(Boolean); if (ps.length) await sb.storage.from('videos').remove(ps).catch(() => {}); };
-function videoManager(el, start) {
-  let list = start.map((v) => ({ ...v })); let job = null; let mute = false;
-  const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const draw = () => {
-    el.innerHTML = `<div class="imgs vids">${list.map((v, i) => `<div class="it"><video src="${esc(v.src || v.url)}" poster="${esc(v.pv || img(v.poster))}" controls playsinline preload="none"></video><div class="tools"><button type="button" data-vdel="${i}" aria-label="حذف الفيديو">${X}</button></div></div>`).join('')}
-      ${job ? `<div class="it up"><span class="up-bar"><i style="width:${job.pct}%"></i></span><small>بيتجهّز ${num(job.pct)}٪</small></div>` : list.length < VID_MAX ? `<label class="it add"><input type="file" accept="video/*" hidden>${icon('image')}<span>أضف فيديو</span></label>` : ''}</div>
-      <label class="switch"><span>من غير صوت<small>شغّله قبل ما تختار الفيديو لو فيه كلام أو دوشة</small></span><input type="checkbox" data-mute ${mute ? 'checked' : ''} ${job ? 'disabled' : ''}></label>
-      <p class="imgs-hint">${job ? 'سيب الصفحة مفتوحة لحد ما يخلص' : 'كل فيديو لحد ٤٥ ثانية، وبيتصغّر لوحده. بيظهر للعميل بعد صورة الغلاف لما تحفظ الشاليه'}</p>`;
-    const inp = $('input[type=file]', el); if (inp) inp.onchange = () => inp.files[0] && add(inp.files[0]);
-    $('[data-mute]', el).onchange = (e) => { mute = e.target.checked; };
-  };
-  el.addEventListener('click', (e) => { const d = e.target.closest('[data-vdel]'); if (!d) return; const [v] = list.splice(Number(d.dataset.vdel), 1); if (v.src) { if (v.url) dropVideos([v]); URL.revokeObjectURL(v.src); URL.revokeObjectURL(v.pv); } draw(); });
-  async function add(file) {
-    if (job) return;
-    job = { pct: 0 }; UPLOADING++; draw();
-    try {
-      const m = await import('./video.js?v=1');
-      const src = await m.openVideo(file);
-      if (src.sec > m.MAX_SEC + 1 && !(await confirmBox('الفيديو طويل', `مدته ${num(Math.round(src.sec))} ثانية. هناخد أول ${num(m.MAX_SEC)} ثانية بس. لو عايز جزء تاني، قصّه من الموبايل الأول.`, 'خد أول ٤٥ ثانية'))) return;
-      const r = await m.makeVideo(src, { mute, onPct: (p) => { if (!job || p === job.pct) return; job.pct = p; const b = $('.up i', el); if (b) { b.style.width = `${p}%`; $('.up small', el).textContent = `بيتجهّز ${num(p)}٪`; } } });
-      if (r.blob.size > 25 * 1024 * 1024) throw Object.assign(new Error('الفيديو لسه كبير بعد الضغط. قصّره وجرّب تاني'), { user: true });
-      list.push({ ...r, src: URL.createObjectURL(r.blob), pv: URL.createObjectURL(r.poster) });
-      toast('الفيديو جاهز. احفظ الشاليه عشان يترفع');
-    } catch (e) { fail(e, e.user ? e.message : 'الفيديو ما اتجهّزش، جرّب تاني'); }
-    finally { job = null; UPLOADING = Math.max(0, UPLOADING - 1); draw(); }
-  }
-  draw();
-  return {
-    // بيرفع الجديد بس، ولو الحفظ وقع في النص اللي اترفع بيفضل محسوب
-    async save() {
-      for (const v of list) {
-        if (v.url) continue;
-        if (!v.posterUrl) v.posterUrl = await upload(v.poster, 'chalets');
-        const path = `chalets/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.mp4`;
-        const { error } = await sb.storage.from('videos').upload(path, v.blob, { contentType: 'video/mp4', cacheControl: '31536000' });
-        if (error) throw error;
-        v.url = sb.storage.from('videos').getPublicUrl(path).data.publicUrl;
-      }
-      return list.map((v) => ({ url: v.url, poster: v.posterUrl || v.poster }));
-    },
-  };
-}
-
 // مدير الصور: أول صورة = الغلاف (أو صورة "حالية" في الإعدادات)
 // صور لسه بترفع: ممنوع الحفظ أو الخروج قبل ما تخلص عشان الصور ما تضيعش
 let UPLOADING = 0;
 document.addEventListener('submit', (e) => { if (UPLOADING > 0) { e.preventDefault(); e.stopImmediatePropagation(); toast('استنى الصور أو الفيديو يخلص، وبعدين احفظ', true); } }, true);
 window.addEventListener('beforeunload', (e) => { if (UPLOADING > 0) { e.preventDefault(); e.returnValue = ''; } });
-const clearGhosts = () => document.querySelectorAll('.it.ghost').forEach((g) => g.remove());
-window.addEventListener('hashchange', clearGhosts);
-function imageManager(el, { images = [], folder, current = null, currentLabel = 'الغلاف', pickMode = false }) {
-  // مدير الصور: اسحب الصورة (ضغطة مطولة على الموبايل) عشان ترتبها، وأول صورة هي الغلاف
-  let list = [...images];
-  let cur = current ?? list[0] ?? null;
-  let uploading = []; // { id, name, pct }
-  const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
-  const draw = () => {
-    if (!pickMode) cur = list[0] ?? null;
-    el.innerHTML = `
-      <div class="imgs" data-grid>${list.map((u, i) => `
-        <div class="it ${u === cur ? 'current' : ''}" data-i="${i}">
-          <img src="${esc(img(u))}" alt="" draggable="false">
-          <span class="it-n">${u === cur ? currentLabel : i + 1}</span>
-          <div class="tools">
-            ${pickMode && u !== cur ? `<button type="button" data-cover="${i}" aria-label="اجعلها ${currentLabel}">${STAR}</button>` : ''}
-            <button type="button" data-del="${i}" aria-label="حذف الصورة">${X}</button>
-          </div>
-        </div>`).join('')}
-        ${uploading.map((u) => `<div class="it up"><span class="up-bar"><i style="width:${u.pct}%"></i></span><small>بيرفع…</small></div>`).join('')}
-        <label class="it add" aria-label="أضف صور"><input type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>${icon('image')}<span>أضف صور</span></label>
-      </div>
-      <p class="imgs-hint">${list.length > 1 ? (pickMode ? 'اضغط النجمة على الصورة اللي عايزها تظهر · ' : 'أول صورة هي الغلاف · ') + 'اسحب أي صورة عشان تغيّر ترتيبها (على الموبايل: اضغط عليها مطولًا واسحب)' : 'تقدر تختار كذا صورة مرة واحدة، أو تسحبها هنا من الكمبيوتر'}</p>`;
-    const input = $('input', el);
-    input.onchange = () => add([...input.files]);
-  };
-  // سحب الملفات من الكمبيوتر
-  el.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); el.classList.add('drag'); } });
-  el.addEventListener('dragleave', (e) => { if (!el.contains(e.relatedTarget)) el.classList.remove('drag'); });
-  el.addEventListener('drop', (e) => { if (!e.dataTransfer?.files?.length) return; e.preventDefault(); el.classList.remove('drag'); add([...e.dataTransfer.files]); });
-  el.addEventListener('click', (e) => {
-    const c = e.target.closest('[data-cover]'); const d = e.target.closest('[data-del]');
-    if (c) { cur = list[Number(c.dataset.cover)]; draw(); }
-    if (d) { const [removed] = list.splice(Number(d.dataset.del), 1); if (removed === cur) cur = list[0] ?? null; draw(); }
-  });
-  // ترتيب الصور بالسحب (ماوس أو لمس)
-  let drag = null;
-  el.addEventListener('pointerdown', (e) => {
-    const it = e.target.closest('.it[data-i]');
-    if (!it || e.target.closest('button') || e.button > 0) return;
-    const touch = e.pointerType !== 'mouse';
-    drag = { it, id: e.pointerId, x0: e.clientX, y0: e.clientY, on: false, timer: touch ? setTimeout(() => start(e), 260) : null, touch };
-  });
-  function start(e) {
-    if (!drag || drag.on) return;
-    drag.on = true;
-    const r = drag.it.getBoundingClientRect();
-    const g = drag.it.cloneNode(true); g.classList.add('ghost'); g.style.width = `${r.width}px`; g.style.height = `${r.height}px`;
-    drag.dx = (drag.x ?? e.clientX) - r.left; drag.dy = (drag.y ?? e.clientY) - r.top;
-    document.body.append(g); drag.g = g; drag.it.classList.add('dragging'); el.classList.add('sorting');
-    if (navigator.vibrate) navigator.vibrate(12);
-    move(drag.x ?? e.clientX, drag.y ?? e.clientY);
-  }
-  function move(x, y) {
-    drag.g.style.transform = `translate(${x - drag.dx}px, ${y - drag.dy}px) scale(1.04)`;
-    const over = document.elementFromPoint(x, y)?.closest('.it[data-i]');
-    if (over && over !== drag.it && over.parentNode === drag.it.parentNode) {
-      const items = [...drag.it.parentNode.querySelectorAll('.it[data-i]')];
-      const a = items.indexOf(drag.it); const b = items.indexOf(over);
-      over.parentNode.insertBefore(drag.it, a < b ? over.nextSibling : over);
-    }
-  }
-  window.addEventListener('pointermove', (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    drag.x = e.clientX; drag.y = e.clientY;
-    const far = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8;
-    if (!drag.on) { if (far) { if (drag.touch) { clearTimeout(drag.timer); drag = null; } else start(e); } return; }
-    e.preventDefault(); move(e.clientX, e.clientY);
-  }, { passive: false });
-  el.addEventListener('touchmove', (e) => { if (drag?.on) e.preventDefault(); }, { passive: false });
-  el.addEventListener('contextmenu', (e) => { if (e.target.closest('.it[data-i]')) e.preventDefault(); });
-  const end = () => {
-    if (!drag) return;
-    clearTimeout(drag.timer);
-    if (drag.on) {
-      drag.g.remove(); clearGhosts();
-      const order = [...el.querySelectorAll('.it[data-i]')].map((n) => list[Number(n.dataset.i)]);
-      list = order; el.classList.remove('sorting'); draw();
-    }
-    drag = null;
-  };
-  ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'blur'].forEach((n) => window.addEventListener(n, end));
-  document.addEventListener('visibilitychange', end);
-  async function add(files) {
-    files = files.filter((f) => /^image\//.test(f.type));
-    if (!files.length) return;
-    const jobs = files.map((f, i) => ({ id: `${Date.now()}-${i}`, f, pct: 8 }));
-    uploading.push(...jobs); UPLOADING += jobs.length; draw();
-    const tick = setInterval(() => { jobs.forEach((j) => { if (j.pct < 90) j.pct += 6; }); if (uploading.length) draw(); }, 400);
-    let k = 0;
-    const worker = async () => {
-      while (k < jobs.length) {
-        const j = jobs[k++];
-        try { const u = await upload(j.f, folder); list.push(u); if (!cur) cur = list[0]; }
-        catch (err) { fail(err, err.message?.startsWith('نوع') ? err.message : 'صورة ماترفعتش'); }
-        uploading = uploading.filter((x) => x !== j); UPLOADING = Math.max(0, UPLOADING - 1); draw();
-      }
-    };
-    await Promise.all([worker(), worker(), worker()]);
-    clearInterval(tick); draw();
-    toast(files.length === 1 ? 'الصورة اترفعت' : `اترفع ${num(files.length)} صور`);
-  }
-  draw();
-  return { get list() { return list; }, get current() { return cur; } };
-}
+const imageManager = (el, opt) => mediaManager(el, opt, { upload, toast, fail, confirmBox, busy: (n) => { UPLOADING = Math.max(0, UPLOADING + n); } });
 
 // ============ الهيكل ============
 // القايمة: متقسمة مجموعات، والموبايل فيه شريط تحت بأهم ٥ حاجات
@@ -306,7 +154,7 @@ const keepSnap = () => {
   if (m.querySelector('form, .skeleton, .sh.full, dialog')) SNAP.delete(shownKey); else SNAP.set(shownKey, m.innerHTML);
 };
 function shell(active, inner) {
-  clearGhosts(); keepSnap();
+  keepSnap();
   const key = location.hash || '#/today'; const same = key === shownKey; const old = /class="skeleton"/.test(inner) ? SNAP.get(key) : null; shownKey = key;
   if (old) inner = old;
   const badge = (k) => { const m = { requests: ['req', pendingCount], book: ['req', pendingCount], reviews: ['rv', rvPending], site: ['rv', rvPending], owners: ['own', ownPending], chalets: ['own', ownPending] }[k]; return m ? `<span class="nav-badge" data-badge="${m[0]}" ${m[1] ? '' : 'hidden'}>${m[1]}</span>` : ''; };
@@ -858,16 +706,14 @@ async function chaletForm(id) {
           <button class="btn btn-gold btn-block" type="submit">حفظ الشاليه</button>
           <a class="btn btn-outline btn-block" href="#/chalets">إلغاء</a>
         </section>
-        <section class="box"><h2>الصور</h2><div id="imgs"></div></section>
-        <section class="box"><h2>الفيديو</h2><div id="vids"></div></section>
+        <section class="box"><h2>الصور والفيديو</h2><div id="imgs"></div></section>
       </div>
     </div>
   </form>`;
   wireFeats(main);
   const form = $('#f', main);
-  const imgs = imageManager($('#imgs', main), { images: [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i), folder: 'chalets' });
   const oldVids = Array.isArray(c.videos) ? c.videos : [];
-  const vids = videoManager($('#vids', main), oldVids);
+  const imgs = imageManager($('#imgs', main), { images: [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i), videos: oldVids, folder: 'chalets' });
   const syncOffer = () => {
     const t = form.offer_type.value;
     $$('[data-for]', form).forEach((el) => { el.hidden = el.dataset.for !== t; });
@@ -917,7 +763,7 @@ async function chaletForm(id) {
       try { row[e] = await toEn(row[k], c[k], c[e]); } catch { trBad = true; row[e] = row[k] === c[k] ? row[e] : null; }
     }
     try {
-      try { row.videos = await vids.save(); } catch (ve) { return void fail(ve, 'الفيديو ما اترفعش والشاليه ما اتحفظش. اتأكد من النت واحفظ تاني'); }
+      try { row.videos = await imgs.saveVideos(); } catch (ve) { return void fail(ve, 'الفيديو ما اترفعش والشاليه ما اتحفظش. اتأكد من النت واحفظ تاني'); }
       let cid = id;
       if (id) { const { error } = await sb.from('chalets').update(row).eq('id', id); if (error) throw error; }
       else { const { data, error } = await sb.from('chalets').insert(row).select('id').single(); if (error) throw error; cid = data.id; }

@@ -242,7 +242,8 @@ export function sheet(html, { label = '', onClose } = {}) {
 // ---------- معرض صور يتحرك لوحده ويتسحب يمين وشمال ----------
 // على الموبايل المعرض بيحمّل المقاس المناسب، والصورة الكاملة لما العميل يكبّرها
 const SMALL = Math.min(window.innerWidth, window.innerHeight) < 700;
-// الفيديوهات مكانها بعد صورة الغلاف على طول
+// كل فيديو في المكان اللي محارب حطه فيه وسط الصور (pos)، ومن غير مكان بيبقى بعد الغلاف
+export const mixMedia = (pics, videos, f = (v) => v) => { const out = [...pics]; videos.map((v, i) => ({ v, i, pos: Number.isInteger(v.pos) ? v.pos : 1 })).sort((a, b) => a.pos - b.pos).forEach(({ v, i, pos }) => out.splice(Math.min(pos, out.length), 0, f(v, i))); return out; };
 export const chaletVideos = (c) => (Array.isArray(c.videos) ? c.videos : []).filter((v) => v && v.url && v.poster);
 const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8L18.6 12z"/></svg>';
 export function videoBox(v) {
@@ -263,10 +264,10 @@ export function videoBox(v) {
   vid.play().catch(() => {}); $('.lb-x', el).focus({ preventScroll: true });
 }
 export function slidesHtml(pics, alt, cls = 'sheet-img', extra = '', videos = []) {
-  const vAt = pics.length ? 1 : 0; const total = pics.length + videos.length;
-  const vids = videos.map((v, i) => `<button type="button" class="vslide" data-video="${i}" data-src="${esc(v.url)}" data-poster="${esc(v.poster)}" aria-label="${tr('شغّل فيديو الشاليه', 'Play the chalet video')}"><img data-vp src="${esc(SMALL ? thumb(v.poster) : img(v.poster))}" alt="" loading="lazy" draggable="false"><span class="vplay">${PLAY}</span></button>`).join('');
+  const total = pics.length + videos.length;
+  const vhtml = (v, i) => `<button type="button" class="vslide" data-video="${i}" data-src="${esc(v.url)}" data-poster="${esc(v.poster)}" aria-label="${tr('شغّل فيديو الشاليه', 'Play the chalet video')}"><img data-vp src="${esc(SMALL ? thumb(v.poster) : img(v.poster))}" alt="" loading="lazy" draggable="false"><span class="vplay">${PLAY}</span></button>`;
   return `<div class="${cls} slider" data-slider>
-    <div class="slides">${pics.map((p, i) => `<img src="${esc(SMALL ? thumb(p) : img(p))}" data-full="${esc(img(p))}" ${i ? '' : 'fetchpriority="high" '}alt="${esc(alt)}${pics.length > 1 ? ` – ${tr('صورة', 'photo')} ${i + 1}` : ''}" ${i ? 'loading="lazy"' : ''} draggable="false">${i === vAt - 1 ? vids : ''}`).join('') || vids || '<img alt="">'}</div>
+    <div class="slides">${mixMedia(pics.map((p, i) => `<img src="${esc(SMALL ? thumb(p) : img(p))}" data-full="${esc(img(p))}" ${i ? '' : 'fetchpriority="high" '}alt="${esc(alt)}${pics.length > 1 ? ` – ${tr('صورة', 'photo')} ${i + 1}` : ''}" ${i ? 'loading="lazy"' : ''} draggable="false">`), videos, vhtml).join('') || '<img alt="">'}</div>
     ${extra}
     ${total > 1 ? `<span class="count-pill" data-count>${num(1)} / ${num(total)}</span>
       <div class="sdots">${Array.from({ length: total }, (_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
