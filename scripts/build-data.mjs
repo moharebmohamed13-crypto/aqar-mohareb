@@ -11,7 +11,7 @@ const CHALET_COLS = [
   'id', 'village_id', 'code', 'title', 'title_en', 'description', 'description_en', 'offer_type', 'status', 'is_visible', 'featured', 'sort_order',
   'rooms', 'bathrooms', 'area_m2', 'floor', 'view', 'max_guests', 'beds', 'beds_en', 'is_villa', 'pets_allowed', 'booking_mode', 'nearby',
   'price_night', 'weekend_price', 'price_week', 'price_total', 'down_payment', 'installment_period', 'housekeeping_fee', 'security_deposit',
-  'cover_image', 'gallery', 'created_at', 'updated_at',
+  'cover_image', 'gallery', 'videos', 'created_at', 'updated_at',
 ].join(',');
 const QUERIES = {
   site: 'site_settings?select=*&id=eq.1',

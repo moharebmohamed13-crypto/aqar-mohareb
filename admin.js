@@ -102,10 +102,57 @@ async function lightenAll(btn) {
   toast(bad ? `اتخفف ${num(map.size)} صورة، و${num(bad)} ما اتخففتش` : `اتخفف ${num(map.size)} صورة`);
 }
 
+// مدير الفيديوهات: كل فيديو بيتجهّز هنا على الجهاز، وما يترفعش غير مع «حفظ الشاليه»
+const VID_MAX = 5;
+const vidPath = (u) => decodeURIComponent((/\/videos\/(.+)$/.exec(String(u || '')) || [])[1] || '');
+const dropVideos = async (list) => { const ps = list.map((v) => vidPath(v.url)).filter(Boolean); if (ps.length) await sb.storage.from('videos').remove(ps).catch(() => {}); };
+function videoManager(el, start) {
+  let list = start.map((v) => ({ ...v })); let job = null; let mute = false;
+  const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const draw = () => {
+    el.innerHTML = `<div class="imgs vids">${list.map((v, i) => `<div class="it"><video src="${esc(v.src || v.url)}" poster="${esc(v.pv || img(v.poster))}" controls playsinline preload="none"></video><div class="tools"><button type="button" data-vdel="${i}" aria-label="حذف الفيديو">${X}</button></div></div>`).join('')}
+      ${job ? `<div class="it up"><span class="up-bar"><i style="width:${job.pct}%"></i></span><small>بيتجهّز ${num(job.pct)}٪</small></div>` : list.length < VID_MAX ? `<label class="it add"><input type="file" accept="video/*" hidden>${icon('image')}<span>أضف فيديو</span></label>` : ''}</div>
+      <label class="switch"><span>من غير صوت<small>شغّله قبل ما تختار الفيديو لو فيه كلام أو دوشة</small></span><input type="checkbox" data-mute ${mute ? 'checked' : ''} ${job ? 'disabled' : ''}></label>
+      <p class="imgs-hint">${job ? 'سيب الصفحة مفتوحة لحد ما يخلص' : 'كل فيديو لحد ٤٥ ثانية، وبيتصغّر لوحده. بيظهر للعميل بعد صورة الغلاف لما تحفظ الشاليه'}</p>`;
+    const inp = $('input[type=file]', el); if (inp) inp.onchange = () => inp.files[0] && add(inp.files[0]);
+    $('[data-mute]', el).onchange = (e) => { mute = e.target.checked; };
+  };
+  el.addEventListener('click', (e) => { const d = e.target.closest('[data-vdel]'); if (!d) return; const [v] = list.splice(Number(d.dataset.vdel), 1); if (v.src) { if (v.url) dropVideos([v]); URL.revokeObjectURL(v.src); URL.revokeObjectURL(v.pv); } draw(); });
+  async function add(file) {
+    if (job) return;
+    job = { pct: 0 }; UPLOADING++; draw();
+    try {
+      const m = await import('./video.js?v=1');
+      const src = await m.openVideo(file);
+      if (src.sec > m.MAX_SEC + 1 && !(await confirmBox('الفيديو طويل', `مدته ${num(Math.round(src.sec))} ثانية. هناخد أول ${num(m.MAX_SEC)} ثانية بس. لو عايز جزء تاني، قصّه من الموبايل الأول.`, 'خد أول ٤٥ ثانية'))) return;
+      const r = await m.makeVideo(src, { mute, onPct: (p) => { if (!job || p === job.pct) return; job.pct = p; const b = $('.up i', el); if (b) { b.style.width = `${p}%`; $('.up small', el).textContent = `بيتجهّز ${num(p)}٪`; } } });
+      if (r.blob.size > 25 * 1024 * 1024) throw Object.assign(new Error('الفيديو لسه كبير بعد الضغط. قصّره وجرّب تاني'), { user: true });
+      list.push({ ...r, src: URL.createObjectURL(r.blob), pv: URL.createObjectURL(r.poster) });
+      toast('الفيديو جاهز. احفظ الشاليه عشان يترفع');
+    } catch (e) { fail(e, e.user ? e.message : 'الفيديو ما اتجهّزش، جرّب تاني'); }
+    finally { job = null; UPLOADING = Math.max(0, UPLOADING - 1); draw(); }
+  }
+  draw();
+  return {
+    // بيرفع الجديد بس، ولو الحفظ وقع في النص اللي اترفع بيفضل محسوب
+    async save() {
+      for (const v of list) {
+        if (v.url) continue;
+        if (!v.posterUrl) v.posterUrl = await upload(v.poster, 'chalets');
+        const path = `chalets/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.mp4`;
+        const { error } = await sb.storage.from('videos').upload(path, v.blob, { contentType: 'video/mp4', cacheControl: '31536000' });
+        if (error) throw error;
+        v.url = sb.storage.from('videos').getPublicUrl(path).data.publicUrl;
+      }
+      return list.map((v) => ({ url: v.url, poster: v.posterUrl || v.poster }));
+    },
+  };
+}
+
 // مدير الصور: أول صورة = الغلاف (أو صورة "حالية" في الإعدادات)
 // صور لسه بترفع: ممنوع الحفظ أو الخروج قبل ما تخلص عشان الصور ما تضيعش
 let UPLOADING = 0;
-document.addEventListener('submit', (e) => { if (UPLOADING > 0) { e.preventDefault(); e.stopImmediatePropagation(); toast('استنى الصور تخلص رفع، وبعدين احفظ', true); } }, true);
+document.addEventListener('submit', (e) => { if (UPLOADING > 0) { e.preventDefault(); e.stopImmediatePropagation(); toast('استنى الصور أو الفيديو يخلص، وبعدين احفظ', true); } }, true);
 window.addEventListener('beforeunload', (e) => { if (UPLOADING > 0) { e.preventDefault(); e.returnValue = ''; } });
 const clearGhosts = () => document.querySelectorAll('.it.ghost').forEach((g) => g.remove());
 window.addEventListener('hashchange', clearGhosts);
@@ -653,6 +700,7 @@ async function chaletsList() {
     if (!(await confirmBox('حذف الشاليه؟', `هيتمسح «${c.title} – ${c.code}» نهائيًا. لو عايز تخفيه بس، اقفل «ظاهر».`))) return;
     const { error } = await sb.from('chalets').delete().eq('id', id);
     if (error) return fail(error);
+    await dropVideos(Array.isArray(c.videos) ? c.videos : []);
     chalets.splice(chalets.indexOf(c), 1);
     draw(); toast('اتمسح الشاليه');
   });
@@ -811,12 +859,15 @@ async function chaletForm(id) {
           <a class="btn btn-outline btn-block" href="#/chalets">إلغاء</a>
         </section>
         <section class="box"><h2>الصور</h2><div id="imgs"></div></section>
+        <section class="box"><h2>الفيديو</h2><div id="vids"></div></section>
       </div>
     </div>
   </form>`;
   wireFeats(main);
   const form = $('#f', main);
   const imgs = imageManager($('#imgs', main), { images: [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i), folder: 'chalets' });
+  const oldVids = Array.isArray(c.videos) ? c.videos : [];
+  const vids = videoManager($('#vids', main), oldVids);
   const syncOffer = () => {
     const t = form.offer_type.value;
     $$('[data-for]', form).forEach((el) => { el.hidden = el.dataset.for !== t; });
@@ -866,11 +917,13 @@ async function chaletForm(id) {
       try { row[e] = await toEn(row[k], c[k], c[e]); } catch { trBad = true; row[e] = row[k] === c[k] ? row[e] : null; }
     }
     try {
+      try { row.videos = await vids.save(); } catch (ve) { return void fail(ve, 'الفيديو ما اترفعش والشاليه ما اتحفظش. اتأكد من النت واحفظ تاني'); }
       let cid = id;
       if (id) { const { error } = await sb.from('chalets').update(row).eq('id', id); if (error) throw error; }
       else { const { data, error } = await sb.from('chalets').insert(row).select('id').single(); if (error) throw error; cid = data.id; }
       { const on = sOrNull(form.owner_name.value); const op = plainPhone(form.owner_phone.value) || null; const ou = sOrNull(form.unit_no.value); const hm = form.hk_mine.value === '' ? null : form.hk_mine.value === '1'; const ab = form.ask_brief.value === '1'; const { error: pe } = await savePriv(cid, { owner_name: on }); if (pe) throw pe;
         if (on !== (ownN || null) || op !== (ownP || null) || ou !== (ownU || null) || hm !== ownK || ab !== ownB) { const { error: oe } = await saveOwner(cid, { owner_name: on, owner_phone: op, unit_no: ou, hk_mine: hm, ask_brief: ab }); if (oe) throw oe; } }
+      await dropVideos(oldVids.filter((o) => !row.videos.some((n) => n.url === o.url)));
       const chosen = fd.getAll('feat');
       const { error: d } = await sb.from('chalet_features').delete().eq('chalet_id', cid); if (d) throw d;
       if (chosen.length) { const { error: i } = await sb.from('chalet_features').insert(chosen.map((f) => ({ chalet_id: cid, feature_id: f }))); if (i) throw i; }

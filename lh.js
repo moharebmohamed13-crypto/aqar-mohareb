@@ -1,7 +1,7 @@
 import { SHOW, sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged, startSb } from './lib.js?v=40';
-import { $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, seasonLine, peopleW, calendarSheet, nightRate, stayPrice, parse, nightsBetween, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=79';
+import { chaletVideos, $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, seasonLine, peopleW, calendarSheet, nightRate, stayPrice, parse, nightsBetween, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=80';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=20';
-import { placeSheet, mark } from './place.js?v=52';
+import { placeSheet, mark } from './place.js?v=53';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -127,7 +127,7 @@ function card(c) {
     <div class="media">
       <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${cardImgs(ps, nameOf(c))}</a>
       ${hasOff(c) ? `<span class="x-offtag">${tr('عرض خاص', 'Special offer')}</span>` : ''}
-      ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div><span class="x-np"><em>${tr('اسحب', 'Swipe')}</em>${np === 2 ? tr('صورتين', '2 photos') : `${num(np)} ${EN ? 'photos' : np < 11 ? 'صور' : 'صورة'}`}</span>` : ''}
+      ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div><span class="x-np"><em>${tr('اسحب', 'Swipe')}</em>${chaletVideos(c).length ? `<svg class="x-npv" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8L18.6 12z"/></svg>${tr('فيديو', 'Video')} · ` : ''}${np === 2 ? tr('صورتين', '2 photos') : `${num(np)} ${EN ? 'photos' : np < 11 ? 'صور' : 'صورة'}`}</span>` : ''}
     </div>
     <div class="x-body">
     <a class="x-txt" href="${href}">

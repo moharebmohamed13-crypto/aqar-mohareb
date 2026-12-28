@@ -242,12 +242,34 @@ export function sheet(html, { label = '', onClose } = {}) {
 // ---------- معرض صور يتحرك لوحده ويتسحب يمين وشمال ----------
 // على الموبايل المعرض بيحمّل المقاس المناسب، والصورة الكاملة لما العميل يكبّرها
 const SMALL = Math.min(window.innerWidth, window.innerHeight) < 700;
-export function slidesHtml(pics, alt, cls = 'sheet-img', extra = '') {
+// الفيديوهات مكانها بعد صورة الغلاف على طول
+export const chaletVideos = (c) => (Array.isArray(c.videos) ? c.videos : []).filter((v) => v && v.url && v.poster);
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8L18.6 12z"/></svg>';
+export function videoBox(v) {
+  const el = document.createElement('div');
+  el.className = 'lb vbox';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tr('فيديو الشاليه', 'Chalet video'));
+  el.innerHTML = `<video src="${esc(v.url)}" poster="${esc(img(v.poster))}" controls autoplay playsinline controlslist="nodownload"></video><p class="vbox-er" hidden>${tr('الفيديو ما اشتغلش. اتأكد من النت وجرّب تاني.', 'The video did not load. Check your connection and try again.')}</p><button class="lb-x" type="button" aria-label="${tr('إغلاق', 'Close')}">${x()}</button>`;
+  const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
+  document.body.appendChild(el);
+  const vid = $('video', el); let done = false; let un = () => {};
+  const close = (fromBack) => { if (done) return; done = true; vid.pause(); vid.removeAttribute('src'); vid.load(); el.remove(); document.body.style.overflow = prev; document.removeEventListener('keydown', onKey); if (fromBack !== true) un(); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  un = layer(close);
+  document.addEventListener('keydown', onKey);
+  vid.addEventListener('error', () => { if (!done) $('.vbox-er', el).hidden = false; });
+  $('.lb-x', el).addEventListener('click', () => close());
+  el.addEventListener('click', (e) => { if (e.target === el) close(); });
+  vid.play().catch(() => {}); $('.lb-x', el).focus({ preventScroll: true });
+}
+export function slidesHtml(pics, alt, cls = 'sheet-img', extra = '', videos = []) {
+  const vAt = pics.length ? 1 : 0; const total = pics.length + videos.length;
+  const vids = videos.map((v, i) => `<button type="button" class="vslide" data-video="${i}" data-src="${esc(v.url)}" data-poster="${esc(v.poster)}" aria-label="${tr('شغّل فيديو الشاليه', 'Play the chalet video')}"><img data-vp src="${esc(SMALL ? thumb(v.poster) : img(v.poster))}" alt="" loading="lazy" draggable="false"><span class="vplay">${PLAY}</span></button>`).join('');
   return `<div class="${cls} slider" data-slider>
-    <div class="slides">${pics.map((p, i) => `<img src="${esc(SMALL ? thumb(p) : img(p))}" data-full="${esc(img(p))}" ${i ? '' : 'fetchpriority="high" '}alt="${esc(alt)}${pics.length > 1 ? ` – ${tr('صورة', 'photo')} ${i + 1}` : ''}" ${i ? 'loading="lazy"' : ''} draggable="false">`).join('') || '<img alt="">'}</div>
+    <div class="slides">${pics.map((p, i) => `<img src="${esc(SMALL ? thumb(p) : img(p))}" data-full="${esc(img(p))}" ${i ? '' : 'fetchpriority="high" '}alt="${esc(alt)}${pics.length > 1 ? ` – ${tr('صورة', 'photo')} ${i + 1}` : ''}" ${i ? 'loading="lazy"' : ''} draggable="false">${i === vAt - 1 ? vids : ''}`).join('') || vids || '<img alt="">'}</div>
     ${extra}
-    ${pics.length > 1 ? `<span class="count-pill" data-count>${num(1)} / ${num(pics.length)}</span>
-      <div class="sdots">${pics.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
+    ${total > 1 ? `<span class="count-pill" data-count>${num(1)} / ${num(total)}</span>
+      <div class="sdots">${Array.from({ length: total }, (_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
   </div>`;
 }
 function thumbsHtml(pics) {
@@ -294,10 +316,13 @@ export function wireSlider(root, { interval = 3500 } = {}) {
   track.addEventListener('pointerdown', (e) => { downX = e.clientX; moved = false; });
   track.addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - downX) > 8) moved = true; });
   track.addEventListener('click', (e) => {
+    const vb = e.target.closest('.vslide');
+    if (vb) { if (moved && e.detail) return; hold = Date.now() + 8000; videoBox({ url: vb.dataset.src, poster: vb.dataset.poster }); return; }
     const im = e.target.closest('img');
     if (!im || moved) return;
     hold = Date.now() + 8000;
-    lightbox([...track.querySelectorAll('img')].map((i) => i.dataset.full || i.currentSrc || i.src), [...track.children].indexOf(im));
+    const ims = [...track.querySelectorAll('img:not([data-vp])')];
+    lightbox(ims.map((i) => i.dataset.full || i.currentSrc || i.src), ims.indexOf(im));
   });
   track.addEventListener('mousedown', (e) => { dragX = e.clientX; startLeft = track.scrollLeft; startIdx = cur; track.classList.add('drag'); e.preventDefault(); });
   window.addEventListener('mousemove', (e) => { if (dragX !== null) track.scrollLeft = startLeft - (e.clientX - dragX); });
