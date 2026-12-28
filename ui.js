@@ -92,13 +92,13 @@ export function stayPrice(c, from, to) {
 }
 
 // التأمين مش جزء من السعر: سطر واحد في آخر الحساب (مبلغ بيتدفع عند الوصول وبيرجع)
-export const depLine = (d) => (Number(d) > 0 ? tr(`وفيه تأمين ${money(d)} بيتدفع عند الوصول، وبيرجعلك كامل عند الخروج.`, `A ${money(d)} deposit is paid on arrival and fully refunded at check-out.`) : '');
+export const depLine = (d) => (Number(d) > 0 ? tr(`وفيه تأمين ${money(d)} بيتدفع عند الوصول، وبيرجعلك كامل عند الخروج.`, `Deposit ${money(d)}, paid on arrival and fully refunded at check-out.`) : '');
 // جدول الدفع: الإجمالي = الإيجار والهاوس كيبنج، ناقص العربون = الباقي عند الوصول
 export function payRowsHtml(p) {
   if (!p || !p.nights) return '';
   const r = [`<div class="tot"><span>${tr('الإجمالي', 'Total')}</span><b>${money(p.total)}</b></div>`];
   if (p.arboun) {
-    r.push(`<div class="arb"><span>${tr('هتدفع عربون لتأكيد الحجز', 'Pay now to confirm')}</span><b>${money(p.arboun)}</b></div>`);
+    r.push(`<div class="arb"><span>${tr('هتدفع عربون لتأكيد الحجز', 'Down payment to confirm')}</span><b>${money(p.arboun)}</b></div>`);
     r.push(`<div class="tot rest"><span>${tr('والباقي عند الوصول', 'And the rest on arrival')}</span><b>${money(p.total - p.arboun)}</b></div>`);
   }
   if (Number(p.deposit)) r.push(`<div class="dep-l"><p>${depLine(p.deposit)}</p></div>`);
