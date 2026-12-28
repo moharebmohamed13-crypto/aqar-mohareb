@@ -1,13 +1,28 @@
 import { sb, img, esc, num, money, icon, waLink, waMessage, T, SHOW, weekendLabel, EN, tr, vt, L, thumb, staticData } from './lib.js?v=40';
-import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletTitle, chaletSubline, peopleW, nightsN, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=78';
+import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, nightsBetween, statusBadge, calIcon, x, slidesHtml, wireSlider, stayPrice, priceRowsHtml, nightRatesHtml, shareIcon, shareChalet, chaletHeadline, chaletTitle, chaletSubline, peopleW, nightsN, payRowsHtml, isWeekendNight, parse, addDays, iso, setAvail, nextFree, freeLabel, isAsk, fmtDay } from './ui.js?v=79';
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=20';
-import { placeSheet, mark } from './place.js?v=51';
+import { placeSheet, mark } from './place.js?v=52';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
 const page = $('#page');
-const fromSite = document.referrer && new URL(document.referrer).host === location.host;
+// صفحات المشاركة (/LH08 و /c/<id>) بتحوّل لهنا، فاللي جاي منها جاي من لينك مش من جوه الويب سايت
+const refU = document.referrer ? new URL(document.referrer) : null;
+const fromSite = !!refU && refU.host === location.host && !/^\/(c\/[^/]+|[A-Z0-9]{2,20}|[a-z]+[-_]?\d+)(\.html)?\/?$/.test(refU.pathname);
+// جاي من لينك: أول رجوع يفتح الرئيسية، والرجوع اللي بعده يخرج عادي (المتصفح بيقبل الخطوة دي بعد أول لمسة بس)
+if (!fromSite) {
+  const goHome = () => { if (history.state && history.state.home) location.replace('index.html'); };
+  window.addEventListener('popstate', goHome);
+  const arm = () => {
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
+    ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.removeEventListener(t, arm, true));
+    const st = history.state || {};
+    if (st.at || st.layer || st.dead) return;
+    try { history.replaceState({ home: 1 }, ''); history.pushState({ at: 1 }, ''); } catch { /* */ }
+  };
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach((t) => window.addEventListener(t, arm, true));
+}
 // الطلبات بتبدأ مع بعض بدل ما تستنى بعض
 const SEL = '*, villages(id, name, slug, tagline, cover_image, map_url, village_features(features(name, sort_order)), name_en), chalet_features(features(name, name_en, icon, sort_order, grp))';
 const liveCh = () => (/^[0-9a-f-]{36}$/i.test(p.id || '')

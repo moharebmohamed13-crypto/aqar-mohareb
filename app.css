@@ -2079,10 +2079,11 @@ html.nx.nx.nx.nx body.lux .x-hero[data-plain="1"] .x-lng2.x-lng2 { opacity: 1 !i
 .bk-g .bk-gn { margin-top: 8px; font-size: 14px; color: #4A5541; }
 @media (max-width: 899px) { html[lang="en"] .dock .p small { white-space: nowrap; } html.nx.nx.nx.nx[lang="en"] body.lux .c-side .dock .btn.btn-dark { min-width: 88px !important; padding-inline: 14px !important; } }
 
-/* الصور كاملة من غير قص: إطار مربع ثابت، والفراغ بلون خلفية الصفحة (28 ديسمبر 2026) */
+/* إطار مربع ثابت والصورة ماليّاه، من غير فراغ ولا فرق مقاسات. «كل الصور» بتعرضها كاملة (28 ديسمبر 2026) */
 html.nx body.lux .x-card .media.media, html.nx body.lux .v-list .media.media, html.nx.nx.nx body.lux .c-layout .gal.slider { background: #F8F6F0 !important; }
-html.nx.nx.nx body.lux .x-card .mslides img, html.nx.nx.nx body.lux .v-list .mslides img, html.nx.nx.nx body.lux .c-layout .slider .slides img { object-fit: contain !important; }
-html.nx.nx.nx body.lux .ph-grid img, html.nx.nx.nx body.lux .ph-grid button:first-child img { aspect-ratio: 1 / 1; object-fit: contain; background: #F1EDE2; }
+html.nx.nx.nx body.lux .x-card .mslides img, html.nx.nx.nx body.lux .v-list .mslides img, html.nx.nx.nx body.lux .c-layout .slider .slides img { object-fit: cover !important; object-position: center !important; }
+html.nx.nx.nx body.lux .ph-grid { grid-template-columns: minmax(0, 1fr); }
+html.nx.nx.nx body.lux .ph-grid img, html.nx.nx.nx body.lux .ph-grid button:first-child img { width: 100%; height: auto; aspect-ratio: auto 4 / 3; background: #F1EDE2; }
 @media (max-width: 899px) {
   html.nx.nx.nx.nx body.lux .x-card .media, html.nx.nx.nx.nx body.lux .v-list .media { aspect-ratio: 1 / 1 !important; max-height: 600px; }
   html.nx.nx.nx.nx body.lux .c-layout .gal.slider { height: min(100vw, 600px) !important; }

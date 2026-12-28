@@ -193,23 +193,25 @@ export function footer(s) {
 // ---------- اللوحة السفلية ----------
 // ---------- زرار الرجوع: كل نافذة بتفتح ليها خطوة في سجل المتصفح ----------
 // الرجوع بيقفل آخر نافذة مفتوحة بس (مش بيطلّعك من الصفحة)
-const LAYERS = [];
+const LAYERS = []; let deadTop = false; // آخر نافذة اتقفلت بزرار ×، وخطوتها لسه في السجل
 export function layer(closeFn) {
   const id = `L${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
   try { if (history.state && history.state.dead) history.replaceState({ layer: id }, ''); else history.pushState({ layer: id }, ''); } catch { /* */ }
-  LAYERS.push({ id, closeFn });
+  LAYERS.push({ id, closeFn }); deadTop = false;
   return () => { // اتقفلت من جوه الصفحة (زرار ×)
     const i = LAYERS.findIndex((x) => x.id === id); if (i < 0) return;
     LAYERS.splice(i, 1);
-    try { if (history.state && history.state.layer === id) history.replaceState({ dead: true }, ''); } catch { /* */ }
+    try { if (history.state && history.state.layer === id) { history.replaceState({ dead: true }, ''); deadTop = true; } } catch { /* */ }
   };
 }
 window.addEventListener('popstate', () => {
-  const st = history.state || {};
+  const st = history.state || {}; const wasDead = deadTop; deadTop = false;
   // اقفل كل نافذة مالهاش خطوة في المكان اللي رجعنا له
   while (LAYERS.length && LAYERS[LAYERS.length - 1].id !== st.layer) { const top = LAYERS.pop(); top.closeFn(true); }
   // خطوة فاضية أو قديمة من نافذة اتقفلت قبل كده: عدّيها
   if (st.dead || (st.layer && !LAYERS.some((l) => l.id === st.layer))) history.back();
+  // كان واقف على خطوة نافذة مقفولة: الرجوع يرجّعه فعلًا من أول مرة
+  else if (wasDead && !st.layer && !st.home) history.back();
 });
 
 export function sheet(html, { label = '', onClose } = {}) {
