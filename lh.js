@@ -107,8 +107,12 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-when]'))
 new IntersectionObserver(([e]) => { document.documentElement.classList.toggle('ssn-dn', !e.isIntersecting); const m = $('meta[name="theme-color"]'); if (m) m.content = e.isIntersecting ? '#4A5541' : '#F8F6F0'; }).observe($('.x-in'));
 // رجع من صفحة شاليه غيّر فيها الأيام
 addEventListener('pageshow', (e) => { if (!e.persisted) return; const k = kept(); if ((k ? `${stK(k)}|${k.guests}` : '') !== (stay ? `${stK(stay)}|${stay.guests}` : '')) { stay = k; sync(); drawTypes(); drawList(); checkBusy(); } });
+// كلمة «اسحب» على أول كارت، وبتختفي بعد أول مرة العميل يقلّب فيها
+try { if (localStorage.getItem('aqar-sw')) document.documentElement.classList.add('sw-ok'); } catch { /* */ }
+document.addEventListener('scroll', function sw(e) { const t = e.target; if (!t.classList || !t.classList.contains('mslides') || t.scrollLeft < 60) return;
+  document.removeEventListener('scroll', sw, true); document.documentElement.classList.add('sw-ok'); try { localStorage.setItem('aqar-sw', '1'); } catch { /* */ } }, true);
 function card(c) {
-  const ps = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
+  const ps = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i); const np = ps.length; ps.splice(8);
   const my = stay && c.offer_type === 'rent' ? stay : null; const mp = my ? stayPrice(c, my.from, my.to) : null;
   const href = `chalet.html?id=${c.id}${my ? `&from=${my.from}&to=${my.to}&g=${my.guests}` : ''}`;
   const specs = [c.max_guests ? guestsW(c.max_guests) : '', roomsW(c.rooms), bathW(c.bathrooms), c.area_m2 ? `${num(c.area_m2)} ${tr('متر', 'm²')}` : ''].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join('<i aria-hidden="true">·</i>');
@@ -122,10 +126,9 @@ function card(c) {
     <div class="media">
       <a class="mslides" dir="ltr" href="${href}" aria-label="${esc(nameOf(c))}">${cardImgs(ps, nameOf(c))}</a>
       ${hasOff(c) ? `<span class="x-offtag">${tr('عرض خاص', 'Special offer')}</span>` : ''}
-      <button type="button" class="x-fav" data-fav="${c.id}" aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save to favourites')}">${heartSvg}</button>
-      ${SHOW('share') ? `<button type="button" class="x-fav x-share" data-sharec="${c.id}" aria-label="${tr('مشاركة الشاليه', 'Share this chalet')}">${shareIcon()}</button>` : ''}
-      ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+      ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="${tr('الصورة السابقة', 'Previous photo')}">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="${tr('الصورة التالية', 'Next photo')}">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div><span class="x-np"><em>${tr('اسحب', 'Swipe')}</em>${np === 2 ? tr('صورتين', '2 photos') : `${num(np)} ${EN ? 'photos' : np < 11 ? 'صور' : 'صورة'}`}</span>` : ''}
     </div>
+    <div class="x-body">
     <a class="x-txt" href="${href}">
       <small>${esc(roomsW(c.rooms) || tr('شاليه', 'Chalet'))}${c.view ? ` · ${EN ? `${esc(vt(c.view))} view` : `إطلالة ${esc(c.view)}`}` : ''}</small>
       <h3>${esc(nameOf(c))}</h3>
@@ -140,6 +143,11 @@ function card(c) {
       ${!mp && feesLine(c) ? `<p class="x-fees">${esc(feesLine(c))}</p>` : ''}
       <span class="x-cta">${c.offer_type === 'sale' ? tr('اطلب معاينة', 'Request a viewing') : isAsk(c) ? tr('احجز الشاليه', 'Book this chalet') : tr('احجز هذا الشاليه', 'Book this chalet')}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></span>
     </a>
+      <div class="x-acts">
+        <button type="button" class="x-act" data-fav="${c.id}" aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save to favourites')}">${heartSvg}</button>
+        ${SHOW('share') ? `<button type="button" class="x-act" data-sharec="${c.id}" aria-label="${tr('مشاركة الشاليه', 'Share this chalet')}">${shareIcon()}</button>` : ''}
+      </div>
+    </div>
   </article>`;
 }
 

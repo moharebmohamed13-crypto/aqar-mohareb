@@ -2098,3 +2098,21 @@ html.nx.nx.nx body.lux .ph-grid img, html.nx.nx.nx body.lux .ph-grid button:firs
 html.nx.nx.nx.nx body.lux .x-card .media .x-fav.x-fav, html.nx.nx.nx.nx body.lux .media .marr.marr { color: #3F4937 !important; filter: none !important; background: radial-gradient(circle at center, rgba(248,246,240,.9) 0 17px, transparent 17.5px) !important; }
 html.nx.nx.nx body.lux .media .mdots i, html.nx.nx.nx body.lux .c-layout .sdots i { background: #B9B8A6; box-shadow: 0 0 0 1px rgba(248,246,240,.85); }
 html.nx.nx.nx body.lux .media .mdots i.on, html.nx.nx.nx body.lux .c-layout .sdots i.on { background: #4A5541; }
+
+/* القلب والمشاركة جنب اسم الشاليه، والصورة من غير أزرار. الأسهم للماوس بس، اللمس بيقلّب بالسحب (28 ديسمبر 2026) */
+.x-body { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.x-acts { position: absolute; top: 14px; inset-inline-end: 0; display: flex; }
+.x-act { width: 40px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: #4A5541; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.x-act svg { width: 22px; height: 22px; }
+.x-act[aria-pressed="true"] svg { fill: #4A5541; }
+html.nx.nc body.lux .x-body .x-txt small, html.nx.nc body.lux .x-body .x-txt h3, html.nx.nc body.lux .x-body .x-txt .x-code { padding-inline-end: 88px; }
+@media (min-width: 900px) { .x-body .x-acts { position: static; order: -1; padding-inline: 36px; } html.nx.nc body.lux .x-body .x-txt small, html.nx.nc body.lux .x-body .x-txt h3, html.nx.nc body.lux .x-body .x-txt .x-code { padding-inline-end: 0; } }
+@media (hover: none), (pointer: coarse) { html.nx.nx.nx.nx body.lux .media .marr.marr { display: none !important; } }
+/* النقط: بيضا وهادية فوق تدريج خفيف، والصورة الحالية شرطة أوضح. وعدد الصور في الركن */
+html.nx.nc.nx.nx body.lux .x-card .media.media::after, html.nx.nx.nx body.lux .c-layout .gal.slider::after { content: '' !important; display: block !important; position: absolute; z-index: 1; inset: auto 0 0 0; height: 84px; background: linear-gradient(to top, rgba(30,33,26,.5), rgba(30,33,26,0)) !important; pointer-events: none; }
+html.nx.nx.nx.nx body.lux .media .mdots, html.nx.nx.nx.nx body.lux .c-layout .sdots { bottom: 18px; gap: 6px; }
+html.nx.nx.nx.nx body.lux .media .mdots i, html.nx.nx.nx.nx body.lux .c-layout .sdots i { width: 6px; height: 6px; border-radius: 99px; background: rgba(255,255,255,.6); box-shadow: none; transition: width .25s ease, background-color .25s ease; }
+html.nx.nx.nx.nx body.lux .media .mdots i.on, html.nx.nx.nx.nx body.lux .c-layout .sdots i.on { width: 20px; background: #fff; }
+.x-np { position: absolute; z-index: 2; left: 14px; bottom: 11px; font-size: 13px; line-height: 20px; color: #fff; pointer-events: none; }
+.x-np em { display: none; font-style: normal; }
+@media (hover: none), (pointer: coarse) { html:not(.sw-ok) .x-card:first-child .x-np em { display: inline; font-weight: 600; } html:not(.sw-ok) .x-card:first-child .x-np em::after { content: ' · '; } }
