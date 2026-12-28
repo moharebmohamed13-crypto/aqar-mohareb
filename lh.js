@@ -1,7 +1,7 @@
 import { SHOW, sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, tr, vt, L, setLang, thumb, staticData, chaletsChanged, startSb } from './lib.js?v=40';
-import { chaletVideos, cardMedia, $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, seasonLine, peopleW, calendarSheet, nightRate, stayPrice, parse, nightsBetween, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=82';
+import { chaletVideos, cardMedia, $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, seasonLine, peopleW, calendarSheet, nightRate, stayPrice, parse, nightsBetween, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=83';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=20';
-import { placeSheet, mark } from './place.js?v=55';
+import { placeSheet, mark } from './place.js?v=56';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة

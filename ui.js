@@ -88,23 +88,20 @@ export function stayPrice(c, from, to) {
   // العربون ليلة واحدة (أغلى ليلة في الإقامة)، والباقي عند الوصول
   const arboun = nights ? top : 0;
   const total = rent + hk;
-  return { nights, wkN, normN: nights - wkN - offN - seaN, offN, seas, seaN, offRent, base, wk, rent, hk, total, deposit, offs, arboun, due: total + deposit, rest: total + deposit - arboun };
+  return { nights, wkN, normN: nights - wkN - offN - seaN, offN, seas, seaN, offRent, base, wk, rent, hk, total, deposit, offs, arboun, rest: total - arboun };
 }
 
-// جدول الدفع: الإيجار + التأمين = الإجمالي، ناقص العربون = الباقي عند الوصول (ومكتوب إن التأمين منه وبيرجع عند الخروج)
+// التأمين مش جزء من السعر: سطر واحد في آخر الحساب (مبلغ بيتدفع عند الوصول وبيرجع)
+export const depLine = (d) => (Number(d) > 0 ? tr(`وفيه تأمين ${money(d)} بيتدفع عند الوصول، وبيرجعلك كامل عند الخروج.`, `A ${money(d)} deposit is paid on arrival and fully refunded at check-out.`) : '');
+// جدول الدفع: الإجمالي = الإيجار والهاوس كيبنج، ناقص العربون = الباقي عند الوصول
 export function payRowsHtml(p) {
   if (!p || !p.nights) return '';
-  const dep = Number(p.deposit) || 0; const due = p.total + dep; const r = [];
-  if (dep) {
-    r.push(`<div><span>${tr('إجمالي الإيجار', 'Rental total')}</span><b>${money(p.total)}</b></div>`);
-    r.push(`<div><span>+ ${tr('تأمين بيرجعلك عند الخروج', 'Deposit, refunded at check-out')}</span><b>${money(dep)}</b></div>`);
-  }
-  r.push(`<div class="tot"><span>${tr('الإجمالي', 'Total')}</span><b>${money(due)}</b></div>`);
+  const r = [`<div class="tot"><span>${tr('الإجمالي', 'Total')}</span><b>${money(p.total)}</b></div>`];
   if (p.arboun) {
     r.push(`<div class="arb"><span>${tr('هتدفع عربون لتأكيد الحجز', 'Pay now to confirm')}</span><b>${money(p.arboun)}</b></div>`);
-    r.push(`<div class="tot rest"><span>${tr('والباقي عند الوصول', 'And the rest on arrival')}</span><b>${money(due - p.arboun)}</b></div>`);
-    if (dep) r.push(`<div class="back">${icon('shield')}<p>${tr(`منهم <b>${money(dep)}</b> تأمين بيرجعلك كامل عند الخروج لو مفيش تلفيات`, `<b>${money(dep)}</b> of this is a deposit, fully refunded at check-out if there is no damage`)}</p></div>`);
+    r.push(`<div class="tot rest"><span>${tr('والباقي عند الوصول', 'And the rest on arrival')}</span><b>${money(p.total - p.arboun)}</b></div>`);
   }
+  if (Number(p.deposit)) r.push(`<div class="dep-l"><p>${depLine(p.deposit)}</p></div>`);
   return r.join('');
 }
 // سعر الليلة لوحده: أيام عادية وويك إند
@@ -131,7 +128,6 @@ export function priceRowsHtml(c, p) {
     (p.offs || []).filter((o) => !isSeason(o)).forEach((o) => r.push(`<div class="offer"><span>${tr('عرض', 'Offer')}: ${fmtRange(o.start_day, o.end_day)}</span><b>${money(o.price)} ${tr('/ الليلة', '/ night')}</b></div>`));
     if (c.housekeeping_fee) r.push(`<div><span>${tr('هاوس كيبنج (مرة واحدة للحجز)', 'Housekeeping (once per booking)')}</span><b>${money(c.housekeeping_fee)}</b></div>`);
   }
-  if (p.deposit) r.push(`<div class="dep"><span>${tr('تأمين مسترد', 'Refundable deposit')}<small>${T('depositNote')}</small></span><b>${money(p.deposit)}</b></div>`);
   return r.join('');
 }
 
@@ -598,7 +594,7 @@ export async function calendarSheet(c, { from, to, guests = 2, onDone, villageNa
     $('[data-plus]', s.el).disabled = st.guests >= maxG;
     $('[data-reset]', s.el).disabled = !st.from;
     $('[data-total]', s.el).textContent = n ? money(pr.total) : `${fromMin ? tr('من ', 'From ') : ''}${money(fromMin || c.price_night)} ${tr('/ الليلة', '/ night')}`;
-    $('[data-note]', s.el).textContent = n ? `${tr('الإجمالي', 'Total')}${pr.hk ? tr(' شامل هاوس كيبنج', ' incl. housekeeping') : ''}${pr.deposit ? tr(`، + ${money(pr.deposit)} تأمين مسترد`, ` · + ${money(pr.deposit)} refundable deposit`) : ''}`
+    $('[data-note]', s.el).textContent = n ? `${tr('الإجمالي', 'Total')}${pr.hk ? tr(' شامل هاوس كيبنج', ' incl. housekeeping') : ''}`
       : (c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? `${weekendLabel()} ${money(c.weekend_price)}` : '');
     $('[data-go]', s.el).disabled = !n; drawN();
     cells.forEach((b) => { const k = b.dataset.day; const t = k === st.from ? tr('الوصول', 'Arrive') : k === st.to ? tr('المغادرة', 'Leave') : ''; if (t) b.dataset.tag = t; else delete b.dataset.tag; });

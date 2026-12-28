@@ -2129,3 +2129,7 @@ html.nx.nx.nx.nx body.lux .media .mdots i.on, html.nx.nx.nx.nx body.lux .c-layou
 .vbox-er { position: absolute; inset-inline: 24px; top: 50%; margin: 0; text-align: center; color: #F8F6F0; font-size: 16px; pointer-events: none; }
 .vbox-er[hidden] { display: none; }
 .x-npv { width: 16px; height: 16px; vertical-align: -3px; margin-inline-end: 2px; }
+
+/* التأمين: سطر هادي في آخر الحساب */
+.rows .dep-l { justify-content: flex-start; border-bottom: 0; } .rows .dep-l p { margin: 0; font-size: 14px; line-height: 1.7; color: #6B7061; }
+.c-ok { margin-top: 14px; font-size: 15px; line-height: 1.7; } .c-ok b { font-weight: 600; }
