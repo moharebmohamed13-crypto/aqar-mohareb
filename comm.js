@@ -131,3 +131,8 @@ export function priceBox(host, { night, owner, nights, hk, deposit, site }) {
   const show = () => { const r = read(); const x = r.err ? ['—', '—', '—', '—'] : [f0(r.rent), f0(r.rent + hk + deposit), r.night == null ? 'زي الويب سايت' : f0(r.night), r.mine == null ? '—' : r.mine < 0 ? `أقل من المالك بـ ${f0(-r.mine)}` : f0(r.mine)]; v.forEach((b, i) => { b.textContent = x[i]; }); };
   [pn, po].forEach((i) => i.addEventListener('input', show)); show(); return { read, focus: () => { pn.focus(); pn.select(); } };
 }
+
+// سطر البطايق في بيانات التحويل بيتبدل بلينك الرفع (k = مفتاح العميل)
+export const idsLine = (tpl, k, en) => { const x = String(tpl || ''); if (!k) return x; const u = `https://aqarmohareb.com/ids?k=${k}`;
+  const a = x.replace(/^(.*)ابعتلي صور البطايق(.*)$/m, (_, p, z) => `${p}ارفع صور البطايق${z} من هنا:\n${u}`).replace(/^(.*)Send me photos of your ID(.*)$/mi, (_, p, z) => `${p}Upload photos of your ID${z} here:\n${u}`);
+  return a !== x ? a : `${x}\n\n${en ? 'Upload your ID photos here:' : 'ارفع صور البطايق من هنا:'}\n${u}`; };

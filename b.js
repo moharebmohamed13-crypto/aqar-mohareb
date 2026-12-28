@@ -1,7 +1,7 @@
 // لينك الحجز اللي جوه رسالة العميل. صفحة واحدة:
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
-import { NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, priceBox, ownerForm, contactUrl } from './comm.js?v=17';
+import { idsLine, NO_IDS, chaletLines, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, priceBox, ownerForm, contactUrl } from './comm.js?v=18';
 import { enMsgs, langPick } from './msg.js?v=1';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=40';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=79';
@@ -107,9 +107,7 @@ let MSG = {};
 const isEn = () => MSG.lang === 'en';
 const em = (over = {}) => enMsgs({ ...q, name: row?.name, map_url: MSG.map_url, ...over });
 // سطر البطايق في بيانات التحويل بيتبدل بلينك الرفع
-const withIds = (tpl) => { const x = String(tpl || ''); const u = `https://aqarmohareb.com/ids?k=${k}`; if (!k || !MSG.ids_key) return x;
-  const a = x.replace(/^(.*)ابعتلي صور البطايق(.*)$/m, (_, p, z) => `${p}ارفع صور البطايق${z} من هنا:\n${u}`).replace(/^(.*)Send me photos of your ID(.*)$/mi, (_, p, z) => `${p}Upload photos of your ID${z} here:\n${u}`);
-  return a !== x ? a : `${x}\n\n${isEn() ? 'Upload your ID photos here:' : 'ارفع صور البطايق من هنا:'}\n${u}`; };
+const withIds = (tpl) => (MSG.ids_key ? idsLine(tpl, k, isEn()) : String(tpl || ''));
 const hello = () => { const w = String(row?.name || '').trim(); return !w || w.startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا بحضرتك أ/ ${w.split(/\s+/)[0]}`; };
 // الحساب كله، كل رقم في سطر
 const sums = (got) => { const tot = Number(q.total) || 0; const dep = Number(q.deposit) || 0; const arb = Number(q.arboun) || 0;
