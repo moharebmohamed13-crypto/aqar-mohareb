@@ -787,3 +787,5 @@ html body.admin .req-dn.wt a { background: #fff; border: 1px solid #CFC7B6; } .r
 .ut button.z:not([aria-pressed="true"]) { background: none; color: #8F8A7C; } .ut button:focus-visible { outline: 2px solid #535F49; outline-offset: 2px; }
 .ut-n { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: 6px; font-size: 14px; color: #6B7061; } .ut-n button[hidden] { display: none; } .ut-n button { min-height: 44px; color: #535F49; font-weight: 600; }
 .sea-s { margin-top: 18px; } #sea-f [hidden] { display: none !important; } #sea-apply:disabled { opacity: .5; }
+.po-s .olink-act .btn { min-height: 54px; font-size: 16px; } .po-r { min-height: 22px; margin: 10px 0 0; font-size: 14px; color: #6B7061; }
+.po-d > hr + b { font-family: Amiri, 'IBM Plex Sans Arabic', serif !important; font-size: 24px; font-weight: 400; color: #4A5541; } .po-d hr { border: 0; border-top: 1px solid #E4DECF; margin: 16px 0; } .po-d .olink-act { margin-top: 10px; }

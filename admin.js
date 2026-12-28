@@ -2297,16 +2297,57 @@ async function postForm(id) {
   const P = postPics(c); const on = new Set(P.slice(0, 6)); const TX = await postTexts(c, codes || []); let log = lg || [];
   const phone = matchMedia('(pointer: coarse)').matches && !!navigator.canShare; const link = (u) => (/^https:\/\//.test(u || '') ? u : 'https://www.facebook.com/');
   main.innerHTML = `<div class="admin-top"><div><h1><bdi dir="ltr">${esc(c.code)}</bdi></h1>${c.title && c.title !== c.code ? `<p>${esc(c.title)}</p>` : ''}</div></div>
-    <section class="box"><h2>١. الصور</h2><p class="hint" data-n></p><div class="po-g">${P.map((u) => `<button type="button" data-u="${esc(u)}" aria-pressed="${on.has(u)}"><img src="${esc(thumb(u))}" alt="" loading="lazy"></button>`).join('')}</div>
-      <div class="olink-act"><button class="btn btn-dark" type="button" data-dl>${phone ? 'شارك الصور أو احفظها' : 'نزّل الصور'}</button><button class="btn" type="button" data-all>اختار الكل</button></div></section>
-    <section class="box"><h2>٢. الكلام</h2>${TX.descEn ? '' : NO_EN}
-      <div class="post-blk"><span>عربي</span><textarea class="po-t" dir="rtl" aria-label="البوست بالعربي">${esc(TX.ar)}</textarea><button class="btn btn-dark" type="button" data-cp>انسخ العربي</button></div>
-      <div class="post-blk"><span>English</span><textarea class="po-t" dir="ltr" aria-label="البوست بالإنجليزي">${esc(TX.en)}</textarea><button class="btn" type="button" data-cp>انسخ الإنجليزي</button></div></section>
-    <section class="box"><h2>٣. انشر</h2><p class="hint">انسخ الكلام، وافتح المكان اللي هتنشر فيه، والصقه وحط الصور.</p>
+    <section class="box po-s"><h2>شارك بدوسة واحدة</h2><p class="hint">${phone ? 'الكلام بيتنسخ لوحده وقايمة المشاركة بتفتح بالصور. اختار المكان، والصق الكلام وانشر.' : 'الكلام بيتنسخ لوحده والصور بتنزل في فولدر التنزيلات. اختار المكان، والصق الكلام واسحب الصور.'}</p>
+      <div class="olink-act"><button class="btn btn-dark" type="button" data-sh="ar">شارك بالعربي</button><button class="btn btn-dark" type="button" data-sh="en">شارك بالإنجليزي</button></div><p class="po-r" aria-live="polite"></p></section>
+    <section class="box"><h2>الصور</h2><p class="hint" data-n></p><div class="po-g">${P.map((u) => `<button type="button" data-u="${esc(u)}" aria-pressed="${on.has(u)}"><img src="${esc(thumb(u))}" alt="" loading="lazy"></button>`).join('')}</div>
+      <div class="olink-act"><button class="btn btn-dark" type="button" data-dl>${phone ? 'احفظ الصور' : 'نزّل الصور'}</button><button class="btn" type="button" data-all>اختار الكل</button></div></section>
+    <section class="box"><h2>الكلام</h2>${TX.descEn ? '' : NO_EN}
+      <div class="post-blk"><span>عربي</span><textarea class="po-t" data-l="ar" dir="rtl" aria-label="البوست بالعربي">${esc(TX.ar)}</textarea><button class="btn" type="button" data-cp>انسخ العربي</button></div>
+      <div class="post-blk"><span>English</span><textarea class="po-t" data-l="en" dir="ltr" aria-label="البوست بالإنجليزي">${esc(TX.en)}</textarea><button class="btn" type="button" data-cp>انسخ الإنجليزي</button></div></section>
+    <section class="box"><h2>افتح مكان النشر</h2>
       <div class="olink-act po-o"><a class="btn" target="_blank" rel="noopener" href="${esc(link(st?.facebook))}">صفحة فيسبوك</a><a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/groups/feed/">جروبات فيسبوك</a><a class="btn" target="_blank" rel="noopener" href="${esc(link(st?.instagram))}">إنستجرام</a></div></section>
-    <section class="box"><h2>٤. سجّل إنه نزل</h2><p class="hint">دوس على المكان بعد ما تنشر، عشان تعرف مين نزل ومين لسه.</p>
+    <section class="box"><h2>سجّل إنه نزل</h2><p class="hint">دوس على المكان بعد ما تنشر، عشان تعرف مين نزل ومين لسه.</p>
       <div class="olink-act po-o">${POST_PLACES.map((x) => `<button class="btn" type="button" data-pl="${x}">${x}</button>`).join('')}</div><div class="sh-r" data-log></div></section>`;
-  const fit = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 4}px`; }; $$('.po-t', main).forEach((t) => { fit(t); t.oninput = () => fit(t); }); const cnt = () => { $('[data-n]', main).textContent = `اخترت ${num(on.size)} من ${num(P.length)}. دوس على الصورة عشان تختارها أو تشيلها.`; $$('[data-u]', main).forEach((b) => b.setAttribute('aria-pressed', on.has(b.dataset.u))); };
+  const fit = (t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 4}px`; }; $$('.po-t', main).forEach((t) => { fit(t); t.oninput = () => fit(t); }); const cnt = () => { $('[data-n]', main).textContent = `اخترت ${num(on.size)} من ${num(P.length)}. دوس على الصورة عشان تختارها أو تشيلها.`; $$('[data-u]', main).forEach((b) => b.setAttribute('aria-pressed', on.has(b.dataset.u))); prep(); };
+  // الصور بتتجهز في الخلفية أول ما الصفحة تفتح، عشان المشاركة تبقى بدوسة واحدة
+  const FC = new Map(); let run = 0; const chosen = () => P.filter((u) => on.has(u)); const nm = String(c.code).replace(/[\\/:*?"<>|]/g, ' ');
+  const note = () => { const L = chosen(); const ok = L.filter((u) => FC.get(u)).length; const el = $('.po-r', main); if (el) el.textContent = !L.length ? 'اختار صورة واحدة على الأقل' : ok === L.length ? `${num(ok)} ${ok > 2 && ok < 11 ? 'صور جاهزة' : 'صورة جاهزة'}` : run ? `الصور بتتجهز، ${num(ok)} من ${num(L.length)}` : `${num(L.length - ok)} صورة ما اتجهزتش. دوس مشاركة وهنجرّب تاني`; };
+  let going = null;
+  function prep() {
+    if (going) { note(); return going; }
+    going = (async () => { run = 1; const bad = new Set(); let u;
+      while ((u = chosen().find((x) => !FC.has(x) && !bad.has(x))) && main.isConnected) { note(); try { FC.set(u, await jpgOf(img(u), `${nm} - ${String(P.indexOf(u) + 1).padStart(2, '0')}.jpg`)); } catch { bad.add(u); } }
+      run = 0; going = null; note(); })(); note(); return going;
+  }
+  const copyNow = (v) => { const x = document.createElement('textarea'); x.value = v; x.readOnly = true; x.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.append(x); x.select(); x.setSelectionRange(0, v.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* */ } x.remove(); if (!ok) navigator.clipboard?.writeText(v).catch(() => toast('الكلام ما اتنسخش، انسخه من تحت', true)); };
+  let saved = ''; const save = async (fs) => { for (const f of fs) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); await new Promise((r) => setTimeout(r, 250)); } saved = chosen().join(); };
+  const addLog = async (place) => { const { data, error: er } = await sb.from('post_log').insert({ chalet_id: id, place }).select('id, place, posted_at').single(); if (er) { fail(er); return false; } log = [data, ...log]; dlog(); toast('اتسجل'); return true; };
+  const box = (html) => { const d = document.createElement('dialog'); d.className = 'olink-dlg inq-dlg po-d'; d.innerHTML = html; document.body.append(d); d.onclose = () => d.remove(); d.showModal(); return d; };
+  const placeBtns = () => `<div class="olink-act po-o">${POST_PLACES.map((x) => `<button class="btn" type="button" data-w="${x}">${x}</button>`).join('')}</div>`;
+  const opens = `<div class="olink-act po-o"><a class="btn" target="_blank" rel="noopener" href="https://www.facebook.com/groups/feed/">جروبات فيسبوك</a><a class="btn" target="_blank" rel="noopener" href="${esc(link(st?.facebook))}">صفحة فيسبوك</a><a class="btn" target="_blank" rel="noopener" href="${esc(link(st?.instagram))}">إنستجرام</a><a class="btn" target="_blank" rel="noopener" href="https://web.whatsapp.com/">واتساب</a></div>`;
+  // بعد المشاركة: نزل فين؟ ممكن أكتر من مكان
+  const askWhere = (desk) => { const d = box(`${desk ? `<b>جاهز للنشر</b><p>الكلام اتنسخ، والصور في فولدر التنزيلات.</p>${opens}<hr>` : ''}<b>نزل فين؟</b><p>دوس على المكان بعد ما تنشر، وممكن أكتر من واحد.</p>${placeBtns()}<div class="olink-act"><button class="btn" type="button" data-x>${desk ? 'إغلاق' : 'خلاص'}</button></div>`);
+    d.onclick = async (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.close(); const w = e.target.closest('[data-w]'); if (!w || w.disabled) return; w.disabled = true; if (await addLog(w.dataset.w)) w.textContent = `${w.dataset.w} · اتسجل`; else w.disabled = false; }; };
+  let busy = false;
+  // text = null يعني الصور بس (حفظ)
+  async function send(text) {
+    if (busy) return; const L = chosen(); if (!L.length) return toast('اختار صورة واحدة على الأقل', true);
+    busy = true; if (text) copyNow(text);
+    try {
+      if (!L.every((u) => FC.has(u))) await prep();
+      const fs = L.map((u) => FC.get(u)).filter(Boolean); if (!fs.length) return toast('الصور ما اتجهزتش. اتأكد من النت وجرّب تاني', true);
+      if (fs.length < L.length) toast(`${num(L.length - fs.length)} صورة ما اتجهزتش`, true);
+      if (!phone || !navigator.canShare({ files: fs })) { if (!text || saved !== L.join()) await save(fs); return text ? askWhere(true) : toast('الصور في فولدر التنزيلات'); }
+      try { await navigator.share({ files: fs }); if (text) askWhere(false); }
+      catch (er) {
+        if (er.name === 'AbortError') return;
+        // الصور خدت وقت والموبايل عايز دوسة جديدة
+        const d = box(`<b>الصور جاهزة</b><p>${text ? 'الكلام اتنسخ. ' : ''}دوس كمّل واختار المكان.</p><div class="olink-act"><button class="btn btn-dark" type="button" data-s>كمّل</button><button class="btn" type="button" data-x>رجوع</button></div>`);
+        d.querySelector('[data-x]').onclick = () => d.close();
+        d.querySelector('[data-s]').onclick = async () => { if (text) copyNow(text); try { await navigator.share({ files: fs }); d.close(); if (text) askWhere(false); } catch (e2) { if (e2.name !== 'AbortError') { d.close(); await save(fs); toast('الصور اتحفظت'); } } };
+      }
+    } finally { busy = false; }
+  }
   const dlog = () => { $('[data-log]', main).innerHTML = log.map((x) => `<div><span>${esc(x.place)}</span><b>${agoTxt(x.posted_at)} <button class="linklike" type="button" data-rm="${x.id}">امسح</button></b></div>`).join(''); };
   cnt(); dlog();
   main.onclick = async (e) => {
@@ -2314,19 +2355,9 @@ async function postForm(id) {
     if (b.dataset.u) { on.has(b.dataset.u) ? on.delete(b.dataset.u) : on.add(b.dataset.u); return cnt(); }
     if (b.matches('[data-all]')) { on.size === P.length ? on.clear() : P.forEach((u) => on.add(u)); b.textContent = on.size ? 'شيل الكل' : 'اختار الكل'; return cnt(); }
     if (b.matches('[data-cp]')) { const t = b.parentElement.querySelector('textarea'); try { await navigator.clipboard.writeText(t.value); } catch { t.select(); document.execCommand('copy'); } return toast('الكلام اتنسخ'); }
-    if (b.matches('[data-dl]')) {
-      const L = P.filter((u) => on.has(u)); if (!L.length) return toast('اختار صورة واحدة على الأقل', true);
-      const was = b.textContent; b.disabled = true; const fs = []; let bad = 0; const nm = String(c.code).replace(/[\\/:*?"<>|]/g, ' ');
-      for (const [i, u] of L.entries()) { b.textContent = `بتتجهز ${num(i + 1)} من ${num(L.length)}`; try { fs.push(await jpgOf(img(u), `${nm} - ${String(i + 1).padStart(2, '0')}.jpg`)); } catch { bad++; } }
-      b.disabled = false; b.textContent = was; if (bad) toast(`${num(bad)} صورة ما اتجهزتش، جرّب تاني`, true); if (!fs.length) return;
-      const save = async () => { for (const f of fs) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); await new Promise((r) => setTimeout(r, 250)); } toast('الصور في فولدر التنزيلات'); };
-      if (!(phone && navigator.canShare({ files: fs }))) return save();
-      // الآيفون بيطلب دوسة جديدة بعد التجهيز
-      const d = document.createElement('dialog'); d.className = 'olink-dlg inq-dlg'; d.innerHTML = `<b>${num(fs.length)} صور جاهزة</b><p>اختار فيسبوك أو إنستجرام على طول، أو «حفظ الصور».</p><div class="olink-act"><button class="btn btn-dark" type="button" data-s>كمّل</button><button class="btn" type="button" data-x>رجوع</button></div>`;
-      document.body.append(d); d.showModal(); d.onclose = () => d.remove(); d.querySelector('[data-x]').onclick = () => d.close();
-      d.querySelector('[data-s]').onclick = async () => { try { await navigator.share({ files: fs }); d.close(); } catch (er) { if (er.name !== 'AbortError') { d.close(); save(); } } }; return;
-    }
-    if (b.dataset.pl) { b.disabled = true; const { data, error: er } = await sb.from('post_log').insert({ chalet_id: id, place: b.dataset.pl }).select('id, place, posted_at').single(); b.disabled = false; if (er) return fail(er); log = [data, ...log]; dlog(); return toast('اتسجل'); }
+    if (b.dataset.sh) return send($(`.po-t[data-l="${b.dataset.sh}"]`, main).value.trim());
+    if (b.matches('[data-dl]')) return send(null);
+    if (b.dataset.pl) { b.disabled = true; await addLog(b.dataset.pl); b.disabled = false; return; }
     if (b.dataset.rm) { const { error: er } = await sb.from('post_log').delete().eq('id', b.dataset.rm); if (er) return fail(er); log = log.filter((x) => String(x.id) !== b.dataset.rm); dlog(); }
   };
 }
