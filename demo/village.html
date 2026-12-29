@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="nx">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>القرية | عقار محارب</title>
+<meta name="theme-color" content="#FBF8F3">
+<link rel="icon" href="../logo-icon.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png?v=2">
+<script>
+// بيقرا الإعدادات والشاليهات من الملفات الثابتة من أول لحظة، قبل ما باقي ملفات الموقع تتحمّل
+(function () { if (/[?&]live\b/.test(location.search)) return;
+  var get = function (f) { return fetch(f === 'villages' ? 'villages.json' : '../data/' + f + '.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+  window.__ps = get('site').then(function (d) { return d && d[0] ? d[0] : null; });
+  window.__pc = get('chalets'); window.__sd = { villages: get('villages'), avail: get('avail') }; })();
+</script>
+<link rel="preload" as="font" type="font/woff2" href="../fonts/plex-ar-400.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="../fonts/amiri-ar-400.woff2" crossorigin>
+<link rel="stylesheet" href="../fonts.css?v=1">
+<link rel="stylesheet" href="../app.css?v=221">
+<script>/* الموسم: نجهّز مكانه من أول لحظة عشان الصفحة ما تتحركش (نفس تواريخ season.js) */
+(function(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)},t=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if((t>='2026-12-15'&&t<='2027-01-07')||/[?&]season=1\b/.test(location.search)){document.documentElement.classList.add('ssn-on');document.write('<link rel="stylesheet" href="../css/season.css?v=19">')}})();</script>
+<script type="module" src="season.js?v=21"></script>
+<style>
+.is-sale .rent-only,.is-sale .x-band{display:none}
+.sl-ask{margin-bottom:44px;padding:26px 22px;background:var(--sand,#E8DDCC);text-align:center}.sl-ask h2{margin:0;font-family:var(--serif);font-weight:400;font-size:25px;color:var(--olive)}.sl-ask p{margin:6px 0 16px;font-size:15px}
+.sl-own{width:100%;background:none;border-width:1px 0 0;font:inherit;text-align:start;cursor:pointer}
+.sl-f{display:grid;gap:14px}.sl-f select,.sl-f input{min-height:48px;padding:8px 12px;width:100%}.sl-f .xb{width:100%;margin-top:4px}
+.v-want{margin-top:14px;width:100%}.dm-n{margin:18px 0 10px!important;font-size:14px}.dm-b{width:100%}
+@media(max-width:899px){#vils .x-head{text-align:center}#vils .x-k,#vils hr{display:none}}
+.vr{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -20px;padding:0 20px 6px;scrollbar-width:none}.vr::-webkit-scrollbar{display:none}
+.vr-c{flex:0 0 150px;scroll-snap-align:start;scroll-margin-inline:20px;color:inherit;text-decoration:none}
+.vr-c img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;background:var(--sand,#E8DDCC)}
+.vr-c b{display:block;margin-top:9px;font-weight:500;font-size:15px;line-height:1.4;color:var(--olive)}
+.vr-c small{display:block;margin-top:2px;font-size:13px;color:#6E7064}.vr-c.on small{color:var(--olive);font-weight:500}
+@media(min-width:900px){.vr{display:grid;grid-template-columns:repeat(5,1fr);gap:24px 18px;margin:0;padding:0;overflow:visible}}
+.v-none{margin:0;font-size:15px;line-height:1.8}
+.pv-note{padding:12px 20px 14px;background:#30312D;color:#fff;font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<header id="bar" class="bar"></header>
+<main id="page"><div class="wrap v-skel" style="padding-top:16px" aria-hidden="true"><div class="skel" style="min-height:260px"></div><b></b><b></b><div class="v-skel-cards"><i></i><i></i></div></div></main>
+<footer id="contact"></footer>
+<div class="pv-note">دي معاينة، والحجز فيها مقفول</div>
+<script>
+// شبكة أمان: لو الصفحة ما اتحملتش (نت ضعيف أو تحديث للموقع في نفس اللحظة) يظهر زرار تحديث بدل صفحة فاضية
+setTimeout(function () { var p = document.getElementById('page'); if (p && p.querySelector('.skel')) p.innerHTML = '<div class="wrap" style="padding:60px 20px;text-align:center"><p style="margin:0 0 18px;font-size:16px;color:#6E7064">الصفحة ما اتحملتش كويس.</p><button type="button" onclick="var u=new URL(location.href);u.searchParams.set(\'r\',Date.now());location.replace(u)" style="padding:14px 28px;border:0;background:#535F49;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer">حمّل الصفحة تاني</button></div>'; }, 9000);
+</script>
+<script type="module" src="village.js?v=9990"></script>
+</body>
+</html>
