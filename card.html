@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>تفاصيل حجزك | عقار محارب</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#3F4937">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="عقار محارب">
+<meta property="og:title" content="تفاصيل حجزك">
+<meta property="og:description" content="لينك خاص بحجزك بس.">
+<meta property="og:image" content="https://aqarmohareb.com/og-image.jpg?v=5">
+<link rel="icon" href="logo-icon.png">
+<link rel="preconnect" href="https://opsidojhkffasrescocy.supabase.co" crossorigin>
+<link rel="stylesheet" href="fonts.css?v=1">
+<style>
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; background: #F8F6F0; color: #30312D; font: 400 17px/1.7 'IBM Plex Sans Arabic', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  main { max-width: 480px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+  .box { background: #EFEBE0; aspect-ratio: 1080 / 1420; } .box.on { background: none; aspect-ratio: auto; } img { display: block; width: 100%; height: auto; border: 1px solid #DDD6C6; }
+  p { margin: 0 0 14px; text-align: center; color: #6B7061; } #msg { padding: 28vh 0 0; color: #30312D; }
+  .act { display: grid; gap: 10px; margin-top: 14px; } .act.two { grid-template-columns: 1fr 1fr; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 12px; border: 1px solid #535F49; background: #535F49; color: #fff; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; } .btn.s { background: none; color: #535F49; } .btn:disabled { opacity: .5; } .btn:focus-visible { outline: 2px solid #C2A05F; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <p id="demo" hidden></p>
+  <div class="box" id="box"><img id="im" alt="" hidden></div>
+  <div class="act" id="act"><button class="btn" type="button" id="sv" disabled></button><a class="btn s" id="mp" target="_blank" rel="noopener noreferrer" hidden></a></div>
+  <p id="msg" role="status" hidden></p>
+</main>
+<script type="module">
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
+import { bookCard } from './bookcard.js?v=1';
+const $ = (i) => document.getElementById(i); const q = new URLSearchParams(location.search); const demo = q.get('demo'); const key = q.get('k') || '';
+const DEMO = { status: 'active', ref: '4821', name: demo === 'en' ? 'Ahmed Ali' : 'أحمد علي', lang: demo === 'en' ? 'en' : 'ar', chalet: { code: 'LA023', title: 'شاليه غرفتين أرضي بجاردن', title_en: 'Two-bedroom chalet with garden' }, check_in: '2027-01-06', check_out: '2027-01-08', total: 9500, housekeeping: 500, deposit: 2000, arboun: 4500, map_url: 'https://maps.app.goo.gl/jPfZiMgT4HpmfU8KA' };
+const T = { ar: { save: 'احفظ الصورة', map: 'لوكيشن القرية', alt: 'تفاصيل الحجز', demo: 'نموذج ببيانات غير حقيقية', gone: 'اللينك ده مش شغال. لو محتاج تفاصيل حجزك، كلم محارب على 01090400081.', off: 'الحجز ده اتلغى. لو عندك سؤال، كلم محارب على 01090400081.', net: 'النت ضعيف. حدّث الصفحة.' },
+  en: { save: 'Save the image', map: 'Location', alt: 'Booking details', demo: 'Sample, not a real booking', gone: 'This link is not working. For your booking details, call Mohareb on 01090400081.', off: 'This booking was cancelled. Any questions, call Mohareb on 01090400081.', net: 'Weak connection. Please refresh the page.' } };
+const say = (t) => { $('box').hidden = true; $('act').hidden = true; $('msg').hidden = false; $('msg').textContent = t; };
+async function info() { if (demo) return DEMO; if (!/^[A-Za-z0-9_-]{16}$/.test(key)) return null;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/card_info`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_key: key }) }); if (!r.ok) throw new Error(r.status); return r.json(); }
+try {
+  const r = await info(); const L = T[r?.lang === 'en' ? 'en' : 'ar'];
+  if (r?.lang === 'en') { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.title = 'Your booking | Aqar Mohareb'; }
+  if (!r) say(`${L.gone}`); else if (r.status !== 'active') say(L.off); else {
+    $('sv').textContent = L.save; if (demo) { $('demo').hidden = false; $('demo').textContent = L.demo; }
+    if (/^https:\/\//.test(r.map_url || '')) { $('mp').hidden = false; $('mp').href = r.map_url; $('mp').textContent = L.map; $('act').classList.add('two'); }
+    const b = await bookCard(r, r.lang, 'logo-icon.png'); const f = new File([b], `booking-${String(r.ref || r.chalet.code).replace(/[^A-Za-z0-9]/g, '')}.png`, { type: 'image/png' });
+    $('im').onload = () => { $('box').classList.add('on'); $('im').hidden = false; }; $('im').src = URL.createObjectURL(b); $('im').alt = L.alt; $('sv').disabled = false;
+    $('sv').onclick = async () => { if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); } catch { /* رجع من غير ما يحفظ */ } return; } const a = document.createElement('a'); a.href = $('im').src; a.download = f.name; a.click(); };
+  }
+} catch (e) { console.error(e); say(T.ar.net); }
+</script>
+</body>
+</html>
