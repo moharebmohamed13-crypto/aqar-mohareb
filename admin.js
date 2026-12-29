@@ -2277,26 +2277,32 @@ const PQ = { get: () => { try { const q = JSON.parse(localStorage.getItem('aq-po
 let POQ = ''; // البحث بيفضل زي ما هو لما تفتح شاليه وترجع
 async function postList() {
   const main = shell('post', '<div class="skeleton" style="min-height:300px"></div>');
-  const [{ data: cs, error }, { data: lg }] = await Promise.all([sb.from('chalets').select('id, code, title, title_en, rooms, is_villa, cover_image, offer_type').eq('is_visible', true), sb.from('post_log').select('chalet_id, posted_at').order('posted_at', { ascending: false }).limit(1000)]);
-  if (error) return fail(error);
-  const last = new Map(); (lg || []).forEach((x) => { if (!last.has(x.chalet_id)) last.set(x.chalet_id, x.posted_at); });
+  const [{ data: cs, error }, { data: lg }] = await Promise.all([sb.from('chalets').select('id, code, title, title_en, rooms, is_villa, cover_image, offer_type').eq('is_visible', true), sb.from('post_log').select('id, chalet_id, posted_at, state').order('posted_at', { ascending: false }).limit(1000)]);
+  if (error) return fail(error); const plan = new Map(); settle(lg);
+  const last = new Map(); (lg || []).forEach((x) => { if (x.state === 'failed') return; if (x.state === 'scheduled') return void plan.set(x.chalet_id, x.posted_at); if (!last.has(x.chalet_id)) last.set(x.chalet_id, x.posted_at); });
   const at = (c) => (last.has(c.id) ? Date.parse(last.get(c.id)) : 0);
   const L = [...cs].sort((a, b) => at(a) - at(b) || String(a.code).localeCompare(b.code)); const q = PQ.get(); const qc = q && cs.find((c) => c.id === q.id);
   main.innerHTML = `<div class="admin-top"><div><h1>انشر شاليه</h1></div></div>
     <input type="search" class="sh-q" placeholder="دور باسم الشاليه أو الكود" aria-label="دور على شاليه" autocomplete="off" enterkeyhint="search">
-    <a class="btn po-gl" href="#/post/groups">جروبات الفيسبوك والربط</a>
+    <div class="po-2"><a class="btn btn-dark" href="#/post/week">جدول الأسبوع</a><a class="btn" href="#/post/groups">الجروبات والربط</a></div>
     ${qc ? `<a class="btn btn-dark po-gl" href="#/post/${qc.id}">كمّل جروبات <bdi dir="ltr">${esc(qc.code)}</bdi>، فاضل ${grpCount(q.left.length)}</a>` : ''}
     <div class="t-c sh-l" data-l></div>`;
   const inp = $('.sh-q', main); const box = $('[data-l]', main); let hit = L;
   const paint = () => { POQ = inp.value; hit = findChalets(L, POQ);
-    box.innerHTML = hit.length ? hit.map((c) => `<a class="tk" href="#/post/${c.id}"><img src="${esc(thumb(c.cover_image))}" alt="" loading="lazy"><span class="tk-x"><b><bdi dir="ltr">${esc(c.code)}</bdi></b><small>${esc(c.title && c.title !== c.code ? c.title : OFFER[c.offer_type] || '')}</small></span>${last.has(c.id) ? `<span class="ch g">نزل ${agoTxt(last.get(c.id))}</span>` : ''}</a>`).join('') : '<div class="empty">مفيش شاليه بالاسم ده</div>'; };
+    box.innerHTML = hit.length ? hit.map((c) => `<a class="tk" href="#/post/${c.id}"><img src="${esc(thumb(c.cover_image))}" alt="" loading="lazy"><span class="tk-x"><b><bdi dir="ltr">${esc(c.code)}</bdi></b><small>${esc(c.title && c.title !== c.code ? c.title : OFFER[c.offer_type] || '')}</small></span>${plan.has(c.id) ? `<span class="ch s">هينزل ${dayTxt(plan.get(c.id))}</span>` : last.has(c.id) ? `<span class="ch g">نزل ${agoTxt(last.get(c.id))}</span>` : ''}</a>`).join('') : '<div class="empty">مفيش شاليه بالاسم ده</div>'; };
   inp.value = POQ; paint(); inp.oninput = paint;
   inp.onkeydown = (e) => { if (e.key === 'Enter' && POQ.trim() && hit.length) { e.preventDefault(); location.hash = `#/post/${hit[0].id}`; } };
 }
 // الصورة من webp لـ JPG، عشان تترفع في أي حتة. إنستجرام بيقبل من 4:5 لحد 1.91:1، فالزيادة بتتقص من الأطراف
 const jpgOf = async (url, name, ig) => { const r = await fetch(url, { mode: 'cors' }); if (!r.ok) throw new Error('img'); const bm = await createImageBitmap(await r.blob()); let w = bm.width, h = bm.height; if (ig) { if (w / h < 0.8) h = Math.round(w / 0.8); else if (w / h > 1.91) w = Math.floor(h * 1.91); } const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bm, (bm.width - w) / 2, (bm.height - h) / 2, w, h, 0, 0, w, h); const b = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.92)); return new File([b], name, { type: 'image/jpeg' }); };
+const cairoDay = (t) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const dayTxt = (t) => { const d = cairoDay(t); const n = Math.round((Date.parse(d) - Date.parse(cairoDay(Date.now()))) / 864e5); return n === 0 ? 'النهارده' : n === 1 ? 'بكرة' : new Date(`${d}T12:00:00Z`).toLocaleDateString('ar-EG', { timeZone: 'UTC', weekday: 'long' }); };
+// الساعة ٥ بتوقيت القاهرة، صيفي أو شتوي
+const at5 = (d) => { const t = new Date(`${d}T15:00:00Z`); const h = Number(t.toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit' })); return new Date(t.getTime() + (17 - h) * 36e5); };
+// البوستات المتجدولة اللي ميعادها عدّى: نتأكد إنها نزلت
+const settle = (l) => Promise.all((l || []).filter((x) => x.state === 'scheduled' && Date.parse(x.posted_at) < Date.now() - 6e4).slice(0, 20).map((x) => social({ act: 'check', id: x.id }).then((r) => { if (r.state === 'failed') toast('فيه بوست متجدول ما نزلش. شوفه من جدول الأسبوع', true); return r.state !== 'scheduled'; }, () => false))).then((a) => a.some(Boolean));
 const PO_TO = { facebook: 'صفحة فيسبوك', instagram: 'إنستجرام', groups: 'جروبات فيسبوك' };
-const poErr = (r) => ({ key: 'الربط مش شغال. اربط الحساب من جديد من «جروبات الفيسبوك والربط»', off: 'الحساب مش مربوط', image: 'الصور ما اترفعتش', long: 'الكلام أطول من اللي إنستجرام بيقبله' }[r.error] || 'ما نزلش');
+const poErr = (r) => ({ key: 'الربط مش شغال. اربط الحساب من جديد من «جروبات الفيسبوك والربط»', off: 'الحساب مش مربوط', image: 'الصور ما اترفعتش', long: 'الكلام أطول من اللي إنستجرام بيقبله', busy: 'فيه ضغط على الرفع، استنى دقيقة وجرّب تاني', due: 'الميعاد عدّى' }[r.error] || 'ما نزلش');
 async function postForm(id) {
   const main = shell('post', '<div class="skeleton" style="min-height:300px"></div>');
   const [{ data: c, error }, { data: lg }, { data: codes }, { data: gs, error: ge }, { data: gl }, conn] = await Promise.all([
@@ -2304,31 +2310,31 @@ async function postForm(id) {
     sb.from('fb_groups').select('*').order('set_name').order('created_at'), sb.from('post_log').select('group_id, posted_at').eq('chalet_id', id).not('group_id', 'is', null).order('posted_at', { ascending: false }).limit(500),
     social({ act: 'status' }).catch(() => ({ bad: true }))]);
   if (error || ge) return fail(error || ge); if (!c) { main.innerHTML = '<div class="empty">الشاليه ده مش موجود</div>'; return; }
-  const P = postPics(c); const on = new Set(P.slice(0, 10)); const TX = await postTexts(c, codes || []); let log = lg || []; let lang = 'ar'; const to = new Set(); const G = new Set();
+  const P = postPics(c); const on = new Set(P.slice(0, 10)); const TX = await postTexts(c, codes || []); let log = lg || []; let lang = 'ar'; const favs = gs.filter((g) => g.fav); const G = new Set(favs.map((g) => g.id)); const to = new Set([!conn.bad && conn.facebook && 'facebook', !conn.bad && conn.instagram && 'instagram', favs.length && 'groups'].filter(Boolean));
   const glast = new Map(); (gl || []).forEach((x) => { if (!glast.has(x.group_id)) glast.set(x.group_id, x.posted_at); });
   const sets = [...new Set(gs.map((g) => g.set_name))]; const inSet = (s) => gs.filter((g) => g.set_name === s);
   const phone = matchMedia('(pointer: coarse)').matches && !!navigator.canShare; const nm = String(c.code).replace(/[\\/:*?"<>|]/g, ' ');
-  const row = (k, sub, off) => `<label class="po-c"><input type="checkbox" data-to="${k}" ${off ? 'disabled' : ''}><span><b>${PO_TO[k]}</b><small>${sub}</small></span></label>`;
+  const row = (k, sub, off) => `<label class="po-c"><input type="checkbox" data-to="${k}" ${off ? 'disabled' : ''} ${to.has(k) ? 'checked' : ''}><span><b>${PO_TO[k]}</b><small>${sub}</small></span></label>`;
   const cs = (k) => (conn.bad ? ['ما قدرناش نوصل للربط، افتح الصفحة تاني', 1] : conn[k] ? ['بينزل لوحده', 0] : ['محتاج ربط مرة واحدة', 1]);
   main.innerHTML = `<div class="admin-top"><div><h1><bdi dir="ltr">${esc(c.code)}</bdi></h1>${c.title && c.title !== c.code ? `<p>${esc(c.title)}</p>` : ''}</div></div>
     <div data-q></div>
     <section class="box"><h2>هتنشر فين؟</h2>
-      ${row('facebook', ...cs('facebook'))}${row('instagram', ...cs('instagram'))}${row('groups', gs.length ? 'بنفتحهملك واحد ورا التاني' : 'لسه مفيش جروبات متضافة', !gs.length)}
+      ${row('facebook', ...cs('facebook'))}${row('instagram', ...cs('instagram'))}${row('groups', gs.length ? '<span data-gn></span>' : 'لسه مفيش جروبات متضافة', !gs.length)}
       ${!gs.length || (!conn.bad && !(conn.facebook && conn.instagram)) ? '<a class="btn po-gl" href="#/post/groups">ضيف الجروبات واربط الحسابات</a>' : ''}
-      <div class="po-gs" data-gs hidden><label class="po-c po-h"><input type="checkbox" data-gall><span><b>كل الجروبات</b><small>${grpCount(gs.length)}</small></span></label>
-        ${sets.map((s, i) => `<details><summary><input type="checkbox" data-set="${i}" aria-label="تحديد كل ${esc(s)}"><span>${esc(s)}</span><small data-sn="${i}"></small></summary>${inSet(s).map((g) => `<label class="po-c"><input type="checkbox" data-g="${g.id}"><span><b>${esc(g.name)}</b><small>${glast.has(g.id) ? `الشاليه ده نزل فيه ${agoTxt(glast.get(g.id))}` : ''}</small></span></label>`).join('')}</details>`).join('')}</div></section>
-    <section class="box"><h2>لغة البوست</h2><div class="seg po-l"><button type="button" data-lg="ar" aria-pressed="true">عربي</button><button type="button" data-lg="en" aria-pressed="false">English</button></div></section>
+      <details class="po-gs po-all" data-gs><summary><span>غيّر الجروبات</span></summary>${favs.length ? '<button class="linklike" type="button" data-fv>ارجع للجروبات الأساسية</button>' : ''}<label class="po-c po-h"><input type="checkbox" data-gall><span><b>كل الجروبات</b><small>${grpCount(gs.length)}</small></span></label>
+        ${sets.map((s, i) => `<details><summary><input type="checkbox" data-set="${i}" aria-label="تحديد كل ${esc(s)}"><span>${esc(s)}</span><small data-sn="${i}"></small></summary>${inSet(s).map((g) => `<label class="po-c"><input type="checkbox" data-g="${g.id}"><span><b>${esc(g.name)}</b><small>${glast.has(g.id) ? `الشاليه ده نزل فيه ${agoTxt(glast.get(g.id))}` : ''}</small></span></label>`).join('')}</details>`).join('')}</details>
+      <div class="seg po-l" role="group" aria-label="لغة البوست"><button type="button" data-lg="ar" aria-pressed="true">عربي</button><button type="button" data-lg="en" aria-pressed="false">English</button></div>
+      <button class="btn btn-dark po-go" type="button" data-go>انشر</button></section>
     <section class="box"><h2>الصور</h2><p class="hint" data-n></p><div class="po-g">${P.map((u) => `<button type="button" data-u="${esc(u)}" aria-pressed="false" aria-label="صورة"><img src="${esc(thumb(u))}" alt="" loading="lazy"></button>`).join('')}</div></section>
-    <button class="btn btn-dark po-go" type="button" data-go>شارك</button>
     <section class="box" data-lb><h2>نزل فين</h2><div class="sh-r" data-log></div></section>`;
   const chosen = () => P.filter((u) => on.has(u));
   const paint = () => {
     $('[data-n]', main).textContent = `اخترت ${num(on.size)} من ${num(P.length)}. أكتر حاجة ${num(10)} صور في البوست.`;
     $$('[data-u]', main).forEach((b) => b.setAttribute('aria-pressed', on.has(b.dataset.u))); $$('[data-lg]', main).forEach((b) => b.setAttribute('aria-pressed', b.dataset.lg === lang));
-    $('[data-gs]', main).hidden = !to.has('groups'); $$('[data-g]', main).forEach((x) => { x.checked = G.has(x.dataset.g); });
+    $('[data-gs]', main).hidden = !to.has('groups'); const gn = $('[data-gn]', main); if (gn) gn.textContent = G.size ? `${grpCount(G.size)}، بنفتحهملك واحد ورا التاني` : 'اختار الجروبات'; $$('[data-g]', main).forEach((x) => { x.checked = G.has(x.dataset.g); });
     const tri = (el, l) => { const n = l.filter((g) => G.has(g.id)).length; el.checked = !!n && n === l.length; el.indeterminate = n > 0 && n < l.length; return n; };
     sets.forEach((s, i) => { const l = inSet(s); const n = tri($(`[data-set="${i}"]`, main), l); $(`[data-sn="${i}"]`, main).textContent = `${num(n)} من ${num(l.length)}`; }); tri($('[data-gall]', main), gs); };
-  const dlog = () => { $('[data-lb]', main).hidden = !log.length; $('[data-log]', main).innerHTML = log.map((x) => `<div><span>${esc(x.place)}</span><b>${x.state === 'sending' ? 'بينزل دلوقتي' : x.state === 'unknown' ? 'مش متأكدين، راجع الصفحة' : agoTxt(x.posted_at)} ${x.url && x.place === PO_TO.facebook && gs.length ? `<button class="linklike" type="button" data-shp="${x.id}">شاركه في الجروبات</button> ` : ''}<button class="linklike" type="button" data-rm="${x.id}">امسح</button></b></div>`).join(''); };
+  const dlog = () => { $('[data-lb]', main).hidden = !log.length; $('[data-log]', main).innerHTML = log.map((x) => `<div><span>${esc(x.place)}</span><b>${x.state === 'sending' ? 'بينزل دلوقتي' : x.state === 'unknown' ? 'مش متأكدين، راجع الصفحة' : x.state === 'failed' ? 'ما نزلش' : x.state === 'scheduled' ? `هينزل ${dayTxt(x.posted_at)} الساعة ${num(5)}` : agoTxt(x.posted_at)} ${x.url && x.place === PO_TO.facebook && gs.length ? `<button class="linklike" type="button" data-shp="${x.id}">شاركه في الجروبات</button> ` : ''}<button class="linklike" type="button" data-rm="${x.id}">امسح</button></b></div>`).join(''); };
   const reLog = async () => { const { data } = await sb.from('post_log').select('id, place, posted_at, state, url').eq('chalet_id', id).order('posted_at', { ascending: false }).limit(20); if (data && main.isConnected) { log = data; dlog(); } };
   const dq = () => { const q = PQ.get(); $('[data-q]', main).innerHTML = q && q.id === id ? `<button class="btn btn-dark po-gl" type="button" data-cont>كمّل الجروبات، فاضل ${grpCount(q.left.length)}</button>` : ''; };
   const copyNow = (v) => { const x = document.createElement('textarea'); x.value = v; x.readOnly = true; x.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; ($('dialog[open]') || document.body).append(x); x.select(); x.setSelectionRange(0, v.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* */ } x.remove(); if (!ok) navigator.clipboard?.writeText(v).catch(() => toast('الكلام ما اتنسخش', true)); };
@@ -2405,16 +2411,19 @@ async function postForm(id) {
       if (er) { ok.disabled = false; return fail(er); } const now = new Date().toISOString(); L.forEach((g) => glast.set(g.id, now)); toast('اتسجل'); d.close(); };
   }
   paint(); dlog(); dq();
+  settle(log).then((y) => { if (y) reLog(); });
   log.filter((x) => x.state === 'sending').forEach((x) => social({ act: 'check', id: x.id }).then((r) => { if (r.state !== 'sending') reLog(); if (r.state === 'error') toast(`${x.place}: ما نزلش`, true); }).catch(() => {}));
   main.onchange = (e) => { const x = e.target; const all = (l) => l.forEach((g) => (x.checked ? G.add(g.id) : G.delete(g.id)));
     if (x.dataset.to) x.checked ? to.add(x.dataset.to) : to.delete(x.dataset.to); else if (x.dataset.g) x.checked ? G.add(x.dataset.g) : G.delete(x.dataset.g); else if (x.dataset.set) all(inSet(sets[x.dataset.set])); else if (x.matches('[data-gall]')) all(gs); else return; paint(); };
   main.onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.u) { if (on.has(b.dataset.u)) on.delete(b.dataset.u); else if (on.size >= 10) return toast(`أكتر حاجة ${num(10)} صور، شيل واحدة الأول`, true); else on.add(b.dataset.u); return paint(); }
+    if (b.matches('[data-fv]')) { G.clear(); favs.forEach((g) => G.add(g.id)); return paint(); }
     if (b.dataset.lg) { lang = b.dataset.lg; return paint(); }
     if (b.matches('[data-go]')) return review();
     if (b.dataset.shp) { const x = log.find((y) => String(y.id) === b.dataset.shp); return x && sharePage(dlg(''), x.url); }
     if (b.matches('[data-cont]')) return steps(dlg(''), PQ.get());
+    if (b.dataset.rm && log.some((x) => String(x.id) === b.dataset.rm && x.state === 'scheduled')) { if (!await confirmBox('تشيله من الجدول؟', 'البوست مش هينزل في ميعاده.', 'شيله')) return; try { const r = await social({ act: 'cancel', id: Number(b.dataset.rm) }); if (r.error) toast(r.error === 'late' ? 'ميعاده عدّى أو نزل خلاص' : 'ما اتشالش، جرّب تاني', true); else toast('اتشال من الجدول'); } catch (er) { fail(er); } return reLog(); }
     if (b.dataset.rm) { if (!await confirmBox('تمسح السطر ده؟', 'بيتمسح من السجل بس، البوست نفسه بيفضل مكانه.', 'امسح')) return; const { error: er } = await sb.from('post_log').delete().eq('id', b.dataset.rm); if (er) return fail(er); log = log.filter((x) => String(x.id) !== b.dataset.rm); dlog(); }
   };
 }
@@ -2426,8 +2435,9 @@ async function postGroups() {
   main.innerHTML = `<div class="admin-top"><div><h1>الجروبات والربط</h1></div></div>
     <section class="box"><h2>ضيف جروب</h2><form class="po-f" novalidate>
       <label class="field">اسم الجروب<input name="n" maxlength="80" autocomplete="off"></label><label class="field">لينك الجروب<input name="u" dir="ltr" inputmode="url" autocomplete="off" placeholder="https://www.facebook.com/groups/"></label>
-      <label class="field">المجموعة<input name="s" maxlength="40" list="po-sets" autocomplete="off" placeholder="الأسياد"></label><datalist id="po-sets">${sets.map((s) => `<option value="${esc(s)}">`).join('')}</datalist><button class="btn btn-dark">ضيف</button></form></section>
-    ${sets.map((s) => { const l = gs.filter((g) => g.set_name === s); return `<section class="box"><h2>${esc(s)}</h2><div class="sh-r">${l.map((g) => `<div><span>${esc(g.name)}</span><b><button class="linklike" type="button" data-d="${g.id}">امسح</button></b></div>`).join('')}</div></section>`; }).join('')}
+      <label class="field">المجموعة<input name="s" maxlength="40" list="po-sets" autocomplete="off" placeholder="لاسياندا"></label><datalist id="po-sets">${sets.map((s) => `<option value="${esc(s)}">`).join('')}</datalist><button class="btn btn-dark">ضيف</button></form></section>
+    <section class="box"><h2>الجروبات الأساسية</h2><p class="hint">دي اللي بتتعلّم لوحدها كل ما تنشر شاليه. ${num(gs.filter((g) => g.fav).length)} من ${num(10)}.</p><div class="sh-r">${gs.filter((g) => g.fav).map((g) => `<div><span>${esc(g.name)}</span><b><button class="linklike" type="button" data-fav="${g.id}">شيله</button></b></div>`).join('') || '<div><span>لسه ما اخترتش</span></div>'}</div></section>
+    <section class="box"><h2>كل الجروبات</h2><div class="po-gs">${sets.map((s) => { const l = gs.filter((g) => g.set_name === s); return `<details ${postGroups.open === s ? 'open' : ''} data-sn="${esc(s)}"><summary><span>${esc(s)}</span><small>${num(l.length)}</small></summary><div class="sh-r">${l.map((g) => `<div><span>${esc(g.name)}</span><b>${g.fav ? 'أساسي' : `<button class="linklike" type="button" data-fav="${g.id}">خليه أساسي</button>`} <button class="linklike" type="button" data-d="${g.id}">امسح</button></b></div>`).join('')}</div></details>`; }).join('')}</div></section>
     <section class="box"><h2>ربط فيسبوك وإنستجرام</h2>${conn.bad ? '<p class="hint">ما قدرناش نوصل للربط. افتح الصفحة تاني.</p>' : `<div class="sh-r"><div><span>صفحة فيسبوك</span><b>${esc(conn.facebook || 'مش مربوطة')}</b></div><div><span>إنستجرام</span><b><bdi>${esc(conn.instagram || 'مش مربوط')}</bdi></b></div></div>`}
       <form class="po-k" method="post" novalidate><p class="hint">افتح Buffer، اعمل مفتاح API، انسخه والصقه هنا. بيتحفظ في مكان مقفول وما بيظهرش تاني.</p><a class="btn po-gl" target="_blank" rel="noopener" href="https://publish.buffer.com/settings/api">افتح Buffer</a>
       <label class="field">المفتاح<input name="k" type="password" dir="ltr" autocomplete="off"></label><button class="btn btn-dark">${on ? 'بدّل المفتاح' : 'اربط'}</button></form>${on ? '<button class="linklike" type="button" data-off>افصل الربط</button>' : ''}</section>`;
@@ -2435,8 +2445,64 @@ async function postGroups() {
   f.onsubmit = async (e) => { e.preventDefault(); const n = f.n.value.trim(); let u = f.u.value.trim(); const s = f.s.value.trim() || 'عام'; if (!n) return toast('اكتب اسم الجروب', true); u = u.replace(/^(http:\/\/|(?=(www\.|m\.|web\.)?facebook\.com))/i, 'https://'); if (!/^https:\/\/(www\.|m\.|web\.)?facebook\.com\/(groups|share)\/./.test(u)) return toast('ده مش لينك جروب فيسبوك', true);
     const b = $('button', f); b.disabled = true; const { error: er } = await sb.from('fb_groups').insert({ name: n, url: u, set_name: s }); b.disabled = false; if (er) return er.code === '23505' ? toast('الجروب ده متضاف قبل كده', true) : fail(er); postGroups.last = s; toast('الجروب اتضاف'); postGroups(); };
   const k = $('.po-k', main); k.onsubmit = async (e) => { e.preventDefault(); const v = k.k.value.replace(/[\s\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, ''); if (!v) return toast('الصق المفتاح الأول', true); if (!/^[\x21-\x7e]{10,500}$/.test(v)) { k.k.value = ''; return toast('اللي اتلصق مش المفتاح. انسخه من Buffer بزرار النسخ والصقه تاني', true); } const b = $('button', k); b.disabled = true; try { const r = await social({ act: 'connect', key: v }); if (r.error) toast(r.error === 'none' ? 'مفيش صفحة فيسبوك أو إنستجرام على الحساب ده' : 'المفتاح مش شغال، انسخه تاني', true); else { toast('اتربط'); return postGroups(); } } catch (er) { fail(er); } b.disabled = false; };
-  main.onclick = async (e) => { const d = e.target.closest('[data-d]'); if (d) { if (!await confirmBox('تمسح الجروب ده؟', 'بيتشال من القايمة، وسجل البوستات بيفضل.', 'امسح')) return; const { error: er } = await sb.from('fb_groups').delete().eq('id', d.dataset.d); return er ? fail(er) : postGroups(); }
+  main.onclick = async (e) => { const v = e.target.closest('[data-fav]'); const op = e.target.closest('details[data-sn]'); if (op) postGroups.open = op.dataset.sn;
+    if (v) { const g = gs.find((x) => x.id === v.dataset.fav); if (!g.fav && gs.filter((x) => x.fav).length >= 10) return toast(`الأساسية ${num(10)} بس، شيل واحد الأول`, true); v.disabled = true; const { error: er } = await sb.from('fb_groups').update({ fav: !g.fav }).eq('id', g.id); if (er) { v.disabled = false; return fail(er); } const y = scrollY; await postGroups(); return window.scrollTo(0, y); }
+    const d = e.target.closest('[data-d]'); if (d) { if (!await confirmBox('تمسح الجروب ده؟', 'بيتشال من القايمة، وسجل البوستات بيفضل.', 'امسح')) return; const { error: er } = await sb.from('fb_groups').delete().eq('id', d.dataset.d); return er ? fail(er) : postGroups(); }
     if (e.target.closest('[data-off]')) { if (!await confirmBox('تفصل الربط؟', 'النشر على فيسبوك وإنستجرام هيقف لحد ما تربط تاني.', 'افصل')) return; try { await social({ act: 'off' }); postGroups(); } catch (er) { fail(er); } } };
+}
+// جدول الأسبوع: شاليه كل يوم الساعة ٥ على فيسبوك وإنستجرام. موافقة واحدة، وبينزل لوحده
+async function postWeek() {
+  const main = shell('post', '<div class="skeleton" style="min-height:300px"></div>');
+  const load = () => sb.from('post_log').select('id, chalet_id, place, posted_at, state').order('posted_at', { ascending: false }).limit(1000);
+  let [{ data: cs, error }, { data: lg, error: le }, conn] = await Promise.all([sb.from('chalets').select('*').eq('is_visible', true), load(), social({ act: 'status' }).catch(() => ({ bad: true }))]);
+  if (error || le) return fail(error || le);
+  if (await settle(lg)) lg = (await load()).data || lg; if (!main.isConnected) return;
+  if (conn.bad || !(conn.facebook || conn.instagram)) { main.innerHTML = `<div class="admin-top"><div><h1>جدول الأسبوع</h1></div></div><div class="empty">${conn.bad ? 'ما قدرناش نوصل للربط، افتح الصفحة تاني' : 'اربط فيسبوك وإنستجرام الأول'}</div>${conn.bad ? '' : '<a class="btn btn-dark po-gl" href="#/post/groups">الربط</a>'}`; return; }
+  const by = new Map(cs.map((c) => [c.id, c])); const T = ['facebook', 'instagram'].filter((k) => conn[k]);
+  const last = new Map(); lg.forEach((x) => { if (!['scheduled', 'failed'].includes(x.state) && !last.has(x.chalet_id)) last.set(x.chalet_id, Date.parse(x.posted_at)); });
+  const pool = cs.filter((c) => c.cover_image && c.status === 'available').sort((a, b) => (last.get(a.id) || 0) - (last.get(b.id) || 0) || String(a.code).localeCompare(b.code));
+  const t0 = Date.now() + 10 * 6e4; const days = []; for (let i = 0; days.length < 7; i++) { const d = cairoDay(Date.now() + i * 864e5); if (!days.includes(d) && at5(d).getTime() > t0) days.push(d); }
+  const planned = () => { const m = new Map(); lg.filter((x) => x.state === 'scheduled' && Date.parse(x.posted_at) > Date.now()).forEach((x) => { const d = cairoDay(x.posted_at); m.set(d, [...(m.get(d) || []), x]); }); return m; };
+  const bad = lg.filter((x) => x.state === 'failed' && Date.parse(x.posted_at) > Date.now() - 7 * 864e5);
+  let P = planned(); const draft = new Map(); const tx = new Map(); const taken = () => new Set([...draft.values(), ...[...P.values()].flat().map((x) => x.chalet_id)]);
+  const next = () => { const t = taken(); return pool.find((c) => !t.has(c.id))?.id; };
+  days.filter((d) => !P.has(d)).forEach((d) => { const c = next(); if (c) draft.set(d, c); });
+  const textOf = async (c) => { if (!tx.has(c.id)) tx.set(c.id, (await postTexts(c, cs)).ar); return tx.get(c.id); };
+  const pics = (c) => postPics(c).slice(0, 8); let busy = false;
+  const dName = (d) => `${dayTxt(`${d}T12:00:00Z`)} ${dstr(d)}`;
+  const item = (d) => { const pl = P.get(d); const c = by.get(pl ? pl[0].chalet_id : draft.get(d));
+    if (!c) return `<div class="pwk"><div class="pwk-d"><b>${dName(d)}</b><button class="linklike" type="button" data-ch="${d}">اختار شاليه</button></div></div>`;
+    return `<div class="pwk" data-day="${d}"><div class="pwk-d"><b>${dName(d)}</b><span class="ch ${pl ? 'g' : 's'}" data-st>${pl ? 'متجدول' : 'مستني موافقتك'}</span></div>
+      <div class="tk"><img src="${esc(thumb(c.cover_image))}" alt=""><span class="tk-x"><b><bdi dir="ltr">${esc(c.code)}</bdi></b><small>${esc(pl ? T.map((k) => PO_TO[k]).filter((n) => pl.some((x) => x.place === n)).join('، ') : c.title && c.title !== c.code ? c.title : OFFER[c.offer_type] || '')}</small></span></div>
+      <div class="pwk-a">${pl ? `<button class="linklike" type="button" data-cx="${d}">شيله من الجدول</button>` : `<button class="linklike" type="button" data-see="${d}">شوف البوست</button><button class="linklike" type="button" data-ch="${d}">بدّله</button><button class="linklike" type="button" data-no="${d}">شيله</button>`}</div></div>`; };
+  const paint = () => { const n = [...draft.values()].filter(Boolean).length; const y = scrollY;
+    main.innerHTML = `<div class="admin-top"><div><h1>جدول الأسبوع</h1><p>شاليه كل يوم الساعة ${num(5)} على ${T.map((k) => PO_TO[k]).join(' و')}. وافق مرة واحدة، وبينزلوا لوحدهم.</p></div></div>
+      ${bad.length ? `<section class="box"><h2>ما نزلش</h2><div class="sh-r">${bad.map((x) => `<div><span><bdi dir="ltr">${esc(by.get(x.chalet_id)?.code || '')}</bdi>، ${esc(x.place)}، ${dstr(cairoDay(x.posted_at))}</span><b><a class="linklike" href="#/post/${x.chalet_id}">انشره دلوقتي</a></b></div>`).join('')}</div></section>` : ''}
+      <div class="pwk-l">${days.map(item).join('')}</div>${n ? `<button class="btn btn-dark po-go" type="button" data-all>موافق، جدول ${n === 1 ? 'بوست واحد' : n === 2 ? 'بوستين' : `${num(n)} ${n < 11 ? 'بوستات' : 'بوست'}`}</button>` : ''}<p class="hint" data-msg aria-live="polite">${n ? '' : P.size ? 'الأسبوع متجدول. الجروبات بس اللي بإيدك.' : ''}</p>`; window.scrollTo(0, y); };
+  const dlg = (html) => { const d = document.createElement('dialog'); d.className = 'olink-dlg po-d'; d.innerHTML = html; document.body.append(d); d.onclose = () => d.remove(); d.showModal(); return d; };
+  const pick = (day) => { const d = dlg(`<div class="post-h"><b>${dName(day)}</b><button class="btn" type="button" data-x>رجوع</button></div><input type="search" class="sh-q" placeholder="دور باسم الشاليه أو الكود" aria-label="دور على شاليه" autocomplete="off"><div class="pwk-p" data-l></div>`); d.classList.add('pwk-pk');
+    const q = d.querySelector('input'); const t = taken(); const draw = () => { d.querySelector('[data-l]').innerHTML = findChalets(pool.filter((c) => !t.has(c.id)), q.value).map((c) => `<button type="button" class="tk" data-c="${c.id}"><img src="${esc(thumb(c.cover_image))}" alt="" loading="lazy"><span class="tk-x"><b><bdi dir="ltr">${esc(c.code)}</bdi></b><small>${last.has(c.id) ? `نزل ${agoTxt(last.get(c.id))}` : 'لسه ما نزلش'}</small></span></button>`).join('') || '<div class="empty">مفيش شاليه بالاسم ده</div>'; }; q.oninput = draw; draw();
+    d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.close(); const b = e.target.closest('[data-c]'); if (b) { draft.set(day, b.dataset.c); d.close(); paint(); } }; };
+  const see = async (day) => { const c = by.get(draft.get(day)); const t = await textOf(c); const d = dlg(`<div class="post-h"><b><bdi dir="ltr">${esc(c.code)}</bdi></b><button class="btn" type="button" data-x>رجوع</button></div><div class="po-pv">${pics(c).map((u) => `<img src="${esc(thumb(u))}" alt="">`).join('')}</div><div class="po-tx" dir="rtl">${esc(t)}</div>`); d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }; };
+  // كل بوست لوحده: لو واحد وقف، الباقي بيكمل، واللي فشل يفضل مكانه يتجرب تاني
+  const reqs = new Map();
+  const all = async () => { busy = true; UPLOADING++; const L = days.filter((d) => draft.get(d)); let ok = 0; let why = '';
+    $$('button', main).forEach((b) => { b.disabled = true; }); const go = $('[data-all]', main); const st = (d, t) => { const x = $(`[data-day="${d}"] [data-st]`, main); if (x) x.textContent = t; };
+    for (const [i, d] of L.entries()) { const c = by.get(draft.get(d)); if (go) go.textContent = `بيتجدول ${num(i + 1)} من ${num(L.length)}، سيب الصفحة مفتوحة`; st(d, 'بيتجهز');
+      const key = `${d}|${c.id}`; if (!reqs.has(key)) reqs.set(key, Object.fromEntries(T.map((k) => [k, crypto.randomUUID()]))); const to = reqs.get(key);
+      try { const text = await textOf(c); const run = crypto.randomUUID(); const ph = pics(c); const paths = [];
+        const up = await Promise.all(ph.map(async (u, j) => { const f = await jpgOf(img(u), `${j}.jpg`, true); const p = `posts/${run}/week-${j + 1}.jpg`; paths[j] = p; return sb.storage.from('images').upload(p, f, { contentType: 'image/jpeg' }); })); if (up.some((x) => x.error)) throw new Error('upload');
+        const r = await social({ act: 'send', to, chalet: c.id, text, paths, due: at5(d).toISOString() }); if (r.error) throw Object.assign(new Error('refused'), { r });
+        const bads = T.filter((k) => r[k]?.error); if (bads.length < T.length) { ok++; draft.delete(d); st(d, bads.length ? `${PO_TO[bads[0]]} ما اتجدولش` : 'اتجدول'); if (bads.length) why = `${dName(d)}: ${PO_TO[bads[0]]} ما اتجدولش`; } else { why = poErr(r[bads[0]]).replace('ما نزلش', 'جرّب تاني'); st(d, 'ما اتجدولش'); }
+      } catch (e) { console.error(e); why = e.r ? poErr(e.r) : 'النت قطع'; st(d, 'ما اتجدولش'); } }
+    UPLOADING = Math.max(0, UPLOADING - 1); busy = false; const { data } = await load(); if (data) { lg = data; P = planned(); P.forEach((_, d) => draft.delete(d)); }
+    if (!main.isConnected) return; paint(); toast(ok === L.length && !why ? 'الأسبوع اتجدول' : `اتجدول ${num(ok)} من ${num(L.length)}. ${why}`, !!why); };
+  paint();
+  main.onclick = async (e) => { const b = e.target.closest('button'); if (!b || busy) return; const D = b.dataset;
+    if (D.see) return see(D.see); if (D.ch) return pick(D.ch); if (D.no) { draft.set(D.no, ''); return paint(); } if (b.matches('[data-all]')) return all();
+    if (D.cx) { if (!await confirmBox('تشيله من الجدول؟', `${dName(D.cx)}، مش هينزل.`, 'شيله')) return; busy = true; b.disabled = true; let er = '';
+      for (const x of P.get(D.cx) || []) { try { const r = await social({ act: 'cancel', id: x.id }); if (r.error) er = r.error === 'late' ? 'ميعاده عدّى أو نزل خلاص' : 'ما اتشالش، جرّب تاني'; } catch { er = 'النت قطع، جرّب تاني'; } }
+      const { data } = await load(); if (data) { lg = data; P = planned(); } if (!P.has(D.cx)) draft.set(D.cx, ''); busy = false; paint(); toast(er || 'اتشال من الجدول', !!er); } };
 }
 
 // ============ النهارده + سجل الحجوزات + الجرد ============
@@ -3160,6 +3226,7 @@ async function route() {
   if (h === '#/seasons') return seasonsView();
   if (h === '#/post') return postList();
   if (h === '#/post/groups') return postGroups();
+  if (h === '#/post/week') return postWeek();
   if ((m = h.match(/^#\/post\/([0-9a-f-]{36})$/))) return postForm(m[1]);
   return chaletsList();
 }
