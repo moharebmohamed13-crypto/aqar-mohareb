@@ -2307,7 +2307,7 @@ async function postForm(id) {
     sb.from('fb_groups').select('*').order('set_name').order('created_at'), sb.from('post_log').select('group_id, posted_at').eq('chalet_id', id).not('group_id', 'is', null).order('posted_at', { ascending: false }).limit(500),
     social({ act: 'status' }).catch(() => ({ bad: true }))]);
   if (error || ge) return fail(error || ge); if (!c) { main.innerHTML = '<div class="empty">الشاليه ده مش موجود</div>'; return; }
-  const P = postPics(c); const on = new Set(P.slice(0, 10)); const TX = await postTexts(c, codes || []); let log = lg || []; let lang = 'ar'; const to = new Set([!conn.bad && conn.facebook && 'facebook', !conn.bad && conn.instagram && 'instagram', 'groups'].filter(Boolean));
+  const P = postPics(c); const V = (Array.isArray(c.videos) ? c.videos : []).filter((v) => v?.url); const on = new Set(P.slice(0, 10)); const vOn = new Set(); const TX = await postTexts(c, codes || []); let log = lg || []; let lang = 'ar'; const to = new Set([!conn.bad && conn.facebook && 'facebook', !conn.bad && conn.instagram && 'instagram', 'groups'].filter(Boolean));
   const glast = new Map(); (gl || []).forEach((x) => { if (!glast.has(x.group_id)) glast.set(x.group_id, x.posted_at); });
   const sets = [...new Set(gs.map((g) => g.set_name))]; const inSet = (s) => gs.filter((g) => g.set_name === s);
   const phone = matchMedia('(pointer: coarse)').matches && !!navigator.canShare; const nm = String(c.code).replace(/[\\/:*?"<>|]/g, ' ');
@@ -2319,12 +2319,12 @@ async function postForm(id) {
       ${!conn.bad && !(conn.facebook && conn.instagram) ? '<a class="btn po-gl" href="#/post/groups">اربط الحسابات</a>' : ''}
       <div class="seg po-l" role="group" aria-label="لغة البوست"><button type="button" data-lg="ar" aria-pressed="true">عربي</button><button type="button" data-lg="en" aria-pressed="false">English</button></div>
       <button class="btn btn-dark po-go" type="button" data-go>انشر</button></section>
-    <section class="box"><h2>الصور</h2><p class="hint" data-n></p><div class="po-g">${P.map((u) => `<button type="button" data-u="${esc(u)}" aria-pressed="false" aria-label="صورة"><img src="${esc(thumb(u))}" alt="" loading="lazy"></button>`).join('')}</div></section>
+    <section class="box"><h2>${V.length ? 'الصور والفيديوهات' : 'الصور'}</h2><p class="hint" data-n></p><div class="po-g">${P.map((u) => `<button type="button" data-u="${esc(u)}" aria-pressed="false" aria-label="صورة"><img src="${esc(thumb(u))}" alt="" loading="lazy"></button>`).join('')}${V.map((v, i) => `<button type="button" class="po-v" data-v="${i}" aria-pressed="false" aria-label="فيديو ${num(i + 1)}"><img src="${esc(thumb(v.poster))}" alt="" loading="lazy"><i></i></button>`).join('')}</div>${V.length ? '<p class="hint">الفيديو بينزل في الجروبات بس. الصفحة وإنستجرام بينزلوا بالصور.</p>' : ''}</section>
     <section class="box" data-lb><h2>نزل فين</h2><div class="sh-r" data-log></div></section>`;
-  const chosen = () => P.filter((u) => on.has(u));
+  const chosen = () => P.filter((u) => on.has(u)); const vids = () => V.filter((_, i) => vOn.has(i));
   const paint = () => {
     $('[data-n]', main).textContent = `اخترت ${num(on.size)} من ${num(P.length)}. أكتر حاجة ${num(10)} صور في البوست.`;
-    $$('[data-u]', main).forEach((b) => b.setAttribute('aria-pressed', on.has(b.dataset.u))); $$('[data-lg]', main).forEach((b) => b.setAttribute('aria-pressed', b.dataset.lg === lang));
+    $$('[data-u]', main).forEach((b) => b.setAttribute('aria-pressed', on.has(b.dataset.u))); $$('[data-v]', main).forEach((b) => b.setAttribute('aria-pressed', vOn.has(Number(b.dataset.v)))); $$('[data-lg]', main).forEach((b) => b.setAttribute('aria-pressed', b.dataset.lg === lang));
   };
   const dlog = () => { $('[data-lb]', main).hidden = !log.length; $('[data-log]', main).innerHTML = log.map((x) => `<div><span>${esc(x.place)}</span><b>${x.state === 'sending' ? 'بينزل دلوقتي' : x.state === 'unknown' ? 'مش متأكدين، راجع الصفحة' : x.state === 'failed' ? 'ما نزلش' : x.state === 'scheduled' ? `هينزل ${dayTxt(x.posted_at)} الساعة ${num(5)}` : agoTxt(x.posted_at)} ${x.url && x.place === PO_TO.facebook && gs.length ? `<button class="linklike" type="button" data-shp="${x.id}">شاركه في الجروبات</button> ` : ''}<button class="linklike" type="button" data-rm="${x.id}">امسح</button></b></div>`).join(''); };
   const reLog = async () => { const { data } = await sb.from('post_log').select('id, place, posted_at, state, url').eq('chalet_id', id).order('posted_at', { ascending: false }).limit(20); if (data && main.isConnected) { log = data; dlog(); } };
@@ -2332,19 +2332,21 @@ async function postForm(id) {
   const dlg = (html) => { const d = document.createElement('dialog'); d.className = 'olink-dlg po-d'; d.innerHTML = html; document.body.append(d); d.onclose = () => { d.remove(); if (main.isConnected) reLog(); }; d.showModal(); return d; };
   const save = async (fs) => { for (const f of fs) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); await new Promise((r) => setTimeout(r, 250)); } };
   const files = async (pics, ig) => { const o = []; for (let i = 0; i < pics.length; i++) o.push(await jpgOf(img(pics[i]), `${nm} - ${String(i + 1).padStart(2, '0')}.jpg`, ig)); return o; };
+  // للجروبات: الصور وبعدها الفيديوهات زي ما هي
+  const pack = async (pics, vs) => [...await files(pics), ...await Promise.all(vs.map(async (v, i) => { const q = await fetch(v.url); if (!q.ok) throw new Error('video'); return new File([await q.blob()], `${nm} - فيديو ${i + 1}.mp4`, { type: 'video/mp4' }); }))];
 
   // المراجعة: بيشوف البوست زي ما هينزل، ومفيش حاجة بتنزل قبل «موافق»
   function review() {
     const pics = chosen(); const T = ['facebook', 'instagram', 'groups'].filter((k) => to.has(k)); 
-    if (!T.length) return toast('اختار هتنشر فين', true); if (!pics.length) return toast('اختار صورة واحدة على الأقل', true);
+    if (!T.length) return toast('اختار هتنشر فين', true); const vs = to.has('groups') ? vids() : []; if (!pics.length && !(vs.length && to.size === 1)) return toast('اختار صورة واحدة على الأقل', true); if (vOn.size && !to.has('groups')) toast('الفيديو بينزل في الجروبات بس');
     if (lang === 'en' && !TX.descEn) return toast('الشاليه ده مالوش وصف بالإنجليزي. اكتبه من صفحة الشاليهات', true);
-    const shot = to.has('groups') ? files(pics) : null; shot?.catch(() => {}); let ready = false; shot?.then(() => { ready = true; }, () => {}); const text = TX[lang]; const ks = T.filter((k) => k !== 'groups');
+    const shot = to.has('groups') ? pack(pics, vs) : null; shot?.catch(() => {}); let ready = false; shot?.then(() => { ready = true; }, () => {}); const text = TX[lang]; const ks = T.filter((k) => k !== 'groups');
     const d = dlg(`<div class="post-h"><b>راجع البوست</b><button class="btn" type="button" data-x>رجوع</button></div>
-      <div class="po-pv">${pics.map((u) => `<img src="${esc(thumb(u))}" alt="">`).join('')}</div><div class="po-tx" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">${esc(text)}</div>
+      <div class="po-pv">${pics.map((u) => `<img src="${esc(thumb(u))}" alt="">`).join('')}${vs.map((v) => `<span class="po-v"><img src="${esc(thumb(v.poster))}" alt="فيديو"><i></i></span>`).join('')}</div><div class="po-tx" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">${esc(text)}</div>
       <p class="po-w">لغة البوست: ${lang === 'ar' ? 'عربي' : 'إنجليزي'}</p><p class="po-w">هينزل في: ${T.map((k) => PO_TO[k]).join('، ')}</p>
       <div class="olink-act"><button class="btn btn-dark" type="button" data-ok>${ks.length ? 'موافق، انشر' : 'موافق'}</button></div>`);
     d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.close(); if (!e.target.closest('[data-ok]')) return;
-const q = shot && { text, pics, shot };
+const q = shot && { text, pics, vs, shot };
       ks.length ? run(d, ks, pics, text, q) : groups(d, q, ready); };
   }
   // فيسبوك وإنستجرام: كل واحد لوحده، ولو واحد فشل التاني بيكمل
@@ -2372,9 +2374,9 @@ const q = shot && { text, pics, shot };
     const draw = () => { d.innerHTML = `<div class="post-h"><b>جروبات فيسبوك</b><button class="btn" type="button" data-x>${row ? 'تمام' : 'إغلاق'}</button></div>
       ${row ? '<div class="po-st"><span>جروبات فيسبوك</span><b>اتسجل <button class="linklike" type="button" data-un>تراجع، ما نشرتش</button></b></div>' : ''}
       <p class="po-w">${phone ? 'اختار فيسبوك، وبعدها الجروبات، وعلّم على اللي عايزه. الكلام منسوخ، الصقه وانشر.' : 'الكلام بيتنسخ والصور بتنزل في التنزيلات، وصفحة جروباتك بتفتح.'}</p>
-      <div class="olink-act"><button class="btn ${row ? '' : 'btn-dark'}" type="button" data-op ${fs || bad ? '' : 'disabled'}>${fs ? (row ? 'افتح فيسبوك تاني' : 'افتح فيسبوك') : bad ? 'الصور ما اتجهزتش، جرّب تاني' : 'الصور بتتجهز'}</button></div>`; };
+      <div class="olink-act"><button class="btn ${row ? '' : 'btn-dark'}" type="button" data-op ${fs || bad ? '' : 'disabled'}>${fs ? (row ? 'افتح فيسبوك تاني' : 'افتح فيسبوك') : bad ? 'ما اتجهزوش، جرّب تاني' : q.vs.length ? 'الصور والفيديو بيتجهزوا' : 'الصور بتتجهز'}</button></div>`; };
     const prep = (x) => { bad = false; draw(); return x.then((v) => { fs = v; draw(); }, () => { bad = true; draw(); }); };
-    const open = async () => { if (busy) return; if (!fs) return prep(files(q.pics)); busy = true; copyNow(q.text);
+    const open = async () => { if (busy) return; if (!fs) return prep(pack(q.pics, q.vs)); busy = true; copyNow(q.text);
       try { if (phone && navigator.canShare({ files: fs })) await navigator.share({ files: fs }); else { window.open('https://www.facebook.com/groups/feed/', '_blank', 'noopener'); await save(fs); }
         if (!row) { const { data, error: er } = await sb.from('post_log').insert({ chalet_id: id, place: PO_TO.groups }).select('id').single(); if (er) fail(er, 'ما اتسجلش، جرّب تاني'); else row = data; } }
       catch (er) { if (er.name !== 'AbortError' && er.name !== 'NotAllowedError') { console.error(er); toast('ما فتحش، جرّب تاني', true); } }
@@ -2405,6 +2407,7 @@ const q = shot && { text, pics, shot };
   main.onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.u) { if (on.has(b.dataset.u)) on.delete(b.dataset.u); else if (on.size >= 10) return toast(`أكتر حاجة ${num(10)} صور، شيل واحدة الأول`, true); else on.add(b.dataset.u); return paint(); }
+    if (b.dataset.v) { const i = Number(b.dataset.v); vOn.has(i) ? vOn.delete(i) : vOn.add(i); return paint(); }
     if (b.dataset.lg) { lang = b.dataset.lg; return paint(); }
     if (b.matches('[data-go]')) return review();
     if (b.dataset.shp) { const x = log.find((y) => String(y.id) === b.dataset.shp); return x && sharePage(dlg(''), x.url); }
