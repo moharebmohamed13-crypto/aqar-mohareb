@@ -1,0 +1,518 @@
+import { sb, img, esc, num, money, icon, getSettings, waLink, T, SHOW, RULES, UNITS_CFG, UNIT_DEFAULTS, BRAND, weekendLabel, EN, tr, vt } from './lib.js?v=26';
+
+export const $ = (s, r = document) => r.querySelector(s);
+export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export const params = () => Object.fromEntries(new URLSearchParams(location.search));
+export const logo = new URL('./logo-icon.png', import.meta.url).href;
+
+// ---------- التواريخ ----------
+export const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const parse = (s) => { if (!s) return null; const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+export const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+export const nightsBetween = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
+const MONTHS = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+export const fmtDay = (s) => { const d = parse(s); return EN ? `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}` : `${num(d.getDate())} ${MONTHS[d.getMonth()]}`; };
+export const fmtRange = (a, b) => `${fmtDay(a)} ${EN ? '→' : '←'} ${fmtDay(b)}`;
+
+export let UNITS = UNIT_DEFAULTS;
+export const unitName = (r) => (UNITS.find((u) => u.rooms === Number(r)) || {}).name || '';
+
+// ---------- حساب سعر الإقامة (الخميس والجمعة بسعر الويك إند + هاوس كيبنج) ----------
+export const isWeekendNight = (d) => (RULES().weekend || []).includes(d.getDay());
+export function stayPrice(c, from, to) {
+  const base = Number(c.price_night) || 0;
+  const wk = c.weekend_price != null && c.weekend_price !== '' ? Number(c.weekend_price) : base;
+  const offs = Array.isArray(c._offers) ? c._offers : [];
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  let nights = 0; let wkN = 0; let rent = 0; let offN = 0; let offRent = 0;
+  if (from && to) {
+    for (let d = parse(from); d < parse(to); d = addDays(d, 1)) {
+      nights++;
+      const k = ymd(d); const o = offs.find((x) => k >= x.start_day && k <= x.end_day);
+      if (o) { offN++; offRent += Number(o.price); } else if (isWeekendNight(d)) { wkN++; rent += wk; } else rent += base;
+    }
+  }
+  rent += offRent;
+  const hk = nights ? Number(c.housekeeping_fee) || 0 : 0;
+  return { nights, wkN, normN: nights - wkN - offN, offN, offRent, base, wk, rent, hk, total: rent + hk, deposit: Number(c.security_deposit) || 0, offs };
+}
+
+// صفوف تفاصيل السعر
+export function priceRowsHtml(c, p) {
+  const r = [];
+  if (p.nights) {
+    if (p.normN) r.push(`<div><span>${money(p.base)} × ${num(p.normN)} ${EN ? (p.normN === 1 ? 'night' : 'nights') : p.normN === 1 ? 'ليلة' : 'ليالي'}${p.wkN ? tr(' (أيام عادية)', ' (weekdays)') : ''}</span><b>${money(p.base * p.normN)}</b></div>`);
+    if (p.wkN) r.push(`<div><span>${money(p.wk)} × ${num(p.wkN)} ${EN ? (p.wkN === 1 ? 'night' : 'nights') : p.wkN === 1 ? 'ليلة' : 'ليالي'} (${weekendLabel('/')})</span><b>${money(p.wk * p.wkN)}</b></div>`);
+    if (p.offN) r.push(`<div class="offer"><span>${tr('ليالي العرض', 'Offer nights')} × ${num(p.offN)}</span><b>${money(p.offRent)}</b></div>`);
+    if (p.hk) r.push(`<div><span>${tr('هاوس كيبنج', 'Housekeeping')}</span><b>${money(p.hk)}</b></div>`);
+    r.push(`<div class="tot"><span>${tr('الإجمالي', 'Total')}</span><b>${money(p.total)}</b></div>`);
+  } else {
+    r.push(`<div><span>${tr('سعر الليلة (أيام الأسبوع)', 'Weeknight rate')}</span><b>${money(p.base)}</b></div>`);
+    if (p.wk !== p.base) r.push(`<div><span>${tr(`ليلة ${weekendLabel()}`, `${weekendLabel()} night`)}</span><b>${money(p.wk)}</b></div>`);
+    (p.offs || []).forEach((o) => r.push(`<div class="offer"><span>${tr('عرض', 'Offer')}: ${fmtRange(o.start_day, o.end_day)}</span><b>${money(o.price)} ${tr('/ الليلة', '/ night')}</b></div>`));
+    if (c.housekeeping_fee) r.push(`<div><span>${tr('هاوس كيبنج (مرة واحدة للحجز)', 'Housekeeping (once per booking)')}</span><b>${money(c.housekeeping_fee)}</b></div>`);
+  }
+  if (p.deposit) r.push(`<div class="dep"><span>${tr('تأمين مسترد', 'Refundable deposit')}<small>${T('depositNote')}</small></span><b>${money(p.deposit)}</b></div>`);
+  return r.join('');
+}
+
+// ---------- الهيدر ----------
+export async function bar({ back, close, title, float } = {}) {
+  const s = await getSettings();
+  UNITS = UNITS_CFG();
+  const br = BRAND();
+  const el = $('#bar');
+  el.className = float ? 'bar bar-float' : 'bar';
+  if (float) {
+    const onScroll = () => el.classList.toggle('scrolled', window.scrollY > 40);
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  }
+  const left = close ? `<a class="bar-btn" href="${close}" aria-label="${tr('إغلاق', 'Close')}">${x()}</a>` : (back ? '<span class="bar-sp"></span>' : '');
+  el.innerHTML = `<div class="wrap">
+    ${back ? `<a class="bar-btn" href="${back}" aria-label="${tr('رجوع', 'Back')}">${arrowBack()}</a>` : ''}
+    ${title && back ? `<span class="bar-title">${esc(title)}</span>` : `<a class="brand" href="index.html"><img src="${br.logo ? esc(img(br.logo)) : logo}" alt=""><span><b>${esc(br.name)}</b><small>${esc(br.latin)}</small></span></a>`}
+    <nav class="bar-links" aria-label="${tr('القائمة', 'Menu')}"><a href="index.html">${esc(T('navHome'))}</a><a href="book.html">${esc(T('navBook'))}</a><a href="#contact">${esc(T('navContact'))}</a></nav>
+    ${left}
+  </div>`;
+  return s;
+}
+export const x = () => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+export const arrowBack = () => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+export const arrowNext = () => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+export const calIcon = () => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+
+const SOCIAL = {
+  facebook: ['فيسبوك', '<path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/>'],
+  instagram: ['إنستجرام', '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/>'],
+  tiktok: ['تيك توك', '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.5 2.8 2.3 4.6 5 5"/>'],
+  whatsapp: ['واتساب', '<path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1-1.2 1.8.8c-.2 1-1 1.6-2 1.6-3 0-6-3-6-6 0-1 .6-1.8 1.6-2l.8 1.8z"/>'],
+  phone: ['اتصال', '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>'],
+};
+const SOCIAL_EN = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', whatsapp: 'WhatsApp', phone: 'Call' };
+const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
+export function footer(s) {
+  const el = $('#contact');
+  if (!el) return;
+  el.className = 'foot';
+  const links = {
+    facebook: safeUrl(s.facebook), instagram: safeUrl(s.instagram), tiktok: safeUrl(s.tiktok),
+    whatsapp: s.whatsapp ? waLink(s) : '', phone: s.phone ? `tel:${String(s.phone).replace(/[^\d+]/g, '')}` : '',
+  };
+  const btns = Object.entries(SOCIAL).filter(([k]) => links[k]).map(([k, [label, path]]) =>
+    `<a href="${esc(links[k])}" aria-label="${EN ? SOCIAL_EN[k] : label}" title="${EN ? SOCIAL_EN[k] : label}"${k === 'phone' ? '' : ' target="_blank" rel="noopener"'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg></a>`).join('');
+  el.innerHTML = `<div class="wrap">
+    ${btns && SHOW('socials') ? `<div class="foot-h"><b>${esc(T('footerTitle'))}</b><span></span></div><div class="socials">${btns}</div>` : ''}
+    ${s.phone || s.whatsapp ? `<div class="foot-nums">${s.phone ? `<a href="${esc(links.phone)}">${tr('اتصال', 'Call')}: <span dir="ltr">${esc(s.phone)}</span></a>` : ''}${s.whatsapp ? `<a href="${esc(links.whatsapp)}" target="_blank" rel="noopener">${tr('واتساب', 'WhatsApp')}: <span dir="ltr">${esc(s.whatsapp)}</span></a>` : ''}</div>` : ''}
+    <div class="foot-b"><span>© ${new Date().getFullYear()} ${esc(T('copyright'))}</span><span class="en">${esc(BRAND().latin)}</span></div></div>`;
+}
+
+// ---------- اللوحة السفلية ----------
+export function sheet(html, { label = '', onClose } = {}) {
+  const scrim = document.createElement('div');
+  scrim.className = 'scrim';
+  scrim.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(label)}">${html}</div>`;
+  const prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  const close = () => {
+    scrim.remove();
+    document.body.style.overflow = prevOverflow;
+    document.removeEventListener('keydown', onKey);
+    onClose && onClose();
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  scrim.addEventListener('click', (e) => { if (e.target === scrim || e.target.closest('[data-close]')) close(); });
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(scrim);
+  const first = scrim.querySelector('button, a, input');
+  first && first.focus({ preventScroll: true });
+  return { el: scrim.firstElementChild, close };
+}
+
+// ---------- معرض صور يتحرك لوحده ويتسحب يمين وشمال ----------
+export function slidesHtml(pics, alt, cls = 'sheet-img', extra = '') {
+  return `<div class="${cls} slider" data-slider>
+    <div class="slides">${pics.map((p, i) => `<img src="${esc(img(p))}" alt="${i === 0 ? esc(alt) : ''}" ${i ? 'loading="lazy"' : ''} draggable="false">`).join('') || '<img alt="">'}</div>
+    ${extra}
+    ${pics.length > 1 ? `<span class="count-pill" data-count>${num(1)} / ${num(pics.length)}</span>
+      <div class="sdots">${pics.map((_, i) => `<i${i === 0 ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
+  </div>`;
+}
+function thumbsHtml(pics) {
+  return pics.length > 1 && SHOW('thumbs') ? `<div class="thumbs">${pics.map((p, i) => `<button type="button" data-i="${i}" aria-label="صورة ${i + 1}" aria-current="${i === 0}"><img src="${esc(img(p))}" alt="" loading="lazy"></button>`).join('')}</div>` : '';
+}
+export function wireSlider(root, { interval = 3500 } = {}) {
+  const box = $('[data-slider]', root);
+  if (!box) return;
+  const track = $('.slides', box);
+  const n = track.children.length;
+  const count = $('[data-count]', box);
+  const dots = $$('.sdots i', box);
+  const thumbs = $$('.thumbs button', root);
+  let cur = 0; let hold = 0; let t;
+  const w = () => track.clientWidth || 1;
+  const mark = (i) => {
+    if (i === cur) return;
+    cur = i;
+    if (count) count.textContent = `${num(i + 1)} / ${num(n)}`;
+    dots.forEach((d, j) => d.classList.toggle('on', j === i));
+    thumbs.forEach((b, j) => b.setAttribute('aria-current', j === i));
+    const tb = thumbs[i]; if (tb && tb.parentElement) { const r = tb.parentElement; r.scrollTo({ left: tb.offsetLeft - (r.clientWidth - tb.clientWidth) / 2, behavior: 'smooth' }); }
+  };
+  const go = (i, smooth = true) => {
+    const k = (i + n) % n;
+    mark(k);
+    const left = k * w();
+    try { track.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' }); } catch { track.scrollLeft = left; }
+    setTimeout(() => { if (Math.abs(track.scrollLeft - left) > 4 && dragX === null) track.scrollLeft = left; }, 900);
+  };
+  track.addEventListener('scroll', () => mark(Math.min(n - 1, Math.max(0, Math.round(track.scrollLeft / w())))), { passive: true });
+  thumbs.forEach((b) => b.addEventListener('click', () => { go(Number(b.dataset.i)); pause(); }));
+  const pause = () => { hold = Date.now() + 6000; };
+  ['pointerdown', 'touchstart', 'wheel'].forEach((ev) => track.addEventListener(ev, pause, { passive: true }));
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    box.addEventListener('mouseenter', () => { hold = Infinity; });
+    box.addEventListener('mouseleave', () => { hold = Date.now() + 1500; });
+  }
+  // سحب بالماوس على الكمبيوتر
+  let dragX = null; let startLeft = 0; let startIdx = 0;
+  // الضغط على الصورة يفتحها بمقاسها الكامل
+  let downX = 0; let moved = false;
+  track.addEventListener('pointerdown', (e) => { downX = e.clientX; moved = false; });
+  track.addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - downX) > 8) moved = true; });
+  track.addEventListener('click', (e) => {
+    const im = e.target.closest('img');
+    if (!im || moved) return;
+    hold = Date.now() + 8000;
+    lightbox([...track.querySelectorAll('img')].map((i) => i.currentSrc || i.src), [...track.children].indexOf(im));
+  });
+  track.addEventListener('mousedown', (e) => { dragX = e.clientX; startLeft = track.scrollLeft; startIdx = cur; track.classList.add('drag'); e.preventDefault(); });
+  window.addEventListener('mousemove', (e) => { if (dragX !== null) track.scrollLeft = startLeft - (e.clientX - dragX); });
+  window.addEventListener('mouseup', (e) => {
+    if (dragX === null) return;
+    const d = e.clientX - dragX; dragX = null; track.classList.remove('drag');
+    go(Math.abs(d) > 40 ? Math.min(n - 1, Math.max(0, startIdx + (d < 0 ? 1 : -1))) : startIdx);
+  });
+  if (n < 2 || !SHOW('autoplay')) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  t = setInterval(() => {
+    if (!box.isConnected) return clearInterval(t);
+    if (document.hidden || Date.now() < hold || dragX !== null) return;
+    go(cur + 1, !reduce);
+  }, interval);
+}
+
+// ---------- مشاركة الشاليه ----------
+export const shareIcon = () => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>';
+export function chaletUrl(c) { return new URL(`chalet.html?id=${c.id}`, location.href).href; }
+export async function shareChalet(c, villageName) {
+  const url = chaletUrl(c);
+  const title = `${c.title_en && EN ? c.title_en : c.title}${villageName ? ` – ${villageName}` : ''} | ${tr('عقار محارب', 'Aqar Mohareb')}`;
+  const text = EN ? `Take a look at this chalet: ${c.title_en || c.title}${villageName ? ` in ${villageName}` : ''}` : `شوف الشاليه ده: ${c.title}${villageName ? ` في ${villageName}` : ''}`;
+  if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const s = sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><h2>${tr('شارك الشاليه', 'Share this chalet')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
+    <div class="sheet-pad" style="display:flex;flex-direction:column;gap:10px">
+      <div class="share-link" dir="ltr">${esc(url)}</div>
+      <button class="btn btn-dark btn-block" type="button" data-copy>${tr('نسخ اللينك', 'Copy link')}</button>
+      <a class="btn btn-soft btn-block" href="https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}" target="_blank" rel="noopener">${icon('whatsapp')} ${tr('ابعته على واتساب', 'Send on WhatsApp')}</a>
+      <a class="btn btn-soft btn-block" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener">${tr('فيسبوك', 'Facebook')}</a>
+    </div>`, { label: tr('مشاركة الشاليه', 'Share') });
+  $('[data-copy]', s.el).addEventListener('click', async (e) => {
+    try { await navigator.clipboard.writeText(url); } catch { const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    e.currentTarget.textContent = tr('اتنسخ ✓', 'Copied');
+  });
+}
+
+// ---------- عرض الصورة بمقاسها الكامل ----------
+export function lightbox(srcs, start = 0) {
+  const n = srcs.length;
+  const el = document.createElement('div');
+  el.className = 'lb';
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'عرض الصور');
+  el.innerHTML = `<div class="lb-track">${srcs.map((u) => `<div class="lb-slide"><img src="${esc(u)}" alt="" draggable="false"></div>`).join('')}</div>
+    <button class="lb-x" type="button" aria-label="إغلاق">${x()}</button>
+    ${n > 1 ? `<span class="lb-count"></span>
+      <button class="lb-nav lb-prev" type="button" aria-label="الصورة اللي قبل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="lb-nav lb-next" type="button" aria-label="الصورة اللي بعد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>` : ''}`;
+  const prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  document.body.appendChild(el);
+  const track = $('.lb-track', el);
+  const count = $('.lb-count', el);
+  const w = () => track.clientWidth || 1;
+  let cur = start;
+  const show = () => { if (count) count.textContent = `${num(cur + 1)} / ${num(n)}`; };
+  const go = (i, smooth = true) => { cur = (i + n) % n; track.scrollTo({ left: cur * w(), behavior: smooth ? 'smooth' : 'auto' }); show(); };
+  track.addEventListener('scroll', () => { cur = Math.min(n - 1, Math.max(0, Math.round(track.scrollLeft / w()))); show(); }, { passive: true });
+  requestAnimationFrame(() => go(start, false));
+  const close = () => { el.remove(); document.body.style.overflow = prevOverflow; document.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') go(cur + 1); if (e.key === 'ArrowLeft') go(cur - 1); };
+  document.addEventListener('keydown', onKey);
+  $('.lb-x', el).addEventListener('click', close);
+  $('.lb-prev', el)?.addEventListener('click', () => go(cur - 1));
+  $('.lb-next', el)?.addEventListener('click', () => go(cur + 1));
+  el.addEventListener('click', (e) => { if (e.target.classList.contains('lb-slide')) close(); });
+  $('.lb-x', el).focus({ preventScroll: true });
+}
+function galleryHtml(pics, alt) {
+  return slidesHtml(pics, alt, 'sheet-img', `<button class="x-btn" type="button" data-close aria-label="إغلاق">${x()}</button>`) + thumbsHtml(pics);
+}
+const wireGallery = (root) => wireSlider(root);
+const uniq = (a) => a.filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i);
+
+// معاينة القرية
+export function villagePreview(v, { onChoose, chooseLabel = 'اختار القرية دي' } = {}) {
+  const pics = uniq([v.cover_image, ...(v.gallery || [])]);
+  const feats = (v.village_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order).slice(0, 8);
+  const cs = v.chalets || [];
+  const rentMin = Math.min(...cs.filter((c) => c.offer_type === 'rent' && c.price_night).map((c) => c.price_night));
+  const s = sheet(`${galleryHtml(pics, v.name)}
+    <div class="sheet-pad">
+      <h2 class="h2" style="margin:0">${esc(v.name)}</h2>
+      ${v.tagline ? `<div class="sub" style="font-size:13px">${esc(v.tagline)}</div>` : ''}
+      ${v.description ? `<p class="prose" style="margin-top:8px">${esc(v.description)}</p>` : ''}
+    </div>
+    ${feats.length ? `<div class="sheet-pad" style="padding-top:0"><div class="feat-grid">${feats.map((f) => `<div class="feat">${icon(f.icon)}${esc(f.name)}</div>`).join('')}</div></div>` : ''}
+    <div class="sheet-pad" style="padding-top:0"><div class="note-box"><span>${num(cs.length)} شاليه متاح</span>${isFinite(rentMin) ? `<b>يبدأ من ${money(rentMin)} / الليلة</b>` : ''}</div></div>
+    <div class="sheet-actions">
+      <button class="btn btn-dark" style="flex:1" type="button" data-choose>${chooseLabel}</button>
+      <button class="btn btn-soft" type="button" data-close>رجوع</button>
+    </div>`, { label: `معاينة ${v.name}` });
+  wireGallery(s.el, pics);
+  $('[data-choose]', s.el).addEventListener('click', () => { s.close(); onChoose && onChoose(v); });
+  return s;
+}
+
+// معاينة الشاليه
+export function chaletPreview(c, { onDates, detailsHref, villageName } = {}) {
+  const pics = uniq([c.cover_image, ...(c.gallery || [])]);
+  const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order);
+  const isRent = c.offer_type === 'rent';
+  const s = sheet(`${galleryHtml(pics, c.title)}
+    <div class="sheet-pad">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span class="code">${esc(c.code)}</span>${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="مشاركة الشاليه">${shareIcon()}<span>مشاركة</span></button>` : ''}</div>
+      <h2 style="margin:2px 0 0;font-size:18px;font-weight:600">${esc(c.title)}</h2>
+      <div class="sub">${esc(villageName || '')}${c.floor ? ` · ${esc(c.floor)}` : ''}</div>
+      <div class="feat-grid" style="margin-top:12px">
+        <div class="feat">${icon('bed')}${c.rooms != null ? (c.rooms === 0 ? 'استوديو' : `${num(c.rooms)} غرف`) : '—'}</div>
+        <div class="feat">${icon('bath')}${c.bathrooms != null ? `${num(c.bathrooms)} حمام` : '—'}</div>
+        <div class="feat">${icon('users')}${c.max_guests ? `${num(c.max_guests)} أفراد` : '—'}</div>
+        <div class="feat">${icon('eye')}${esc(c.view || '—')}</div>
+      </div>
+      ${feats.length ? `<div class="mini-tags" style="margin-top:10px">${feats.map((f) => `<span>${esc(f.name)}</span>`).join('')}</div>` : ''}
+    </div>
+    <div class="sheet-actions" style="flex-direction:column">
+      <div class="price">${isRent ? `<b>${money(c.price_night)}</b><small>/ الليلة</small>` : `<b>${money(c.price_total)}</b>${c.down_payment ? `<small>مقدم ${money(c.down_payment)}</small>` : ''}`}</div>
+      <div style="display:flex;gap:8px">
+        ${isRent && onDates ? `<button class="btn btn-dark" style="flex:1" type="button" data-dates>اختار التواريخ</button>` : ''}
+        <a class="btn ${isRent && onDates ? 'btn-soft' : 'btn-dark'}" style="${isRent && onDates ? '' : 'flex:1'}" href="${detailsHref}">كل التفاصيل</a>
+      </div>
+    </div>`, { label: `معاينة شاليه ${c.code}` });
+  wireGallery(s.el, pics);
+  const d = $('[data-dates]', s.el);
+  d && d.addEventListener('click', () => { s.close(); onDates(c); });
+  $('[data-share]', s.el)?.addEventListener('click', () => shareChalet(c, villageName));
+  return s;
+}
+
+// ---------- تقويم الحجز ----------
+export async function calendarSheet(c, { from, to, guests = 2, onDone, villageName = '' } = {}) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const R = RULES();
+  const max = addDays(today, Number(R.windowDays) || 365);
+  const { data } = await sb.from('blocked_dates').select('day').eq('chalet_id', c.id).gte('day', iso(today)).lte('day', iso(max));
+  const booked = new Set((data || []).map((r) => r.day));
+  const maxG = c.max_guests || 10;
+  let st = { from: from || null, to: to || null, guests: Math.min(guests, maxG) };
+  let view = st.from ? parse(st.from) : new Date(today);
+  view.setDate(1);
+
+  const s = sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><div><h2>${tr('اختار تواريخ الإقامة', 'Choose your dates')}</h2><div class="sub">${tr('شاليه', 'Chalet')} ${esc(c.code)}${villageName ? ` · ${esc(villageName)}` : ''} · ${money(c.price_night)} ${tr('/ الليلة', '/ night')}${c.weekend_price && Number(c.weekend_price) !== Number(c.price_night) ? ` · ${weekendLabel()} ${money(c.weekend_price)}` : ''}</div></div>
+      <button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
+    <div class="cal-nav"><button type="button" data-prev aria-label="${tr('الشهر اللي فات', 'Previous month')}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><b data-month></b><button type="button" data-next aria-label="${tr('الشهر الجاي', 'Next month')}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+    <p class="cal-hint" data-hint></p>
+    <p class="cal-times">${T('checkin')} · ${T('checkout')}</p>
+    <div class="cal" data-grid></div>
+    <div class="legend"><span><i style="background:var(--chip);border:1px solid var(--line)"></i>${tr('محجوز', 'Booked')}</span><span><i style="background:var(--ink);border-radius:50%"></i>${tr('اختيارك', 'Your dates')}</span><span><i style="border:1px solid var(--line-2)"></i>${tr('متاح', 'Available')}</span><span><i class="wk-dot"></i>${weekendLabel('/')}</span></div>
+    <div class="cal-msg" data-msg aria-live="polite"></div>
+    <p class="price-note-box" data-pnote hidden></p>
+    <div class="stepper"><span><b style="font-size:14px">${tr('عدد الأفراد', 'Guests')}</b><br><small class="sub">${tr('أقصى عدد', 'Up to')} ${num(maxG)}</small></span>
+      <div><button type="button" data-plus aria-label="${tr('زيادة', 'Add')}">+</button><b data-g></b><button type="button" data-minus aria-label="${tr('تقليل', 'Remove')}">−</button></div></div>
+    <div class="sheet-actions" style="margin-top:14px;align-items:center">
+      <div style="flex:1"><b data-total style="font-size:17px;font-weight:600;display:block"></b><small class="sub" data-sum></small></div>
+      <button class="btn btn-dark" type="button" data-go>${tr('كمّل', 'Continue')} ${arrowNext()}</button>
+    </div>`, { label: tr('تقويم الحجز', 'Booking calendar') });
+
+  const grid = $('[data-grid]', s.el);
+  const msg = $('[data-msg]', s.el);
+  const free = (a, b) => { for (let d = parse(a); d < parse(b); d = addDays(d, 1)) if (booked.has(iso(d))) return false; return true; };
+
+  function draw() {
+    $('[data-month]', s.el).textContent = `${MONTHS[view.getMonth()]} ${num(view.getFullYear())}`;
+    const first = new Date(view);
+    const offset = (first.getDay() + 1) % 7;
+    const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+    let h = (EN ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['سبت', 'أحد', 'إتنين', 'تلات', 'أربع', 'خميس', 'جمعة']).map((w) => `<span class="wd">${w}</span>`).join('');
+    for (let i = 0; i < offset; i++) h += '<span></span>';
+    for (let d = 1; d <= days; d++) {
+      const date = new Date(view.getFullYear(), view.getMonth(), d);
+      const k = iso(date);
+      const past = date < today;
+      const isB = booked.has(k);
+      const edge = k === st.from || k === st.to;
+      const inR = st.from && st.to && k > st.from && k < st.to;
+      const cls = ['d', isWeekendNight(date) && 'wk', past && 'past', isB && 'booked', edge && 'edge', edge && !st.to && 'only', inR && 'in'].filter(Boolean).join(' ');
+      h += `<button type="button" class="${cls}" data-day="${k}" ${past || isB ? 'disabled' : ''} aria-label="${fmtDay(k)}${isB ? tr(' – محجوز', ' – booked') : ''}" ${edge ? 'aria-pressed="true"' : ''}>${edge ? `<span>${num(d)}</span>` : num(d)}</button>`;
+    }
+    grid.innerHTML = h;
+    $('[data-prev]', s.el).disabled = view <= new Date(today.getFullYear(), today.getMonth(), 1);
+    $('[data-next]', s.el).disabled = view >= new Date(max.getFullYear(), max.getMonth(), 1);
+    $('[data-g]', s.el).textContent = num(st.guests);
+    $('[data-minus]', s.el).disabled = st.guests <= 1;
+    $('[data-plus]', s.el).disabled = st.guests >= maxG;
+    const n = st.from && st.to ? nightsBetween(st.from, st.to) : 0;
+    const pr = n ? stayPrice(c, st.from, st.to) : null;
+    $('[data-total]', s.el).textContent = n ? money(pr.total) : (st.from ? tr('اختار يوم المغادرة', 'Choose check-out') : tr('اختار يوم الوصول', 'Choose check-in'));
+    $('[data-sum]', s.el).textContent = n ? `${fmtRange(st.from, st.to)} · ${num(n)} ${tr('ليالي', n === 1 ? 'night' : 'nights')}${pr.hk ? tr(' · شامل هاوس كيبنج', ' · incl. housekeeping') : ''}` : (st.from ? `${tr('الوصول', 'Check-in')} ${fmtDay(st.from)}` : '');
+    const note = $('[data-pnote]', s.el);
+    const parts = [];
+    if (pr && pr.wkN) parts.push(T('seasonNote'));
+    if (pr && pr.deposit) parts.push(tr(`+ ${money(pr.deposit)} تأمين مسترد عند الاستلام.`, `+ ${money(pr.deposit)} refundable deposit at check-in.`));
+    note.textContent = parts.join(' '); note.hidden = !parts.length;
+    $('[data-go]', s.el).disabled = !n;
+    $('[data-hint]', s.el).innerHTML = !st.from
+      ? tr('<b>١</b> اضغط على يوم الوصول', '<b>1</b> Tap your check-in day')
+      : !st.to ? tr(`الوصول <b>${fmtDay(st.from)}</b> — دلوقتي اضغط على يوم المغادرة، والأيام اللي بينهم هتتحدد لوحدها`, `Check-in <b>${fmtDay(st.from)}</b> — now tap your check-out day`)
+        : `<span class="nights">${num(n)} ${EN ? (n === 1 ? 'night' : 'nights') : n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : 'ليالي'}</span> ${tr('الوصول', 'Check-in')} <b>${fmtDay(st.from)}</b> · ${tr('المغادرة', 'Check-out')} <b>${fmtDay(st.to)}</b> <button type="button" class="cal-reset" data-reset>${tr('مسح', 'Clear')}</button>`;
+  }
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-day]');
+    if (!b || b.disabled) return;
+    const k = b.dataset.day;
+    msg.textContent = '';
+    // اختيار فترة: يوم الوصول وبعدين يوم المغادرة، والأيام اللي بينهم بتتحدد لوحدها
+    if (!st.from || k <= st.from) { st.from = k; st.to = null; }
+    else if (!free(st.from, k)) { msg.textContent = tr('فيه أيام محجوزة في الفترة دي — اختار يوم مغادرة أقرب أو فترة تانية', 'Some nights in this range are booked. Choose an earlier check-out or other dates.'); }
+    else if (nightsBetween(st.from, k) < (Number(R.minNights) || 1)) { msg.textContent = tr(`أقل مدة للحجز ${num(Number(R.minNights))} ليالي — اختار يوم مغادرة أبعد`, `Minimum stay is ${num(Number(R.minNights))} nights.`); }
+    else if (Number(R.maxNights) && nightsBetween(st.from, k) > Number(R.maxNights)) { msg.textContent = tr(`أقصى مدة للحجز ${num(Number(R.maxNights))} ليلة — اختار يوم مغادرة أقرب`, `Maximum stay is ${num(Number(R.maxNights))} nights.`); }
+    else st.to = k;
+    draw();
+  });
+  $('[data-hint]', s.el).addEventListener('click', (e) => { if (e.target.closest('[data-reset]')) { st.from = null; st.to = null; msg.textContent = ''; draw(); } });
+  $('[data-prev]', s.el).addEventListener('click', () => { view.setMonth(view.getMonth() - 1); draw(); });
+  $('[data-next]', s.el).addEventListener('click', () => { view.setMonth(view.getMonth() + 1); draw(); });
+  $('[data-plus]', s.el).addEventListener('click', () => { st.guests = Math.min(maxG, st.guests + 1); draw(); });
+  $('[data-minus]', s.el).addEventListener('click', () => { st.guests = Math.max(1, st.guests - 1); draw(); });
+  $('[data-go]', s.el).addEventListener('click', () => { s.close(); onDone && onDone({ ...st }); });
+  if (st.from && st.to && !free(st.from, st.to)) { st.to = null; msg.textContent = tr('التواريخ اللي كنت مختارها بقت محجوزة — اختار تاني', 'Your earlier dates are now booked. Please choose again.'); }
+  draw();
+  return s;
+}
+
+export function statusBadge(s) {
+  return { available: `<span class="badge b-ok">${tr('متاح', 'Available')}</span>`, reserved: `<span class="badge b-warn">${tr('محجوز', 'Booked')}</span>`, sold: `<span class="badge b-off">${tr('تم البيع', 'Sold')}</span>` }[s] || '';
+}
+
+// ---------- وصف الشاليه في سطر واضح (بيتكتب لوحده من بيانات الشاليه) ----------
+export const roomsWord = (r) => (EN ? (r === 0 ? 'Studio' : r === 1 ? '1 bedroom' : r != null ? `${r} bedrooms` : '') : r === 0 ? 'استوديو' : r === 1 ? 'غرفة' : r === 2 ? 'غرفتين' : r != null ? `${num(r)} غرف` : '');
+export function chaletHeadline(c) {
+  const u = roomsWord(c.rooms);
+  if (EN) return [c.rooms === 0 ? 'Studio' : c.rooms != null ? `${c.rooms}-bedroom chalet` : 'Chalet', vt(c.floor)].filter(Boolean).join(' · ');
+  return [u ? (c.rooms === 0 ? 'استوديو' : `شاليه ${u}`) : 'شاليه', c.floor].filter(Boolean).join(' · ');
+}
+export function chaletSubline(c) {
+  if (EN) return [c.max_guests ? `Sleeps ${c.max_guests}` : '', c.view ? `${vt(c.view)} view` : ''].filter(Boolean).join(' · ');
+  return [c.max_guests ? `يكفي ${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}` : '', c.view ? `فيو ${c.view}` : ''].filter(Boolean).join(' · ');
+}
+
+// ---------- كارت الشاليه (النتائج، صفحة القرية، الرئيسية) ----------
+const chev = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+export function chaletCardHtml(c, { rate, village = true } = {}) {
+  const feats = (c.chalet_features || []).map((x) => x.features).filter(Boolean).sort((a, b) => a.sort_order - b.sort_order).slice(0, 2);
+  const rent = c.offer_type === 'rent';
+  const ps = [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
+  const sub = chaletSubline(c);
+  return `<article class="rcard">
+    <div class="media">
+      <div class="mslides" dir="ltr">${(ps.length ? ps : ['']).map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy" draggable="false">`).join('')}</div>
+      ${ps.length > 1 ? `<button class="marr prev" type="button" data-mv="-1" aria-label="الصورة اللي قبلها">${chev('M15 6l-6 6 6 6')}</button><button class="marr next" type="button" data-mv="1" aria-label="الصورة اللي بعدها">${chev('M9 6l6 6-6 6')}</button><div class="mdots">${ps.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+      <a class="peek" href="chalet.html?id=${c.id}" aria-label="تفاصيل شاليه ${esc(c.code)}">${icon('eye')}التفاصيل</a>
+    </div>
+    <a class="info" href="chalet.html?id=${c.id}">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span class="code">${esc(c.code)}</span>${statusBadge(c.status)}</div>
+      <span class="ttl">${esc(chaletHeadline(c))}</span>
+      ${rate ? `<span style="font-size:12px;color:#8A6D35;font-weight:600">★ ${num((rate.s / rate.n).toFixed(1))} <span style="color:var(--muted);font-weight:400">(${num(rate.n)})</span></span>` : ''}
+      <span class="sub">${[village ? c.villages?.name : '', sub].filter(Boolean).map(esc).join(' · ')}</span>
+      ${feats.length ? `<div class="mini-tags">${feats.map((f) => `<span>${esc(f.name)}</span>`).join('')}</div>` : ''}
+      <div class="bottom">
+        <div class="price">${rent ? `<b>${money(c.price_night)}</b><small>/ الليلة</small>` : `<b>${money(c.price_total)}</b><small>${c.installment_period ? `تقسيط ${esc(c.installment_period)}` : 'السعر الإجمالي'}</small>`}</div>
+      </div>
+    </a>
+  </article>`;
+}
+// أسهم ونقط صور الكروت
+export function wireCards(list) {
+  list.addEventListener('click', (e) => {
+    const mv = e.target.closest('[data-mv]');
+    if (!mv) return;
+    e.preventDefault(); e.stopPropagation();
+    const tr = mv.parentElement.querySelector('.mslides');
+    const w = tr.clientWidth || 1;
+    const k = Math.min(tr.children.length - 1, Math.max(0, Math.round(tr.scrollLeft / w) + Number(mv.dataset.mv)));
+    tr.scrollTo({ left: k * w, behavior: 'smooth' });
+  }, true);
+  list.addEventListener('scroll', (e) => {
+    const tr = e.target;
+    if (!tr.classList || !tr.classList.contains('mslides')) return;
+    const i = Math.round(tr.scrollLeft / (tr.clientWidth || 1));
+    tr.parentElement.querySelectorAll('.mdots i').forEach((d, j) => d.classList.toggle('on', j === i));
+  }, true);
+}
+
+// ---------- كروت القرى (الرئيسية وأول خطوة في الحجز) ----------
+export const chaletsCount = (n) => (n === 1 ? 'شاليه واحد' : n === 2 ? 'شاليهين' : n < 11 ? `${num(n)} شاليهات` : `${num(n)} شاليه`);
+export const sortVillages = (list) => [...list].sort((a, b) => (b.chalets || []).length - (a.chalets || []).length);
+export function villageCardsHtml(list, { pick = false, selected = '' } = {}) {
+  return list.map((v) => {
+    const n = (v.chalets || []).length;
+    const inner = `<span class="vlogo"><img src="${esc(img(v.cover_image))}" alt="" loading="lazy"></span>
+      <span class="vtx"><b>${esc(v.name)}</b><small>${n ? chaletsCount(n) : 'قريبًا'}</small></span>`;
+    const info = `<a class="vc-info" href="village.html?v=${encodeURIComponent(v.slug || v.id)}" aria-label="تفاصيل قرية ${esc(v.name)}">${icon('eye')}<span>تفاصيل القرية</span></a>`;
+    if (!n) return `<div class="vc-wrap"><button type="button" class="vc soon" data-soon="${esc(v.name)}">${inner}</button>${v.description ? info : ''}</div>`;
+    return `<div class="vc-wrap">${pick
+      ? `<button type="button" class="vc opt" role="radio" aria-checked="${v.id === selected}" data-v="${v.id}"><span class="vtick">${icon('check')}</span>${inner}</button>`
+      : `<a class="vc" href="book.html?v=${v.id}&step=2">${inner}</a>`}${info}</div>`;
+  }).join('');
+}
+// لوحة "قريبًا" لما يدوس على قرية لسه مفيهاش شاليهات
+export async function soonSheet(name) {
+  const s = await getSettings();
+  sheet(`<div class="sheet-handle"></div><div class="soon-sheet">
+    <h3>قرية ${esc(name)}</h3>
+    <p>شاليهات القرية دي هتنزل على الموقع قريب. لو محتاج شاليه فيها دلوقتي، ابعتلنا ونشوفلك المتاح.</p>
+    <a class="btn btn-dark btn-block" href="${waLink(s, `أهلًا، عايز أعرف الشاليهات المتاحة في قرية ${name}`)}" target="_blank" rel="noopener">${icon('whatsapp')} اسألنا على واتساب</a>
+    <button type="button" class="btn btn-soft btn-block" data-close>تمام</button>
+  </div>`, { label: `قرية ${name}` });
+}
+
+// ---------- كروت القرى في الرئيسية: كل قرية فيها زرارين واضحين ----------
+export function villageHomeCardsHtml(list) {
+  return list.map((v) => {
+    const n = (v.chalets || []).length;
+    const det = v.description ? `<a class="v2-btn soft" href="village.html?v=${encodeURIComponent(v.slug || v.id)}">${icon('eye')}تفاصيل القرية</a>` : '';
+    const main = n
+      ? `<a class="v2-btn dark" href="book.html?v=${v.id}&step=2">شوف الشاليهات ${arrowNext()}</a>`
+      : `<button type="button" class="v2-btn dark" data-soon="${esc(v.name)}">${icon('whatsapp')}اسأل عن المتاح</button>`;
+    const href = n ? `book.html?v=${v.id}&step=2` : '#';
+    return `<article class="v2">
+      <a class="v2-logo" href="${href}"${n ? '' : ` data-soon="${esc(v.name)}"`}><img src="${esc(img(v.cover_image))}" alt="" loading="lazy">
+        <span class="v2-badge ${n ? 'on' : ''}">${n ? `${chaletsCount(n)} متاحة` : 'قريبًا'}</span></a>
+      <div class="v2-body">
+        <b>${esc(v.name)}</b>
+        ${v.tagline ? `<small>${esc(v.tagline)}</small>` : ''}
+      </div>
+      <div class="v2-acts">${main}${det}</div>
+    </article>`;
+  }).join('');
+}
