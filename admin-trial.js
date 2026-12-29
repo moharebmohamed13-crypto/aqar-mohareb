@@ -256,7 +256,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-newbk]')
 function loginView(msg = '') {
   app.innerHTML = `
   <div class="login">
-    <form id="login">
+    <form id="login" method="post">
       <div class="brand" style="justify-content:center"><img src="${ROOT}logo-icon.png" alt="" style="filter:none"><span><span class="brand-name">عقار محارب</span><span class="brand-latin" style="color:var(--gold-dark)">لوحة التحكم</span></span></div>
       ${msg ? `<div class="error-box">${esc(msg)}</div>` : ''}
       <label class="field">الإيميل<input type="email" name="email" autocomplete="username" required dir="ltr"></label>
@@ -287,7 +287,7 @@ async function needCode() {
 function codeView(msg = '') {
   app.innerHTML = `
   <div class="login">
-    <form id="code">
+    <form id="code" method="post">
       <div class="brand" style="justify-content:center"><img src="${ROOT}logo-icon.png" alt="" style="filter:none"><span><span class="brand-name">عقار محارب</span><span class="brand-latin" style="color:var(--gold-dark)">كود الدخول</span></span></div>
       ${msg ? `<div class="error-box">${esc(msg)}</div>` : ''}
       <label class="field">الكود من تطبيق كلمات السر (٦ أرقام)${CODE_IN}</label>
@@ -2415,7 +2415,7 @@ async function postGroups() {
       <label class="field">المجموعة<input name="s" maxlength="40" list="po-sets" autocomplete="off" placeholder="الأسياد"></label><datalist id="po-sets">${sets.map((s) => `<option value="${esc(s)}">`).join('')}</datalist><button class="btn btn-dark">ضيف</button></form></section>
     ${sets.map((s) => { const l = gs.filter((g) => g.set_name === s); return `<section class="box"><h2>${esc(s)}</h2><div class="sh-r">${l.map((g) => `<div><span>${esc(g.name)}</span><b><button class="linklike" type="button" data-d="${g.id}">امسح</button></b></div>`).join('')}</div></section>`; }).join('')}
     <section class="box"><h2>ربط فيسبوك وإنستجرام</h2>${conn.bad ? '<p class="hint">ما قدرناش نوصل للربط. افتح الصفحة تاني.</p>' : `<div class="sh-r"><div><span>صفحة فيسبوك</span><b>${esc(conn.facebook || 'مش مربوطة')}</b></div><div><span>إنستجرام</span><b><bdi>${esc(conn.instagram || 'مش مربوط')}</bdi></b></div></div>`}
-      <form class="po-k" novalidate><p class="hint">افتح Buffer، اعمل مفتاح API، انسخه والصقه هنا. بيتحفظ في مكان مقفول وما بيظهرش تاني.</p><a class="btn po-gl" target="_blank" rel="noopener" href="https://publish.buffer.com/settings/api">افتح Buffer</a>
+      <form class="po-k" method="post" novalidate><p class="hint">افتح Buffer، اعمل مفتاح API، انسخه والصقه هنا. بيتحفظ في مكان مقفول وما بيظهرش تاني.</p><a class="btn po-gl" target="_blank" rel="noopener" href="https://publish.buffer.com/settings/api">افتح Buffer</a>
       <label class="field">المفتاح<input name="k" type="password" dir="ltr" autocomplete="off"></label><button class="btn btn-dark">${on ? 'بدّل المفتاح' : 'اربط'}</button></form>${on ? '<button class="linklike" type="button" data-off>افصل الربط</button>' : ''}</section>`;
   const f = $('.po-f', main); f.s.value = postGroups.last || '';
   f.onsubmit = async (e) => { e.preventDefault(); const n = f.n.value.trim(); let u = f.u.value.trim(); const s = f.s.value.trim() || 'عام'; if (!n) return toast('اكتب اسم الجروب', true); u = u.replace(/^(http:\/\/|(?=(www\.|m\.|web\.)?facebook\.com))/i, 'https://'); if (!/^https:\/\/(www\.|m\.|web\.)?facebook\.com\/(groups|share)\/./.test(u)) return toast('ده مش لينك جروب فيسبوك', true);
