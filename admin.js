@@ -2272,8 +2272,6 @@ const agoTxt = (t) => { const f = (d) => new Date(d).toLocaleDateString('en-CA',
 const postPics = (c) => [c.cover_image, ...(c.gallery || [])].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
 const social = async (body) => { const { data, error } = await sb.functions.invoke('social', { body }); if (error) throw error; return data; };
 const grpCount = (n) => (n === 1 ? 'جروب واحد' : n === 2 ? 'جروبين' : `${num(n)} ${n > 2 && n < 11 ? 'جروبات' : 'جروب'}`);
-// الجروبات اللي لسه فاضلة: محفوظة على الجهاز، عشان يكمل من مكان ما وقف
-const PQ = { get: () => { try { const q = JSON.parse(localStorage.getItem('aq-postq')); return q && q.left?.length ? q : null; } catch { return null; } }, set: (q) => { try { q?.left?.length ? localStorage.setItem('aq-postq', JSON.stringify(q)) : localStorage.removeItem('aq-postq'); } catch { /* */ } } };
 let POQ = ''; // البحث بيفضل زي ما هو لما تفتح شاليه وترجع
 async function postList() {
   const main = shell('post', '<div class="skeleton" style="min-height:300px"></div>');
@@ -2281,11 +2279,10 @@ async function postList() {
   if (error) return fail(error); const plan = new Map(); settle(lg);
   const last = new Map(); (lg || []).forEach((x) => { if (x.state === 'failed') return; if (x.state === 'scheduled') return void plan.set(x.chalet_id, x.posted_at); if (!last.has(x.chalet_id)) last.set(x.chalet_id, x.posted_at); });
   const at = (c) => (last.has(c.id) ? Date.parse(last.get(c.id)) : 0);
-  const L = [...cs].sort((a, b) => at(a) - at(b) || String(a.code).localeCompare(b.code)); const q = PQ.get(); const qc = q && cs.find((c) => c.id === q.id);
+  const L = [...cs].sort((a, b) => at(a) - at(b) || String(a.code).localeCompare(b.code));
   main.innerHTML = `<div class="admin-top"><div><h1>انشر شاليه</h1></div></div>
     <input type="search" class="sh-q" placeholder="دور باسم الشاليه أو الكود" aria-label="دور على شاليه" autocomplete="off" enterkeyhint="search">
     <div class="po-2"><a class="btn btn-dark" href="#/post/week">جدول الأسبوع</a><a class="btn" href="#/post/groups">الجروبات والربط</a></div>
-    ${qc ? `<a class="btn btn-dark po-gl" href="#/post/${qc.id}">كمّل جروبات <bdi dir="ltr">${esc(qc.code)}</bdi>، فاضل ${grpCount(q.left.length)}</a>` : ''}
     <div class="t-c sh-l" data-l></div>`;
   const inp = $('.sh-q', main); const box = $('[data-l]', main); let hit = L;
   const paint = () => { POQ = inp.value; hit = findChalets(L, POQ);
@@ -2310,19 +2307,16 @@ async function postForm(id) {
     sb.from('fb_groups').select('*').order('set_name').order('created_at'), sb.from('post_log').select('group_id, posted_at').eq('chalet_id', id).not('group_id', 'is', null).order('posted_at', { ascending: false }).limit(500),
     social({ act: 'status' }).catch(() => ({ bad: true }))]);
   if (error || ge) return fail(error || ge); if (!c) { main.innerHTML = '<div class="empty">الشاليه ده مش موجود</div>'; return; }
-  const P = postPics(c); const on = new Set(P.slice(0, 10)); const TX = await postTexts(c, codes || []); let log = lg || []; let lang = 'ar'; const favs = gs.filter((g) => g.fav); const G = new Set(favs.map((g) => g.id)); const to = new Set([!conn.bad && conn.facebook && 'facebook', !conn.bad && conn.instagram && 'instagram', favs.length && 'groups'].filter(Boolean));
+  const P = postPics(c); const on = new Set(P.slice(0, 10)); const TX = await postTexts(c, codes || []); let log = lg || []; let lang = 'ar'; const to = new Set([!conn.bad && conn.facebook && 'facebook', !conn.bad && conn.instagram && 'instagram', 'groups'].filter(Boolean));
   const glast = new Map(); (gl || []).forEach((x) => { if (!glast.has(x.group_id)) glast.set(x.group_id, x.posted_at); });
   const sets = [...new Set(gs.map((g) => g.set_name))]; const inSet = (s) => gs.filter((g) => g.set_name === s);
   const phone = matchMedia('(pointer: coarse)').matches && !!navigator.canShare; const nm = String(c.code).replace(/[\\/:*?"<>|]/g, ' ');
   const row = (k, sub, off) => `<label class="po-c"><input type="checkbox" data-to="${k}" ${off ? 'disabled' : ''} ${to.has(k) ? 'checked' : ''}><span><b>${PO_TO[k]}</b><small>${sub}</small></span></label>`;
   const cs = (k) => (conn.bad ? ['ما قدرناش نوصل للربط، افتح الصفحة تاني', 1] : conn[k] ? ['بينزل لوحده', 0] : ['محتاج ربط مرة واحدة', 1]);
   main.innerHTML = `<div class="admin-top"><div><h1><bdi dir="ltr">${esc(c.code)}</bdi></h1>${c.title && c.title !== c.code ? `<p>${esc(c.title)}</p>` : ''}</div></div>
-    <div data-q></div>
     <section class="box"><h2>هتنشر فين؟</h2>
-      ${row('facebook', ...cs('facebook'))}${row('instagram', ...cs('instagram'))}${row('groups', gs.length ? '<span data-gn></span>' : 'لسه مفيش جروبات متضافة', !gs.length)}
-      ${!gs.length || (!conn.bad && !(conn.facebook && conn.instagram)) ? '<a class="btn po-gl" href="#/post/groups">ضيف الجروبات واربط الحسابات</a>' : ''}
-      <details class="po-gs po-all" data-gs><summary><span>غيّر الجروبات</span></summary>${favs.length ? '<button class="linklike" type="button" data-fv>ارجع للجروبات الأساسية</button>' : ''}<label class="po-c po-h"><input type="checkbox" data-gall><span><b>كل الجروبات</b><small>${grpCount(gs.length)}</small></span></label>
-        ${sets.map((s, i) => `<details><summary><input type="checkbox" data-set="${i}" aria-label="تحديد كل ${esc(s)}"><span>${esc(s)}</span><small data-sn="${i}"></small></summary>${inSet(s).map((g) => `<label class="po-c"><input type="checkbox" data-g="${g.id}"><span><b>${esc(g.name)}</b><small>${glast.has(g.id) ? `الشاليه ده نزل فيه ${agoTxt(glast.get(g.id))}` : ''}</small></span></label>`).join('')}</details>`).join('')}</details>
+      ${row('facebook', ...cs('facebook'))}${row('instagram', ...cs('instagram'))}${row('groups', 'بيفتحلك فيسبوك وتعلّم على الجروبات بنفسك')}
+      ${!conn.bad && !(conn.facebook && conn.instagram) ? '<a class="btn po-gl" href="#/post/groups">اربط الحسابات</a>' : ''}
       <div class="seg po-l" role="group" aria-label="لغة البوست"><button type="button" data-lg="ar" aria-pressed="true">عربي</button><button type="button" data-lg="en" aria-pressed="false">English</button></div>
       <button class="btn btn-dark po-go" type="button" data-go>انشر</button></section>
     <section class="box"><h2>الصور</h2><p class="hint" data-n></p><div class="po-g">${P.map((u) => `<button type="button" data-u="${esc(u)}" aria-pressed="false" aria-label="صورة"><img src="${esc(thumb(u))}" alt="" loading="lazy"></button>`).join('')}</div></section>
@@ -2331,71 +2325,65 @@ async function postForm(id) {
   const paint = () => {
     $('[data-n]', main).textContent = `اخترت ${num(on.size)} من ${num(P.length)}. أكتر حاجة ${num(10)} صور في البوست.`;
     $$('[data-u]', main).forEach((b) => b.setAttribute('aria-pressed', on.has(b.dataset.u))); $$('[data-lg]', main).forEach((b) => b.setAttribute('aria-pressed', b.dataset.lg === lang));
-    $('[data-gs]', main).hidden = !to.has('groups'); const gn = $('[data-gn]', main); if (gn) gn.textContent = G.size ? `${grpCount(G.size)}، بنفتحهملك واحد ورا التاني` : 'اختار الجروبات'; $$('[data-g]', main).forEach((x) => { x.checked = G.has(x.dataset.g); });
-    const tri = (el, l) => { const n = l.filter((g) => G.has(g.id)).length; el.checked = !!n && n === l.length; el.indeterminate = n > 0 && n < l.length; return n; };
-    sets.forEach((s, i) => { const l = inSet(s); const n = tri($(`[data-set="${i}"]`, main), l); $(`[data-sn="${i}"]`, main).textContent = `${num(n)} من ${num(l.length)}`; }); tri($('[data-gall]', main), gs); };
+  };
   const dlog = () => { $('[data-lb]', main).hidden = !log.length; $('[data-log]', main).innerHTML = log.map((x) => `<div><span>${esc(x.place)}</span><b>${x.state === 'sending' ? 'بينزل دلوقتي' : x.state === 'unknown' ? 'مش متأكدين، راجع الصفحة' : x.state === 'failed' ? 'ما نزلش' : x.state === 'scheduled' ? `هينزل ${dayTxt(x.posted_at)} الساعة ${num(5)}` : agoTxt(x.posted_at)} ${x.url && x.place === PO_TO.facebook && gs.length ? `<button class="linklike" type="button" data-shp="${x.id}">شاركه في الجروبات</button> ` : ''}<button class="linklike" type="button" data-rm="${x.id}">امسح</button></b></div>`).join(''); };
   const reLog = async () => { const { data } = await sb.from('post_log').select('id, place, posted_at, state, url').eq('chalet_id', id).order('posted_at', { ascending: false }).limit(20); if (data && main.isConnected) { log = data; dlog(); } };
-  const dq = () => { const q = PQ.get(); $('[data-q]', main).innerHTML = q && q.id === id ? `<button class="btn btn-dark po-gl" type="button" data-cont>كمّل الجروبات، فاضل ${grpCount(q.left.length)}</button>` : ''; };
   const copyNow = (v) => { const x = document.createElement('textarea'); x.value = v; x.readOnly = true; x.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; ($('dialog[open]') || document.body).append(x); x.select(); x.setSelectionRange(0, v.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* */ } x.remove(); if (!ok) navigator.clipboard?.writeText(v).catch(() => toast('الكلام ما اتنسخش', true)); };
-  const dlg = (html) => { const d = document.createElement('dialog'); d.className = 'olink-dlg po-d'; d.innerHTML = html; document.body.append(d); d.onclose = () => { d.remove(); if (main.isConnected) { reLog(); dq(); } }; d.showModal(); return d; };
+  const dlg = (html) => { const d = document.createElement('dialog'); d.className = 'olink-dlg po-d'; d.innerHTML = html; document.body.append(d); d.onclose = () => { d.remove(); if (main.isConnected) reLog(); }; d.showModal(); return d; };
   const save = async (fs) => { for (const f of fs) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); await new Promise((r) => setTimeout(r, 250)); } };
   const files = async (pics, ig) => { const o = []; for (let i = 0; i < pics.length; i++) o.push(await jpgOf(img(pics[i]), `${nm} - ${String(i + 1).padStart(2, '0')}.jpg`, ig)); return o; };
 
   // المراجعة: بيشوف البوست زي ما هينزل، ومفيش حاجة بتنزل قبل «موافق»
   function review() {
-    const pics = chosen(); const T = ['facebook', 'instagram', 'groups'].filter((k) => to.has(k)); const grp = gs.filter((g) => G.has(g.id));
-    if (!T.length) return toast('اختار هتنشر فين', true); if (to.has('groups') && !grp.length) return toast('اختار الجروبات', true); if (!pics.length) return toast('اختار صورة واحدة على الأقل', true);
+    const pics = chosen(); const T = ['facebook', 'instagram', 'groups'].filter((k) => to.has(k)); 
+    if (!T.length) return toast('اختار هتنشر فين', true); if (!pics.length) return toast('اختار صورة واحدة على الأقل', true);
     if (lang === 'en' && !TX.descEn) return toast('الشاليه ده مالوش وصف بالإنجليزي. اكتبه من صفحة الشاليهات', true);
-    const text = TX[lang]; const ks = T.filter((k) => k !== 'groups');
+    const shot = to.has('groups') ? files(pics) : null; shot?.catch(() => {}); let ready = false; shot?.then(() => { ready = true; }, () => {}); const text = TX[lang]; const ks = T.filter((k) => k !== 'groups');
     const d = dlg(`<div class="post-h"><b>راجع البوست</b><button class="btn" type="button" data-x>رجوع</button></div>
       <div class="po-pv">${pics.map((u) => `<img src="${esc(thumb(u))}" alt="">`).join('')}</div><div class="po-tx" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">${esc(text)}</div>
-      <p class="po-w">لغة البوست: ${lang === 'ar' ? 'عربي' : 'إنجليزي'}</p><p class="po-w">هينزل في: ${T.map((k) => (k === 'groups' ? grpCount(grp.length) : PO_TO[k])).join('، ')}</p>
+      <p class="po-w">لغة البوست: ${lang === 'ar' ? 'عربي' : 'إنجليزي'}</p><p class="po-w">هينزل في: ${T.map((k) => PO_TO[k]).join('، ')}</p>
       <div class="olink-act"><button class="btn btn-dark" type="button" data-ok>${ks.length ? 'موافق، انشر' : 'موافق'}</button></div>`);
     d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.close(); if (!e.target.closest('[data-ok]')) return;
-      const q = grp.length && to.has('groups') ? { id, lang, pics, left: grp.map((g) => g.id), total: grp.length } : null; if (q) PQ.set(q);
-      ks.length ? run(d, ks, pics, text, q) : steps(d, q); };
+const q = shot && { text, pics, shot };
+      ks.length ? run(d, ks, pics, text, q) : groups(d, q, ready); };
   }
   // فيسبوك وإنستجرام: كل واحد لوحده، ولو واحد فشل التاني بيكمل
   function run(d, ks, pics, text, q) {
     d.innerHTML = `<div class="post-h"><b>النشر</b></div>${ks.map((k) => `<div class="po-st" data-k="${k}"><span>${PO_TO[k]}</span><b aria-live="polite"></b></div>`).join('')}<div class="olink-act" data-end></div>`;
-    const reqs = Object.fromEntries(ks.map((k) => [k, crypto.randomUUID()])); let live = 0; let tries = 0; let link = '';
+    const reqs = Object.fromEntries(ks.map((k) => [k, crypto.randomUUID()])); let live = 0; let tries = 0;
     const say = (k, t, again) => { const b = d.querySelector(`[data-k="${k}"] b`); if (b) b.innerHTML = `${esc(t)}${again ? ` <button class="linklike" type="button" data-again="${k}">جرّب تاني</button>` : ''}`; };
-    const end = () => { const e = d.querySelector('[data-end]'); if (e) e.innerHTML = live ? '<p class="hint">سيب الصفحة مفتوحة لحد ما يخلص.</p>' : q ? '<button class="btn btn-dark" type="button" data-next>كمّل للجروبات</button>' : `${link && gs.length ? '<button class="btn btn-dark" type="button" data-shg>شاركه في الجروبات</button>' : ''}<button class="btn ${link && gs.length ? '' : 'btn-dark'}" type="button" data-x>تمام</button>`; };
+    const end = () => { const e = d.querySelector('[data-end]'); if (e) e.innerHTML = live ? '<p class="hint">سيب الصفحة مفتوحة لحد ما يخلص.</p>' : q ? '<button class="btn btn-dark" type="button" data-next>كمّل للجروبات</button>' : '<button class="btn btn-dark" type="button" data-x>تمام</button>'; };
     const one = async (k) => { live++; end(); const n = ++tries;
       try {
         say(k, 'الصور بتترفع'); const fs = await files(pics, k === 'instagram'); const paths = fs.map((_, i) => `posts/${reqs[k]}/${k}-${n}-${i + 1}.jpg`);
         const up = await Promise.all(fs.map((f, i) => sb.storage.from('images').upload(paths[i], f, { contentType: 'image/jpeg' }))); if (up.some((x) => x.error)) throw new Error('upload');
         say(k, 'بينزل دلوقتي'); let r = await social({ act: 'send', to: k, chalet: id, req: reqs[k], text, paths });
         for (let i = 0; i < 12 && r.state === 'sending'; i++) { await new Promise((ok) => setTimeout(ok, i < 4 ? 3000 : 6000)); r = await social({ act: 'check', id: r.id }); }
-        if (r.state === 'sent') { if (k === 'facebook') link = r.url || ''; say(k, 'نزل واتسجل'); } else if (r.state === 'sending') say(k, 'لسه بينزل، والسجل هيتحدث لوحده'); else if (r.state === 'unknown') say(k, 'النت قطع. راجع الصفحة قبل ما تعيد'); else { reqs[k] = crypto.randomUUID(); console.warn(r); say(k, r.state === 'error' ? 'ما نزلش' : poErr(r), true); }
+        if (r.state === 'sent') say(k, 'نزل واتسجل'); else if (r.state === 'sending') say(k, 'لسه بينزل، والسجل هيتحدث لوحده'); else if (r.state === 'unknown') say(k, 'النت قطع. راجع الصفحة قبل ما تعيد'); else { reqs[k] = crypto.randomUUID(); console.warn(r); say(k, r.state === 'error' ? 'ما نزلش' : poErr(r), true); }
       } catch (e) { console.error(e); say(k, 'النت قطع', true); }
       live--; end(); };
     const stop = (e) => { if (live) e.preventDefault(); }; d.addEventListener('cancel', stop);
-    d.onclick = (e) => { const a = e.target.closest('[data-again]'); if (a) return one(a.dataset.again); if (live) return; if (e.target.closest('[data-next]')) return steps(d, q); if (e.target.closest('[data-shg]')) return sharePage(d, link); if (e.target.closest('[data-x]')) d.close(); };
+    d.onclick = (e) => { const a = e.target.closest('[data-again]'); if (a) return one(a.dataset.again); if (live) return; if (e.target.closest('[data-next]')) return groups(d, q); if (e.target.closest('[data-x]')) d.close(); };
     ks.forEach(one);
   }
-  // الجروبات: فيسبوك مش بيسمح بالنشر التلقائي فيها. بننسخ الكلام ونفتح الجروب ونسجله، وهو يلزق وينشر
-  function steps(d, q) {
-    const text = TX[q.lang] || TX.ar; let prev = null; let fs = null; let fsErr = false; let saved = false;
-    q.left = q.left.filter((x) => gs.some((g) => g.id === x)); PQ.set(q);
-    const draw = () => { const g = gs.find((x) => x.id === q.left[0]); const done = q.total - q.left.length;
-      d.innerHTML = `<div class="post-h"><b>${g ? `جروب ${num(done + 1)} من ${num(q.total)}` : 'خلصت الجروبات'}</b><button class="btn" type="button" data-x>${g ? 'كمّل بعدين' : 'تمام'}</button></div>
-        ${g && !saved ? `<div class="po-sv"><p><b>${num(1)}.</b> ${phone ? 'احفظ الصور على الموبايل مرة واحدة، وتختارها في كل جروب.' : 'نزّل الصور مرة واحدة، وتحطها في كل جروب.'}</p><button class="btn" type="button" data-sv ${fs ? '' : 'disabled'}>${fs ? 'احفظ الصور' : fsErr ? 'الصور ما اتجهزتش' : 'الصور بتتجهز'}</button></div>` : ''}
-        ${prev ? `<div class="po-st"><span>${esc(prev.name)}</span><b>اتسجل <button class="linklike" type="button" data-un>تراجع، ما نشرتش</button></b></div>` : ''}
-        ${g ? `<p class="po-w">${esc(g.name)}<small>${glast.has(g.id) ? `الشاليه ده نزل فيه ${agoTxt(glast.get(g.id))}` : esc(g.set_name)}</small></p><div class="olink-act"><a class="btn btn-dark" target="_blank" rel="noopener" href="${esc(g.url)}" data-op>${saved ? '' : `${num(2)}. `}${prev ? 'التالي، انسخ وافتح' : 'انسخ الكلام وافتح الجروب'}</a></div><p class="hint">${saved ? '' : `<b>${num(3)}.</b> `}الصق الكلام وحط الصور وانشر، وارجع هنا.</p><button class="linklike" type="button" data-sk>عدّي الجروب ده</button>` : ''}`; };
-    draw(); files(q.pics || chosen()).then((x) => { fs = x; draw(); }, () => { fsErr = true; draw(); });
-    let busy = false;
-    d.onclick = async (e) => {
-      if (e.target === d || e.target.closest('[data-x]')) return d.close();
-      const g = gs.find((x) => x.id === q.left[0]);
-      if (e.target.closest('[data-op]')) { if (busy) return e.preventDefault(); busy = true; copyNow(text);
-        const { data, error: er } = await sb.from('post_log').insert({ chalet_id: id, group_id: g.id, place: `جروب ${g.name}`.slice(0, 60) }).select('id').single(); busy = false;
-        if (er) return toast('الجروب اتفتح بس ما اتسجلش. جرّب تاني', true); prev = { ...g, log: data.id }; q.left.shift(); PQ.set(q); return draw(); }
-      if (e.target.closest('[data-sk]')) { prev = null; q.left.shift(); PQ.set(q); return draw(); }
-      if (e.target.closest('[data-un]')) { const { error: er } = await sb.from('post_log').delete().eq('id', prev.log); if (er) return fail(er); q.left.unshift(prev.id); prev = null; PQ.set(q); return draw(); }
-      if (e.target.closest('[data-sv]') && fs) { try { if (phone && navigator.canShare({ files: fs })) await navigator.share({ files: fs }); else await save(fs); saved = true; draw(); } catch (er) { if (er.name !== 'AbortError') { await save(fs); saved = true; draw(); } } }
-    };
+  // الجروبات: الكلام بيتنسخ وقايمة المشاركة بتفتح بالصور، وهو بيعلّم على الجروبات من فيسبوك نفسه. ولما يرجع بيتسجل لوحده
+  function groups(d, q, now) {
+    let fs = null; let bad = false; let row = null; let busy = false;
+    const draw = () => { d.innerHTML = `<div class="post-h"><b>جروبات فيسبوك</b><button class="btn" type="button" data-x>${row ? 'تمام' : 'إغلاق'}</button></div>
+      ${row ? '<div class="po-st"><span>جروبات فيسبوك</span><b>اتسجل <button class="linklike" type="button" data-un>تراجع، ما نشرتش</button></b></div>' : ''}
+      <p class="po-w">${phone ? 'اختار فيسبوك، وبعدها الجروبات، وعلّم على اللي عايزه. الكلام منسوخ، الصقه وانشر.' : 'الكلام بيتنسخ والصور بتنزل في التنزيلات، وصفحة جروباتك بتفتح.'}</p>
+      <div class="olink-act"><button class="btn ${row ? '' : 'btn-dark'}" type="button" data-op ${fs || bad ? '' : 'disabled'}>${fs ? (row ? 'افتح فيسبوك تاني' : 'افتح فيسبوك') : bad ? 'الصور ما اتجهزتش، جرّب تاني' : 'الصور بتتجهز'}</button></div>`; };
+    const prep = (x) => { bad = false; draw(); return x.then((v) => { fs = v; draw(); }, () => { bad = true; draw(); }); };
+    const open = async () => { if (busy) return; if (!fs) return prep(files(q.pics)); busy = true; copyNow(q.text);
+      try { if (phone && navigator.canShare({ files: fs })) await navigator.share({ files: fs }); else { window.open('https://www.facebook.com/groups/feed/', '_blank', 'noopener'); await save(fs); }
+        if (!row) { const { data, error: er } = await sb.from('post_log').insert({ chalet_id: id, place: PO_TO.groups }).select('id').single(); if (er) fail(er, 'ما اتسجلش، جرّب تاني'); else row = data; } }
+      catch (er) { if (er.name !== 'AbortError' && er.name !== 'NotAllowedError') { console.error(er); toast('ما فتحش، جرّب تاني', true); } }
+      busy = false; draw(); };
+    d.onclick = async (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.close(); if (e.target.closest('[data-op]')) return open();
+      if (e.target.closest('[data-un]') && row) { const { error: er } = await sb.from('post_log').delete().eq('id', row.id); if (er) return fail(er); row = null; draw(); } };
+    if (now) q.shot.then((v) => { fs = v; draw(); }); else prep(q.shot);
+    // الصور جاهزة من شاشة المراجعة: قايمة المشاركة تفتح من نفس الدوسة
+    if (now) { draw(); q.shot.then(open); }
   }
   // بوست الصفحة يتشارك في الجروبات من فيسبوك نفسه، من غير لصق ولا صور. هنا بيعلّم على اللي شارك فيه
   function sharePage(d, url) {
@@ -2410,19 +2398,16 @@ async function postForm(id) {
       const L = gs.filter((g) => S.has(g.id)); const { error: er } = await sb.from('post_log').insert(L.map((g) => ({ chalet_id: id, group_id: g.id, place: `جروب ${g.name}`.slice(0, 60) })));
       if (er) { ok.disabled = false; return fail(er); } const now = new Date().toISOString(); L.forEach((g) => glast.set(g.id, now)); toast('اتسجل'); d.close(); };
   }
-  paint(); dlog(); dq();
+  paint(); dlog();
   settle(log).then((y) => { if (y) reLog(); });
   log.filter((x) => x.state === 'sending').forEach((x) => social({ act: 'check', id: x.id }).then((r) => { if (r.state !== 'sending') reLog(); if (r.state === 'error') toast(`${x.place}: ما نزلش`, true); }).catch(() => {}));
-  main.onchange = (e) => { const x = e.target; const all = (l) => l.forEach((g) => (x.checked ? G.add(g.id) : G.delete(g.id)));
-    if (x.dataset.to) x.checked ? to.add(x.dataset.to) : to.delete(x.dataset.to); else if (x.dataset.g) x.checked ? G.add(x.dataset.g) : G.delete(x.dataset.g); else if (x.dataset.set) all(inSet(sets[x.dataset.set])); else if (x.matches('[data-gall]')) all(gs); else return; paint(); };
+  main.onchange = (e) => { const k = e.target.dataset.to; if (k) e.target.checked ? to.add(k) : to.delete(k); };
   main.onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.u) { if (on.has(b.dataset.u)) on.delete(b.dataset.u); else if (on.size >= 10) return toast(`أكتر حاجة ${num(10)} صور، شيل واحدة الأول`, true); else on.add(b.dataset.u); return paint(); }
-    if (b.matches('[data-fv]')) { G.clear(); favs.forEach((g) => G.add(g.id)); return paint(); }
     if (b.dataset.lg) { lang = b.dataset.lg; return paint(); }
     if (b.matches('[data-go]')) return review();
     if (b.dataset.shp) { const x = log.find((y) => String(y.id) === b.dataset.shp); return x && sharePage(dlg(''), x.url); }
-    if (b.matches('[data-cont]')) return steps(dlg(''), PQ.get());
     if (b.dataset.rm && log.some((x) => String(x.id) === b.dataset.rm && x.state === 'scheduled')) { if (!await confirmBox('تشيله من الجدول؟', 'البوست مش هينزل في ميعاده.', 'شيله')) return; try { const r = await social({ act: 'cancel', id: Number(b.dataset.rm) }); if (r.error) toast(r.error === 'late' ? 'ميعاده عدّى أو نزل خلاص' : 'ما اتشالش، جرّب تاني', true); else toast('اتشال من الجدول'); } catch (er) { fail(er); } return reLog(); }
     if (b.dataset.rm) { if (!await confirmBox('تمسح السطر ده؟', 'بيتمسح من السجل بس، البوست نفسه بيفضل مكانه.', 'امسح')) return; const { error: er } = await sb.from('post_log').delete().eq('id', b.dataset.rm); if (er) return fail(er); log = log.filter((x) => String(x.id) !== b.dataset.rm); dlog(); }
   };
@@ -2436,8 +2421,7 @@ async function postGroups() {
     <section class="box"><h2>ضيف جروب</h2><form class="po-f" novalidate>
       <label class="field">اسم الجروب<input name="n" maxlength="80" autocomplete="off"></label><label class="field">لينك الجروب<input name="u" dir="ltr" inputmode="url" autocomplete="off" placeholder="https://www.facebook.com/groups/"></label>
       <label class="field">المجموعة<input name="s" maxlength="40" list="po-sets" autocomplete="off" placeholder="لاسياندا"></label><datalist id="po-sets">${sets.map((s) => `<option value="${esc(s)}">`).join('')}</datalist><button class="btn btn-dark">ضيف</button></form></section>
-    <section class="box"><h2>الجروبات الأساسية</h2><p class="hint">دي اللي بتتعلّم لوحدها كل ما تنشر شاليه. ${num(gs.filter((g) => g.fav).length)} من ${num(10)}.</p><div class="sh-r">${gs.filter((g) => g.fav).map((g) => `<div><span>${esc(g.name)}</span><b><button class="linklike" type="button" data-fav="${g.id}">شيله</button></b></div>`).join('') || '<div><span>لسه ما اخترتش</span></div>'}</div></section>
-    <section class="box"><h2>كل الجروبات</h2><div class="po-gs">${sets.map((s) => { const l = gs.filter((g) => g.set_name === s); return `<details ${postGroups.open === s ? 'open' : ''} data-sn="${esc(s)}"><summary><span>${esc(s)}</span><small>${num(l.length)}</small></summary><div class="sh-r">${l.map((g) => `<div><span>${esc(g.name)}</span><b>${g.fav ? 'أساسي' : `<button class="linklike" type="button" data-fav="${g.id}">خليه أساسي</button>`} <button class="linklike" type="button" data-d="${g.id}">امسح</button></b></div>`).join('')}</div></details>`; }).join('')}</div></section>
+    <section class="box"><h2>كل الجروبات</h2><div class="po-gs">${sets.map((s) => { const l = gs.filter((g) => g.set_name === s); return `<details ${postGroups.open === s ? 'open' : ''} data-sn="${esc(s)}"><summary><span>${esc(s)}</span><small>${num(l.length)}</small></summary><div class="sh-r">${l.map((g) => `<div><span>${esc(g.name)}</span><b><button class="linklike" type="button" data-d="${g.id}">امسح</button></b></div>`).join('')}</div></details>`; }).join('')}</div></section>
     <section class="box"><h2>ربط فيسبوك وإنستجرام</h2>${conn.bad ? '<p class="hint">ما قدرناش نوصل للربط. افتح الصفحة تاني.</p>' : `<div class="sh-r"><div><span>صفحة فيسبوك</span><b>${esc(conn.facebook || 'مش مربوطة')}</b></div><div><span>إنستجرام</span><b><bdi>${esc(conn.instagram || 'مش مربوط')}</bdi></b></div></div>`}
       <form class="po-k" method="post" novalidate><p class="hint">افتح Buffer، اعمل مفتاح API، انسخه والصقه هنا. بيتحفظ في مكان مقفول وما بيظهرش تاني.</p><a class="btn po-gl" target="_blank" rel="noopener" href="https://publish.buffer.com/settings/api">افتح Buffer</a>
       <label class="field">المفتاح<input name="k" type="password" dir="ltr" autocomplete="off"></label><button class="btn btn-dark">${on ? 'بدّل المفتاح' : 'اربط'}</button></form>${on ? '<button class="linklike" type="button" data-off>افصل الربط</button>' : ''}</section>`;
@@ -2445,8 +2429,7 @@ async function postGroups() {
   f.onsubmit = async (e) => { e.preventDefault(); const n = f.n.value.trim(); let u = f.u.value.trim(); const s = f.s.value.trim() || 'عام'; if (!n) return toast('اكتب اسم الجروب', true); u = u.replace(/^(http:\/\/|(?=(www\.|m\.|web\.)?facebook\.com))/i, 'https://'); if (!/^https:\/\/(www\.|m\.|web\.)?facebook\.com\/(groups|share)\/./.test(u)) return toast('ده مش لينك جروب فيسبوك', true);
     const b = $('button', f); b.disabled = true; const { error: er } = await sb.from('fb_groups').insert({ name: n, url: u, set_name: s }); b.disabled = false; if (er) return er.code === '23505' ? toast('الجروب ده متضاف قبل كده', true) : fail(er); postGroups.last = s; toast('الجروب اتضاف'); postGroups(); };
   const k = $('.po-k', main); k.onsubmit = async (e) => { e.preventDefault(); const v = k.k.value.replace(/[\s\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, ''); if (!v) return toast('الصق المفتاح الأول', true); if (!/^[\x21-\x7e]{10,500}$/.test(v)) { k.k.value = ''; return toast('اللي اتلصق مش المفتاح. انسخه من Buffer بزرار النسخ والصقه تاني', true); } const b = $('button', k); b.disabled = true; try { const r = await social({ act: 'connect', key: v }); if (r.error) toast(r.error === 'none' ? 'مفيش صفحة فيسبوك أو إنستجرام على الحساب ده' : 'المفتاح مش شغال، انسخه تاني', true); else { toast('اتربط'); return postGroups(); } } catch (er) { fail(er); } b.disabled = false; };
-  main.onclick = async (e) => { const v = e.target.closest('[data-fav]'); const op = e.target.closest('details[data-sn]'); if (op) postGroups.open = op.dataset.sn;
-    if (v) { const g = gs.find((x) => x.id === v.dataset.fav); if (!g.fav && gs.filter((x) => x.fav).length >= 10) return toast(`الأساسية ${num(10)} بس، شيل واحد الأول`, true); v.disabled = true; const { error: er } = await sb.from('fb_groups').update({ fav: !g.fav }).eq('id', g.id); if (er) { v.disabled = false; return fail(er); } const y = scrollY; await postGroups(); return window.scrollTo(0, y); }
+  main.onclick = async (e) => { const op = e.target.closest('details[data-sn]'); if (op) postGroups.open = op.dataset.sn;
     const d = e.target.closest('[data-d]'); if (d) { if (!await confirmBox('تمسح الجروب ده؟', 'بيتشال من القايمة، وسجل البوستات بيفضل.', 'امسح')) return; const { error: er } = await sb.from('fb_groups').delete().eq('id', d.dataset.d); return er ? fail(er) : postGroups(); }
     if (e.target.closest('[data-off]')) { if (!await confirmBox('تفصل الربط؟', 'النشر على فيسبوك وإنستجرام هيقف لحد ما تربط تاني.', 'افصل')) return; try { await social({ act: 'off' }); postGroups(); } catch (er) { fail(er); } } };
 }
