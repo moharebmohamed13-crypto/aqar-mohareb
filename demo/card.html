@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width, initial-scale=1"><title>تجربة صورة الحجز</title><link rel="icon" href="../logo-icon.png"><link rel="stylesheet" href="../fonts.css?v=1"><link rel="stylesheet" href="../app.css?v=221">
+<style>body{margin:0;background:#F8F6F0}main{max-width:460px;margin:0 auto;padding:18px 16px 40px;font-size:15px}main>p{margin:0 0 14px;text-align:center;color:#6B7061}#im{display:block;width:100%;aspect-ratio:1080/1450;height:auto;object-fit:contain;object-position:top}.lg{display:grid;grid-template-columns:1fr 1fr;margin-bottom:14px;border:1px solid #DDD6C6}.lg button{min-height:46px;border:0;background:none;font:inherit;color:#535F49}.lg [aria-pressed=true]{background:#535F49;color:#fff}.go{display:grid;gap:10px;margin:14px 0 0}.go .xb{grid-column:auto!important;width:100%;margin:0;min-height:52px;font-size:16px}</style></head>
+<body class="lux"><main><p>تجربة ببيانات غير حقيقية</p><div class="lg"><button type="button" data-l="ar" aria-pressed="true">عربي</button><button type="button" data-l="en" aria-pressed="false">English</button></div>
+<img id="im" alt="صورة تأكيد الحجز"><div class="go"><a class="xb line" id="wa" target="_blank" rel="noopener">١. ابعت رسالة «تم الحجز»</a><button class="xb" type="button" id="sh">٢. ابعت الصورة</button></div></main>
+<script type="module">
+import { bookCard } from './bookcard.js?v=1';
+import { clientMsgs } from './msg-trial.js?v=1';
+const TPL = {"ar": "تم تأكيد الحجز\n\nالشاليه: {الشاليه}\nالوصول: {الوصول}\nالمغادرة: {المغادرة}\nالليالي: {الليالي}\n\nالاستلام: من 1 لـ 2 الظهر\nالتسليم: من 11 لـ 12 الظهر\n\nتفاصيل الشاليه:\n{اللينك}\n\nلوكيشن القرية:\n{اللوكيشن}\n\nلو احتجت أي مساعدة في الطريق كلمني\nده رقم الاتصال: 01090400081\nمحارب محمد\n\nتعليمات الشاليه والقرية، دوس هنا واقراها قبل ما توصل:\nhttps://aqarmohareb.com/rules\n\nنورتنا.", "en": "Your booking is confirmed\n\nChalet: {chalet}\nCheck-in: {check-in}\nCheck-out: {check-out}\nNights: {nights}\n\nCheck-in time: 1 to 2 PM\nCheck-out time: 11 AM to 12 PM\n\nChalet details:\n{link}\n\nResort location:\n{location}\n\nIf you need any help on the way, call me\n01090400081\nMohareb Mohamed\n\nChalet and resort rules, please read them before you arrive:\nhttps://aqarmohareb.com/rules#en\n\nSee you soon."};
+const R = { ref: '4821', name: 'أحمد علي', chalet: { code: 'LA023', title: 'شاليه غرفتين أرضي بجاردن', title_en: 'Two-bedroom chalet with garden' }, check_in: '2027-01-06', check_out: '2027-01-08', total: 7000, housekeeping: 500, deposit: 2000, arboun: 3500, map_url: 'https://maps.app.goo.gl/jPfZiMgT4HpmfU8KA' };
+let file; const im = document.getElementById('im');
+async function go(l) { document.querySelectorAll('[data-l]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === l)); const r = { ...R, name: l === 'en' ? 'Ahmed Ali' : R.name };
+  const b = await bookCard(r, l, '../logo-icon.png'); file = new File([b], 'booking-4821.png', { type: 'image/png' }); im.src = URL.createObjectURL(b);
+  window.__m = clientMsgs(r, l).done(TPL[l]); document.getElementById('wa').href = 'https://wa.me/?text=' + encodeURIComponent(window.__m); }
+document.querySelectorAll('[data-l]').forEach((b) => b.addEventListener('click', () => go(b.dataset.l)));
+document.getElementById('sh').addEventListener('click', async () => { if (!file) return; if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); } catch { /* رجع من غير ما يبعت */ } return; }
+  const a = document.createElement('a'); a.href = im.src; a.download = file.name; a.click(); });
+go('ar');
+</script></body></html>
