@@ -356,11 +356,11 @@ async function guideMenu() {
 const ME = {
   name: tr('محارب محمد', 'Mohareb Mohamed'),
   role: tr('وسيط عقاري · راس سدر', 'Real estate broker · Ras Sudr'),
-  line: tr('٥ سنوات في عقارات راس سدر · من أهل المدينة', '5 years in Ras Sudr real estate · local to the town'),
+  line: tr('في عقارات راس سدر منذ ٢٠٢٠ · من أهل المدينة', 'In Ras Sudr real estate since 2020 · local to the town'),
   bio: (!EN && s.about_text && s.about_text.trim()) || tr(
     'أنا محارب محمد، من أهل راس سدر، وأعمل في العقارات هنا منذ ٢٠٢٠. أعرف القرى السياحية في راس سدر، وأساعدك تختار إقامتك أو شاليهك بثقة، وأتابع معك بنفسي من أول سؤال.',
     'I am Mohareb Mohamed, from Ras Sudr, and I have worked in real estate here since 2020. I know the tourist resorts of Ras Sudr, and I help you choose your stay or your chalet with confidence, looking after you personally from the first question.'),
-  facts: [[tr('٥', '5'), tr('سنوات خبرة', 'years of experience')], [tr('راس سدر', 'Ras Sudr'), tr('من أهل المدينة', 'born and raised')], [tr('مباشر', 'Direct'), tr('تتعامل معي شخصيًا', 'you deal with me')]],
+  facts: [[tr('منذ ٢٠٢٠', 'Since 2020'), tr('في عقارات راس سدر', 'in Ras Sudr real estate')], [tr('راس سدر', 'Ras Sudr'), tr('من أهل المدينة', 'born and raised')], [tr('مباشر', 'Direct'), tr('تتعامل معي شخصيًا', 'you deal with me')]],
 };
 const avatar = (cls) => (s.about_photo && cls === 'x-prof-ph' ? /* الصورة في نافذة «مين مُحارب؟» بس */ `<img class="${cls}" src="${esc(img(s.about_photo))}" alt="${esc(ME.name)}">` : `<span class="${cls} x-mono" aria-hidden="true">${tr('م', 'M')}</span>`);
 $('#x-pill').innerHTML = `${avatar('x-meb-ph')}<small>${tr('مين مُحارب؟', 'About')}</small>`;

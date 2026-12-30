@@ -11,7 +11,6 @@ const d = new Date(), today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad
 const force = /[?&]season=1\b/.test(location.search);
 
 const STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0C12.7 7.4 16.6 11.3 24 12 16.6 12.7 12.7 16.6 12 24 11.3 16.6 7.4 12.7 0 12 7.4 11.3 11.3 7.4 12 0z"/></svg>';
-const snowHtml = (n) => `<div class="ssn-snow" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="left:${(i * 7.3 + 3) % 100}%;animation-duration:${10 + (i % 5) * 2}s;animation-delay:-${(i * 1.7) % 12}s;width:${[9, 13, 11, 16][i % 4]}px;height:${[9, 13, 11, 16][i % 4]}px"></i>`).join('')}</div>`;
 
 // ---------- تلج متراكم فوق الأيقونات والشرايط ----------
 const SNOW_ICONS = '.x-nav svg, .x-when > svg:first-child, .x-soc svg, .x-act svg, .x-mb svg, .share-btn svg, .all-ph svg, .spec svg, .am-hi svg, .c-beds svg, .dock svg';
@@ -103,9 +102,7 @@ function run() {
 
   // الواجهة: تلج خفيف بس
   if (hero) {
-    // تجربة: التلج المتكوّم على الجنبين يظهر بس مع ‎?snow=1‎ لحد ما محارب يوافق
-    if (/[?&]snow=1\b/.test(location.search)) import('./snow.js?v=1').then((m) => m.heroSnow(hero)).catch(() => hero.insertAdjacentHTML('beforeend', snowHtml(14)));
-    else hero.insertAdjacentHTML('beforeend', snowHtml(14));
+    import('./snow.js?v=1').then((m) => m.heroSnow(hero)).catch(() => {});
   }
 
   // الحركة تشتغل بس وهي ظاهرة على الشاشة (توفير للبطارية)
