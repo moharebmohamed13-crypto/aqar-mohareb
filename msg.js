@@ -16,7 +16,7 @@ const AR = {
     return `الساعة ${d.toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s*[صم]\s*$/, '')} ${h < 5 || h >= 18 ? 'بالليل' : h < 12 ? 'الصبح' : h < 16 ? 'الظهر' : 'العصر'}`; },
   hi: (n) => (first(n) ? `أهلًا بحضرتك أ/ ${first(n)}` : 'أهلًا بحضرتك'),
   l: { ref: 'رقم الحجز', chalet: 'الشاليه', photos: 'صور الشاليه', from: 'الوصول', to: 'المغادرة', nights: 'الليالي', guests: 'الأفراد', total: 'الإجمالي', totalHk: 'الإجمالي بالهاوس كيبنج', arb: 'العربون', got: 'العربون (وصل)', all: 'المبلغ كله وصل', rest: 'الباقي عند الوصول', dep: 'تأمين بيتدفع عند الوصول وبيرجعلك' },
-  words: { chalet: 'الشاليه', from: 'الوصول', to: 'المغادرة', nights: 'الليالي', total: 'الإجمالي', link: 'اللينك', location: 'اللوكيشن', due: 'الباقي', deposit: 'التأمين', name: 'الاسم' },
+  words: { chalet: 'الشاليه', from: 'الوصول', to: 'المغادرة', nights: 'الليالي', total: 'الإجمالي', link: 'اللينك', location: 'اللوكيشن', due: 'الباقي', all: 'المطلوب', deposit: 'التأمين', name: 'الاسم' },
   mark: '\n\nالاستلام', back: /^.*بيرجعلك بعد استلام.*\n?/gm,
   title: (c) => { const t = String(c?.title || '').trim(); return t && t !== c.code ? t : ''; },
 };
@@ -26,7 +26,7 @@ const EN = {
   till: (t) => new Date(t).toLocaleTimeString('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }),
   hi: (n) => (first(n) ? `Hello ${first(n)}` : 'Hello'),
   l: { ref: 'Booking no.', chalet: 'Chalet', photos: 'Photos', from: 'Check-in', to: 'Check-out', nights: 'Nights', guests: 'Guests', total: 'Total', totalHk: 'Total with housekeeping', arb: 'Down payment', got: 'Down payment (received)', all: 'Paid in full', rest: 'Due on arrival', dep: 'Refundable deposit, paid on arrival' },
-  words: { chalet: 'chalet', from: 'check-in', to: 'check-out', nights: 'nights', total: 'total', link: 'link', location: 'location', due: 'due', deposit: 'deposit', name: 'name' },
+  words: { chalet: 'chalet', from: 'check-in', to: 'check-out', nights: 'nights', total: 'total', link: 'link', location: 'location', due: 'due', all: 'total due', deposit: 'deposit', name: 'name' },
   mark: '\n\nCheck-in time', back: /^You get it back after.*\n?/gm,
   title: (c) => { const t = String(c?.title_en || '').trim(); return t && t !== c.code && !/[\u0600-\u06FF]/.test(t) ? t : ''; },
 };
@@ -43,7 +43,7 @@ function build(X, r) {
   const sums = (got) => [`${N(r.housekeeping) ? l.totalHk : l.total}: ${X.cash(tot)}`, ...(got && arb >= tot && tot ? [l.all] : [...(arb ? [`${got ? l.got : l.arb}: ${X.cash(arb)}`] : []), `${l.rest}: ${X.cash(rest)}`]), ...(dep ? [`${l.dep}: ${X.cash(dep)}`] : [])].join('\n');
   const bill = join([r.ref ? `${l.ref}: ${r.ref}` : '', photos].filter(Boolean).join('\n'), [stay, r.guests ? `${l.guests}: ${X.n.format(r.guests)}` : ''].filter(Boolean).join('\n'), sums(false));
   const due = r.due === undefined ? rest : N(r.due); const w = X.words;
-  const words = { [w.chalet]: `${c.code || ''}${X.title(c) ? ` (${X.title(c)})` : ''}`, [w.from]: day(r.check_in), [w.to]: day(r.check_out), [w.nights]: X.n.format(nightsOf(r)), [w.total]: tot ? X.cash(tot) : '', [w.link]: linkOf(c), [w.location]: r.map_url || '', [w.due]: due ? X.cash(due) : '', [w.deposit]: dep ? X.cash(dep) : '', [w.name]: r.name || '' };
+  const words = { [w.chalet]: `${c.code || ''}${X.title(c) ? ` (${X.title(c)})` : ''}`, [w.from]: day(r.check_in), [w.to]: day(r.check_out), [w.nights]: X.n.format(nightsOf(r)), [w.total]: tot ? X.cash(tot) : '', [w.link]: linkOf(c), [w.location]: r.map_url || '', [w.due]: due ? X.cash(due) : '', [w.deposit]: dep ? X.cash(dep) : '', [w.all]: due + dep ? X.cash(due + dep) : '', [w.name]: r.name || '' };
   // السطر اللي معلومته مش موجودة بيتشال كله، ومعاه عنوانه
   const fill = (tpl, over = {}) => { const m = { ...words, ...over }; const none = (x) => [...String(x || '').matchAll(/\{([^}]+)\}/g)].some(([, k]) => k in m && !m[k]);
     return String(tpl || '').replace(X.back, (x) => (dep ? x : '')).split('\n').filter((y, i, a) => !none(y) && !(/:\s*$/.test(y) && none(a[i + 1]))).join('\n')
