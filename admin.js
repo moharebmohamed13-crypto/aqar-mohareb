@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=40';
 import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl } from './comm.js?v=20';
 import { mediaManager, dropVideos } from './media.js?v=2';
-import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=4';
+import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=5';
 
 const app = document.getElementById('app');
 let session = null;
@@ -1804,7 +1804,7 @@ const MSGS = [
   ['مع الحجز', [
     ['confirm_msg', 'بيانات التحويل', 'بتنزل في آخر رد «الشاليه متاح»، بعد الحساب. سطر «ابعتلي صور البطايق» بيتبدل لوحده بلينك الرفع. لو غيّرت رقم InstaPay، غيّره في العربي والإنجليزي'],
     ['booked_msg', 'تم الحجز', 'الكلمات {الشاليه} {الوصول} {المغادرة} {الليالي} {اللينك} {اللوكيشن} بتتبدل لوحدها'],
-    ['arrive_msg', 'مستنينك بكره', 'الكلمات {الشاليه} {الوصول} {الباقي} {التأمين} {المطلوب} {اللوكيشن} بتتبدل لوحدها. {المطلوب} هو الباقي والتأمين مع بعض'],
+    ['arrive_msg', 'مستنينك بكره', 'الكلمات {الشاليه} {الوصول} {الباقي} {التأمين} {المطلوب} {اللوكيشن} بتتبدل لوحدها. {المطلوب} هو الباقي والتأمين مع بعض. لو غيّرت رقم InstaPay، غيّره هنا كمان في العربي والإنجليزي'],
     ['house_rules_msg', 'تعليمات الشاليه', 'بتظهر للعميل في صفحة aqarmohareb.com/rules، ولينكها في آخر رسالة «تم الحجز». كل تعليمة في سطر لوحدها'],
     ['leave_msg', 'يوم المغادرة', 'الكلمات {الشاليه} {المغادرة} {التأمين} بتتبدل لوحدها'],
     ['review_msg', 'طلب الرأي', 'كلمة {اللينك} بتتبدل بلينك الرأي'],

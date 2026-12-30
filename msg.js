@@ -57,7 +57,10 @@ function build(X, r) {
     remind: () => join(ar ? 'الوقت خلص والشاليه مابقاش محجوزلك' : 'The time is up and the chalet is no longer held for you', dates, ar ? 'لو لسه عايزه، قولّي وأحجزهولك تاني.' : 'If you still want it, tell me and I will hold it for you again.'),
     gone: () => join(ar ? 'الحجز اتلغى عشان العربون ما وصلش' : 'The booking was cancelled because the down payment was not received', [r.ref ? `${l.ref}: ${r.ref}` : '', dates].filter(Boolean).join('\n'), ar ? 'لو لسه عايزه، قولّي وأحجزهولك تاني.' : 'If you still want it, tell me and I will book it for you again.'),
     ids: (k) => join(H, dates, ar ? 'محتاج صور البطايق وش وضهر عشان تصريح الدخول.' : 'I need photos of your IDs (front and back) or passports for the entry permit.', k ? `${ar ? 'ارفعها من هنا' : 'Upload them here'}:\n${site}/ids?k=${k}` : ''),
-    fill: (tpl, over) => join(H, fill(tpl, over).replace(/^أهلًا بحضرتك[،,]?\s*/, '')),
+    // باقي الفلوس وصل بعد «مستنينك»
+    got: () => (ar ? 'المبلغ وصل، شكرًا ليك\nنورتنا، وإقامة سعيدة' : 'Payment received, thank you\nEnjoy your stay'),
+    // لو مفيش عليه فلوس، فقرة InstaPay بتتشال من رسالة «مستنينك»
+    fill: (tpl, over) => join(H, fill(due + dep ? tpl : String(tpl || '').split('\n\n').filter((p) => !/InstaPay/i.test(p)).join('\n\n'), over).replace(/^أهلًا بحضرتك[،,]?\s*/, '')),
   };
 }
 export const clientMsgs = (r, lang) => build(lang === 'en' ? EN : AR, r);

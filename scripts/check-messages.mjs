@@ -8,12 +8,12 @@ import { idsLine, ownerText, askOwnerText } from '../comm.js';
 const TPL = {
   ar: { confirm: 'عشان تأكد الحجز:\n1- حوّل العربون على InstaPay\nالرقم: 01000000000\nباسم: محارب\n2- ابعتلي صورة التحويل\n3- ابعتلي صور البطايق وش وضهر',
     booked: 'تم تأكيد الحجز\n\nالشاليه: {الشاليه}\nالوصول: {الوصول}\nالمغادرة: {المغادرة}\nالليالي: {الليالي}\n\nالاستلام: من 1 لـ 2 الظهر\nالتسليم: من 11 لـ 12 الظهر\n\nتفاصيل الشاليه:\n{اللينك}\n\nلوكيشن القرية:\n{اللوكيشن}\n\nتعليمات الشاليه والقرية:\nhttps://aqarmohareb.com/rules\n\nنورتنا.',
-    arrive: 'مستنينك بكره\n\nالشاليه: {الشاليه}\nالوصول: {الوصول}\nالباقي من الحجز: {الباقي}\nتأمين بيرجعلك عند الخروج: {التأمين}\nالإجمالي اللي هتدفعه عند الوصول: {المطلوب}\n\nلوكيشن القرية:\n{اللوكيشن}',
+    arrive: 'مستنينك بكره\n\nالشاليه: {الشاليه}\nالاستلام: من 1 لـ 2 الظهر\n\nالمطلوب عند الوصول: {المطلوب}\nمنهم تأمين بيرجعلك: {التأمين}\n\nInstaPay: 01000000000\nباسم: محارب\nحوّل وابعتلي صورة التحويل\n\nاللوكيشن:\n{اللوكيشن}\n\nللمساعدة: 01090400081',
     leave: 'النهارده ميعاد المغادرة\n\nالشاليه: {الشاليه}\nالتأمين: {التأمين}\nبيرجعلك بعد استلام الشاليه لو مفيش تلفيات.\n\nنورتنا.',
     review: 'أهلًا بحضرتك\n\nيا رب تكون الإقامة عجبتك.\n\nاكتبه من هنا، دقيقة واحدة:\n{اللينك}\n\nشكرًا لثقتك فينا.' },
   en: { confirm: 'To confirm your booking:\n1- Send the down payment on InstaPay\nNumber: 01000000000\nName: Mohareb\n2- Send me the transfer receipt\n3- Send me photos of your ID (front and back) or passport',
     booked: 'Your booking is confirmed\n\nChalet: {chalet}\nCheck-in: {check-in}\nCheck-out: {check-out}\nNights: {nights}\n\nCheck-in time: 1 to 2 PM\nCheck-out time: 11 AM to 12 PM\n\nChalet details:\n{link}\n\nResort location:\n{location}\n\nSee you soon.',
-    arrive: 'See you tomorrow\n\nChalet: {chalet}\nCheck-in: {check-in}\nRemaining for the booking: {due}\nDeposit, refunded at check-out: {deposit}\nTotal to pay on arrival: {total due}\n\nResort location:\n{location}',
+    arrive: 'See you tomorrow\n\nChalet: {chalet}\nCheck-in time: 1 to 2 PM\n\nTo pay on arrival: {total due}\nIncluding a refundable deposit: {deposit}\n\nInstaPay: 01000000000\nName: Mohareb\nSend it and share the transfer receipt with me\n\nLocation:\n{location}\n\nFor help: 01090400081',
     leave: 'Today is your check-out day\n\nChalet: {chalet}\nDeposit: {deposit}\nYou get it back after the chalet is checked, if there is no damage.\n\nThank you.',
     review: 'I hope you enjoyed your stay.\n\nWrite it here, it takes one minute:\n{link}\n\nThank you.' },
 };
@@ -41,6 +41,9 @@ for (const lang of ['ar', 'en']) for (const ref of ['', '4821']) for (const hold
       if (lang === 'en' && /[\u0600-\u06FF]/.test(text.replace(/^Hello.*$/m, ''))) fail(where, 'كلام عربي في رسالة إنجليزي', text);
     }
   }
+// دفع كله ومفيش تأمين: «مستنينك» من غير InstaPay ولا مبلغ
+for (const lang of ['ar', 'en']) { n++; const text = clientMsgs({ total: 7000, arboun: 7000, deposit: 0, due: 0, check_in: '2026-12-31', check_out: '2027-01-02', map_url: MAP, chalet: { code: 'LA029' } }, lang).fill(TPL[lang].arrive);
+  if (/InstaPay|\{|المطلوب|To pay|تأمين/.test(text) || !text.includes(MAP)) fail(`${lang} مستنينك مدفوع كله`, 'طالب فلوس من عميل دفع كله', text); }
 // الحارس نفسه لازم يمسك الرسالة الناقصة
 { const r = { deposit: 2000, total: 7000, arboun: 3500, check_in: '2026-12-31', check_out: '2027-01-02', map_url: '', chalet: { code: 'LA029' } }; const m = clientMsgs(r, 'ar');
   const must = (kind, text, over, what) => { n++; if (!msgGaps(kind, text, { ...r, ...over }).includes(what)) fail('الحارس', `ما مسكش: ${what}`, text); };

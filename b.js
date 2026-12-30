@@ -2,7 +2,7 @@
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
 import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, priceBox, ownerForm, contactUrl } from './comm.js?v=20';
-import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=4';
+import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=5';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=40';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=83';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
@@ -294,7 +294,7 @@ async function stayPage(key, have = null) {
   const x = q.chalet.id ? String(q.chalet.code).toLowerCase().replace(/[^a-z0-9]/g, '') : ''; const rev = `https://aqarmohareb.com/r${x ? `?${x}` : ''}`;
   const msg = (ar, en, over) => M({ due: rest }).fill(isEn() ? en : ar, isEn() ? over : { 'اللينك': rev });
   if (t === 'arrive') { const now = q.check_in <= q.today; const txt = msg(q.arrive_msg, q.arrive_msg_en);
-    return ownPage({ title: now ? 'واصل النهارده' : q.check_in === iso1(q.today) ? 'واصل بكره' : `واصل ${fmtDay(q.check_in)}`, note: rest + dep ? noteHtml(dep ? `هتستلم منه عند الوصول، منهم ${money(dep)} تأمين` : 'هتستلم منه عند الوصول', money(rest + dep)) : '', main: waOut(now ? txt.replace('مستنينك بكره', 'مستنينك النهارده').replace('See you tomorrow', 'See you today') : txt, 'ابعتله «مستنينك»', 'btn-dark', 'arrive', 'arrive'), edit }); }
+    return ownPage({ title: now ? 'واصل النهارده' : q.check_in === iso1(q.today) ? 'واصل بكره' : `واصل ${fmtDay(q.check_in)}`, note: rest + dep ? noteHtml(dep ? `هتستلم منه عند الوصول، منهم ${money(dep)} تأمين` : 'هتستلم منه عند الوصول', money(rest + dep)) : '', main: waOut(now ? txt.replace('مستنينك بكره', 'مستنينك النهارده').replace('See you tomorrow', 'See you today') : txt, 'ابعتله «مستنينك»', 'btn-dark', 'arrive', 'arrive'), more: rest + dep ? waOut(M().got(), 'المبلغ وصل', 'btn-soft') : '', edit }); }
   if (t === 'leave') return ownPage({ title: q.check_out === q.today ? 'خارج النهارده' : `خارج ${fmtDay(q.check_out)}`, note: dep ? noteHtml('التأمين، يرجعله بعد ما تستلم الشاليه', money(dep)) : '', main: waOut(msg(q.leave_msg, q.leave_msg_en), 'ابعتله رسالة المغادرة', 'btn-dark', 'leave', 'leave'), edit });
   return ownPage({ title: 'خد رأيه في الإقامة', main: waOut(msg(q.review_msg, q.review_msg_en, { link: rev }), 'اطلب رأيه', 'btn-dark', 'review', 'review'), edit });
 }
