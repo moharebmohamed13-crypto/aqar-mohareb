@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="nx">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<script>/* نسخة تجريبية: مفيش حاجة بتتبعت ولا بتتحسب، واللينكات بتفضل جوه التجربة */
+(function(){var f=window.fetch;window.fetch=function(u,o){var s=String(u&&u.url||u);if(/\/rpc\/(ask_booking|request_booking|submit_review|log_visit|log_step|link_)/.test(s))return Promise.resolve(new Response('null',{status:200,headers:{'Content-Type':'application/json'}}));return f.apply(this,arguments)};
+addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href'),n=h.replace(/^(https:\/\/aqarmohareb\.com\/|\/|\.\/)?(index|chalet|privacy)\.html/,'$2-try.html');if(n!==h)a.setAttribute('href',n)},true)})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>الشاليه | عقار محارب</title>
+<meta name="theme-color" content="#FBF8F3">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="عقار محارب">
+<meta property="og:locale" content="ar_EG">
+<meta property="og:title" content="عقار محارب | شاليهات في راس سدر">
+<meta property="og:description" content="عقار محارب — شاليهات للإيجار والبيع في لا هاسياندا، راس سدر. صور وأسعار، والحجز على واتساب.">
+<meta property="og:image" content="https://aqarmohareb.com/og-image.jpg?v=5">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://aqarmohareb.com/chalet.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="logo-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<script>
+// بيقرا الإعدادات والشاليهات من الملفات الثابتة من أول لحظة، قبل ما باقي ملفات الموقع تتحمّل
+(function () { if (/[?&]live\b/.test(location.search)) return;
+  var get = function (f) { return fetch('data/' + f + '.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
+  window.__ps = get('site').then(function (d) { return d && d[0] ? d[0] : null; });
+  window.__pc = get('chalets'); window.__sd = { offers: get('offers'), avail: get('avail') };
+  // صورة الغلاف تبدأ تتحمّل من بدري، قبل ما الصفحة تترسم
+  var id = (/[?&]id=([0-9a-f-]{36})/i.exec(location.search) || [])[1];
+  if (id) window.__pc.then(function (l) { var c = (l || []).filter(function (x) { return x.id === id; })[0]; if (!c || !c.cover_image) return;
+    var k = document.createElement('link'); k.rel = 'preload'; k.as = 'image'; k.fetchPriority = 'high';
+    k.href = Math.min(innerWidth, innerHeight) < 700 ? c.cover_image.replace(/(\/v2\/[^/]+)\.webp$/, '$1-m.webp') : c.cover_image; document.head.appendChild(k); }); })();
+</script>
+<link rel="preconnect" href="https://opsidojhkffasrescocy.supabase.co" crossorigin>
+<link rel="modulepreload" href="vendor/supabase-2.121.0.js">
+<link rel="modulepreload" href="chalet-try.js?v=1">
+<link rel="modulepreload" href="lib.js?v=40">
+<link rel="modulepreload" href="ui.js?v=83">
+<link rel="modulepreload" href="guest.js?v=20">
+<link rel="modulepreload" href="place.js?v=56">
+<link rel="preload" as="font" type="font/woff2" href="fonts/plex-ar-400.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/amiri-ar-400.woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css?v=1">
+<link rel="stylesheet" href="app.css?v=221">
+<script>/* الموسم: نجهّز مكانه من أول لحظة عشان الصفحة ما تتحركش (نفس تواريخ season.js) */
+(function(){var d=new Date(),p=function(n){return ('0'+n).slice(-2)},t=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());if((t>='2026-12-15'&&t<='2027-01-07')||/[?&]season=1\b/.test(location.search)){document.documentElement.classList.add('ssn-on');document.write('<link rel="stylesheet" href="css/season.css?v=20">')}})();</script>
+<script type="module" src="season.js?v=24"></script>
+<script>try{var q=new URLSearchParams(location.search).get("edit");if(q)localStorage.setItem("aqar-edit",q);if(localStorage.getItem("aqar-edit")==="1"){var s=document.createElement("script");s.src="picker.js";s.defer=true;document.head.appendChild(s);}}catch(e){}</script>
+<style>
+html.nx.nx body.lux .c-layout .dock .d-pay { margin: 5px 0 0; padding: 0 16px; text-align: center; font-size: 13px; line-height: 1.5; color: #D5D9CC; }
+.ab-foot .d-pay { margin: 8px 0 0; text-align: center; font-size: 13px; line-height: 1.5; color: #5E6052; }
+</style>
+</head>
+<body>
+<header id="bar" class="bar"></header>
+<main id="page"><div class="wrap" style="padding-top:16px"><div class="skel" style="min-height:260px"></div></div></main>
+<footer id="contact"></footer>
+<script>
+// شبكة أمان: لو الصفحة ما اتحملتش (نت ضعيف أو تحديث للموقع في نفس اللحظة) يظهر زرار تحديث بدل صفحة فاضية
+setTimeout(function () { var p = document.getElementById('page'); if (p && p.querySelector('.skel')) p.innerHTML = '<div class="wrap" style="padding:60px 20px;text-align:center"><p style="margin:0 0 18px;font-size:16px;color:#6E7064">الصفحة ما اتحملتش كويس.</p><button type="button" onclick="var u=new URL(location.href);u.searchParams.set(\'r\',Date.now());location.replace(u)" style="padding:14px 28px;border:0;background:#535F49;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer">حمّل الصفحة تاني</button></div>'; }, 9000);
+</script>
+<script type="module" src="chalet-try.js?v=1"></script>
+</body>
+</html>
