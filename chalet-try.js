@@ -109,7 +109,7 @@ if (!c) {
     <div class="near-row">${nearList.map((g, i) => `<button type="button" class="near" data-near="${g.id}"${i > 3 ? ' hidden' : ''}>
       <span class="near-lg">${mark(g, true)}</span>
       <b>${esc(L(g, 'name'))}</b>
-      <small>${g.min ? (g.by === 'car' ? (EN ? `${g.min} min by car` : `${minTxt(g.min)} بالعربية`) : (EN ? `${g.min} min walk` : `${minTxt(g.min)} مشي`)) : esc(L(g, 'subtitle') || '')}</small></button>`).join('')}</div>${nearList.length > 4 ? `<button type="button" class="all-ph" data-nearall>${EN ? `Show all ${nearList.length} places` : `شوف كل الأماكن (${num(nearList.length)})`}</button>` : ''}</div>` : '';
+      <small>${g.min ? (g.by === 'car' ? (EN ? `${g.min} min by car` : `${minTxt(g.min)} بالعربية`) : (EN ? `${g.min} min walk` : `${minTxt(g.min)} مشي`)) : esc(L(g, 'subtitle') || '')}</small></button>`).join('')}</div>${nearList.length > 4 ? `<button type="button" class="btn btn-soft btn-block" data-nearall>${EN ? `Show all ${nearList.length} places` : `شوف كل الأماكن (${num(nearList.length)})`}</button>` : ''}</div>` : '';
 
   // آراء الشاليه ده، ولو لسه مفيش: آراء عامة من عملاء عقار محارب
   const RV = 'id, name, place, body, rating, image';
@@ -148,11 +148,9 @@ if (!c) {
       <div>
         ${slidesHtml(pics, c.title, 'gal', '', vids)}
         ${strip.length > 1 ? `<div class="thumbs" style="padding-inline:0">${strip.map((q, i) => `<button type="button" data-i="${i}" aria-label="صورة ${i + 1}" aria-current="${i === 0}"><img src="${esc(thumb(q))}" alt="" loading="lazy" onload="this.classList.add('ld')"></button>`).join('')}</div>` : ''}
-        ${pics.length > 4 ? `<button type="button" class="all-ph" data-allph>${icon('grid')}${tr(`عرض كل الصور (${num(pics.length)})`, `Show all ${pics.length} photos`)}</button>` : ''}
+        <div class="g-row">${pics.length > 4 ? `<button type="button" class="all-ph" data-allph>${icon('grid')}${tr(`عرض كل الصور (${num(pics.length)})`, `Show all ${pics.length} photos`)}</button>` : ''}<span>${document.body.classList.contains('lux') ? `<button class="share-btn fav-btn" type="button" data-favc aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save')}">${heartSvg}<span>${tr('احفظ', 'Save')}</span></button>` : ''}${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="${tr('مشاركة الشاليه', 'Share')}">${shareIcon()}<span>${tr('مشاركة', 'Share')}</span></button>` : ''}</span></div>
         <div class="c-head am-up">
-          <div style="display:flex;gap:6px;align-items:center">${ASK && can ? '' : rent && can ? (stay ? (stayOk === false ? `<span class="badge b-warn">${tr('محجوز في التواريخ دي', 'Booked on these dates')}</span>` : stayOk ? `<span class="badge b-ok">${tr('متاح', 'Available')} ${esc(fmtRange(stay.from, stay.to))}</span>` : '') : nextFree(c) ? `<span class="badge b-ok">${esc(freeLabel(nextFree(c)))}</span>` : '') : statusBadge(c.status)}
-            ${document.body.classList.contains('lux') ? `<button class="share-btn fav-btn" type="button" data-favc aria-pressed="${isFav(c.id)}" aria-label="${tr('احفظ في المفضلة', 'Save')}">${heartSvg}<span>${tr('احفظ', 'Save')}</span></button>` : ''}
-            ${SHOW('share') ? `<button class="share-btn" type="button" data-share aria-label="${tr('مشاركة الشاليه', 'Share')}">${shareIcon()}<span>${tr('مشاركة', 'Share')}</span></button>` : ''}</div>
+          <div style="display:flex;gap:6px;align-items:center">${ASK && can ? '' : rent && can ? (stay ? (stayOk === false ? `<span class="badge b-warn">${tr('محجوز في التواريخ دي', 'Booked on these dates')}</span>` : stayOk ? `<span class="badge b-ok">${tr('متاح', 'Available')} ${esc(fmtRange(stay.from, stay.to))}</span>` : '') : nextFree(c) ? `<span class="badge b-ok">${esc(freeLabel(nextFree(c)))}</span>` : '') : statusBadge(c.status)}</div>
           <h1>${esc(chaletTitle(c))}</h1>
           <span class="sub" style="display:flex;gap:6px;align-items:center;font-size:14px">${icon('pin')} ${tr('قرية', '')} ${esc(v.name || '')}${chaletSubline(c) ? ` · ${esc(chaletSubline(c))}` : ''}</span>
           ${chaletTitle(c).includes(chaletHeadline(c)) ? '' : `<span class="sub" style="font-size:13px">${esc(chaletHeadline(c))}</span>`}
@@ -296,7 +294,8 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
     if (!m) return pol;
     const last = iso(addDays(parse(stay.from), -Number(m[1])));
     if (last < iso(new Date())) return tr(`باقي أقل من ${num(Number(m[1]))} أيام على الوصول، فالعربون مش بيرجع لو لغيت.`, `Arrival is less than ${m[1]} days away, so the deposit is non-refundable.`);
-    return tr(`العربون بيرجعلك لو لغيت لحد يوم ${dayLabel(last).replace('،', '')}.`, `Your deposit is refunded if you cancel by ${dayLabel(last)}.`);
+    const d = Number(m[1]);
+    return tr(`العربون بيرجعلك لحد ${d === 7 ? 'أسبوع' : `${num(d)} ${d > 10 ? 'يوم' : 'أيام'}`} قبل الوصول، يعني لحد ${dayLabel(last).replace('،', '')}.`, `Your deposit is refundable up to ${d === 7 ? 'a week' : `${d} days`} before arrival, until ${dayLabel(last)}.`);
   }
   // الحساب: سعر الليلة × عدد الليالي والنظافة، وبعدهم الإجمالي والعربون والباقي، والتأمين سطر في الآخر
   const billHtml = (pr) => {

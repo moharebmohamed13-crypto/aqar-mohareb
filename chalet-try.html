@@ -35,7 +35,7 @@ addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a
 </script>
 <link rel="preconnect" href="https://opsidojhkffasrescocy.supabase.co" crossorigin>
 <link rel="modulepreload" href="vendor/supabase-2.121.0.js">
-<link rel="modulepreload" href="chalet-try.js?v=1">
+<link rel="modulepreload" href="chalet-try.js?v=2">
 <link rel="modulepreload" href="lib.js?v=40">
 <link rel="modulepreload" href="ui.js?v=83">
 <link rel="modulepreload" href="guest.js?v=20">
@@ -51,6 +51,13 @@ addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a
 <style>
 html.nx.nx body.lux .c-layout .dock .d-pay { margin: 5px 0 0; padding: 0 16px; text-align: center; font-size: 13px; line-height: 1.5; color: #D5D9CC; }
 .ab-foot .d-pay { margin: 8px 0 0; text-align: center; font-size: 13px; line-height: 1.5; color: #5E6052; }
+.g-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-top: 6px; }
+.g-row .all-ph { margin: 0; }
+.g-row > span { display: flex; gap: 18px; margin-inline-start: auto; }
+.g-row .share-btn { margin: 0; height: 44px; }
+html.nx.nx body.lux .c-layout .g-row .share-btn { font-size: 13px !important; }
+html.nx.nx body.lux .c-layout .g-row + .c-head { padding-top: 10px; }
+.c-near .btn-block { margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -61,6 +68,6 @@ html.nx.nx body.lux .c-layout .dock .d-pay { margin: 5px 0 0; padding: 0 16px; t
 // شبكة أمان: لو الصفحة ما اتحملتش (نت ضعيف أو تحديث للموقع في نفس اللحظة) يظهر زرار تحديث بدل صفحة فاضية
 setTimeout(function () { var p = document.getElementById('page'); if (p && p.querySelector('.skel')) p.innerHTML = '<div class="wrap" style="padding:60px 20px;text-align:center"><p style="margin:0 0 18px;font-size:16px;color:#6E7064">الصفحة ما اتحملتش كويس.</p><button type="button" onclick="var u=new URL(location.href);u.searchParams.set(\'r\',Date.now());location.replace(u)" style="padding:14px 28px;border:0;background:#535F49;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer">حمّل الصفحة تاني</button></div>'; }, 9000);
 </script>
-<script type="module" src="chalet-try.js?v=1"></script>
+<script type="module" src="chalet-try.js?v=2"></script>
 </body>
 </html>

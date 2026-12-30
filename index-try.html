@@ -36,7 +36,7 @@ addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a
   window.__ps = get('site').then(function (d) { return d && d[0] ? d[0] : null; });
   window.__pc = get('chalets'); window.__sd = { offers: get('offers'), villages: get('villages'), avail: get('avail') }; })();
 </script>
-<link rel="modulepreload" href="lh.js?v=125">
+<link rel="modulepreload" href="lh-try.js?v=1">
 <link rel="modulepreload" href="lib.js?v=40">
 <link rel="modulepreload" href="ui.js?v=83">
 <link rel="modulepreload" href="guest.js?v=20">
@@ -51,6 +51,9 @@ addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a
 <script type="module" src="season.js?v=24"></script>
 <script>try{var q=new URLSearchParams(location.search).get("edit");if(q)localStorage.setItem("aqar-edit",q);if(localStorage.getItem("aqar-edit")==="1"){var s=document.createElement("script");s.src="picker.js";s.defer=true;document.head.appendChild(s);}}catch(e){}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"RealEstateAgent","name":"عقار مُحارب","alternateName":"Aqar Mohareb","url":"https://aqarmohareb.com/","logo":"https://aqarmohareb.com/logo-icon.png","image":"https://aqarmohareb.com/og-image.jpg","telephone":"+201090400081","areaServed":"راس سدر، جنوب سيناء","address":{"@type":"PostalAddress","addressLocality":"راس سدر","addressRegion":"جنوب سيناء","addressCountry":"EG"},"description":"شاليهات للإيجار والبيع في لا هاسياندا وقرى راس سدر."}</script>
+<style>
+.x-nav .x-nme { width: 28px; height: 28px; margin: -4px 0; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1.5px #E7CF9C; }
+</style>
 </head>
 <body class="lux">
 <main>
@@ -118,11 +121,11 @@ addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a
   <button type="button" class="c" data-home aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.2L12 4l8 7.200V20h-5.500v-5.500h-5V20H4z"/></svg><span data-en="Home">الرئيسية</span></button>
   <button type="button" data-menu="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5"/><rect x="4" y="13.5" width="6.5" height="6.5"/><rect x="13.5" y="4" width="6.5" height="6.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5"/></svg><span data-en="Services">الخدمات</span></button>
   <button type="button" data-dates><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg><span data-en="Dates">التواريخ</span></button>
-  <button type="button" data-profile><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-4 3.6-5.6 7-5.6s6.2 1.6 7 5.6"/></svg><span data-en="About">مين مُحارب؟</span></button>
+  <button type="button" data-profile><img class="x-nme" src="img/mohareb.webp" width="28" height="28" alt=""><span data-en="About">مين مُحارب؟</span></button>
   <button type="button" data-acc id="x-nacc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 4H19v16h-5.5"/><path d="M4 12h10.500M11 8.500l3.500 3.500-3.500 3.500"/></svg><span data-en="Sign in">دخول</span></button>
 </nav>
 <a class="x-see" id="x-see" href="#res" hidden></a>
 <footer id="contact"></footer>
-<script type="module" src="lh.js?v=125"></script>
+<script type="module" src="lh-try.js?v=1"></script>
 </body>
 </html>
