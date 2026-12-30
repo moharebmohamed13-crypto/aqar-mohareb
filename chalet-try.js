@@ -6,6 +6,29 @@ import { placeSheet, mark } from './place.js?v=56';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
+// تقليب صور الشاليه: الصورة بتنزلق بهدوء والتانية بتتكشف من تحتها، وخط رفيع بدل النقط
+function glide(root) {
+  const box = root.querySelector('.gal[data-slider]'); const tr0 = box && box.querySelector('.slides'); const n = tr0 ? tr0.children.length : 0; if (n < 2) return;
+  [...tr0.children].forEach((el) => { if (el.tagName !== 'IMG') return; const w = document.createElement('span'); w.className = 'sl'; el.replaceWith(w); w.appendChild(el); });
+  const line = document.createElement('div'); line.className = 'g-bar'; line.setAttribute('aria-hidden', 'true'); line.innerHTML = `<i style="width:${100 / n}%"></i>`; box.appendChild(line);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches; const ims = [...tr0.children].map((el) => el.querySelector('img')); let q = 0;
+  const paint = () => { q = 0; const w = tr0.clientWidth || 1; const at = tr0.scrollLeft / w; line.firstChild.style.transform = `translateX(${at * 100}%)`;
+    if (!still) ims.forEach((im, i) => { const d = at - i; const v = Math.abs(d) < 1 && Math.abs(d) > 0.002 ? `translate3d(${d * 38}%,0,0)` : ''; if (im && im.style.transform !== v) im.style.transform = v; }); };
+  tr0.addEventListener('scroll', () => { if (!q) q = requestAnimationFrame(paint); }, { passive: true });
+  // السحب بالصباع: بيمشي مع الإيد، ويكمّل بهدوء بعد ما تسيبه
+  let s0 = null; let raf = 0; let block = 0;
+  const stop = (e) => e.stopPropagation();
+  tr0.addEventListener('touchstart', (e) => { stop(e); s0 = null; if (e.touches.length !== 1) return; cancelAnimationFrame(raf); const w = tr0.clientWidth || 1; const t = e.touches[0]; s0 = { w, x: t.clientX, y: t.clientY, k: Math.round(tr0.scrollLeft / w), left: tr0.scrollLeft, dir: 0, dx: 0, t: e.timeStamp }; }, { passive: true });
+  const end = (ts) => { const { w, k, dx, t } = s0; const fast = ts - t < 300 && Math.abs(dx) > 20; const to = Math.min(n - 1, Math.max(0, k + (Math.abs(dx) > w * 0.2 || fast ? (dx < 0 ? 1 : -1) : 0))) * w; const from = tr0.scrollLeft; const t1 = performance.now(); const ms = still ? 1 : 460; block = Date.now() + 350;
+    const go = (now) => { const z = Math.min(1, Math.max(0, (now - t1) / ms)); tr0.scrollLeft = from + (to - from) * (1 - (1 - z) ** 4); if (z < 1) raf = requestAnimationFrame(go); else { tr0.scrollLeft = to; tr0.style.scrollSnapType = ''; } }; raf = requestAnimationFrame(go); };
+  tr0.addEventListener('touchmove', (e) => { stop(e); if (!s0) return; if (e.touches.length > 1) { if (s0.dir === 1) { s0.dx = 0; end(e.timeStamp); } s0 = null; return; }
+    const dx = e.touches[0].clientX - s0.x; const dy = e.touches[0].clientY - s0.y; if (!s0.dir) { if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return; s0.dir = Math.abs(dx) > Math.abs(dy) ? 1 : 2; if (s0.dir === 1) tr0.style.scrollSnapType = 'none'; }
+    if (s0.dir !== 1) return; if (e.cancelable) e.preventDefault(); s0.dx = dx; tr0.scrollLeft = Math.min((s0.k + 1) * s0.w, Math.max((s0.k - 1) * s0.w, s0.left - dx)); }, { passive: false });
+  // لمسة وقّفت الصورة في نص الطريق: تكمّل لأقرب صورة
+  const up = (e) => { stop(e); if (s0 && s0.dir !== 2 && (s0.dir === 1 || Math.abs(s0.left - s0.k * s0.w) > 1)) end(e.timeStamp); s0 = null; };
+  tr0.addEventListener('touchend', up); tr0.addEventListener('touchcancel', up);
+  tr0.addEventListener('click', (e) => { if (Date.now() < block) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+}
 const page = $('#page');
 // صفحات المشاركة (/LH08 و /c/<id>) بتحوّل لهنا، فاللي جاي منها جاي من لينك مش من جوه الويب سايت
 const refU = document.referrer ? new URL(document.referrer) : null;
@@ -203,7 +226,7 @@ if (!c) {
         </div>${rent && can ? `<p class="d-pay">${tr('الدفع بعد التأكيد', 'Pay after confirmation')}</p>` : ''}</div>
       </div>
     </div>`;
-    wireSlider(page);
+    glide(page); wireSlider(page);
   }
 
   const openCal = (next) => calendarSheet(c, {

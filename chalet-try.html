@@ -35,7 +35,7 @@ addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a
 </script>
 <link rel="preconnect" href="https://opsidojhkffasrescocy.supabase.co" crossorigin>
 <link rel="modulepreload" href="vendor/supabase-2.121.0.js">
-<link rel="modulepreload" href="chalet-try.js?v=2">
+<link rel="modulepreload" href="chalet-try.js?v=3">
 <link rel="modulepreload" href="lib.js?v=40">
 <link rel="modulepreload" href="ui.js?v=83">
 <link rel="modulepreload" href="guest.js?v=20">
@@ -58,6 +58,12 @@ html.nx.nx body.lux .c-layout .dock .d-pay { margin: 5px 0 0; padding: 0 16px; t
 html.nx.nx body.lux .c-layout .g-row .share-btn { font-size: 13px !important; }
 html.nx.nx body.lux .c-layout .g-row + .c-head { padding-top: 10px; }
 .c-near .btn-block { margin-top: 14px; }
+.slider .slides .sl { flex: 0 0 100%; width: 100%; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; touch-action: pan-y pinch-zoom; }
+.slider .slides .sl img { display: block; will-change: transform; }
+.slider .slides .vslide { overflow: hidden; }
+html.nx.nx.nx.nx body.lux .c-layout .gal .sdots { display: none; }
+.g-bar { position: absolute; z-index: 2; bottom: 20px; left: 50%; width: 120px; margin-left: -60px; height: 2px; direction: ltr; background: rgba(255,255,255,.38); overflow: hidden; pointer-events: none; }
+.g-bar i { display: block; height: 100%; min-width: 0; background: #fff; }
 </style>
 </head>
 <body>
@@ -68,6 +74,6 @@ html.nx.nx body.lux .c-layout .g-row + .c-head { padding-top: 10px; }
 // شبكة أمان: لو الصفحة ما اتحملتش (نت ضعيف أو تحديث للموقع في نفس اللحظة) يظهر زرار تحديث بدل صفحة فاضية
 setTimeout(function () { var p = document.getElementById('page'); if (p && p.querySelector('.skel')) p.innerHTML = '<div class="wrap" style="padding:60px 20px;text-align:center"><p style="margin:0 0 18px;font-size:16px;color:#6E7064">الصفحة ما اتحملتش كويس.</p><button type="button" onclick="var u=new URL(location.href);u.searchParams.set(\'r\',Date.now());location.replace(u)" style="padding:14px 28px;border:0;background:#535F49;color:#fff;font:inherit;font-size:16px;font-weight:600;cursor:pointer">حمّل الصفحة تاني</button></div>'; }, 9000);
 </script>
-<script type="module" src="chalet-try.js?v=2"></script>
+<script type="module" src="chalet-try.js?v=3"></script>
 </body>
 </html>
