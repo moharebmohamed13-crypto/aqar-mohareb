@@ -2,7 +2,7 @@
 // العميل (?k=): جملة انتظار ← اسم ورقم ← تم
 // محارب (?o= اللينك الخاص اللي بيوصله في تنبيه الواتساب، من غير دخول): «متاح / مش متاح» ← الرد ومعاه بيانات التحويل ← «العربون وصل»
 import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, askOwner, askedAt, arbBox, priceBox, ownerForm, contactUrl } from './comm.js?v=20';
-import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=3';
+import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=4';
 import { sb, esc, num, money, icon, waLink, T, EN, tr, L, thumb } from './lib.js?v=40';
 import { $, bar, footer, fmtDay, nightsBetween, payRowsHtml } from './ui.js?v=83';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';

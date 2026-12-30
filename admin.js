@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=40';
 import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl } from './comm.js?v=20';
 import { mediaManager, dropVideos } from './media.js?v=2';
-import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=3';
+import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=4';
 
 const app = document.getElementById('app');
 let session = null;

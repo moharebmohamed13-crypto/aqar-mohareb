@@ -35,7 +35,7 @@ for (const lang of ['ar', 'en']) for (const ref of ['', '4821']) for (const hold
       const g = msgGaps(kind, text, r); if (g.length) fail(where, `ناقصها: ${g.join('، ')}`, text);
       if (/\n{3,}|^\s|\s$/.test(text)) fail(where, 'سطور فاضية زيادة', text);
       if (['reply', 'reply2', 'pay', 'done'].includes(k)) { if (![total, arb, rest].every((x) => dig(text, x))) fail(where, `الحساب مش مظبوط: المفروض ${total} و${arb} و${rest}`, text); }
-      if (['reply', 'pay', 'done'].includes(k) && dep) { if (!dig(text, dep)) fail(where, 'التأمين مش مكتوب', text); if (dig(text, total + dep) || dig(text, rest + dep)) fail(where, 'التأمين محسوب جوه الإجمالي', text); }
+      if (['reply', 'pay', 'done'].includes(k) && dep) { if (!dig(text, dep)) fail(where, 'التأمين مش مكتوب', text); if (dig(text, total + dep)) fail(where, 'التأمين محسوب جوه إجمالي الإيجار', text); if (!dig(text, rest + dep)) fail(where, 'إجمالي اللي هيدفعه عند الوصول مش مكتوب', text); }
       if (k === 'arrive' && !dig(text, rest + dep)) fail(where, 'إجمالي اللي هيدفعه عند الوصول مش مكتوب', text);
       if (!dep && /تأمين|التأمين|deposit/i.test(text.replace(/down payment/gi, ''))) fail(where, 'مكتوب تأمين والحجز من غير تأمين', text);
       if (lang === 'en' && /[\u0600-\u06FF]/.test(text.replace(/^Hello.*$/m, ''))) fail(where, 'كلام عربي في رسالة إنجليزي', text);
