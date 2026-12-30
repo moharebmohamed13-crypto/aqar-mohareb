@@ -103,7 +103,9 @@ function run() {
 
   // الواجهة: تلج خفيف بس
   if (hero) {
-    hero.insertAdjacentHTML('beforeend', snowHtml(14));
+    // تجربة: التلج المتكوّم على الجنبين يظهر بس مع ‎?snow=1‎ لحد ما محارب يوافق
+    if (/[?&]snow=1\b/.test(location.search)) import('./snow.js?v=1').then((m) => m.heroSnow(hero)).catch(() => hero.insertAdjacentHTML('beforeend', snowHtml(14)));
+    else hero.insertAdjacentHTML('beforeend', snowHtml(14));
   }
 
   // الحركة تشتغل بس وهي ظاهرة على الشاشة (توفير للبطارية)
