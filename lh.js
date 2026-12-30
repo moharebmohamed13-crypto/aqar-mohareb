@@ -354,26 +354,26 @@ async function guideMenu() {
 
 // ============ تعرّف على مُحارب (مسودة لحد ما نكتب النص النهائي) ============
 const ME = {
-  name: tr('محارب محمد', 'Moharb Mohamed'),
+  name: tr('محارب محمد', 'Mohareb Mohamed'),
   role: tr('وسيط عقاري · راس سدر', 'Real estate broker · Ras Sudr'),
   line: tr('٥ سنوات في عقارات راس سدر · من أهل المدينة', '5 years in Ras Sudr real estate · local to the town'),
   bio: (!EN && s.about_text && s.about_text.trim()) || tr(
     'أنا محارب محمد، من أهل راس سدر، وأعمل في العقارات هنا منذ خمس سنوات. أعرف القرى السياحية في راس سدر، وأساعدك تختار إقامتك أو شاليهك بثقة، وأتابع معك بنفسي من أول سؤال.',
-    'I am Moharb Mohamed, from Ras Sudr, and I have worked in real estate here for five years. I know the tourist resorts of Ras Sudr, and I help you choose your stay or your chalet with confidence, looking after you personally from the first question.'),
+    'I am Mohareb Mohamed, from Ras Sudr, and I have worked in real estate here for five years. I know the tourist resorts of Ras Sudr, and I help you choose your stay or your chalet with confidence, looking after you personally from the first question.'),
   facts: [[tr('٥', '5'), tr('سنوات خبرة', 'years of experience')], [tr('راس سدر', 'Ras Sudr'), tr('من أهل المدينة', 'born and raised')], [tr('مباشر', 'Direct'), tr('تتعامل معي شخصيًا', 'you deal with me')]],
 };
-const avatar = (cls) => (s.about_photo ? `<img class="${cls}" src="${esc(img(s.about_photo))}" alt="${esc(ME.name)}">` : `<span class="${cls} x-mono" aria-hidden="true">${tr('م', 'M')}</span>`);
+const avatar = (cls) => (s.about_photo && cls === 'x-prof-ph' ? /* الصورة في نافذة «مين مُحارب؟» بس */ `<img class="${cls}" src="${esc(img(s.about_photo))}" alt="${esc(ME.name)}">` : `<span class="${cls} x-mono" aria-hidden="true">${tr('م', 'M')}</span>`);
 $('#x-pill').innerHTML = `${avatar('x-meb-ph')}<small>${tr('مين مُحارب؟', 'About')}</small>`;
-$('#x-me').innerHTML = `${avatar('x-me-ph')}<div class="x-me-t"><small>${tr('تعرّف على مُحارب', 'Meet Moharb')}</small><b>${esc(ME.name)}</b><em>${esc(ME.line)}</em></div><button type="button" class="xb line" data-profile>${tr('اقرأ المزيد', 'Read more')}</button>`;
+$('#x-me').innerHTML = `${avatar('x-me-ph')}<div class="x-me-t"><small>${tr('تعرّف على مُحارب', 'Meet Mohareb')}</small><b>${esc(ME.name)}</b><em>${esc(ME.line)}</em></div><button type="button" class="xb line" data-profile>${tr('اقرأ المزيد', 'Read more')}</button>`;
 function profileSheet() {
   sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><h2>${tr('تعرّف على مُحارب', 'Meet Moharb')}</h2>${closeBtn}</div>
+    <div class="sheet-top"><h2>${tr('تعرّف على مُحارب', 'Meet Mohareb')}</h2>${closeBtn}</div>
     <div class="sheet-pad x-prof">
       <div class="x-prof-head">${avatar('x-prof-ph')}<div><b>${esc(ME.name)}</b><small>${esc(ME.role)}</small></div></div>
       <p class="x-prof-bio">${esc(ME.bio)}</p>
       <div class="x-prof-facts">${ME.facts.map(([a, b]) => `<div><b>${a}</b><small>${b}</small></div>`).join('')}</div>
-      ${s.whatsapp ? `<a class="xb" href="${esc(waLink(s, tr('أهلًا يا محارب، شفت الويب سايت بتاعك وعايز أستفسر', 'Hello Moharb, I saw your website and have a question')))}" target="_blank" rel="noopener">${tr('كلّمني على واتساب', 'Message me on WhatsApp')}</a>` : ''}
-    </div>`, { label: tr('تعرّف على مُحارب', 'Meet Moharb') });
+      ${s.whatsapp ? `<a class="xb" href="${esc(waLink(s, tr('أهلًا يا محارب، شفت الويب سايت بتاعك وعايز أستفسر', 'Hello Mohareb, I saw your website and have a question')))}" target="_blank" rel="noopener">${tr('كلّمني على واتساب', 'Message me on WhatsApp')}</a>` : ''}
+    </div>`, { label: tr('تعرّف على مُحارب', 'Meet Mohareb') });
 }
 
 // لينك مباشر لمكان في الدليل (من صفحة الشاليه): lh.html?place=<id>
