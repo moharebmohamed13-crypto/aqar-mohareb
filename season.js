@@ -95,14 +95,14 @@ function run() {
   const num = (n) => (en ? String(n) : String(n).replace(/\d/g, (x) => '٠١٢٣٤٥٦٧٨٩'[x]));
   const after = Date.now() >= NY.getTime();
 
-  if (!document.documentElement.classList.contains('ssn-on')) { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=19'; document.head.appendChild(css); }
+  if (!document.documentElement.classList.contains('ssn-on')) { const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/season.css?v=20'; document.head.appendChild(css); }
   document.documentElement.classList.add('ssn-on');
 
   const hero = document.querySelector('.x-hero');
 
   // الواجهة: تلج خفيف بس
   if (hero) {
-    import('./snow.js?v=1').then((m) => m.heroSnow(hero)).catch(() => {});
+    import('./snow.js?v=2').then((m) => { m.heroSnow(hero); m.cardSnow(); }).catch(() => {});
   }
 
   // الحركة تشتغل بس وهي ظاهرة على الشاشة (توفير للبطارية)

@@ -96,3 +96,7 @@ html.ssn-on .x-when { position: relative; }
 .sn-b path { fill: #fff; stroke: #B4C1C8; stroke-width: .6px; }
 @media print { .sn-b, .sn-i { display: none; } }
 @media (min-width: 900px) { html.ssn-on body .dock:not([style*="position"]) { position: relative; } }
+
+/* تلج صور الشاليهات: عدد الصور يطلع فوق الكومة، من أول ما الصفحة تفتح */
+html.ssn-on #list .x-card .media .x-np { bottom: 46px; }
+@media print { .x-card .media canvas { display: none; } }

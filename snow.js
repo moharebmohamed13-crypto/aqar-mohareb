@@ -1,13 +1,33 @@
 // تلج الواجهة: حبيبات ناعمة بتنزل، هوا من النص بيزحها على الجنبين، وتتكوّم في الركنين.
 // بيشتغل من season.js، وبيختفي معاه بعد الموسم.
-export function heroSnow(hero) {
-  const floor = hero.querySelector('.x-search'); // آخر الصورة = أول الجزء الفاتح
+const HERO = { z: 0, side: 0.29, sideMax: 250, top: 0.2, topMax: 84, flakes: 0.15, secs: 32, start: 0.12, dpr: 2 };
+// صور الشاليهات: أخف وأوطى عشان الصورة تفضل واضحة
+const CARD = { z: 2, side: 0.27, sideMax: 150, top: 0.12, topMax: 46, flakes: 0.065, secs: 18, start: 0.3, dpr: 1.5 };
+export const heroSnow = (hero) => snow(hero, HERO, hero.querySelector('.x-search')); // آخر الصورة = أول الجزء الفاتح
+
+// كارت الشاليه: التلج يتعمل والصورة قدام العميل بس، ويتشال لما تعدّي (خفيف على الموبايل)
+export function cardSnow() {
+  if (!('IntersectionObserver' in window)) return;
+  const live = new Map(); const kept = new WeakMap();
+  const off = (m) => { const s = live.get(m); if (s) { kept.set(m, s.stop()); live.delete(m); } };
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) off(e.target);
+    else if (!live.has(e.target)) { const s = snow(e.target, { ...CARD, start: kept.get(e.target) ?? CARD.start }); if (s) live.set(e.target, s); }
+  }), { threshold: 0.05 });
+  const seen = new WeakSet();
+  const scan = () => { for (const m of live.keys()) if (!m.isConnected) { io.unobserve(m); off(m); }
+    document.querySelectorAll('#res .x-card .media, #list .x-card .media').forEach((m) => { if (!seen.has(m)) { seen.add(m); io.observe(m); } }); };
+  let q = 0; scan();
+  new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; scan(); }); }).observe(document.querySelector('#list') || document.body, { childList: true, subtree: true });
+}
+
+function snow(hero, O, floor = null) {
   const cv = document.createElement('canvas');
   cv.setAttribute('aria-hidden', 'true');
-  cv.style.cssText = 'position:absolute;left:0;top:0;z-index:0;pointer-events:none';
+  cv.style.cssText = `position:absolute;left:0;top:0;z-index:${O.z};pointer-events:none`;
   hero.appendChild(cv);
   const g = cv.getContext('2d');
-  if (!g) { cv.remove(); return; }
+  if (!g) { cv.remove(); return null; }
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rnd = (a, b) => a + Math.random() * (b - a);
   const STEP = 3; // عرض عمود الكومة بالبكسل
@@ -25,15 +45,15 @@ export function heroSnow(hero) {
   function size() {
     const w = hero.clientWidth; const h = floor ? floor.offsetTop : hero.clientHeight;
     if (!w || !h || (w === W && h === H)) return;
-    const done = cap.length ? pile.reduce((a, b) => a + b, 0) / cap.reduce((a, b) => a + b, 0) : (calm ? 1 : 0.12);
-    W = w; H = h; const R = Math.min(devicePixelRatio || 1, 2);
+    const done = cap.length ? pile.reduce((a, b) => a + b, 0) / cap.reduce((a, b) => a + b, 0) : (calm ? 1 : O.start);
+    W = w; H = h; const R = Math.min(devicePixelRatio || 1, O.dpr);
     cv.width = Math.round(W * R); cv.height = Math.round(H * R); cv.style.width = `${W}px`; cv.style.height = `${H}px`; g.setTransform(R, 0, 0, R, 0, 0);
-    const n = Math.ceil(W / STEP) + 1; const side = Math.min(W * 0.29, 250); const top = Math.min(H * 0.2, 84);
+    const n = Math.ceil(W / STEP) + 1; const side = Math.min(W * O.side, O.sideMax); const top = Math.min(H * O.top, O.topMax);
     const pr = (d, k) => { const u = 1 - d / side; return u <= 0 ? 0 : top * k * Math.pow(u, 1.55) * (1 + 0.07 * Math.sin(d / 15 + k * 9 + 1) + 0.02 * Math.sin(d / 6)); };
     cap = Array.from({ length: n }, (_, i) => pr(i * STEP, 1) + pr(W - i * STEP, 0.88));
     pile = cap.map((c) => c * done); grain = cap.map(() => rnd(-0.3, 0.3));
-    S = Math.min(130, Math.round(W * 0.15)); fl = Array.from({ length: S }, () => fresh({}, false));
-    gain = cap.reduce((a, b) => a + b, 0) / ((S * 48) / H * 32); // الركنين يتملوا في حوالي نص دقيقة
+    S = Math.min(130, Math.round(W * O.flakes)); fl = Array.from({ length: S }, () => fresh({}, false));
+    gain = cap.reduce((a, b) => a + b, 0) / ((S * 48) / H * O.secs); // الركنين يتملوا في O.secs ثانية تقريبًا
     fill = g.createLinearGradient(0, H - top, 0, H); fill.addColorStop(0, '#fff'); fill.addColorStop(0.55, '#F4F6F7'); fill.addColorStop(1, '#DFE5E8');
     draw();
   }
@@ -77,8 +97,12 @@ export function heroSnow(hero) {
   const tick = (now) => { if (!on) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt, now / 1000); draw(); requestAnimationFrame(tick); };
   const sync = () => { const go = !calm && seen && !document.hidden; if (go && !on) { on = true; last = performance.now(); requestAnimationFrame(tick); } else if (!go) on = false; };
   size();
-  if ('ResizeObserver' in window) { const ro = new ResizeObserver(size); ro.observe(hero); } else addEventListener('resize', size);
-  if ('IntersectionObserver' in window) new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; sync(); }).observe(cv);
+  let ro = null, io = null;
+  if ('ResizeObserver' in window) { ro = new ResizeObserver(size); ro.observe(hero); } else addEventListener('resize', size);
+  if ('IntersectionObserver' in window) { io = new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; sync(); }); io.observe(cv); }
   document.addEventListener('visibilitychange', sync);
   sync();
+  // بيرجّع نسبة اللي اتكوّم، عشان لما الكارت يظهر تاني يكمّل من مكانه
+  return { stop() { on = false; seen = false; ro?.disconnect(); io?.disconnect(); removeEventListener('resize', size); document.removeEventListener('visibilitychange', sync); cv.remove();
+    const full = cap.reduce((a, b) => a + b, 0); const f = full ? pile.reduce((a, b) => a + b, 0) / full : O.start; cv.width = cv.height = 0; return Math.min(1, f); } };
 }
