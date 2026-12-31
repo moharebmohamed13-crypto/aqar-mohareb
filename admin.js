@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=40';
-import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl, accountText } from './comm.js?v=21';
+import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl, accountText } from './comm.js?v=22';
 import { mediaManager, dropVideos } from './media.js?v=2';
 import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=6';
 
@@ -3229,7 +3229,7 @@ async function accountsView() {
     const lg = e.target.closest('[data-log]'); if (lg) { const g = G[lg.dataset.log]; const ids = g.all.map((b) => b.id); if (await logBox(`دفعات ${esc(g.name)}`, async () => { const { data, error } = await sb.from('payments').select('*').eq('side', 'owner').in('booking_id', ids).order('paid_at', { ascending: false }).order('id', { ascending: false }); return error ? { error } : { pays: data, html: payRows(data, (p) => { const b = g.all.find((x) => x.id === p.booking_id); return b ? `${code(b)} (${dstr(b.check_in)})` : ''; }) }; })) { await load(); draw(); } return; }
     const cx = e.target.closest('[data-cx]'); if (cx) { const b = books.find((x) => x.id === Number(cx.dataset.cx)); if (await askCx(b, NET.get(b.id) || 0)) { await load(); draw(); } return; }
     const ok = e.target.closest('[data-ok]'); if (ok) { const b = all.find((x) => x.id === Number(ok.dataset.ok)); const i = issuesOf(b, NET.get(b.id)).filter((x) => x[2]); if (!(await confirmBox('راجعت الرقم وهو صح؟', i.map((x) => x[1]).join('\n'), 'أيوه، صح'))) return; const v = [b.review_ok, ...i.map((x) => x[0])].filter(Boolean).join('|'); const { error } = await sb.from('bookings').update({ review_ok: v }).eq('id', b.id); if (error) return fail(error); b.review_ok = v; draw(); return; }
-    const w = e.target.closest('[data-msg]'); if (w) { const g = G[w.dataset.msg]; const l = g.now.filter((b) => ownLeft(b)); ownerMsgBox(accountText(l.map((b) => ({ code: code(b), unit: O.get(b.chalet_id)?.unit_no, check_in: b.check_in, check_out: b.check_out, rent: Math.max(Number(b.rent_total) - Number(b.my_commission), 0), hk: ownHk(b), given: ownGiven(b), left: ownLeft(b) }))), g.phone, 'حساب المالك'); return; }
+    const w = e.target.closest('[data-msg]'); if (w) { const g = G[w.dataset.msg]; const l = g.now.filter((b) => ownLeft(b)); ownerMsgBox(accountText(l.map((b) => ({ code: code(b), unit: O.get(b.chalet_id)?.unit_no, check_in: b.check_in, check_out: b.check_out, R: Number(b.rent_total) || 0, wk: b.weekday_nights, wkP: b.weekday_price, we: b.weekend_nights, weP: b.weekend_price, rent: Math.max(Number(b.rent_total) - Number(b.my_commission), 0), hk: ownHk(b), given: ownGiven(b), left: ownLeft(b) }))), g.phone, 'حساب المالك'); return; }
     const r = e.target.closest('[data-b]'); if (!r) return; const b = all.find((x) => x.id === Number(r.dataset.b)); const nb = hasCm(b) ? await askGiven(b) : await askCm(b); if (nb) { await load(); draw(); }
   };
 }

@@ -40,11 +40,16 @@ export const unitOf = (code, unit) => (String(unit || '').trim() ? `شاليه �
 // بطاقة جهة اتصال المستأجر: «اسمه مستأجر شاليه رقم كذا» برقمه، والموبايل بيفتحها جاهزة للحفظ
 export const contactUrl = (key) => `${SUPABASE_URL}/functions/v1/contact?k=${key}`;
 const DAY = (s) => new Date(`${s}T12:00:00`).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
-export function ownerText({ code, check_in, check_out, guests, rent, commission, housekeeping, wk = 0, wkP = 0, we = 0, weP = 0, ids = '', unit = '', given = 0 }) {
-  const n = Math.round((new Date(check_out) - new Date(check_in)) / 864e5) || 1; const R = Number(rent) || 0; const C = Number(commission) || 0; const hk = Number(housekeeping) || 0; const net = Math.max(R - C, 0);
+// سعر الليلة بعد خصم العمولة، لتأكيد الحجز ولحساب المالك مع بعض
+function nightRates({ n, R, C, wk = 0, wkP = 0, we = 0, weP = 0 }) {
+  const net = Math.max(R - C, 0);
   [wk, wkP, we, weP] = [wk, wkP, we, weP].map((x) => Number(x) || 0); const known = wk + we === n && wk * wkP + we * weP === R;
   const flat = (C / n) % 50 === 0; const cut = (p) => (flat ? p - C / n : R ? p * (1 - C / R) : p); // مبلغ ثابت في الليلة، وإلا بنفس النسبة من كل ليلة
-  const night = !known ? [['سعر الليلة', net / n]] : !we || !wk || wkP === weP ? [['سعر الليلة', cut(wk ? wkP : weP)]] : [['سعر الليلة العادية', cut(wkP)], ['سعر ليلة الويك إند', cut(weP)]];
+  return !known ? [['سعر الليلة', net / n]] : !we || !wk || wkP === weP ? [['سعر الليلة', cut(wk ? wkP : weP)]] : [['سعر الليلة العادية', cut(wkP)], ['سعر ليلة الويك إند', cut(weP)]];
+}
+export function ownerText({ code, check_in, check_out, guests, rent, commission, housekeeping, wk = 0, wkP = 0, we = 0, weP = 0, ids = '', unit = '', given = 0 }) {
+  const n = Math.round((new Date(check_out) - new Date(check_in)) / 864e5) || 1; const R = Number(rent) || 0; const C = Number(commission) || 0; const hk = Number(housekeeping) || 0; const net = Math.max(R - C, 0);
+  const night = nightRates({ n, R, C, wk, wkP, we, weP });
   return [`تم تأكيد حجز ${unitOf(code, unit)}`, `الوصول: ${DAY(check_in)}`, `المغادرة: ${DAY(check_out)}`, `عدد الليالي: ${n.toLocaleString('ar-EG')}`, ...(guests ? [`عدد الأفراد: ${Number(guests).toLocaleString('ar-EG')}`] : []),
     ...night.map(([l, v]) => `${l}: ${f0(v)}`), ...(hk ? [`الهاوس كيبنج: ${f0(hk)}`] : []), `الإجمالي: ${f0(net + hk)}`, ...(Number(given) > 0 ? [`وصل لحضرتك: ${f0(given)}`, `الباقي لحضرتك: ${f0(Math.max(net + hk - given, 0))}`] : []), ...(ids ? ['', 'صور البطايق:', `https://aqarmohareb.com/ids?v=${ids}`] : [])].join('\n');
 }
@@ -60,7 +65,8 @@ export function summaryText({ code, unit = '', period, list }) {
 }
 // حساب المالك: اللي فاضل له، من غير سعر العميل ولا العمولة
 export function accountText(list) {
-  const rows = list.map((b) => [unitOf(b.code, b.unit), `من: ${D2(b.check_in)}`, `إلى: ${D2(b.check_out)}`, `الإيجار: ${f0(b.rent)}`, ...(b.hk ? [`الهاوس كيبنج: ${f0(b.hk)}`] : []), ...(b.given ? [`وصلك: ${f0(b.given)}`] : []), `الباقي: ${f0(b.left)}`].join('\n'));
+  list = list.map((b) => ({ ...b, n: Math.round((new Date(b.check_out) - new Date(b.check_in)) / 864e5) || 1 }));
+  const rows = list.map((b) => [unitOf(b.code, b.unit), `من: ${D2(b.check_in)}`, `إلى: ${D2(b.check_out)}`, ...nightRates({ ...b, C: b.R - b.rent }).map(([l, v]) => `${l}: ${f0(v)}`), `الإيجار: ${f0(b.rent)}`, ...(b.hk ? [`الهاوس كيبنج: ${f0(b.hk)}`] : []), ...(b.given ? [`وصلك: ${f0(b.given)}`] : []), `الباقي: ${f0(b.left)}`].join('\n'));
   return ['حسابك', ...rows, ...(list.length > 1 ? [`إجمالي الباقي: ${f0(list.reduce((s, b) => s + b.left, 0))}`] : [])].join('\n\n');
 }
 const css2 = `.omx{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:20px;border:0;border-radius:16px!important;background:#fff;color:#30312D;box-sizing:border-box;overflow:auto}.omx::backdrop{background:rgba(30,32,26,.5)}.omx h2{margin:0!important;font-size:20px!important;font-weight:600;color:#3F4937}.omx p{margin:4px 0 12px!important;font-size:14px;line-height:1.7;color:#6E6458}.omx textarea{display:block;width:100%;height:min(290px,46vh);padding:12px 14px;border:1px solid #CFC7B6;border-radius:12px!important;background:#FBFAF6;color:#30312D;font:inherit;font-size:16px;line-height:1.75;box-sizing:border-box;resize:none}.omx div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.omx a,.omx button{display:grid;place-items:center;min-height:48px;padding:0 8px;border:1px solid #CFC7B6;border-radius:12px!important;background:#fff;color:#3F4937;font:inherit;font-size:15px;font-weight:600;text-decoration:none;text-align:center;box-sizing:border-box;cursor:pointer}.omx .m{background:#535F49;border-color:#535F49;color:#fff}.omx .c{grid-column:1/-1}`;
