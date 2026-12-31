@@ -817,3 +817,11 @@ html body.admin .po-c input:disabled { opacity: .45; } html body.admin :is(.po-c
 .pwk { padding: 16px 0 10px; border-bottom: 1px solid #E4DECF; } .pwk-d { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 30px; font-size: 16.5px; } .pwk-d b { font-weight: 600; color: #4A5541; } html body.admin .pwk .tk { padding: 10px 0 4px; } .pwk-a { display: flex; gap: 22px; } .pwk-a .linklike { min-height: 44px; font-size: 15px; padding: 0; } .pwk button:disabled { opacity: .45; }
 .pwk-pk { width: min(460px, calc(100vw - 32px)); } .pwk-pk .sh-q { box-sizing: border-box; } .pwk-p { height: 52dvh; overflow: auto; overscroll-behavior: contain; margin-top: 8px; } .pwk-p .tk { width: 100%; border: 0; border-bottom: 1px solid #EEE9DD; background: none; font: inherit; text-align: start; cursor: pointer; }
 .po-v i { position: absolute; inset: 0; margin: auto; width: 34px; height: 34px; border-radius: 50%; background: rgba(48,49,45,.72); } .po-v i::after { content: ''; position: absolute; top: 9px; left: 13px; border: solid transparent; border-width: 8px 0 8px 12px; border-left-color: #fff; } .po-pv .po-v { position: relative; flex: none; }
+
+/* تسليمات النهارده */
+.t-h .dl-n { margin-inline-start: auto; font: 600 15px 'IBM Plex Sans Arabic', system-ui, sans-serif; color: #6E6458; }
+.dl { padding: 15px 0; } .dl + .dl { border-top: 1px solid #EEE9DD; } .dl-h { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; } .dl-h > img, html body.admin .dl-h > .tk-i { width: 74px; height: 74px; flex: none; object-fit: cover; }
+html body.admin .dl .tk-x b { font-size: 16.5px; } .dl-m { font-size: 15px; font-weight: 600; color: #4A5541; } .dl-l { font-size: 14px; font-weight: 600; color: #8A3B2E; }
+.dl-s { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; color: #4A5541; } .dl-s .icon { width: 17px; height: 17px; }
+.dl-a { display: flex; align-items: center; gap: 8px; margin-top: 12px; } .dl-a .btn { min-height: 46px; padding: 0 16px; } .dl-a .btn .icon { width: 19px; height: 19px; } .dl-a .btn-dark { flex: 1; }
+.dl.ok .dl-h > img { opacity: .55; } .dl.ok .dl-a { margin-top: 4px; } .dl-a .linklike { min-height: 44px; padding: 0; font-size: 15px; }
