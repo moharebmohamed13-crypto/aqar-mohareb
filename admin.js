@@ -1,7 +1,7 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=40';
 import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl } from './comm.js?v=20';
 import { mediaManager, dropVideos } from './media.js?v=2';
-import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=5';
+import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=6';
 
 const app = document.getElementById('app');
 let session = null;
@@ -2622,16 +2622,25 @@ const askDlv = (b) => new Promise((res) => {
 });
 const cairoISO = (x) => new Date(x).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 const dlvList = (act, t) => act.filter((b) => dlvOn(b) && b.check_in <= t && (b.check_in === t || !b.delivered_at || leftOf(b) || cairoISO(b.delivered_at) === t)).sort((a, b) => !!a.delivered_at - !!b.delivered_at || a.check_in.localeCompare(b.check_in) || a.id - b.id);
-const dlvHtml = (l, CH, t) => { if (!l.length) return ''; const ok = l.filter((b) => b.delivered_at).length;
+// أسعار الليالي الحقيقية من إجمالي الإيجار. لو العادي والويك إند مختلفين ومجموعهم مظبوط بيرجعوا الاتنين، غير كده سعر واحد
+const ratesOf = (b, en) => { const w = Number(b.weekday_nights), e = Number(b.weekend_nights), wp = Number(b.weekday_price), ep = Number(b.weekend_price), n = w + e, rent = Number(b.rent_total);
+  if (!n) return []; const mix = w && e && wp !== ep && w * wp + e * ep === rent;
+  return mix ? [[en ? 'Weekday night' : 'الليلة العادية', wp, w], [en ? 'Thursday/Friday night' : 'ليلة الخميس والجمعة', ep, e]] : [[en ? 'Price per night' : 'سعر الليلة', rent / n, n]]; };
+// «ابعتله الباقي»: رسالة الحساب جاهزة في شات العميل
+const leftHref = (b, code, M) => { if (!b.phone || !dueOf(b)) return ''; const en = b.lang === 'en';
+  const tx = clientMsgs({ name: b.tenant, chalet: { code }, check_in: b.check_in, check_out: b.check_out, total: Number(b.rent_total) + Number(b.housekeeping), housekeeping: b.housekeeping, arboun: b.paid_full ? Number(b.rent_total) + Number(b.housekeeping) : b.arboun, deposit: b.security, rates: ratesOf(b, en) }, b.lang).left(en ? M?.arrive_msg_en : M?.arrive_msg);
+  return tx ? `https://wa.me/${waNum(b.phone)}?text=${encodeURIComponent(tx)}` : ''; };
+const dlvHtml = (l, CH, t, M) => { if (!l.length) return ''; const ok = l.filter((b) => b.delivered_at).length;
   return `<h2 class="t-h">تسليمات النهارده <span class="dl-n">${ok ? `سلمت ${num(ok)} من ${num(l.length)}` : `عليك ${num(l.length)}`}</span></h2><div class="t-c">${l.map((b) => { const c = CH.get(b.chalet_id); const img = c?.cover_image; const code = esc(c?.code || (b.chalet_label || '').split(' · ')[0]); const lf = leftOf(b);
     const x = `<a class="dl-h" href="#/ledger/${b.id}">${img ? `<img src="${esc(thumb(img))}" alt="" loading="lazy">` : `<span class="tk-i">${icon('key')}</span>`}<span class="tk-x"><b>${esc(b.tenant || 'عميل')}</b><small>${code}${b.check_in < t ? ` · وصوله كان ${dstr(b.check_in)}` : ''}</small>`;
     if (b.delivered_at) return `<div class="dl ok">${x}<span class="dl-s">${icon('check')} اتسلم ${new Date(b.delivered_at).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}</span>${lf ? `<span class="dl-l">باقي عليه ${LM(lf)}</span>` : ''}</span></a><div class="dl-a">${lf ? `<button class="btn btn-dark" type="button" data-dl="left" data-id="${b.id}">الباقي وصل</button>` : ''}<button class="linklike" type="button" data-dl="undo" data-id="${b.id}">تراجع</button></div></div>`;
-    return `<div class="dl">${x}<span class="dl-m">هتستلم ${LM(dueOf(b))}</span></span></a><div class="dl-a">${b.phone ? `<a class="btn" href="tel:${esc(b.phone)}" aria-label="اتصل بالعميل">${icon('phone')}</a><a class="btn" href="${b.arrive_sent_at || !b.stay_key ? `https://wa.me/${waNum(b.phone)}" target="_blank" rel="noopener` : `b?s=${b.stay_key}&t=arrive`}" aria-label="واتساب العميل">${icon('whatsapp')}</a>` : ''}<button class="btn btn-dark" type="button" data-dl="ok" data-id="${b.id}">تم التسليم</button></div></div>`; }).join('')}</div>`; };
+    const lh = leftHref(b, c?.code || (b.chalet_label || '').split(' · ')[0], M); const hm = (d) => new Date(d).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' });
+    return `<div class="dl">${x}<span class="dl-m">هتستلم ${LM(dueOf(b))}</span></span></a><div class="dl-a">${b.phone ? `<a class="btn" href="tel:${esc(b.phone)}" aria-label="اتصل بالعميل">${icon('phone')}</a><a class="btn" href="${b.arrive_sent_at || !b.stay_key ? `https://wa.me/${waNum(b.phone)}" target="_blank" rel="noopener` : `b?s=${b.stay_key}&t=arrive`}" aria-label="واتساب العميل">${icon('whatsapp')}</a>` : ''}<button class="btn btn-dark" type="button" data-dl="ok" data-id="${b.id}">تم التسليم</button></div>${lh ? `<a class="btn btn-outline dl-w" href="${esc(lh)}" target="_blank" rel="noopener" data-left="${b.id}">${b.due_sent_at ? `${icon('check')} اتبعت ${hm(b.due_sent_at)}، ابعته تاني` : 'ابعتله الباقي'}</a>` : ''}</div>`; }).join('')}</div>`; };
 async function todayView() {
   const main = shell('today', '<div class="skeleton" style="min-height:300px"></div>');
   const t = todayISO(); const tmr = addDays(t, 1); const now = Date.now();
   const CHC = 'chalets(code, title, cover_image)';
-  const [books, { data: iq }, { data: cf }, { data: reqs }, { data: rv }, { data: op }, { data: oo }, { data: nh }, { data: chs }, { data: ss }, { data: rqs }] = await Promise.all([
+  const [books, { data: iq }, { data: cf }, { data: reqs }, { data: rv }, { data: op }, { data: oo }, { data: nh }, { data: chs }, { data: ss }, { data: rqs }, { data: TM }] = await Promise.all([
     loadBookings(),
     sb.from('inquiries').select(`id, ref, name, check_in, check_out, offered_at, asked_owner_at, hold_until, replied_at, owner_key, token, ${CHC}`).eq('status', 'new').gte('check_in', t).order('created_at', { ascending: false }).limit(30),
     sb.from('inquiries').select(`id, ref, name, check_in, check_out, owner_key, done_sent_at, ${CHC}`).eq('status', 'confirmed').gte('check_out', t).order('created_at', { ascending: false }).limit(60),
@@ -2643,6 +2652,7 @@ async function todayView() {
     sb.from('chalets').select('id, code, title, cover_image'),
     sb.from('owner_summary_sent').select('chalet_key, period').order('sent_at', { ascending: false }).limit(300),
     sb.from('booking_requests').select('id, inquiry_id').not('inquiry_id', 'is', null).order('created_at', { ascending: false }).limit(200),
+    sb.from('bot_config').select('arrive_msg, arrive_msg_en').eq('id', 1).maybeSingle(),
   ]);
   const CH = new Map((chs || []).map((c) => [c.id, c]));
   const act = books.filter((b) => b.status === 'active');
@@ -2680,7 +2690,7 @@ async function todayView() {
       <h1>${hr >= 4 && hr < 12 ? 'صباح الخير' : 'مساء الخير'} يا محارب</h1><p>${new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}</p></section>
     <button class="btn btn-dark t-new" type="button" data-newbk>${PLUS} حجز جديد</button>
     ${nh && nh.bad ? `<div class="nh-warn"><b>تنبيهات الواتساب فيها مشكلة</b><span>${num(nh.bad)} تنبيه ما وصلكش آخر ٧ أيام${nh.last_bad?.detail ? `. آخر سبب: ${esc(nh.last_bad.detail)}` : ''}. اللي مستني ردك كله هنا، وراجع إعداد CallMeBot من «الويب سايت».</span></div>` : ''}
-    <div id="dlv">${dlvHtml(dlvList(act, t), CH, t)}</div>
+    <div id="dlv">${dlvHtml(dlvList(act, t), CH, t, TM)}</div>
     <h2 class="t-h">عليك دلوقتي ${T.length ? `<em>${num(T.length)}</em>` : ''}</h2>
     <div class="t-c">${T.map((x) => `<a class="tk" href="${x.href}"${x.cm ? ` data-cm="${x.cm}"` : ''}${x.sm ? ` data-sm="${x.sm - 1}"` : ''}>${x.img ? `<img src="${esc(thumb(x.img))}" alt="" loading="lazy">` : `<span class="tk-i">${icon(x.ic || 'users')}</span>`}<span class="tk-x"><span class="ch ${x.k}">${x.chip}</span><b>${esc(x.name)}</b><small>${x.sub}</small></span><span class="tk-b ${x.main ? 'p' : ''}">${x.wa ? icon('whatsapp') : ''}${x.btn}</span></a>`).join('') || `<div class="t-ok">${icon('check')}<b>خلصت كل اللي عليك</b><small>أي طلب جديد هيظهر هنا، ويوصلك على الواتساب.</small></div>`}</div>
     <h2 class="t-h">الأسبوع ده <a href="#/calendar">التقويم</a></h2>
@@ -2688,11 +2698,13 @@ async function todayView() {
       <div class="wk-l" id="wk-l">${dayList(t)}</div><div class="wk-k"><span><s></s>واصل</span><span><s class="o"></s>خارج</span></div></div>
     <h2 class="t-h">فلوسك الشهر ده <a href="#/ledger">الشيت</a></h2>
     <a class="t-c t-m" href="#/report"><small>عمولتك من ${num(month.length - noCm(month))} حجز${noCm(month) ? `، و${num(noCm(month))} لسه ما حددتش عمولته` : ''}</small><b>${LM(month.reduce((s, b) => s + netOf(b), 0))}</b><span id="t-mny">${mny()}</span></a>`;
-  $('#dlv', main).onclick = async (e) => { const bt = e.target.closest('[data-dl]'); if (!bt) return; const b = act.find((x) => x.id === Number(bt.dataset.id)); const k = bt.dataset.dl; let nb = null;
+  $('#dlv', main).onclick = async (e) => { const la = e.target.closest('[data-left]');
+    if (la) { const b = act.find((x) => x.id === Number(la.dataset.left)); const at = new Date().toISOString(); const { error } = await sb.from('bookings').update({ due_sent_at: at }).eq('id', b.id); if (error) return console.error(error); b.due_sent_at = at; $('#dlv', main).innerHTML = dlvHtml(dlvList(act, t), CH, t, TM); return; }
+    const bt = e.target.closest('[data-dl]'); if (!bt) return; const b = act.find((x) => x.id === Number(bt.dataset.id)); const k = bt.dataset.dl; let nb = null;
     if (k === 'ok') nb = await askDlv(b);
     else { if (!(await (k === 'undo' ? confirmBox('تتراجع عن التسليم؟', `${b.tenant || 'العميل'} هيرجع في اللي لسه ما اتسلمش، والمبلغ هيرجع عليه.`, 'تراجع') : confirmBox('الباقي وصل؟', `استلمت ${LM(leftOf(b))} من ${b.tenant || 'العميل'}.`, 'أيوه، وصل')))) return;
       bt.disabled = true; const { data, error } = await sb.from('bookings').update(k === 'undo' ? { delivered_at: null, arrive_left: null } : { arrive_left: 0 }).eq('id', b.id).select().single(); if (error) { bt.disabled = false; return fail(error); } nb = data; toast('اتسجل'); }
-    if (!nb) return; Object.assign(b, nb); $('#dlv', main).innerHTML = dlvHtml(dlvList(act, t), CH, t); $('#t-mny', main).innerHTML = mny(); };
+    if (!nb) return; Object.assign(b, nb); $('#dlv', main).innerHTML = dlvHtml(dlvList(act, t), CH, t, TM); $('#t-mny', main).innerHTML = mny(); };
   $$('[data-sm]', main).forEach((a) => { a.onclick = (e) => { e.preventDefault(); const x = due[Number(a.dataset.sm)]; let ok = false;
     openSum(x.k, x.list, x.name, async () => { const { error } = await sb.from('owner_summary_sent').upsert({ chalet_key: x.k, period: x.id }); if (error) return fail(error); ok = true; }).then(() => { const d = $('.omx'); if (d) d.addEventListener('close', () => setTimeout(async () => { if (!ok) return; const y = scrollY; await todayView(); scrollTo(0, y); }, 250)); }); }; });
   $$('[data-cm]', main).forEach((a) => { a.onclick = async (e) => { e.preventDefault(); const b = act.find((r) => r.id === Number(a.dataset.cm)); if (!(await askCm(b))) return; const y = scrollY; await todayView(); scrollTo(0, y); }; });
@@ -2991,13 +3003,13 @@ async function ledgerForm(id) {
   const opt = (arr, v) => arr.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('');
   const nIn = (name, label, v, extra = '') => `<label class="field">${label}<input name="${name}" type="number" inputmode="numeric" min="0" value="${v ?? ''}" ${extra}></label>`;
   main.innerHTML = `
-    <div class="admin-top"><div><h1>${id ? 'تعديل حجز' : 'تسجيل حجز جديد'}</h1><p>${b.request_id ? `جاي من طلب الموقع رقم ${num(b.request_id)}` : 'الحسابات بتتعمل لوحدها، وتقدر تعدّل أي رقم'}</p></div></div>
+    <div class="admin-top"><div><h1>${id ? 'تعديل حجز' : 'تسجيل حجز جديد'}</h1><p>${b.request_id ? `جاي من طلب الويب سايت رقم ${num(b.request_id)}` : 'الحسابات بتتعمل لوحدها، وتقدر تعدّل أي رقم'}</p></div></div>
     <form class="form-cols l-form" id="lf" novalidate>
       <div class="col-main">
         <section class="box"><h2>الشاليه والعميل</h2>
           <div class="g2">
-            <label class="field">الشاليه<select name="chalet_id"><option value="">شاليه مش على الموقع</option>${chalets.map((c) => `<option value="${c.id}"${c.id === b.chalet_id ? ' selected' : ''}>${esc(c.code)} · ${esc(c.villages?.name || '')}</option>`).join('')}</select></label>
-            <label class="field">اسم الشاليه (لو مش على الموقع)<input name="chalet_label" value="${esc(b.chalet_label || '')}"></label>
+            <label class="field">الشاليه<select name="chalet_id"><option value="">شاليه مش على الويب سايت</option>${chalets.map((c) => `<option value="${c.id}"${c.id === b.chalet_id ? ' selected' : ''}>${esc(c.code)} · ${esc(c.villages?.name || '')}</option>`).join('')}</select></label>
+            <label class="field">اسم الشاليه (لو مش على الويب سايت)<input name="chalet_label" value="${esc(b.chalet_label || '')}"></label>
             <label class="field">المستأجر<input name="tenant" required value="${esc(b.tenant)}"></label>
             <label class="field">الموبايل<input name="phone" inputmode="tel" dir="ltr" value="${esc(b.phone || '')}"></label>
             ${nIn('guests', 'عدد الأفراد', b.guests)}
@@ -3043,15 +3055,20 @@ async function ledgerForm(id) {
   const V = (n) => Number(f[n].value || 0);
   let manualT = !!id;
   const chalet = () => chalets.find((c) => c.id === f.chalet_id.value);
+  // سعر الليلة لازم يطلع نفس الإجمالي، عشان تغيير التاريخ ما يرجّعش السعر القديم
+  const syncPrice = () => { const w = V('weekday_nights'), e = V('weekend_nights'), rent = V('rent_total'); if (!(w + e) || !rent || w * V('weekday_price') + e * V('weekend_price') === rent) return;
+    const p = Math.round(rent / (w + e) * 100) / 100; if (w || !V('weekday_price')) f.weekday_price.value = p; if (e || !V('weekend_price')) f.weekend_price.value = p; };
   const sum = () => {
-    const rent = V('rent_total'), arb = V('arboun'), rem = f.check_in.value ? remainingOf({ ...b, check_in: f.check_in.value, paid_full: f.paid_full.checked, rent_total: rent, arboun: arb }) : f.paid_full.checked ? 0 : Math.max(rent - arb, 0);
-    $('#l-sum').innerHTML = `<div><span>الليالي</span><b>${num(V('weekday_nights') + V('weekend_nights'))}</b></div>
-      <div class="big"><span>المبلغ الإجمالي</span><b>${LM(rent)}</b></div>
-      <div><span>العربون</span><b>${LM(arb)}</b></div>
-      <div class="big"><span>المتبقي</span><b>${LM(rem)}</b></div>
-      <div><span>يدفع عند الوصول</span><b>${LM(rem + V('housekeeping') + (f.security_returned.checked ? 0 : V('security')))}</b></div>
-      <div><span>عمولتك</span><b>${f.my_commission.value === '' ? 'لسه ما اتحددتش' : LM(V('my_commission'))}</b></div>
-      ${V('broker_commission') && f.my_commission.value !== '' ? `<div><span>صافي ليك بعد البروكر</span><b>${LM(V('my_commission') - V('broker_commission'))}</b></div>` : ''}`;
+    const x = { ...b, check_in: f.check_in.value || b.check_in, check_out: f.check_out.value || b.check_out, paid_full: f.paid_full.checked, security_returned: f.security_returned.checked, ...Object.fromEntries(['rent_total', 'housekeeping', 'arboun', 'security', 'weekday_nights', 'weekday_price', 'weekend_nights', 'weekend_price'].map((n) => [n, V(n)])) };
+    const back = secBack(x), sec = back ? 0 : x.security, all = x.rent_total + x.housekeeping + sec;
+    const left = Math.min(arrived(x) ? (x.paid_full ? 0 : leftOf(x)) : rentDue(x) + sec, all); const paid = all - left; const late = paid - x.arboun;
+    const row = (l, v, big) => `<div${big ? ' class="big"' : ''}><span>${l}</span><b>${v}</b></div>`; const cm = f.my_commission.value !== ''; const nn = (n) => (n === 1 ? 'ليلة' : n === 2 ? 'ليلتين' : `${num(n)} ليالي`);
+    $('#l-sum').innerHTML = row('من', dstr(x.check_in)) + row('إلى', dstr(x.check_out)) + ratesOf(x).map(([l, p, n]) => row(l, `${LM(p)} × ${nn(n)}`)).join('')
+      + row('الإيجار', LM(x.rent_total)) + row('هاوس كيبنج', LM(x.housekeeping)) + row(back ? 'التأمين (رجع للعميل)' : 'التأمين (بيرجع للعميل)', LM(x.security)) + row('الإجمالي كله', LM(all), 1)
+      + row('العربون', LM(x.arboun)) + (late > 0 && x.arboun ? row('دفع بعد العربون', LM(late)) + row('دفع كله', LM(paid)) : '') + (b.payment_method ? row('طريقة الدفع', esc(f.payment_method.value)) : '')
+      + row(arrived(x) ? 'الباقي عليه' : 'الباقي عند الوصول', LM(left), 1)
+      + row('عمولتك', cm ? LM(V('my_commission')) : 'لسه ما اتحددتش') + (cm ? row('للمالك من الإيجار', LM(Math.max(x.rent_total - V('my_commission'), 0))) : '')
+      + (V('broker_commission') && cm ? row('صافي ليك بعد البروكر', LM(V('my_commission') - V('broker_commission'))) : '');
   };
   let cmR = {}; const cx = commBox($('#l-cm'), { rent: () => V('rent_total'), nights: () => V('weekday_nights') + V('weekend_nights'), cur: hasCm(b) ? b.my_commission : null, onchange: (r) => { cmR = r; f.my_commission.value = r.err ? '' : r.v; } });
   $('#l-cm').addEventListener('input', () => sum()); $('#l-cm').addEventListener('click', () => sum());
@@ -3078,12 +3095,13 @@ async function ledgerForm(id) {
     }
     recalc(true);
   };
-  f.rent_total.oninput = () => { manualT = true; recalc(); };
+  f.rent_total.oninput = () => { manualT = true; syncPrice(); recalc(); };
   f.check_in.onchange = f.check_out.onchange = () => { if (f.check_out.value <= f.check_in.value) f.check_out.value = addDays(f.check_in.value, 1); manualT = false; recalc(true); };
   ['weekday_nights', 'weekday_price', 'weekend_nights', 'weekend_price'].forEach((n) => (f[n].oninput = () => { manualT = false; recalc(); }));
   ['arboun', 'housekeeping', 'security', 'broker_commission'].forEach((n) => (f[n].oninput = sum));
   f.paid_full.onchange = f.security_returned.onchange = sum;
-  if (!id) recalc(true); else sum();
+  f.payment_method.onchange = () => { b.payment_method = f.payment_method.value; sum(); };
+  if (!id) recalc(true); else { syncPrice(); sum(); }
   f.onsubmit = async (e) => {
     e.preventDefault();
     if (!f.tenant.value.trim()) { f.tenant.focus(); return toast('اكتب اسم المستأجر', true); }

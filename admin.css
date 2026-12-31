@@ -824,4 +824,5 @@ html body.admin .po-c input:disabled { opacity: .45; } html body.admin :is(.po-c
 html body.admin .dl .tk-x b { font-size: 16.5px; } .dl-m { font-size: 15px; font-weight: 600; color: #4A5541; } .dl-l { font-size: 14px; font-weight: 600; color: #8A3B2E; }
 .dl-s { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; color: #4A5541; } .dl-s .icon { width: 17px; height: 17px; }
 .dl-a { display: flex; align-items: center; gap: 8px; margin-top: 12px; } .dl-a .btn { min-height: 46px; padding: 0 16px; } .dl-a .btn .icon { width: 19px; height: 19px; } .dl-a .btn-dark { flex: 1; }
+.dl-w { width: 100%; min-height: 46px; margin-top: 8px; } .dl-w .icon { width: 17px; height: 17px; }
 .dl.ok .dl-h > img { opacity: .55; } .dl.ok .dl-a { margin-top: 4px; } .dl-a .linklike { min-height: 44px; padding: 0; font-size: 15px; }

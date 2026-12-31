@@ -59,6 +59,13 @@ function build(X, r) {
     ids: (k) => join(H, dates, ar ? 'محتاج صور البطايق وش وضهر عشان تصريح الدخول.' : 'I need photos of your IDs (front and back) or passports for the entry permit.', k ? `${ar ? 'ارفعها من هنا' : 'Upload them here'}:\n${site}/ids?k=${k}` : ''),
     // باقي الفلوس وصل بعد «مستنينك»
     got: () => (ar ? 'المبلغ وصل، شكرًا ليك\nنورتنا، وإقامة سعيدة' : 'Payment received, thank you\nEnjoy your stay'),
+    // «ابعتله الباقي»: الحساب بالتفاصيل، وفقرة InstaPay زي ما هي في رسالة «مستنينك». من غير رقم بترجع فاضية
+    left: (tpl) => { const pay = String(tpl || '').split('\n\n').find((p) => /InstaPay/i.test(p) && /01\d{9}/.test(p)); const hk = N(r.housekeeping); const rent = tot - hk; const k = nightsOf(r); const all = rest + dep;
+      if (!pay || !all || !rent || !k) return ''; const L = (x, v) => (v ? `${x}: ${X.cash(v)}` : '');
+      const pr = (r.rates || []).length > 1 ? r.rates.map(([x, v]) => L(x, v)) : [L(ar ? 'سعر الليلة' : 'Price per night', rent / k)];
+      return join(`${ar ? (first(r.name) ? `أهلًا ${first(r.name)}` : H) : H}\n${ar ? 'ده حساب شاليه' : 'Here is the bill for chalet'} ${c.code || ''}`,
+        [...pr, `${l.nights}: ${X.n.format(k)}`, L(ar ? 'الإيجار' : 'Rent', rent), L(ar ? 'هاوس كيبنج' : 'Housekeeping', hk), L(ar ? 'وصل منك' : 'Received from you', arb), dep && rest ? L(ar ? 'الباقي' : 'Remaining', rest) : '', L(ar ? 'تأمين بيرجعلك' : 'Refundable deposit', dep)].filter(Boolean).join('\n'),
+        `${ar ? 'المطلوب دلوقتي' : 'To pay now'}: ${X.cash(all)}`, pay); },
     // لو مفيش عليه فلوس، فقرة InstaPay بتتشال من رسالة «مستنينك»
     fill: (tpl, over) => join(H, fill(due + dep ? tpl : String(tpl || '').split('\n\n').filter((p) => !/InstaPay/i.test(p)).join('\n\n'), over).replace(/^أهلًا بحضرتك[،,]?\s*/, '')),
   };
