@@ -2,7 +2,7 @@
 // تشغيل: node scripts/check-messages.mjs   (لازم ينجح قبل أي تعديل في الرسايل، وبيشتغل لوحده مع كل رفع)
 import { readFile } from 'node:fs/promises';
 import { clientMsgs, msgGaps } from '../msg.js';
-import { idsLine, ownerText, askOwnerText, accountText } from '../comm.js';
+import { idsLine, ownerText, askOwnerText, accountText, paidText } from '../comm.js';
 
 // نفس شكل النصوص اللي في «رسايل الواتساب» (من غير بيانات التحويل الحقيقية)
 const TPL = {
@@ -54,6 +54,9 @@ for (const ids of ['', 'f'.repeat(32)]) for (const given of [0, 1000]) { n++; co
   if (/undefined|NaN|null/.test(text) || !dig(text, 8500) || dig(text, 9000) || dig(text, 9500) || dig(text, 4500) || /عمول/.test(text) || (ids && !text.includes(`ids?v=${ids}`))) fail('المالك', 'الحساب أو اللينك مش مظبوط', text); }
 { n++; const b = { code: 'Princess', check_in: '2026-12-31', check_out: '2027-01-02', R: 11000, rent: 10000, wk: 0, wkP: 4500, we: 2, weP: 5000, hk: 500, given: 0, left: 10500 };
   const text = accountText([b]); if (/undefined|NaN|null|عمول/.test(text) || !dig(text, 5000) || !dig(text, 10000) || !dig(text, 10500) || dig(text, 11000)) fail('حساب المالك', 'سعر الليلة أو الحساب مش مظبوط', text); }
+{ n++; const b = { code: 'Princess', check_in: '2026-12-31', check_out: '2027-01-02', now: 4000, given: 4000, left: 6500 };
+  const text = paidText({ amount: 4000, dep: true, list: [b], total: 6500 }); if (/undefined|NaN|null|عمول/.test(text) || !/العربون/.test(text) || !dig(text, 4000) || !dig(text, 6500)) fail('دفعة المالك', 'الواصل أو الباقي مش مظبوط', text);
+  if (/الباقي/.test(paidText({ amount: 4000, list: [{ ...b, left: null }], total: null }))) fail('دفعة المالك', 'الباقي اتكتب من غير عمولة', ''); }
 for (const brief of [true, false]) { n++; const text = askOwnerText({ code: 'LA029', unit: '12', check_in: '2026-12-31', check_out: '2027-01-02', name: 'أحمد', brief }); if (/undefined|NaN|ج/.test(text.replace(/الخروج|يجي/g, '')) || !/فاضي/.test(text)) fail('اسأل المالك', 'الرسالة مش مظبوطة', text); }
 // ممنوع نص رسالة يتكتب في مكان تاني غير msg.js، ده اللي سبب مشكلة اللينك الناقص
 for (const f of ['b.js', 'admin.js']) { n++; const s = await readFile(new URL(`../${f}`, import.meta.url), 'utf8'); if (/الشاليه متاح\\n|الباقي عند الوصول: \$\{|العربون: \$\{money/.test(s.replace(/`أهلًا، كمّلت حجزي[^`]*`/g, ''))) fail(f, 'فيه نص رسالة مكتوب بره msg.js', ''); }

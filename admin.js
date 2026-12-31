@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=40';
-import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl, accountText } from './comm.js?v=22';
+import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl, accountText, paidText } from './comm.js?v=23';
 import { mediaManager, dropVideos } from './media.js?v=2';
 import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=6';
 
@@ -2563,6 +2563,16 @@ const askGiven = (b) => new Promise((res) => {
     if (error) return bad(); out = data; toast('اتسجل'); d.close(); };
   d.onclose = () => { d.remove(); res(out); }; d.showModal();
 });
+// رسالة «وصلك كذا والباقي كذا» بتفتح لوحدها بعد تسجيل دفعة للمالك. rows: [الحجز بعد الحفظ، المبلغ اللي اتبعت دلوقتي]، rest: باقي حجوزاته اللي عليها حساب
+const paidMsg = async (rows, rest = []) => {
+  rows = rows.filter(([, x]) => x > 0); if (!rows.length) return;
+  const { data } = await sb.from('owner_links').select('chalet_id, owner_phone, unit_no').in('chalet_id', rows.map(([b]) => b.chalet_id).filter(Boolean)); const O = new Map((data || []).map((x) => [x.chalet_id, x]));
+  const [f, x0] = rows[0]; const known = rows.every(([b]) => hasCm(b)); const ids = new Set(rows.map(([b]) => b.id));
+  const total = known ? [...rows.map(([b]) => b), ...rest.filter((b) => !ids.has(b.id))].reduce((s, b) => s + ownLeft(b), 0) : null;
+  ownerMsgBox(paidText({ amount: rows.reduce((s, [, x]) => s + x, 0), dep: rows.length === 1 && coming(f) && ownGiven(f) === x0 && x0 <= Number(f.arboun), total,
+    list: rows.map(([b, now]) => ({ code: (b.chalet_label || '').split(' · ')[0], unit: O.get(b.chalet_id)?.unit_no, check_in: b.check_in, check_out: b.check_out, now, given: ownGiven(b), left: hasCm(b) ? ownLeft(b) : null })) }),
+  plainPhone(O.get(f.chalet_id)?.owner_phone || ''), 'ابعت للمالك إن الفلوس وصلت', known ? 'الباقي محسوب بعد خصم عمولتك. تقدر تعدّل قبل ما تبعت.' : 'العمولة لسه ما اتحددتش، فالباقي مش مكتوب.');
+};
 const noCm = (l) => l.filter((b) => b.status === 'active' && !hasCm(b)).length;
 const cmNote = (l, ok) => { const n = noCm(l); return n ? `${num(n)} حجز من غير عمولة` : ok; };
 // خانة العمولة لوحدها: بتفتح قدامه على طول من أي مكان. بترجّع الحجز بعد الحفظ، أو null لو قفلها
@@ -2823,7 +2833,7 @@ async function ledgerView() {
     document.body.append(d); d.showModal(); d.onclose = () => d.remove(); d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]') || e.target.closest('a[href^="#/"]')) d.close(); };
     const w1 = d.querySelector('[data-w1]'); if (w1) w1.onclick = () => { d.close(); wipe([b]); };
     const om = d.querySelector('[data-om]'); if (om) om.onclick = () => { d.close(); sendOwner(b.id, (nb) => { Object.assign(b, nb); draw(); }); };
-    const ob = d.querySelector('[data-own]'); if (ob) ob.onclick = async () => { const nb = await askGiven(b); if (nb) { Object.assign(b, nb); d.close(); draw(); openRow(b); } };
+    const ob = d.querySelector('[data-own]'); if (ob) ob.onclick = async () => { const was = ownGiven(b); const nb = await askGiven(b); if (nb) { Object.assign(b, nb); d.close(); draw(); openRow(b); paidMsg([[b, ownGiven(b) - was]]); } };
     const cb = d.querySelector('[data-cmo]'); if (cb) cb.onclick = async () => { const nb = await askCm(b); if (nb) { Object.assign(b, nb); d.close(); draw(); } };
   };
   // ---------- الشيت: كل خانة بتتكتب فيها مباشرة وبتتحفظ لوحدها ----------
@@ -3193,7 +3203,7 @@ const payOwner = (name, list) => new Promise((res) => {
     const it = split(g).map(([b, x]) => ({ id: b.id, amount: x })); const sg = JSON.stringify([it, f.m.value]); if (sg !== kv) { kv = sg; key = crypto.randomUUID(); }
     const { error } = await sb.rpc('pay_owner', { p_items: it, p_method: f.m.value, p_batch: key });
     if (error) { console.error(error); return bad(error.message?.includes('over') ? 'المبلغ أكبر من الفاضل له. اقفل وافتح الصفحة تاني' : 'مش متأكدين إنها اتسجلت. دوس احفظ تاني، ومش هتتكرر'); }
-    out = true; toast('الدفعة اتسجلت'); d.close(); };
+    out = it; toast('الدفعة اتسجلت'); d.close(); };
   d.onclose = () => { d.remove(); res(out); }; d.showModal();
 });
 async function accountsView() {
@@ -3225,12 +3235,12 @@ async function accountsView() {
   };
   main.innerHTML = '<div id="ac-b"></div>'; draw();
   main.querySelector('#ac-b').onclick = async (e) => {
-    const p = e.target.closest('[data-pay]'); if (p) { const g = G[p.dataset.pay]; if (await payOwner(g.name, g.open)) { await load(); draw(); } return; }
+    const p = e.target.closest('[data-pay]'); if (p) { const g = G[p.dataset.pay]; const it = await payOwner(g.name, g.open); if (it) { await load(); draw(); const by = new Map(books.map((b) => [b.id, b])); paidMsg(it.map((x) => [by.get(x.id), x.amount]).filter(([b]) => b), g.now.map((b) => by.get(b.id)).filter(Boolean)); } return; }
     const lg = e.target.closest('[data-log]'); if (lg) { const g = G[lg.dataset.log]; const ids = g.all.map((b) => b.id); if (await logBox(`دفعات ${esc(g.name)}`, async () => { const { data, error } = await sb.from('payments').select('*').eq('side', 'owner').in('booking_id', ids).order('paid_at', { ascending: false }).order('id', { ascending: false }); return error ? { error } : { pays: data, html: payRows(data, (p) => { const b = g.all.find((x) => x.id === p.booking_id); return b ? `${code(b)} (${dstr(b.check_in)})` : ''; }) }; })) { await load(); draw(); } return; }
     const cx = e.target.closest('[data-cx]'); if (cx) { const b = books.find((x) => x.id === Number(cx.dataset.cx)); if (await askCx(b, NET.get(b.id) || 0)) { await load(); draw(); } return; }
     const ok = e.target.closest('[data-ok]'); if (ok) { const b = all.find((x) => x.id === Number(ok.dataset.ok)); const i = issuesOf(b, NET.get(b.id)).filter((x) => x[2]); if (!(await confirmBox('راجعت الرقم وهو صح؟', i.map((x) => x[1]).join('\n'), 'أيوه، صح'))) return; const v = [b.review_ok, ...i.map((x) => x[0])].filter(Boolean).join('|'); const { error } = await sb.from('bookings').update({ review_ok: v }).eq('id', b.id); if (error) return fail(error); b.review_ok = v; draw(); return; }
     const w = e.target.closest('[data-msg]'); if (w) { const g = G[w.dataset.msg]; const l = g.now.filter((b) => ownLeft(b)); ownerMsgBox(accountText(l.map((b) => ({ code: code(b), unit: O.get(b.chalet_id)?.unit_no, check_in: b.check_in, check_out: b.check_out, R: Number(b.rent_total) || 0, wk: b.weekday_nights, wkP: b.weekday_price, we: b.weekend_nights, weP: b.weekend_price, rent: Math.max(Number(b.rent_total) - Number(b.my_commission), 0), hk: ownHk(b), given: ownGiven(b), left: ownLeft(b) }))), g.phone, 'حساب المالك'); return; }
-    const r = e.target.closest('[data-b]'); if (!r) return; const b = all.find((x) => x.id === Number(r.dataset.b)); const nb = hasCm(b) ? await askGiven(b) : await askCm(b); if (nb) { await load(); draw(); }
+    const r = e.target.closest('[data-b]'); if (!r) return; const b = all.find((x) => x.id === Number(r.dataset.b)); const was = ownGiven(b); const nb = hasCm(b) ? await askGiven(b) : await askCm(b); if (nb) { await load(); draw(); paidMsg([[nb, ownGiven(nb) - was]]); }
   };
 }
 
@@ -3348,7 +3358,7 @@ async function reportView() {
     <div id="r-body"></div>`;
   main.addEventListener('click', (e) => {
     const sm = e.target.closest('[data-sum]'); if (sm) return void sendSum(sm.dataset.sum);
-    const gv = e.target.closest('[data-given]'); if (gv) { const bk = all.find((x) => x.id === Number(gv.dataset.given)); return void askGiven(bk).then((nb) => { if (nb) { Object.assign(bk, nb); draw(); } }); }
+    const gv = e.target.closest('[data-given]'); if (gv) { const bk = all.find((x) => x.id === Number(gv.dataset.given)); const was = ownGiven(bk); return void askGiven(bk).then((nb) => { if (nb) { Object.assign(bk, nb); draw(); paidMsg([[bk, ownGiven(bk) - was]]); } }); }
     const b = e.target.closest('[data-p]');
     if (!b) return;
     key = b.dataset.p; [, from, to] = P[key];
