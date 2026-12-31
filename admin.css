@@ -826,3 +826,8 @@ html body.admin .dl .tk-x b { font-size: 16.5px; } .dl-m { font-size: 15px; font
 .dl-a { display: flex; align-items: center; gap: 8px; margin-top: 12px; } .dl-a .btn { min-height: 46px; padding: 0 16px; } .dl-a .btn .icon { width: 19px; height: 19px; } .dl-a .btn-dark { flex: 1; }
 .dl-w { width: 100%; min-height: 46px; margin-top: 8px; } .dl-w .icon { width: 17px; height: 17px; }
 .dl.ok .dl-h > img { opacity: .55; } .dl.ok .dl-a { margin-top: 4px; } .dl-a .linklike { min-height: 44px; padding: 0; font-size: 15px; }
+
+/* حساب الملاك */
+.ac > section { margin-top: 12px; border-top: 1px solid #EFE9DD; } .ac > section .tk + .tk { border-top: 1px solid #EEE9DD; } .ac .tk .ch, .ac-d .tk .ch { flex: none; } html body.admin .ac .tk { padding: 12px 0; } html body.admin .ac .tk-x b { font-size: 15.5px; }
+.ac > footer { display: flex; gap: 8px; } .ac > footer .btn { flex: 1; width: auto; min-height: 46px; margin-top: 6px; } .ac > footer .btn-dark { background: #4A5541; color: #fff; }
+.ac-d > summary { min-height: 46px; display: flex; align-items: center; color: #535F49; font-size: 15px; font-weight: 600; cursor: pointer; }

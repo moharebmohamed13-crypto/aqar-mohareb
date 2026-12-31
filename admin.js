@@ -1,5 +1,5 @@
 import { sb, img, esc, num, money, icon, ROOT, STATUS, OFFER, TEXT_DEFAULTS, SHOW_DEFAULTS, RULE_DEFAULTS, UNIT_DEFAULTS, DAY_NAMES, thumb } from './lib.js?v=40';
-import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl } from './comm.js?v=20';
+import { idsLine, NO_IDS, commBox, commHint, ownerText, ownerMsgBox, summaryText, askOwner, askedAt, plainPhone, ownerForm, unitOf, contactUrl, accountText } from './comm.js?v=21';
 import { mediaManager, dropVideos } from './media.js?v=2';
 import { clientMsgs, msgGaps, gapBox, langPick } from './msg.js?v=6';
 
@@ -122,6 +122,7 @@ const NAV = [
   ['owners', '#/owners', 'الملاك', 'key', 'chalets'],
   ['post', '#/post', 'البوستات', 'image', 'chalets'],
   ['ledger', '#/ledger', 'الشيت', 'coin', 'money'],
+  ['accounts', '#/accounts', 'حساب الملاك', 'key', 'money'],
   ['report', '#/report', 'الجرد', 'chart', 'money'],
   ['site', '#/site', 'الويب سايت', 'image', 'site'],
   ['settings', '#/settings', 'الصفحة الرئيسية والتواصل', 'image', 'site'],
@@ -3150,6 +3151,65 @@ async function ledgerForm(id) {
   };
 }
 
+// ---------- حساب الملاك: كل مالك في كارت، حقه ودفعتله كام والباقي ----------
+// الدفعة بتتوزع على حجوزاته من الأقدم للأحدث
+const payOwner = (name, list) => new Promise((res) => {
+  const d = document.createElement('dialog'); d.className = 'olink-dlg sh-d cm-d own-pay'; let out = null; const pick = new Map();
+  const L = list.filter(hasCm).sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id); const code = (b) => (b.chalet_label || '').split(' · ')[0];
+  const ask = [...new Map(L.filter((b) => b.chalet_id && Number(b.housekeeping) > 0 && HK.get(b.chalet_id) == null).map((b) => [b.chalet_id, b])).values()];
+  const left = (b) => Math.max(Number(b.rent_total) - Number(b.my_commission), 0) + (pick.get(b.chalet_id) === true ? 0 : ownHk(b)) - ownGiven(b); const lf = (b) => Math.max(left(b), 0);
+  const now = () => L.filter((b) => !coming(b)).reduce((s, b) => s + lf(b), 0); const max = () => L.reduce((s, b) => s + lf(b), 0);
+  d.innerHTML = `<form novalidate><div class="sh-dh"><b>سجّل دفعة</b></div><p>${esc(name)}</p>
+    ${ask.map((b) => `<div class="op-hk"><span>الهاوس كيبنج في ${esc(code(b))} (${LM(b.housekeeping)}) لمين؟</span><div class="op-q"><button type="button" data-hk="1" data-c="${b.chalet_id}" aria-pressed="false">ليك</button><button type="button" data-hk="0" data-c="${b.chalet_id}" aria-pressed="false">للمالك</button></div></div>`).join('')}
+    <label class="field">بعتله كام؟<input name="g" type="number" inputmode="numeric" min="0" step="1" value="${now() || ''}"></label>
+    <div class="sh-r" data-sum></div><p class="cm-e" role="alert"></p>
+    <div class="olink-act"><button class="btn btn-dark">احفظ</button><button class="btn" type="button" data-x>رجوع</button></div></form>`;
+  document.body.append(d); const f = d.querySelector('form'); const er = d.querySelector('.cm-e'); let typed = false;
+  const split = (g) => { const r = []; for (const b of L) { const x = Math.min(g, lf(b)); if (x > 0) { r.push([b, x]); g -= x; } } return r; };
+  const calc = () => { er.textContent = ''; const g = Number(f.g.value) || 0; const r = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`; const sp = split(g);
+    d.querySelector('[data-sum]').innerHTML = (L.length > 1 ? sp.map(([b, x]) => r(`${esc(code(b))} · ${dstr(b.check_in)}`, LM(x))).join('') : '') + r('فاضل له بعدها', LM(Math.max((now() || max()) - g, 0))); };
+  f.g.oninput = () => { typed = true; calc(); }; calc();
+  d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.close(); const h = e.target.closest('[data-hk]'); if (!h) return;
+    pick.set(h.dataset.c, h.dataset.hk === '1'); d.querySelectorAll(`[data-c="${h.dataset.c}"]`).forEach((x) => x.setAttribute('aria-pressed', x === h)); if (!typed) f.g.value = now() || ''; calc(); };
+  f.onsubmit = async (e) => { e.preventDefault(); const g = Number(f.g.value) || 0;
+    if (!(g > 0)) { er.textContent = 'اكتب المبلغ'; return f.g.focus(); } if (g > max()) { er.textContent = `أكبر من اللي فاضل له (${LM(max())})`; return f.g.focus(); }
+    const bt = f.querySelector('.btn-dark'); bt.disabled = true; const bad = (t) => { bt.disabled = false; er.textContent = t; };
+    for (const [c, v] of pick) { const { error } = await saveOwner(c, { hk_mine: v }); if (error) return bad('ما اتحفظش، جرّب تاني'); HK.set(c, v); }
+    // لو النت قطع في النص، اللي اتسجل بيتخصم من المبلغ عشان ما يتسجلش مرتين
+    let rest = g; for (const [b, x] of split(g)) { const { data, error } = await sb.from('bookings').update({ owner_given: ownGiven(b) + x, owner_given_at: new Date().toISOString() }).eq('id', b.id).select().single();
+      if (error) { out = rest < g || null; f.g.value = rest; calc(); return bad(rest < g ? `اتسجل ${LM(g - rest)} بس. دوس احفظ تاني للباقي` : 'ما اتحفظش، جرّب تاني'); } Object.assign(b, data); rest -= x; }
+    out = true; toast('الدفعة اتسجلت'); d.close(); };
+  d.onclose = () => { d.remove(); res(out); }; d.showModal();
+});
+async function accountsView() {
+  const main = shell('accounts', '<div class="skeleton" style="min-height:300px"></div>');
+  const [books, { data: ol }] = await Promise.all([loadBookings(), sb.from('owner_links').select('chalet_id, owner_name, owner_phone, unit_no')]);
+  const O = new Map((ol || []).map((x) => [x.chalet_id, x])); const all = books.filter((b) => b.status === 'active' && !b.owner_settled); const code = (b) => (b.chalet_label || '').split(' · ')[0];
+  const nameOf = (b) => O.get(b.chalet_id)?.owner_name || b.owner || ''; const phoneOf = (b) => plainPhone(O.get(b.chalet_id)?.owner_phone || '');
+  const S = (l, f) => l.reduce((s, b) => s + f(b), 0); const isDone = (b) => hasCm(b) && !ownLeft(b); let G = [];
+  const draw = () => {
+    const m = new Map(); all.slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id).forEach((b) => { const k = phoneOf(b) || plain(nameOf(b)) || `c${b.chalet_id || b.chalet_label}`; if (!m.has(k)) m.set(k, []); m.get(k).push(b); });
+    G = [...m.values()].map((l) => { const open = l.filter((b) => !isDone(b)); const now = open.filter((b) => !coming(b)); return { name: nameOf(l[0]) || `مالك ${code(l[0])}`, phone: phoneOf(l[0]), open, now, next: open.filter(coming), left: S(now, ownLeft) }; });
+    const row = (b) => { const st = ownState(b); const c = !hasCm(b) ? ['d', 'حدد عمولتك'] : isDone(b) ? ['g', 'خلص'] : !coming(b) ? ['r', `فاضل ${LM(ownLeft(b))}`] : st ? [depMine(b) ? 's' : 'g', `${st[0]} ${LM(st[1])}`] : ['n', 'لسه جاي'];
+      return `<button type="button" class="tk" data-b="${b.id}"><span class="tk-x"><b>${esc(code(b))}</b><small>${dstr(b.check_in)} لـ ${dstr(b.check_out)} · ${esc(b.tenant || 'عميل')}</small>${hasCm(b) ? `<small>حقه ${LM(ownDue(b))} · دفعتله ${LM(ownGiven(b))}</small>` : ''}</span><span class="ch ${c[0]}">${c[1]}</span></button>`; };
+    const card = (g) => { const l = g.now.length ? g.now : g.next; const cell = (t, v) => `<span><small>${t}</small>${LM(v)}</span>`;
+      return `<article class="t-c rp-c ac"><b>${esc(g.name)}</b><div>${cell('حقه', S(l.filter(hasCm), ownDue))}${cell('دفعتله', S(l.filter(hasCm), ownGiven))}${cell('فاضل له', S(l, ownLeft))}</div>
+        <section class="sh-l">${[...g.now, ...g.next].map(row).join('')}</section>
+        <footer>${g.open.some(hasCm) ? `<button class="btn btn-dark" type="button" data-pay="${G.indexOf(g)}">سجّل دفعة</button>` : ''}${g.left ? `<button class="btn btn-outline" type="button" data-msg="${G.indexOf(g)}">ابعتله حسابه</button>` : ''}</footer></article>`; };
+    const A = G.filter((g) => g.now.length).sort((a, b) => b.left - a.left); const N = G.filter((g) => !g.now.length && g.next.length); const D = all.filter(isDone).sort((a, b) => b.check_in.localeCompare(a.check_in)); const un = all.filter((b) => !coming(b) && !hasCm(b)).length;
+    main.querySelector('#ac-b').innerHTML = `<div class="kpis"><div class="kpi wide one"><div><span>عليك للملاك دلوقتي</span><b>${LM(S(all, oweOwner))}</b><small>عملاء وصلوا ولسه ما بعتش باقي حق المالك${un ? ` · ${num(un)} حجز من غير عمولة` : ''}</small></div></div></div>
+      ${A.length ? `<div class="sec-h"><h2>فاضل لهم</h2></div><div class="rp-l">${A.map(card).join('')}</div>` : '<div class="empty">مفيش حاجة عليك للملاك دلوقتي.</div>'}
+      ${N.length ? `<div class="sec-h"><h2>حجوزاتهم لسه جاية</h2></div><div class="rp-l">${N.map(card).join('')}</div>` : ''}
+      ${D.length ? `<details class="ac-d"><summary>حسابات خلصت (${num(D.length)})</summary><div class="t-c sh-l">${D.map((b) => row(b).replace('<small>', `<small>${esc(nameOf(b))} · `)).join('')}</div></details>` : ''}`;
+  };
+  main.innerHTML = '<div id="ac-b"></div>'; draw();
+  main.querySelector('#ac-b').onclick = async (e) => {
+    const p = e.target.closest('[data-pay]'); if (p) { const g = G[p.dataset.pay]; if (await payOwner(g.name, g.open)) draw(); return; }
+    const w = e.target.closest('[data-msg]'); if (w) { const g = G[w.dataset.msg]; const l = g.now.filter((b) => ownLeft(b)); ownerMsgBox(accountText(l.map((b) => ({ code: code(b), unit: O.get(b.chalet_id)?.unit_no, check_in: b.check_in, check_out: b.check_out, rent: Math.max(Number(b.rent_total) - Number(b.my_commission), 0), hk: ownHk(b), given: ownGiven(b), left: ownLeft(b) }))), g.phone, 'حساب المالك'); return; }
+    const r = e.target.closest('[data-b]'); if (!r) return; const b = all.find((x) => x.id === Number(r.dataset.b)); const nb = hasCm(b) ? await askGiven(b) : await askCm(b); if (nb) { Object.assign(b, nb); draw(); }
+  };
+}
+
 // ---------- الجرد ----------
 async function reportView() {
   const main = shell('report', '<div class="skeleton" style="min-height:300px"></div>');
@@ -3260,6 +3320,7 @@ async function route() {
   if (h === '#/ledger') return ledgerView();
   if ((m = h.match(/^#\/ledger\/(new|\d+)$/))) return ledgerForm(m[1] === 'new' ? null : Number(m[1]));
   if (h === '#/report') return reportView();
+  if (h === '#/accounts') return accountsView();
   if (h === '#/stats') return statsView();
   if (h.startsWith('#/calendar')) return calendarView();
   if (h === '#/owners') return ownersView();
