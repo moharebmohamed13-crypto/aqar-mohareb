@@ -43,7 +43,9 @@ function confirmBox(title, text, yes = 'حذف') {
 function fail(e, msg = 'حصلت مشكلة، جرّب تاني') {
   console.error(e);
   let m = msg;
-  if (e?.code === '23505') m = 'فيه عنصر تاني بنفس الكود أو الاسم';
+  if (e?.message?.includes('LOCKED')) m = 'الحساب مقفول، وما اتغيرش حاجة';
+  else if (e?.message?.includes('HAS_MONEY')) m = 'الحجز ده فيه فلوس. الغيه، واقفل فلوسه من «حساب الملاك» الأول';
+  else if (e?.code === '23505') m = 'فيه عنصر تاني بنفس الكود أو الاسم';
   else if (e?.message?.includes('row-level security')) m = 'مش مسموح — الحساب ده مش أدمن';
   toast(m, true);
 }
@@ -1622,7 +1624,7 @@ async function requestsView(open, ref) {
       const r0 = rows.find((x) => x.id === id);
       const v = await depositBox(r0.arb || nightDeposit(r0.chalets, r0.check_in, r0.check_out), `${esc(r0.name)} · ${esc(r0.chalets?.code || '')}`);
       if (!v || v.by === 'no') return;
-      const { error } = await sb.from('bookings').update({ arboun: Number(v.f.arb.value || 0) }).eq('id', bk(r0).id);
+      const { error } = await upB(bk(r0).id, { arboun: Number(v.f.arb.value || 0) });
       if (error) return fail(error);
       toast('العربون اتسجل في الشيت'); await askCmFor('id', bk(r0).id);
     } else if (e.target.closest('[data-reopen]')) {
@@ -2515,12 +2517,18 @@ const remainingOf = (b) => { if (isPaid(b)) return 0; const m = Math.max(Number(
 const hasCm = (b) => !!b.commission_set;
 const netOf = (b) => (hasCm(b) ? Number(b.my_commission) - Number(b.broker_commission) : 0);
 // ---------- فلوس المالك: الفلوس كلها بتتستلم عند محارب، وهو بيبعت للمالك حقه. العربون نفسه ما بيتغيرش، بنسجل بس اتبعت منه كام ----------
-let HK = new Map(); // الهاوس كيبنج بتاع مين: true = محارب، false = المالك، null = لسه ما اتحددش (بيتحسب للمالك)
-const loadHK = async () => { const { data } = await sb.from('owner_links').select('chalet_id, hk_mine'); if (data) HK = new Map(data.map((x) => [x.chalet_id, x.hk_mine ?? null])); };
-const ownHk = (b) => (HK.get(b.chalet_id) === true ? 0 : Number(b.housekeeping) || 0);
+// الهاوس كيبنج بتاع مين: متثبت جوه الحجز نفسه (hk_mine)، فتغييره في الشاليه ما يلمسش الحسابات القديمة. فاضي = لسه ما اتحددش (بيتحسب للمالك)
+const ownHk = (b) => (b.hk_mine === true ? 0 : Number(b.housekeeping) || 0);
+const hkAsk = (b) => b.hk_mine == null && !!b.chalet_id && Number(b.housekeeping) > 0;
+// أي تعديل في فلوس حجز. الحساب الخالص مقفول من قاعدة البيانات، وبيطلب تأكيد
+const upB = async (id, patch) => { const go = (x) => sb.from('bookings').update(x).eq('id', id).select().single(); let r = await go(patch);
+  if (r.error?.message?.includes('LOCKED') && await confirmBox('الحساب ده خلص ومقفول', 'التعديل هيغيّر حساب متقفل مع المالك. القديم والجديد هيتسجلوا في سجل الحجز.', 'عدّل برضه')) r = await go({ ...patch, unlocked_at: new Date().toISOString() });
+  return r; };
 const ownDue = (b) => Math.max(Number(b.rent_total) - Number(b.my_commission), 0) + ownHk(b);
 const ownGiven = (b) => Number(b.owner_given) || 0;
 const ownLeft = (b) => (b.owner_settled || !hasCm(b) ? 0 : Math.max(ownDue(b) - ownGiven(b), 0));
+// ملغي ولسه فيه فلوس وصلت أو اتدفعت للمالك، ومحارب لسه ما قفلوش
+const cxMoney = (b) => b.status === 'cancelled' && b.source !== 'أرشيف' && !b.cancel_closed_at && (Number(b.arboun) > 0 || Number(b.owner_given) > 0 || b.paid_full || !!b.delivered_at);
 const coming = (b) => b.check_in > todayISO();
 const depMine = (b) => (coming(b) && !b.owner_settled ? Math.max(Number(b.arboun) - ownGiven(b), 0) : 0);
 const depOwner = (b) => (coming(b) ? Math.min(Number(b.arboun), ownGiven(b)) : 0);
@@ -2532,7 +2540,7 @@ const ownState = (b) => { const g = ownGiven(b), a = Number(b.arboun);
   if (!hasCm(b)) return ['حساب المالك', null, 'سجّل'];
   return ownLeft(b) ? ['فاضل للمالك', ownLeft(b), 'سجّل الدفع'] : ['المالك استلم حسابه', g, 'عدّل']; };
 const askGiven = (b) => new Promise((res) => {
-  const d = document.createElement('dialog'); d.className = 'olink-dlg sh-d cm-d own-pay'; let out = null; const a = Number(b.arboun) || 0; const hk = Number(b.housekeeping) || 0; const ask = hk > 0 && b.chalet_id && HK.get(b.chalet_id) == null; let pick = null;
+  const d = document.createElement('dialog'); d.className = 'olink-dlg sh-d cm-d own-pay'; let out = null; const a = Number(b.arboun) || 0; const hk = Number(b.housekeeping) || 0; const ask = hkAsk(b); let pick = null;
   d.innerHTML = `<form novalidate><div class="sh-dh"><b>بعت كام للمالك؟</b></div><p>${esc(b.tenant || 'عميل')} · ${esc((b.chalet_label || '').split(' · ')[0])} · ${dstr(b.check_in)}</p>
     ${ask ? `<div class="op-hk"><span>الهاوس كيبنج في الشاليه ده (${LM(hk)}) لمين؟</span><div class="op-q"><button type="button" data-hk="1" aria-pressed="false">ليك</button><button type="button" data-hk="0" aria-pressed="false">للمالك</button></div></div>` : ''}
     <div class="op-q">${a ? `<button type="button" data-q="a">العربون بس</button>` : ''}${hasCm(b) ? '<button type="button" data-q="d">حقه كله</button>' : ''}<button type="button" data-q="0">ولا حاجة</button></div>
@@ -2550,31 +2558,33 @@ const askGiven = (b) => new Promise((res) => {
   f.onsubmit = async (e) => { e.preventDefault(); const g = f.g.value === '' ? NaN : Number(f.g.value);
     if (!(g >= 0)) { er.textContent = 'اكتب المبلغ'; return f.g.focus(); } if (g > top()) { er.textContent = `أكبر من ${hasCm(b) ? 'حق المالك' : 'إجمالي الحجز'} (${LM(top())})`; return f.g.focus(); }
     const bt = f.querySelector('.btn-dark'); bt.disabled = true; const bad = () => { bt.disabled = false; er.textContent = 'ما اتحفظش، جرّب تاني'; };
-    if (pick !== null) { const { error } = await saveOwner(b.chalet_id, { hk_mine: pick }); if (error) return bad(); HK.set(b.chalet_id, pick); }
-    const { data, error } = await sb.from('bookings').update({ owner_given: g, owner_given_at: g ? new Date().toISOString() : null }).eq('id', b.id).select().single();
+    if (pick !== null) { const { error } = await saveOwner(b.chalet_id, { hk_mine: pick }); if (error) return bad(); b.hk_mine = pick; }
+    const { data, error } = await upB(b.id, { owner_given: g, owner_given_at: g ? new Date().toISOString() : null });
     if (error) return bad(); out = data; toast('اتسجل'); d.close(); };
   d.onclose = () => { d.remove(); res(out); }; d.showModal();
 });
 const noCm = (l) => l.filter((b) => b.status === 'active' && !hasCm(b)).length;
 const cmNote = (l, ok) => { const n = noCm(l); return n ? `${num(n)} حجز من غير عمولة` : ok; };
 // خانة العمولة لوحدها: بتفتح قدامه على طول من أي مكان. بترجّع الحجز بعد الحفظ، أو null لو قفلها
+const hkQ = (b) => `<div class="op-hk"><span>الهاوس كيبنج في الشاليه ده (${LM(b.housekeeping)}) لمين؟</span><div class="op-q"><button type="button" data-hk="1" aria-pressed="false">ليك</button><button type="button" data-hk="0" aria-pressed="false">للمالك</button></div></div>`;
 const askCm = (b, title = 'عمولتك كام؟') => new Promise((res) => {
   const d = document.createElement('dialog'); d.className = 'olink-dlg sh-d cm-d'; let out = null; const rent = Number(b.rent_total) || 0;
   d.innerHTML = `<form><div class="sh-dh"><b>${title}</b></div><p>${esc(b.tenant || 'عميل')} · ${esc((b.chalet_label || '').split(' · ')[0])} · ${dstr(b.check_in)}<br>الإيجار ${LM(rent)}</p>
-    <div data-cmx></div><p class="cm-e" role="alert"></p>
+    <div data-cmx></div>${hkAsk(b) ? hkQ(b) : ''}<p class="cm-e" role="alert"></p>
     <div class="olink-act"><button class="btn btn-dark">احفظ</button><button class="btn" type="button" data-x>بعدين</button></div></form>`;
   document.body.append(d); const f = d.querySelector('form'); const er = d.querySelector('.cm-e'); const nt = Number(b.nights) || nights(b.check_in, b.check_out);
   const cx = commBox(d.querySelector('[data-cmx]'), { rent: () => rent, nights: () => nt, cur: hasCm(b) ? b.my_commission : null, onchange: () => { er.textContent = ''; } });
   if (!hasCm(b)) commHint(sb, { chalet: b.chalet_id, from: b.check_in, to: b.check_out, rent }).then(cx.suggest);
   f.onsubmit = async (e) => { e.preventDefault(); const r = cx.read(); if (r.err) { er.textContent = r.err; return cx.focus(); }
-    const bt = f.querySelector('.btn-dark'); bt.disabled = true; const { data, error } = await sb.from('bookings').update({ my_commission: r.v, commission_set: true }).eq('id', b.id).select().single();
+    if (hkAsk(b) && hk === null) { er.textContent = 'حدد الهاوس كيبنج لمين'; return; }
+    const bt = f.querySelector('.btn-dark'); bt.disabled = true; if (hk !== null) { const { error: e1 } = await saveOwner(b.chalet_id, { hk_mine: hk }); if (e1) { bt.disabled = false; er.textContent = 'ما اتحفظتش، جرّب تاني'; return; } }
+    const { data, error } = await upB(b.id, { my_commission: r.v, commission_set: true });
     if (error) { bt.disabled = false; er.textContent = 'ما اتحفظتش، جرّب تاني'; return; } out = data || b; toast('العمولة اتحفظت'); d.close(); };
-  d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) d.close(); }; d.onclose = () => { d.remove(); res(out); };
+  let hk = null; d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.close(); const h = e.target.closest('[data-hk]'); if (h) { hk = h.dataset.hk === '1'; er.textContent = ''; d.querySelectorAll('[data-hk]').forEach((x) => x.setAttribute('aria-pressed', x === h)); } }; d.onclose = () => { d.remove(); res(out); };
   d.showModal(); cx.focus();
 });
 // رسالة صاحب الشاليه: لو العمولة لسه ما اتحددتش يسأله عليها الأول، عشان الحساب يطلع صح
 const sendOwner = async (id, saved = () => {}, sent = () => {}) => {
-  await loadHK();
   let { data: b, error } = await sb.from('bookings').select('*').eq('id', id).single(); if (error || !b) return fail(error || new Error('booking'));
   if (!hasCm(b)) { b = await askCm(b, 'حدد عمولتك الأول'); if (!b) return; saved(b); }
   let { data: o } = b.chalet_id ? await sb.from('owner_links').select('owner_name, owner_title, owner_phone, unit_no, ask_brief').eq('chalet_id', b.chalet_id).maybeSingle() : { data: null };
@@ -2596,7 +2606,7 @@ const askCmFor = async (col, val) => { const { data } = await sb.from('bookings'
 const SOURCES = ['الموقع', 'واتساب', 'فيسبوك', 'انستجرام', 'تيك توك', 'بروكر', 'عميل قديم', 'تاني'];
 const PAYS = ['إنستاباي', 'كاش', 'فودافون كاش', 'تحويل بنكي'];
 async function loadBookings() {
-  const [{ data, error }] = await Promise.all([sb.from('bookings').select('*').order('check_in', { ascending: false }).limit(2000), loadHK()]);
+  const [{ data, error }] = await Promise.all([sb.from('bookings').select('*').order('check_in', { ascending: false }).limit(2000)]);
   if (error) { fail(error); return []; }
   return data;
 }
@@ -2706,7 +2716,7 @@ async function todayView() {
     const bt = e.target.closest('[data-dl]'); if (!bt) return; const b = act.find((x) => x.id === Number(bt.dataset.id)); const k = bt.dataset.dl; let nb = null;
     if (k === 'ok') nb = await askDlv(b);
     else { if (!(await (k === 'undo' ? confirmBox('تتراجع عن التسليم؟', `${b.tenant || 'العميل'} هيرجع في اللي لسه ما اتسلمش، والمبلغ هيرجع عليه.`, 'تراجع') : confirmBox('الباقي وصل؟', `استلمت ${LM(leftOf(b))} من ${b.tenant || 'العميل'}.`, 'أيوه، وصل')))) return;
-      bt.disabled = true; const { data, error } = await sb.from('bookings').update(k === 'undo' ? { delivered_at: null, arrive_left: null } : { arrive_left: 0 }).eq('id', b.id).select().single(); if (error) { bt.disabled = false; return fail(error); } nb = data; toast('اتسجل'); }
+      bt.disabled = true; const { data, error } = await upB(b.id, k === 'undo' ? { delivered_at: null, arrive_left: null } : { arrive_left: 0 }); if (error) { bt.disabled = false; return fail(error); } nb = data; toast('اتسجل'); }
     if (!nb) return; Object.assign(b, nb); $('#dlv', main).innerHTML = dlvHtml(dlvList(act, t), CH, t, TM); $('#t-mny', main).innerHTML = mny(); };
   $$('[data-sm]', main).forEach((a) => { a.onclick = (e) => { e.preventDefault(); const x = due[Number(a.dataset.sm)]; let ok = false;
     openSum(x.k, x.list, x.name, async () => { const { error } = await sb.from('owner_summary_sent').upsert({ chalet_key: x.k, period: x.id }); if (error) return fail(error); ok = true; }).then(() => { const d = $('.omx'); if (d) d.addEventListener('close', () => setTimeout(async () => { if (!ok) return; const y = scrollY; await todayView(); scrollTo(0, y); }, 250)); }); }; });
@@ -2901,7 +2911,7 @@ async function ledgerView() {
     else if (k === 'tenant') { if (!v.trim()) { inp.value = b.tenant; return toast('اسم المستأجر مينفعش يبقى فاضي', true); } patch = { tenant: v.trim() }; }
     else patch = { [k]: sOrNull(v) };
     inp.classList.add('saving');
-    const { data: nb, error } = await sb.from('bookings').update(patch).eq('id', id).select().single();
+    const { data: nb, error } = await upB(id, patch);
     inp.classList.remove('saving');
     if (error) { inp.value = b[k] ?? ''; return fail(error); }
     Object.assign(b, nb); paint(tr, b); inp.classList.add('saved'); setTimeout(() => inp.classList.remove('saved'), 900);
@@ -2913,7 +2923,7 @@ async function ledgerView() {
   main.addEventListener('click', (e) => { if (e.target.matches('.dt input')) { try { e.target.showPicker(); } catch { /* */ } } });
   const refit = () => (main.isConnected && $('#l-body') ? fit() : removeEventListener('resize', refit)); addEventListener('resize', refit); document.fonts?.ready.then(refit);
   // مسح الملغي نهائي: من الشيت بس، وما بيلمسش الحجوزات الشغالة ولا التقويم
-  const wipe = async (l) => { l = l.filter((b) => b.status === 'cancelled'); if (!l.length) return false;
+  const wipe = async (l) => { l = l.filter((b) => b.status === 'cancelled'); const mn = l.filter(cxMoney).length; l = l.filter((b) => !cxMoney(b)); if (!l.length) { if (mn) toast('الملغي ده لسه فيه فلوس. اقفلها من «حساب الملاك» الأول', true); return false; }
     if (!(await confirmBox(l.length > 1 ? `مسح ${num(l.length)} حجز ملغي؟` : 'مسح الحجز الملغي؟', l.length > 1 ? 'هيتمسحوا نهائي ومش هترجعهم. لو محتاجهم، نزّل نسخة إكسل الأول.' : `حجز «${l[0].tenant || 'عميل'}» هيتمسح نهائي ومش هترجعه.`, 'امسح نهائي'))) return false;
     const { data, error } = await sb.from('bookings').delete().in('id', l.map((b) => b.id)).eq('status', 'cancelled').select('id'); if (error) { fail(error); return false; }
     const gone = new Set((data || []).map((x) => x.id)); rows = rows.filter((b) => !gone.has(b.id)); toast(`اتمسح ${num(gone.size)} حجز`);
@@ -3025,6 +3035,7 @@ async function ledgerForm(id) {
             ${nIn('weekday_nights', 'ليالي عادية', b.weekday_nights)}${nIn('weekday_price', 'سعر الليلة العادية', b.weekday_price)}
             ${nIn('weekend_nights', 'ليالي خميس وجمعة', b.weekend_nights)}${nIn('weekend_price', 'سعر ليلة الخميس والجمعة', b.weekend_price)}
             ${nIn('rent_total', 'المبلغ الإجمالي', b.rent_total)}${nIn('housekeeping', 'هاوس كيبنج', b.housekeeping)}
+            <label class="field">الهاوس لمين؟<select name="hk_mine"><option value="">زي المتسجل في الشاليه</option><option value="0"${b.hk_mine === false ? ' selected' : ''}>للمالك</option><option value="1"${b.hk_mine === true ? ' selected' : ''}>ليك</option></select></label>
           </div>
           <p class="hint" style="margin:0">الليالي والإجمالي بيتحسبوا لوحدهم من التواريخ وسعر الشاليه.</p></section>
         <section class="box"><h2>عمولتك في الحجز ده</h2><input type="hidden" name="my_commission" value="${hasCm(b) ? Number(b.my_commission) : ''}"><div id="l-cm"></div></section>
@@ -3049,6 +3060,7 @@ async function ledgerForm(id) {
       <aside class="col-side">
         <section class="box"><h2>الحساب</h2><div class="l-sum" id="l-sum"></div>
           <button class="btn btn-dark btn-block" type="submit">${id ? 'حفظ التعديل' : 'سجّل الحجز'}</button>
+          ${id && b.source !== 'أرشيف' ? '<button class="btn btn-outline btn-block" type="button" id="l-log">سجل الفلوس والتعديلات</button>' : ''}
           ${id ? `<button class="btn btn-outline btn-block" type="button" id="l-status">${b.status === 'cancelled' ? 'رجّع الحجز' : 'إلغاء الحجز'}</button>
           ${b.request_id ? '' : '<button class="linklike" type="button" id="l-del" style="color:#9B3B2E;background:none;border:0;cursor:pointer;font:inherit">مسح الحجز نهائي</button>'}` : ''}
         </section>
@@ -3113,7 +3125,7 @@ async function ledgerForm(id) {
     const row = {
       chalet_id: f.chalet_id.value || null, chalet_label: sOrNull(f.chalet_label.value), tenant: f.tenant.value.trim(), phone: sOrNull(f.phone.value), guests: nOrNull(f.guests.value),
       check_in: f.check_in.value, check_out: f.check_out.value, weekday_nights: V('weekday_nights'), weekday_price: V('weekday_price'), weekend_nights: V('weekend_nights'), weekend_price: V('weekend_price'),
-      rent_total: V('rent_total'), housekeeping: V('housekeeping'), arboun: V('arboun'), paid_full: f.paid_full.checked, ...(f.paid_full.checked && !b.paid_full && b.delivered_at ? { arrive_left: 0 } : {}), security: V('security'), security_returned: f.security_returned.checked,
+      rent_total: V('rent_total'), housekeeping: V('housekeeping'), ...(f.hk_mine.value ? { hk_mine: f.hk_mine.value === '1' } : {}), arboun: V('arboun'), paid_full: f.paid_full.checked, ...(f.paid_full.checked && !b.paid_full && b.delivered_at ? { arrive_left: 0 } : {}), security: V('security'), security_returned: f.security_returned.checked,
       payment_method: f.payment_method.value, source: f.source.value, broker: sOrNull(f.broker.value), broker_commission: V('broker_commission'), owner: sOrNull(f.owner.value), my_commission: V('my_commission'), commission_set: f.my_commission.value !== '',
       notes: sOrNull(f.notes.value), booked_at: f.booked_at.value || todayISO(),
     };
@@ -3130,15 +3142,16 @@ async function ledgerForm(id) {
       }
     }
     f.classList.add('busy');
-    const { error } = id ? await sb.from('bookings').update(row).eq('id', id) : await sb.from('bookings').insert(row);
+    const { error } = id ? await upB(id, row) : await sb.from('bookings').insert(row);
     f.classList.remove('busy');
     if (error) return fail(error);
     toast(id ? 'اتحفظ التعديل' : 'اتسجل الحجز');
     location.hash = '#/ledger';
   };
+  if ($('#l-log')) $('#l-log').onclick = () => bookingLog(b);
   if ($('#l-status')) $('#l-status').onclick = async () => {
     const to = b.status === 'cancelled' ? 'active' : 'cancelled';
-    if (to === 'cancelled' && !(await confirmBox('إلغاء الحجز؟', 'هيفضل في الشيت بس مش هيتحسب في الجرد.', 'إلغاء الحجز'))) return;
+    if (to === 'cancelled' && !(await confirmBox('إلغاء الحجز؟', Number(b.arboun) || ownGiven(b) ? 'الحجز ده فيه فلوس. هتلاقيه في «حساب الملاك» تحت «ملغي وفيه فلوس» لحد ما تقفله.' : 'هيفضل في الشيت بس مش هيتحسب في الجرد.', 'إلغاء الحجز'))) return;
     const { error } = await sb.from('bookings').update({ status: to }).eq('id', id);
     if (error) return fail(error);
     toast(to === 'cancelled' ? 'الحجز اتلغى' : 'الحجز رجع'); ledgerForm(id);
@@ -3156,15 +3169,16 @@ async function ledgerForm(id) {
 const payOwner = (name, list) => new Promise((res) => {
   const d = document.createElement('dialog'); d.className = 'olink-dlg sh-d cm-d own-pay'; let out = null; const pick = new Map();
   const L = list.filter(hasCm).sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id); const code = (b) => (b.chalet_label || '').split(' · ')[0];
-  const ask = [...new Map(L.filter((b) => b.chalet_id && Number(b.housekeeping) > 0 && HK.get(b.chalet_id) == null).map((b) => [b.chalet_id, b])).values()];
-  const left = (b) => Math.max(Number(b.rent_total) - Number(b.my_commission), 0) + (pick.get(b.chalet_id) === true ? 0 : ownHk(b)) - ownGiven(b); const lf = (b) => Math.max(left(b), 0);
+  const ask = [...new Map(L.filter(hkAsk).map((b) => [b.chalet_id, b])).values()];
+  const left = (b) => Math.max(Number(b.rent_total) - Number(b.my_commission), 0) + (b.hk_mine == null && pick.get(b.chalet_id) === true ? 0 : ownHk(b)) - ownGiven(b); const lf = (b) => Math.max(left(b), 0);
   const now = () => L.filter((b) => !coming(b)).reduce((s, b) => s + lf(b), 0); const max = () => L.reduce((s, b) => s + lf(b), 0);
   d.innerHTML = `<form novalidate><div class="sh-dh"><b>سجّل دفعة</b></div><p>${esc(name)}</p>
     ${ask.map((b) => `<div class="op-hk"><span>الهاوس كيبنج في ${esc(code(b))} (${LM(b.housekeeping)}) لمين؟</span><div class="op-q"><button type="button" data-hk="1" data-c="${b.chalet_id}" aria-pressed="false">ليك</button><button type="button" data-hk="0" data-c="${b.chalet_id}" aria-pressed="false">للمالك</button></div></div>`).join('')}
     <label class="field">بعتله كام؟<input name="g" type="number" inputmode="numeric" min="0" step="1" value="${now() || ''}"></label>
+    <label class="field">طريقة الدفع<select name="m">${PAYS.map((x) => `<option>${x}</option>`).join('')}</select></label>
     <div class="sh-r" data-sum></div><p class="cm-e" role="alert"></p>
     <div class="olink-act"><button class="btn btn-dark">احفظ</button><button class="btn" type="button" data-x>رجوع</button></div></form>`;
-  document.body.append(d); const f = d.querySelector('form'); const er = d.querySelector('.cm-e'); let typed = false;
+  document.body.append(d); const f = d.querySelector('form'); const er = d.querySelector('.cm-e'); let typed = false; let key = '', kv = '';
   const split = (g) => { const r = []; for (const b of L) { const x = Math.min(g, lf(b)); if (x > 0) { r.push([b, x]); g -= x; } } return r; };
   const calc = () => { er.textContent = ''; const g = Number(f.g.value) || 0; const r = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`; const sp = split(g);
     d.querySelector('[data-sum]').innerHTML = (L.length > 1 ? sp.map(([b, x]) => r(`${esc(code(b))} · ${dstr(b.check_in)}`, LM(x))).join('') : '') + r('فاضل له بعدها', LM(Math.max((now() || max()) - g, 0))); };
@@ -3174,41 +3188,101 @@ const payOwner = (name, list) => new Promise((res) => {
   f.onsubmit = async (e) => { e.preventDefault(); const g = Number(f.g.value) || 0;
     if (!(g > 0)) { er.textContent = 'اكتب المبلغ'; return f.g.focus(); } if (g > max()) { er.textContent = `أكبر من اللي فاضل له (${LM(max())})`; return f.g.focus(); }
     const bt = f.querySelector('.btn-dark'); bt.disabled = true; const bad = (t) => { bt.disabled = false; er.textContent = t; };
-    for (const [c, v] of pick) { const { error } = await saveOwner(c, { hk_mine: v }); if (error) return bad('ما اتحفظش، جرّب تاني'); HK.set(c, v); }
-    // لو النت قطع في النص، اللي اتسجل بيتخصم من المبلغ عشان ما يتسجلش مرتين
-    let rest = g; for (const [b, x] of split(g)) { const { data, error } = await sb.from('bookings').update({ owner_given: ownGiven(b) + x, owner_given_at: new Date().toISOString() }).eq('id', b.id).select().single();
-      if (error) { out = rest < g || null; f.g.value = rest; calc(); return bad(rest < g ? `اتسجل ${LM(g - rest)} بس. دوس احفظ تاني للباقي` : 'ما اتحفظش، جرّب تاني'); } Object.assign(b, data); rest -= x; }
+    for (const [c, v] of pick) { const { error } = await saveOwner(c, { hk_mine: v }); if (error) return bad('ما اتحفظش، جرّب تاني'); }
+    // نفس الدفعة ليها رقم واحد: لو النت قطع وداس تاني ما تتسجلش مرتين. والدفعة كلها تتسجل أو ما تتسجلش
+    const it = split(g).map(([b, x]) => ({ id: b.id, amount: x })); const sg = JSON.stringify([it, f.m.value]); if (sg !== kv) { kv = sg; key = crypto.randomUUID(); }
+    const { error } = await sb.rpc('pay_owner', { p_items: it, p_method: f.m.value, p_batch: key });
+    if (error) { console.error(error); return bad(error.message?.includes('over') ? 'المبلغ أكبر من الفاضل له. اقفل وافتح الصفحة تاني' : 'مش متأكدين إنها اتسجلت. دوس احفظ تاني، ومش هتتكرر'); }
     out = true; toast('الدفعة اتسجلت'); d.close(); };
   d.onclose = () => { d.remove(); res(out); }; d.showModal();
 });
 async function accountsView() {
   const main = shell('accounts', '<div class="skeleton" style="min-height:300px"></div>');
-  const [books, { data: ol }] = await Promise.all([loadBookings(), sb.from('owner_links').select('chalet_id, owner_name, owner_phone, unit_no')]);
-  const O = new Map((ol || []).map((x) => [x.chalet_id, x])); const all = books.filter((b) => b.status === 'active' && !b.owner_settled); const code = (b) => (b.chalet_label || '').split(' · ')[0];
+  let books, NET; const lim = addDays(todayISO(), -60);
+  const load = async () => { const b0 = await loadBookings(); const ids = b0.filter((b) => b.source !== 'أرشيف' && (b.check_out >= lim || cxMoney(b))).map((b) => b.id); const { data, error } = ids.length ? await sb.from('payments').select('booking_id, amount').eq('side', 'client').is('voided_at', null).in('booking_id', ids) : { data: [] };
+    books = b0; NET = new Map(error ? [] : ids.map((i) => [i, 0])); (data || []).forEach((p) => NET.set(p.booking_id, (NET.get(p.booking_id) || 0) + Number(p.amount))); };
+  const [, { data: ol }] = await Promise.all([load(), sb.from('owner_links').select('chalet_id, owner_name, owner_phone, unit_no')]);
+  const O = new Map((ol || []).map((x) => [x.chalet_id, x])); let all = []; const code = (b) => (b.chalet_label || '').split(' · ')[0];
   const nameOf = (b) => O.get(b.chalet_id)?.owner_name || b.owner || ''; const phoneOf = (b) => plainPhone(O.get(b.chalet_id)?.owner_phone || '');
   const S = (l, f) => l.reduce((s, b) => s + f(b), 0); const isDone = (b) => hasCm(b) && !ownLeft(b); let G = [];
   const draw = () => {
+    all = books.filter((b) => b.status === 'active' && !b.owner_settled); const RV = all.map((b) => [b, issuesOf(b, NET.get(b.id))]).filter(([, i]) => i.length); const CX = books.filter(cxMoney);
     const m = new Map(); all.slice().sort((a, b) => a.check_in.localeCompare(b.check_in) || a.id - b.id).forEach((b) => { const k = phoneOf(b) || plain(nameOf(b)) || `c${b.chalet_id || b.chalet_label}`; if (!m.has(k)) m.set(k, []); m.get(k).push(b); });
-    G = [...m.values()].map((l) => { const open = l.filter((b) => !isDone(b)); const now = open.filter((b) => !coming(b)); return { name: nameOf(l[0]) || `مالك ${code(l[0])}`, phone: phoneOf(l[0]), open, now, next: open.filter(coming), left: S(now, ownLeft) }; });
+    G = [...m.values()].map((l) => { const open = l.filter((b) => !isDone(b)); const now = open.filter((b) => !coming(b)); return { all: l, name: nameOf(l[0]) || `مالك ${code(l[0])}`, phone: phoneOf(l[0]), open, now, next: open.filter(coming), left: S(now, ownLeft) }; });
     const row = (b) => { const st = ownState(b); const c = !hasCm(b) ? ['d', 'حدد عمولتك'] : isDone(b) ? ['g', 'خلص'] : !coming(b) ? ['r', `فاضل ${LM(ownLeft(b))}`] : st ? [depMine(b) ? 's' : 'g', `${st[0]} ${LM(st[1])}`] : ['n', 'لسه جاي'];
       return `<button type="button" class="tk" data-b="${b.id}"><span class="tk-x"><b>${esc(code(b))}</b><small>${dstr(b.check_in)} لـ ${dstr(b.check_out)} · ${esc(b.tenant || 'عميل')}</small>${hasCm(b) ? `<small>حقه ${LM(ownDue(b))} · دفعتله ${LM(ownGiven(b))}</small>` : ''}</span><span class="ch ${c[0]}">${c[1]}</span></button>`; };
     const card = (g) => { const l = g.now.length ? g.now : g.next; const cell = (t, v) => `<span><small>${t}</small>${LM(v)}</span>`;
       return `<article class="t-c rp-c ac"><b>${esc(g.name)}</b><div>${cell('حقه', S(l.filter(hasCm), ownDue))}${cell('دفعتله', S(l.filter(hasCm), ownGiven))}${cell('فاضل له', S(l, ownLeft))}</div>
         <section class="sh-l">${[...g.now, ...g.next].map(row).join('')}</section>
-        <footer>${g.open.some(hasCm) ? `<button class="btn btn-dark" type="button" data-pay="${G.indexOf(g)}">سجّل دفعة</button>` : ''}${g.left ? `<button class="btn btn-outline" type="button" data-msg="${G.indexOf(g)}">ابعتله حسابه</button>` : ''}</footer></article>`; };
+        <footer>${g.open.some(hasCm) ? `<button class="btn btn-dark" type="button" data-pay="${G.indexOf(g)}">سجّل دفعة</button>` : ''}${g.left ? `<button class="btn btn-outline" type="button" data-msg="${G.indexOf(g)}">ابعتله حسابه</button>` : ''}</footer>${g.all.some(ownGiven) ? `<button class="linklike ac-lg" type="button" data-log="${G.indexOf(g)}">سجل دفعاته</button>` : ''}</article>`; };
     const A = G.filter((g) => g.now.length).sort((a, b) => b.left - a.left); const N = G.filter((g) => !g.now.length && g.next.length); const D = all.filter(isDone).sort((a, b) => b.check_in.localeCompare(a.check_in)); const un = all.filter((b) => !coming(b) && !hasCm(b)).length;
     main.querySelector('#ac-b').innerHTML = `<div class="kpis"><div class="kpi wide one"><div><span>عليك للملاك دلوقتي</span><b>${LM(S(all, oweOwner))}</b><small>عملاء وصلوا ولسه ما بعتش باقي حق المالك${un ? ` · ${num(un)} حجز من غير عمولة` : ''}</small></div></div></div>
+      ${RV.length ? `<div class="sec-h"><h2>محتاج مراجعة</h2></div><div class="t-c ac-r">${RV.map(([b, i]) => `<div class="lg"><a href="#/ledger/${b.id}"><b>${esc(b.tenant || 'عميل')} · ${esc(code(b))}</b>${i.map((x) => `<small>${x[1]}</small>`).join('')}</a>${i.some((x) => x[2]) ? `<button class="linklike" type="button" data-ok="${b.id}">الرقم صح</button>` : ''}</div>`).join('')}</div>` : ''}
+      ${CX.length ? `<div class="sec-h"><h2>ملغي وفيه فلوس</h2></div><div class="t-c sh-l">${CX.map((b) => `<button type="button" class="tk" data-cx="${b.id}"><span class="tk-x"><b>${esc(b.tenant || 'عميل')}</b><small>${esc(code(b))} · ${dstr(b.check_in)}</small><small>وصلك ${LM(NET.get(b.id) || 0)} · وصل للمالك ${LM(ownGiven(b))}</small></span><span class="ch r">اقفله</span></button>`).join('')}</div>` : ''}
       ${A.length ? `<div class="sec-h"><h2>فاضل لهم</h2></div><div class="rp-l">${A.map(card).join('')}</div>` : '<div class="empty">مفيش حاجة عليك للملاك دلوقتي.</div>'}
       ${N.length ? `<div class="sec-h"><h2>حجوزاتهم لسه جاية</h2></div><div class="rp-l">${N.map(card).join('')}</div>` : ''}
       ${D.length ? `<details class="ac-d"><summary>حسابات خلصت (${num(D.length)})</summary><div class="t-c sh-l">${D.map((b) => row(b).replace('<small>', `<small>${esc(nameOf(b))} · `)).join('')}</div></details>` : ''}`;
   };
   main.innerHTML = '<div id="ac-b"></div>'; draw();
   main.querySelector('#ac-b').onclick = async (e) => {
-    const p = e.target.closest('[data-pay]'); if (p) { const g = G[p.dataset.pay]; if (await payOwner(g.name, g.open)) draw(); return; }
+    const p = e.target.closest('[data-pay]'); if (p) { const g = G[p.dataset.pay]; if (await payOwner(g.name, g.open)) { await load(); draw(); } return; }
+    const lg = e.target.closest('[data-log]'); if (lg) { const g = G[lg.dataset.log]; const ids = g.all.map((b) => b.id); if (await logBox(`دفعات ${esc(g.name)}`, async () => { const { data, error } = await sb.from('payments').select('*').eq('side', 'owner').in('booking_id', ids).order('paid_at', { ascending: false }).order('id', { ascending: false }); return error ? { error } : { pays: data, html: payRows(data, (p) => { const b = g.all.find((x) => x.id === p.booking_id); return b ? `${code(b)} (${dstr(b.check_in)})` : ''; }) }; })) { await load(); draw(); } return; }
+    const cx = e.target.closest('[data-cx]'); if (cx) { const b = books.find((x) => x.id === Number(cx.dataset.cx)); if (await askCx(b, NET.get(b.id) || 0)) { await load(); draw(); } return; }
+    const ok = e.target.closest('[data-ok]'); if (ok) { const b = all.find((x) => x.id === Number(ok.dataset.ok)); const i = issuesOf(b, NET.get(b.id)).filter((x) => x[2]); if (!(await confirmBox('راجعت الرقم وهو صح؟', i.map((x) => x[1]).join('\n'), 'أيوه، صح'))) return; const v = [b.review_ok, ...i.map((x) => x[0])].filter(Boolean).join('|'); const { error } = await sb.from('bookings').update({ review_ok: v }).eq('id', b.id); if (error) return fail(error); b.review_ok = v; draw(); return; }
     const w = e.target.closest('[data-msg]'); if (w) { const g = G[w.dataset.msg]; const l = g.now.filter((b) => ownLeft(b)); ownerMsgBox(accountText(l.map((b) => ({ code: code(b), unit: O.get(b.chalet_id)?.unit_no, check_in: b.check_in, check_out: b.check_out, rent: Math.max(Number(b.rent_total) - Number(b.my_commission), 0), hk: ownHk(b), given: ownGiven(b), left: ownLeft(b) }))), g.phone, 'حساب المالك'); return; }
-    const r = e.target.closest('[data-b]'); if (!r) return; const b = all.find((x) => x.id === Number(r.dataset.b)); const nb = hasCm(b) ? await askGiven(b) : await askCm(b); if (nb) { Object.assign(b, nb); draw(); }
+    const r = e.target.closest('[data-b]'); if (!r) return; const b = all.find((x) => x.id === Number(r.dataset.b)); const nb = hasCm(b) ? await askGiven(b) : await askCm(b); if (nb) { await load(); draw(); }
   };
 }
+
+// ---------- سجل الفلوس: كل مبلغ دخل أو خرج، وكل رقم اتغير ----------
+const PK = { deposit: 'عربون من العميل', rest: 'باقي الإيجار من العميل', arrive: 'الباقي من العميل', security: 'تأمين من العميل', security_back: 'التأمين رجع للعميل', refund: 'رجع للعميل', pay: 'دفعة للمالك', fix: 'تصحيح دفعة المالك', back: 'رجع من المالك' };
+const CK = { chalet_label: 'الشاليه', check_in: 'الوصول', check_out: 'الخروج', rent_total: 'الإيجار', housekeeping: 'الهاوس كيبنج', hk_mine: 'الهاوس لمين', security: 'التأمين', security_returned: 'التأمين رجع', arboun: 'العربون', paid_full: 'دفع الباقي', arrive_left: 'الباقي على العميل', delivered_at: 'التسليم', my_commission: 'عمولتك', broker_commission: 'عمولة البروكر', owner_given: 'اللي وصل للمالك', status: 'الحجز' };
+const cv = (k, v) => (k === 'hk_mine' ? (v == null ? 'مش محدد' : v ? 'ليك' : 'للمالك') : k === 'status' ? (v === 'cancelled' ? 'ملغي' : 'شغال') : k === 'delivered_at' ? (v ? 'اتسلم' : 'لسه') : typeof v === 'boolean' ? (v ? 'أيوه' : 'لأ') : k === 'check_in' || k === 'check_out' ? dstr(v) : v == null || v === '' ? 'فاضي' : k === 'chalet_label' ? esc(v.split(' · ')[0]) : LM(v));
+const logAt = (x) => `${dstr(cairoISO(x))}، ${new Date(x).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' })}`;
+const payRows = (l, code) => l.map((p) => `<div class="lg${p.voided_at ? ' v' : ''}"><span><b>${PK[p.kind] || ''}${Number(p.amount) < 0 && p.kind === 'deposit' ? ' (تصحيح)' : ''}</b><small>${code ? `${esc(code(p))} · ` : ''}${p.note === 'old' ? 'متسجلة قبل السجل' : logAt(p.paid_at)}${p.method ? ` · ${esc(p.method)}` : ''}${p.voided_at ? ' · اتلغت' : ''}</small></span><span><b>${LM(p.amount)}</b>${p.kind === 'pay' && !p.voided_at ? `<button class="linklike" type="button" data-void="${p.id}">إلغاء</button>` : ''}</span></div>`).join('');
+const logBox = (title, load) => new Promise((res) => {
+  const d = document.createElement('dialog'); d.className = 'olink-dlg sh-d cm-d own-pay'; let ch = false; let P = [];
+  d.innerHTML = `<div class="sh-dh"><b>${title}</b></div><div data-l><p>بيفتح...</p></div><div class="olink-act"><button class="btn" type="button" data-x>إغلاق</button></div>`;
+  const draw = async () => { const r = await load(); if (r.error) { d.querySelector('[data-l]').innerHTML = '<p>السجل ما اتفتحش، جرّب تاني</p>'; return; } P = r.pays; d.querySelector('[data-l]').innerHTML = r.html || '<p>لسه مفيش فلوس متسجلة.</p>'; };
+  d.onclick = async (e) => { if (e.target === d || e.target.closest('[data-x]')) return d.close(); const v = e.target.closest('[data-void]'); if (!v) return; const p = P.find((x) => x.id === Number(v.dataset.void));
+    if (!(await confirmBox('تلغي الدفعة دي؟', `${LM(p.amount)} هترجع على حساب المالك. الدفعة هتفضل باينة في السجل إنها اتلغت.`, 'الغي الدفعة'))) return;
+    v.disabled = true; const { error } = await sb.rpc('void_payment', { p_id: p.id }); if (error) { v.disabled = false; return fail(error, error.message?.includes('over') ? 'اتعمل تصحيح بعدها. عدّل الرقم من الحجز نفسه' : undefined); } ch = true; toast('الدفعة اتلغت'); draw(); };
+  d.onclose = () => { d.remove(); res(ch); }; document.body.append(d); d.showModal(); draw();
+});
+const bookingLog = async (b) => { const ch = await logBox(`${esc(b.tenant || 'عميل')} · ${esc((b.chalet_label || '').split(' · ')[0])}`, async () => {
+  const [p, c] = await Promise.all([sb.from('payments').select('*').eq('booking_id', b.id).order('paid_at', { ascending: false }).order('id', { ascending: false }), sb.from('booking_changes').select('*').eq('booking_id', b.id).order('id', { ascending: false }).limit(60)]);
+  if (p.error || c.error) return { error: true };
+  const cs = (c.data || []).map((x) => { const l = Object.entries(x.changed).filter(([k]) => CK[k]); return l.length ? `<div class="lg"><span><b>${l.map(([k, [o, n]]) => `${CK[k]}: ${cv(k, o)} بقى ${cv(k, n)}`).join('<br>')}</b><small>${logAt(x.at)}</small></span></div>` : ''; }).join('');
+  return { pays: p.data, html: `${p.data.length ? `<h3 class="lg-h">الفلوس</h3>${payRows(p.data)}` : ''}${cs ? `<h3 class="lg-h">الأرقام اللي اتغيرت</h3>${cs}` : ''}` }; });
+  if (ch) ledgerForm(b.id); };
+// حجز ملغي وفيه فلوس: رجع كام للعميل، ورجع كام من المالك، وبعدها يتقفل
+const askCx = (b, got) => new Promise((res) => {
+  const d = document.createElement('dialog'); d.className = 'olink-dlg sh-d cm-d own-pay'; let out = null; const g = ownGiven(b); const r = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`;
+  d.innerHTML = `<form novalidate><div class="sh-dh"><b>اقفل فلوس الملغي</b></div><p>${esc(b.tenant || 'عميل')} · ${esc((b.chalet_label || '').split(' · ')[0])} · ${dstr(b.check_in)}</p>
+    <div class="sh-r">${r('وصلك من العميل', LM(got))}${r('وصل للمالك', LM(g))}</div>
+    ${got > 0 ? '<label class="field">رجّعت كام للعميل؟<input name="r" type="number" inputmode="numeric" min="0" step="1" placeholder="لو مفيش اكتب 0"></label>' : ''}${g ? '<label class="field">المالك رجّعلك كام؟<input name="k" type="number" inputmode="numeric" min="0" step="1" placeholder="لو مفيش اكتب 0"></label>' : ''}
+    <div class="sh-r" data-sum></div><p class="cm-e" role="alert"></p><div class="olink-act"><button class="btn btn-dark">اقفل الحساب</button><button class="btn" type="button" data-x>رجوع</button></div></form>`;
+  document.body.append(d); const f = d.querySelector('form'); const er = d.querySelector('.cm-e'); const V = (n) => (f[n] ? (f[n].value === '' ? NaN : Number(f[n].value)) : 0);
+  f.oninput = () => { er.textContent = ''; d.querySelector('[data-sum]').innerHTML = r('يفضل معاك', LM(got - (V('r') || 0) - g + (V('k') || 0))); }; f.oninput();
+  d.onclick = (e) => { if (e.target === d || e.target.closest('[data-x]')) d.close(); };
+  f.onsubmit = async (e) => { e.preventDefault(); const a = V('r'), k = V('k'); if (!(a >= 0)) { er.textContent = 'اكتب رجّعت كام للعميل'; return f.r.focus(); } if (!(k >= 0)) { er.textContent = 'اكتب المالك رجّعلك كام'; return f.k.focus(); }
+    if (a > got) { er.textContent = `أكبر من اللي وصلك (${LM(got)})`; return f.r.focus(); } if (k > g) { er.textContent = `أكبر من اللي وصله (${LM(g)})`; return f.k.focus(); }
+    const bt = f.querySelector('.btn-dark'); bt.disabled = true; const { error } = await sb.rpc('close_cancelled', { p_id: b.id, p_refund: a, p_back: k }); if (error) { console.error(error); bt.disabled = false; er.textContent = 'ما اتقفلش، جرّب تاني'; return; } out = true; toast('الحساب اتقفل'); d.close(); };
+  d.onclose = () => { d.remove(); res(out); }; d.showModal();
+});
+// محتاج مراجعة: [المفتاح، الكلام، ينفع يتقفل بـ«الرقم صح»]. net: صافي اللي وصل من العميل في السجل
+const issuesOf = (b, net) => { const t = todayISO(); const I = []; const g = ownGiven(b), a = Number(b.arboun), rent = Number(b.rent_total); const full = Math.max(rent + Number(b.housekeeping), a); if (b.status !== 'active' || b.source === 'أرشيف') return I;
+  if (!hasCm(b)) { if (!coming(b)) I.push(['cm', 'عمولتك لسه ما اتحددتش']); } else {
+    if (g > ownDue(b)) I.push([`over:${g}:${ownDue(b)}`, `المالك وصله ${LM(g)} وحقه ${LM(ownDue(b))} بس`, 1]);
+    if (Number(b.my_commission) >= rent && rent) I.push([`big:${b.my_commission}`, `عمولتك ${LM(b.my_commission)} والإيجار ${LM(rent)}`, 1]);
+    if (b.check_out < t && ownLeft(b)) I.push(['ow', `العميل خرج ولسه فاضل للمالك ${LM(ownLeft(b))}`]); }
+  if (coming(b) && g > a) I.push([`dep:${g}`, `المالك وصله ${LM(g)} والعربون اللي وصلك ${LM(a)} بس`, 1]);
+  if (dlvOn(b) && !b.delivered_at && b.check_in < t) I.push(['nod', `وصوله كان ${dstr(b.check_in)} والتسليم لسه ما اتسجلش`]);
+  if (b.check_out <= t && leftOf(b)) I.push(['cl', `العميل خارج وباقي عليه ${LM(leftOf(b))}`]);
+  if (hkAsk(b) && !coming(b)) I.push(['hk', `الهاوس كيبنج (${LM(b.housekeeping)}) لسه ما اتحددش لمين`]);
+  const exp = b.delivered_at ? full + (b.security_returned ? 0 : Number(b.security)) - leftOf(b) : b.paid_full ? full : a;
+  if (net !== undefined && Math.abs(net - exp) >= 1) I.push([`log:${net}:${exp}`, `العميل دفع ${LM(net)} والحساب بيقول ${LM(exp)}`, 1]);
+  const ok = String(b.review_ok || '').split('|'); return I.filter((x) => !x[2] || !ok.includes(x[0])); };
 
 // ---------- الجرد ----------
 async function reportView() {
