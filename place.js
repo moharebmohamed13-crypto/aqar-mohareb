@@ -1,6 +1,6 @@
 // صفحة مكان من دليل القرية (بتفتح فوق أي صفحة من غير ما تسيبها)
 import { img, esc, tr, L } from './lib.js?v=40';
-import { sheet } from './ui.js?v=83';
+import { sheet, shareIcon } from './ui.js?v=83';
 
 const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const PIN = '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>';
@@ -33,6 +33,26 @@ export function mark(g, kind = false) {
   return `<span class="lg lg-wm"><b>${esc(n)}</b><i>${esc(kind ? kindWord(g, w) : br || w)}</i></span>`;
 }
 
+// ---------- مشاركة الخدمة: لينك قصير باسمها زي aqarmohareb.com/soul-restaurant (نفس placeSlug في scripts/build-share.mjs و 404.html) ----------
+const EMERGENCY = '1d682589-e6f2-4063-8b61-8ee853969eb6'; // أرقام الطوارئ من غير زرار مشاركة
+const placeSlug = (g) => String(g.name_en || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const placeUrl = (g) => new URL(placeSlug(g) || `?place=${g.id}`, location.origin + location.pathname.replace(/[^/]*$/, '')).href;
+async function sharePlace(g) {
+  const url = placeUrl(g); const title = L(g, 'name'); const text = [title, L(g, 'subtitle')].filter(Boolean).join('\n');
+  if (navigator.share) { try { await navigator.share({ title, text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const s = sheet(`<div class="sheet-handle"></div>
+    <div class="sheet-top"><h2>${tr('شارك المكان', 'Share this place')}</h2>${closeBtn()}</div>
+    <div class="sheet-pad" style="display:flex;flex-direction:column;gap:10px">
+      <div class="share-link" dir="ltr">${esc(url)}</div>
+      <button class="xb" type="button" data-copy>${tr('نسخ اللينك', 'Copy link')}</button>
+      <a class="xb line" href="https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}" target="_blank" rel="noopener">${tr('ابعته على واتساب', 'Send on WhatsApp')}</a>
+      <a class="xb line" href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}" target="_blank" rel="noopener">${tr('فيسبوك', 'Facebook')}</a>
+    </div>`, { label: tr('شارك المكان', 'Share this place') });
+  s.el.querySelector('[data-copy]').addEventListener('click', async (e) => { const b = e.currentTarget;
+    try { await navigator.clipboard.writeText(url); } catch { const ta = document.createElement('textarea'); ta.value = url; s.el.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    b.textContent = tr('اللينك اتنسخ', 'Link copied'); });
+}
+
 export function placeSheet(g, { onBack, backLabel } = {}) {
   if (!g) return;
   const pics = (g.photos || []).filter(Boolean);
@@ -46,7 +66,7 @@ export function placeSheet(g, { onBack, backLabel } = {}) {
     g.whatsapp && `<a class="xb line" href="${esc(waOf(g.whatsapp, tr('مرحبًا، وصلت لرقمكم من ويب سايت عقار مُحارب', 'Hello, I found your number on Aqar Mohareb')))}" target="_blank" rel="noopener">${tr('واتساب', 'WhatsApp')}</a>`,
   ].filter(Boolean).join('');
   const sh = sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><div><h2>${esc(L(g, 'name'))}</h2>${L(g, 'subtitle') ? `<div class="sub">${esc(L(g, 'subtitle'))}</div>` : ''}</div>${closeBtn()}</div>
+    <div class="sheet-top"><div><h2>${esc(L(g, 'name'))}</h2>${L(g, 'subtitle') ? `<div class="sub">${esc(L(g, 'subtitle'))}</div>` : ''}</div><span style="display:flex;order:1">${closeBtn()}</span>${g.id === EMERGENCY ? '' : `<button class="share-btn" type="button" data-sharep aria-label="${tr('مشاركة المكان', 'Share this place')}">${shareIcon()}<span>${tr('مشاركة', 'Share')}</span></button>`}</div>
     <div class="sheet-pad x-place">
       <div class="x-place-mark">${mark(g)}</div>
       ${pics.length ? `<div class="x-strip-img">${pics.map((u) => `<img src="${esc(img(u))}" alt="" loading="lazy">`).join('')}</div>` : ''}
@@ -59,6 +79,7 @@ export function placeSheet(g, { onBack, backLabel } = {}) {
       ${!g.logo && !g.link && !pics.length && !lines.length && !menuAll.length && !acts ? `<p class="x-rvf-lead">${tr('التفاصيل تُضاف قريبًا.', 'Details coming soon.')}</p>` : ''}
       ${onBack ? `<button type="button" class="x-back" data-back>${backLabel || tr('الرجوع للدليل', 'Back to guide')}</button>` : ''}
     </div>`, { label: L(g, 'name') });
+  sh.el.querySelector('[data-sharep]')?.addEventListener('click', () => sharePlace(g));
   if (onBack) sh.el.querySelector('[data-back]').addEventListener('click', () => { sh.close(); onBack(); });
   return sh;
 }

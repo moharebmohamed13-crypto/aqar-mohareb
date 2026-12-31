@@ -45,16 +45,16 @@ const tinies = new Set();
 let LOGO = null;
 if (sharp) { const { data, info } = await sharp('logo-icon.png').ensureAlpha().raw().toBuffer({ resolveWithObject: true }); for (let i = 0; i < data.length; i += 4) { data[i] = 248; data[i + 1] = 246; data[i + 2] = 240; } LOGO = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } }).resize({ height: 104 }).png().toBuffer(); }
 const hasAr = (s) => /[\u0621-\u064A]/.test(s || '');
-async function shareImg(buf, c, v) {
-  const name = hasAr(c.title) ? c.title.trim() : headline(c);
+const chaletImg = (buf, c, v) => shareImg(buf, hasAr(c.title) ? c.title.trim() : headline(c), `${c.offer_type === 'rent' ? 'للإيجار' : 'للبيع'} في ${v || 'راس سدر'}${v ? '، راس سدر' : ''}`);
+// من غير صورة (buf = null): خلفية زيتوني سادة بنفس الشكل
+async function shareImg(buf, name, sub, dim = '.5') {
   const size = name.length > 34 ? 46 : name.length > 24 ? 54 : 64;
-  const sub = `${c.offer_type === 'rent' ? 'للإيجار' : 'للبيع'} في ${v || 'راس سدر'}${v ? '، راس سدر' : ''}`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="#1E1F1C" fill-opacity=".5"/>
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="${buf ? '#1E1F1C' : '#4A5541'}" fill-opacity="${buf ? dim : '1'}"/>
     <g text-anchor="middle" fill="#F8F6F0" direction="rtl"><text x="600" y="262" font-family="El Messiri" font-weight="600" font-size="46">عقار مُحارب</text>
     <path d="M520 306h64M616 306h64" stroke="#C9A96A" stroke-width="2"/><circle cx="600" cy="306" r="4" fill="#C9A96A"/>
     <text x="600" y="408" font-family="El Messiri" font-weight="600" font-size="${size}">${esc(name)}</text>
     <text x="600" y="478" font-family="IBM Plex Sans Arabic" font-size="32">${esc(sub)}</text></g></svg>`;
-  return sharp(buf).resize(1200, 630, { fit: 'cover' }).composite([{ input: Buffer.from(svg) }, { input: LOGO, left: 600 - Math.round((await sharp(LOGO).metadata()).width / 2), top: 92 }]).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+  return (buf ? sharp(buf).resize(1200, 630, { fit: 'cover' }) : sharp({ create: { width: 1200, height: 630, channels: 3, background: '#4A5541' } })).composite([{ input: Buffer.from(svg) }, { input: LOGO, left: 600 - Math.round((await sharp(LOGO).metadata()).width / 2), top: 92 }]).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
 }
 // الأكواد اللي بتتكرر بعد شيل الرموز ملهاش لينك قصير (404.html بيوديها لأول شاليه بالكود ده)
 const seen = {};
@@ -62,29 +62,7 @@ for (const c of list) { const s = slugOf(c.code); if (s) seen[s] = (seen[s] || 0
 // ما نكتبش فوق أي صفحة أصلية في الموقع (index.html, admin.html ...)
 async function ours(f) { try { return (await readFile(f, 'utf8')).includes(MARK); } catch { return true; } }
 
-for (const c of list) {
-  const v = c.villages?.name || '';
-  // نفس عنوان صفحة الشاليه (chaletTitle في ui.js)، والوصف أول سطرين من وصف الشاليه
-  const nm = String(c.title || '').trim(); const cd = String(c.code || '').trim();
-  const name = nm && nm !== cd ? (nm.includes(cd) ? nm : `${nm} · ${cd}`) : nm && !/^[A-Za-z]{1,3}_?[A-Za-z]?\.?\d+$/.test(nm) ? nm : `${headline(c)} · ${cd}`;
-  const title = `${name} | عقار محارب`;
-  const rent = c.offer_type === 'rent';
-  const two = String(c.description || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 2).join(' ');
-  const desc = two ? (two.length > 200 ? `${two.slice(0, 200).replace(/\s+\S*$/, '')}…` : two) : [rent ? 'للإيجار' : 'للبيع', c.max_guests ? `يكفي ${c.max_guests === 1 ? 'فرد واحد' : c.max_guests === 2 ? 'فردين' : `${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}`}` : '', c.view ? `فيو ${c.view}` : '', `كود ${c.code}`, 'راس سدر'].filter(Boolean).join(' · ');
-  let image = abs(c.cover_image);
-  if (sharp && c.cover_image) {
-    try {
-      const buf = Buffer.from(await (await fetch(abs(c.cover_image))).arrayBuffer());
-      const out = await shareImg(buf, c, v);
-      await writeFile(`c/img/${c.id}.jpg`, out);
-      // رقم من محتوى الصورة: لو اتغيرت، فيسبوك وواتساب ياخدوا الجديدة
-      image = `${SITE}c/img/${c.id}.jpg?v=${createHash('md5').update(out).digest('hex').slice(0, 8)}`;
-      const k = /\/v2\/([^/]+)\.webp$/.exec(c.cover_image)?.[1];
-      if (k) { await writeFile(`c/t/${k}.webp`, await sharp(buf).resize(320, 240, { fit: 'cover' }).webp({ quality: 72 }).toBuffer()); tinies.add(`${k}.webp`); }
-    } catch (e) { console.warn('صورة', c.code, e.message); }
-  }
-  const official = `${SITE}chalet.html?id=${c.id}`;
-  const page = (url, target) => `<!doctype html>
+const shareHtml = ({ title, name, desc, image, official, url, target }) => `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>${esc(title)}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -106,6 +84,30 @@ ${MARK}
 <script>try{if(document.referrer.indexOf(location.origin)!==0)sessionStorage.setItem('aqar-ref',document.referrer)}catch(e){}location.replace("${target}" + location.search.replace(/^\\?/, '&') + location.hash);</script>
 </head><body><a href="${target}">${esc(title)}</a></body></html>
 `;
+
+for (const c of list) {
+  const v = c.villages?.name || '';
+  // نفس عنوان صفحة الشاليه (chaletTitle في ui.js)، والوصف أول سطرين من وصف الشاليه
+  const nm = String(c.title || '').trim(); const cd = String(c.code || '').trim();
+  const name = nm && nm !== cd ? (nm.includes(cd) ? nm : `${nm} · ${cd}`) : nm && !/^[A-Za-z]{1,3}_?[A-Za-z]?\.?\d+$/.test(nm) ? nm : `${headline(c)} · ${cd}`;
+  const title = `${name} | عقار محارب`;
+  const rent = c.offer_type === 'rent';
+  const two = String(c.description || '').split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 2).join(' ');
+  const desc = two ? (two.length > 200 ? `${two.slice(0, 200).replace(/\s+\S*$/, '')}…` : two) : [rent ? 'للإيجار' : 'للبيع', c.max_guests ? `يكفي ${c.max_guests === 1 ? 'فرد واحد' : c.max_guests === 2 ? 'فردين' : `${num(c.max_guests)} ${c.max_guests > 10 ? 'فرد' : 'أفراد'}`}` : '', c.view ? `فيو ${c.view}` : '', `كود ${c.code}`, 'راس سدر'].filter(Boolean).join(' · ');
+  let image = abs(c.cover_image);
+  if (sharp && c.cover_image) {
+    try {
+      const buf = Buffer.from(await (await fetch(abs(c.cover_image))).arrayBuffer());
+      const out = await chaletImg(buf, c, v);
+      await writeFile(`c/img/${c.id}.jpg`, out);
+      // رقم من محتوى الصورة: لو اتغيرت، فيسبوك وواتساب ياخدوا الجديدة
+      image = `${SITE}c/img/${c.id}.jpg?v=${createHash('md5').update(out).digest('hex').slice(0, 8)}`;
+      const k = /\/v2\/([^/]+)\.webp$/.exec(c.cover_image)?.[1];
+      if (k) { await writeFile(`c/t/${k}.webp`, await sharp(buf).resize(320, 240, { fit: 'cover' }).webp({ quality: 72 }).toBuffer()); tinies.add(`${k}.webp`); }
+    } catch (e) { console.warn('صورة', c.code, e.message); }
+  }
+  const official = `${SITE}chalet.html?id=${c.id}`;
+  const page = (url, target) => shareHtml({ title, name, desc, image, official, url, target });
   // الصفحة القديمة c/<id>.html بتفضل شغالة عشان اللينكات اللي اتبعتت قبل كده
   const slug = slugOf(c.code);
   const short = slug && seen[slug] === 1 && (await ours(`${slug}.html`));
@@ -114,6 +116,29 @@ ${MARK}
   if (short) await writeFile(`${slug}.html`, page(url, `chalet.html?id=${c.id}`));
   else console.warn('من غير لينك قصير:', c.code);
   console.log('✓', c.code, short ? `→ /${slug}` : '');
+}
+
+// ---------- الخدمات (دليل القرية): صفحة لكل خدمة باسمها، زي /soul-restaurant. نفس placeSlug في place.js و 404.html ----------
+const EMERGENCY = '1d682589-e6f2-4063-8b61-8ee853969eb6';
+const placeSlug = (g) => String(g.name_en || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const places = (await get('guide_places?select=id,name,name_en,subtitle,description,photos&is_visible=eq.true&order=sort_order')).filter((g) => g.id !== EMERGENCY);
+for (const g of places) {
+  const slug = placeSlug(g);
+  if (!slug || !(await ours(`${slug}.html`))) { console.warn('خدمة من غير لينك باسمها:', g.name); continue; }
+  const name = String(g.name || '').trim(); const sub = String(g.subtitle || '').trim();
+  const desc = [sub, ...String(g.description || '').split(/\n+/).map((x) => x.trim())].filter(Boolean).slice(0, 3).map((x) => x.replace(/[.\s]+$/, '')).join(' · ').slice(0, 200) || 'راس سدر';
+  let image = `${SITE}og-image.jpg`;
+  if (sharp) {
+    try {
+      const ph = (g.photos || []).filter(Boolean)[0]; let buf = null;
+      if (ph) { try { buf = /^https?:/.test(ph) ? Buffer.from(await (await fetch(ph)).arrayBuffer()) : await readFile(ph.replace(/^\.?\//, '')); await sharp(buf).metadata(); } catch (e) { console.warn('صورة خدمة', name, e.message); buf = null; } }
+      const out = await shareImg(buf, name, sub || 'راس سدر', '.66');
+      await writeFile(`c/img/${g.id}.jpg`, out);
+      image = `${SITE}c/img/${g.id}.jpg?v=${createHash('md5').update(out).digest('hex').slice(0, 8)}`;
+    } catch (e) { console.warn('صورة خدمة', name, e.message); }
+  }
+  await writeFile(`${slug}.html`, shareHtml({ title: `${name} | عقار محارب`, name, desc, image, official: `${SITE}?place=${g.id}`, url: `${SITE}${slug}`, target: `index.html?place=${g.id}` }));
+  console.log('✓', name, `→ /${slug}`);
 }
 
 if (tinies.size) for (const f of await readdir('c/t')) if (!tinies.has(f)) await unlink(`c/t/${f}`);
