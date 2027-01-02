@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>تجربة الرأي على جوجل | عقار محارب</title>
+<link rel="icon" href="logo-icon.png">
+<link rel="stylesheet" href="fonts.css?v=1">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#F8F6F0;color:#30312D;font:400 16px/1.7 'IBM Plex Sans Arabic',system-ui,sans-serif}
+.note{margin:0;padding:10px 16px;background:#E8DDCC;text-align:center;font-size:14px}
+main{max-width:520px;margin:0 auto;padding:24px 16px 48px}
+section{padding-bottom:28px;margin-bottom:28px;border-bottom:1px solid #E8DDCC}section:last-child{border:0;margin:0}
+h2{margin:0;font:400 28px/1.4 Amiri,serif;color:#535F49}
+p{margin:4px 0 16px;color:#5E6052}
+.msg{padding:16px;background:#fff;border:1px solid #E8DDCC;white-space:pre-line}
+.msg a{color:#535F49;overflow-wrap:anywhere}
+.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border:1px solid #535F49;border-radius:2px;background:#535F49;color:#fff;font:inherit;text-decoration:none;cursor:pointer}
+input{width:100%;min-height:48px;margin-bottom:10px;padding:0 12px;border:1px solid #CFC7B6;border-radius:2px;background:#fff;font:inherit}
+.er{margin:0 0 10px;color:#8A3B2E}
+.site{padding:20px 18px;background:#fff;border:1px solid #E8DDCC}.site h3{margin:0;font:400 26px/1.4 Amiri,serif;color:#535F49}
+</style>
+</head>
+<body>
+<p class="note">نسخة تجربة ليك إنت، ومفيش حاجة بتتبعت ولا بتتحفظ.</p>
+<main>
+  <section>
+    <h2>لينك صفحتك على جوجل</h2>
+    <p>الصقه هنا والزراير اللي تحت هتفتح صفحتك الحقيقية.</p>
+    <input id="u" type="url" inputmode="url" dir="ltr" placeholder="https://g.page/r/..." aria-label="لينك طلب المراجعات">
+    <p class="er" role="alert" hidden></p>
+  </section>
+  <section>
+    <h2>الرسالة اللي توصل للعميل</h2>
+    <p>بيدوس على اللينك، فيفتحله جوجل على طول. يختار النجوم ويكتب وينشر.</p>
+    <div class="msg">أهلًا بحضرتك
+
+يا رب تكون الإقامة عجبتك.
+رأيك يهمني وبيساعد غيرك يختار.
+
+اكتبه من هنا، دقيقة واحدة:
+<a href="#" data-g>لينك جوجل</a>
+
+لو فيه أي ملاحظة قولّي.
+شكرًا لثقتك فينا.</div>
+  </section>
+  <section>
+    <h2>اللي يظهر على الويب سايت</h2>
+    <p>العميل الجديد يدوس ويقرا الآراء من جوجل نفسه.</p>
+    <div class="site"><h3>آراء الضيوف</h3><p>ضيوفنا بيكتبوا رأيهم على جوجل بنفسهم.</p><a class="b" href="#" data-g>شوف الآراء على جوجل</a></div>
+  </section>
+</main>
+<script>
+const u=document.getElementById('u'),er=document.querySelector('.er'),ok=(v)=>/^https:\/\/(g\.page|maps\.app\.goo\.gl|(search|www|maps)\.google\.[a-z.]+|share\.google)\//.test(v);
+const say=(x)=>{er.textContent=x;er.hidden=!x};
+u.oninput=()=>say(u.value.trim()&&!ok(u.value.trim())?'ده مش لينك جوجل':'');
+document.addEventListener('click',(e)=>{const a=e.target.closest('[data-g]');if(!a)return;e.preventDefault();const v=u.value.trim();if(ok(v))return void open(v,'_blank','noopener');say('الصق لينك صفحتك الأول');u.scrollIntoView({block:'center'});u.focus({preventScroll:true})});
+</script>
+</body>
+</html>
