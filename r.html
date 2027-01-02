@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>اكتب رأيك | عقار محارب</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FBF8F3">
+<meta name="theme-color" content="#F8F6F0">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="عقار محارب">
 <meta property="og:locale" content="ar_EG">
@@ -16,21 +16,80 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="logo-icon.png">
-<style>body{margin:0;background:#FBF8F3}</style>
-<script>
-// لينك رأي قصير: aqarmohareb.com/r?lh03 ← فورم الرأي بتاع الشاليه L_H.03
-(async function () {
-  var k = decodeURIComponent(location.search.slice(1).split('&')[0]).toLowerCase().replace(/[^a-z0-9]/g, ''); var id = '';
-  try {
-    if (k) {
-      var d = await (await fetch('data/chalets.json')).json(); d = Array.isArray(d) ? d : d.chalets;
-      var c = d.find(function (x) { return String(x.code).toLowerCase().replace(/[^a-z0-9]/g, '') === k; }); if (c) id = c.id;
-    }
-  } catch (e) { /* الفورم بيفتح من غير شاليه */ }
-  location.replace('index.html' + (id ? '?chalet=' + id : '') + '#review');
+<!-- صفحة الرأي: r?<مفتاح الحجز>. الشاليه والليالي والاسم جايين من الحجز نفسه -->
+<link rel="preconnect" href="https://opsidojhkffasrescocy.supabase.co" crossorigin>
+<link rel="stylesheet" href="fonts.css?v=1">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#F8F6F0;color:#30312D;font:400 16px/1.7 'IBM Plex Sans Arabic',system-ui,sans-serif}
+button,textarea{font:inherit;color:inherit}
+main{max-width:520px;min-height:100vh;margin:0 auto;padding:28px 16px calc(40px + env(safe-area-inset-bottom))}
+h1{margin:0;font:400 30px/1.4 Amiri,serif;color:#535F49}html[lang=en] h1{font-family:'Cormorant Garamond',serif;font-weight:500}
+.sub{margin:4px 0 20px;color:#5E6052}
+.st{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-block:1px solid #E8DDCC;margin-bottom:20px}.st b{font-weight:600}
+.pick{display:flex;gap:6px;margin-bottom:18px}
+.pick button{width:48px;height:48px;border:0;background:none;font-size:34px;line-height:1;color:#D3CBBA;cursor:pointer;padding:0}.pick .on{color:#89917A}
+label{display:block;margin-bottom:18px}label span{display:block;margin-bottom:6px}
+textarea{width:100%;min-height:130px;padding:12px;border:1px solid #CFC7B6;background:#fff;resize:vertical;border-radius:2px}
+.ph{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;border:1px dashed #89917A;cursor:pointer;color:#535F49}.ph span{margin:0}
+.ph input{position:absolute;opacity:0;width:1px;height:1px}.ph:focus-within{outline:2px solid #89917A}
+#pv{display:block;width:100%;max-height:260px;object-fit:cover;margin:-8px 0 18px}
+.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:50px;border:1px solid #535F49;border-radius:2px;background:#535F49;color:#fff;text-decoration:none;cursor:pointer}
+.b.l{background:none;color:#535F49;margin-top:10px}.b:disabled{opacity:.6}
+.er{margin:0 0 12px;color:#8A3B2E}.hint{margin:12px 0 0;color:#5E6052;font-size:14px}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<noscript>افتح الصفحة من متصفح عادي.</noscript>
+<script type="module">
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
+const $ = (s) => document.querySelector(s); const m = $('#m'); let EN = false; const t = (a, e) => (EN ? e : a);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const key = location.search.slice(1).split('&')[0].toLowerCase();
+const rpc = async (fn, body) => { const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); const d = await r.json().catch(() => null); if (!r.ok) throw new Error(d?.message || 'server'); return d; };
+const say = (h, p, x = '') => { m.innerHTML = `<h1>${h}</h1><p class="sub">${p}</p>${x}`; scrollTo(0, 0); };
+const home = () => `<a class="b l" href="index.html">${t('افتح الويب سايت', 'Open the website')}</a>`;
+const wa = () => `<a class="b" href="https://wa.me/201271064555">${t('كلمني على واتساب', 'Message me on WhatsApp')}</a>`;
+// الصورة بتتصغّر على الموبايل، وده بيشيل مكان التصوير منها
+const shrink = async (f) => { const u = URL.createObjectURL(f); try { const i = new Image(); i.src = u; await i.decode(); const s = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * s); c.height = Math.round(i.naturalHeight * s); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return await new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('type'))), 'image/jpeg', 0.84)); } finally { URL.revokeObjectURL(u); } };
+let D = null; let n = 0; let pic = null;
+const nights = (k) => (EN ? `${k} ${k === 1 ? 'night' : 'nights'}` : k === 1 ? 'ليلة واحدة' : k === 2 ? 'ليلتين' : `${k.toLocaleString('ar-EG')} ${k < 11 ? 'ليالي' : 'ليلة'}`);
+const nm = () => (D.name === 'ضيف' ? t('ضيف', 'Guest') : D.name);
+function done(txt) {
+  const g = /^https:\/\//.test(D.google || '') ? D.google : '';
+  say(t('شكرًا، رأيك وصل', 'Thank you, we got your review'), g ? t('ممكن تكتبه على جوجل كمان؟ كلامك اتنسخ، الزقه هناك بس.', 'Could you post it on Google too? Your text is copied, just paste it there.') : t('هيظهر على الويب سايت قريب.', 'It will appear on the website soon.'), `${g ? `<button class="b" type="button" id="g">${t('انسخ وافتح جوجل', 'Copy and open Google')}</button>` : ''}${home()}`);
+  if (g) { m.querySelector('.sub').textContent = t('ممكن تكتبه على جوجل كمان؟ الزرار بينسخ كلامك، وهناك الزقه واختار النجوم.', 'Could you post it on Google too? The button copies your text. Paste it there and pick your stars.');
+    $('#g').onclick = () => { try { navigator.clipboard.writeText(txt).catch(() => {}); } catch { /* */ } open(g, '_blank', 'noopener'); }; }
+}
+function form() {
+  const mon = new Date(`${D.check_in}T12:00:00`).toLocaleDateString(EN ? 'en-GB' : 'ar-EG', { month: 'long', year: 'numeric' });
+  m.innerHTML = `<form novalidate><h1>${t('كانت إقامتك عاملة إيه؟', 'How was your stay?')}</h1><p class="sub">${t('دقيقة واحدة، وكلامك بيساعد غيرك يختار.', 'One minute. Your words help others choose.')}</p>
+    <div class="st"><span>${t('شاليه', 'Chalet')} ${esc(D.code)}</span><b>${nights(D.nights)}${t('، ', ', ')}${mon}</b></div>
+    <div class="pick" role="radiogroup" aria-label="${t('التقييم', 'Rating')}">${[1, 2, 3, 4, 5].map((i) => `<button type="button" role="radio" aria-checked="false" aria-label="${i} / 5" data-n="${i}">★</button>`).join('')}</div>
+    <label><span>${t('احكي عن إقامتك، الحلو واللي محتاج يتحسن', 'Tell us about your stay, the good and what could be better')}</span><textarea name="body" maxlength="600" dir="auto"></textarea></label>
+    <label class="ph"><span id="pt">${t('ضيف صورة من الشاليه (اختياري)', 'Add a photo of the chalet (optional)')}</span><input type="file" accept="image/*"></label><img id="pv" alt="" hidden>
+    <p class="er" role="alert" hidden></p><button class="b" id="go">${t('ابعت رأيي', 'Send my review')}</button>
+    <p class="hint">${t(`هيظهر باسم «${esc(nm())}» من غير رقمك، وبنفس كلامك من غير تعديل.`, `It will show as "${esc(nm())}", without your number, in your own words.`)}</p></form>`;
+  const f = $('form'); const er = (x) => { const e = $('.er'); e.textContent = x; e.hidden = !x; };
+  $('.pick').onclick = (e) => { const b = e.target.closest('[data-n]'); if (!b) return; n = Number(b.dataset.n); f.querySelectorAll('[data-n]').forEach((x) => { x.classList.toggle('on', Number(x.dataset.n) <= n); x.setAttribute('aria-checked', Number(x.dataset.n) === n); }); er(''); };
+  $('input[type=file]').onchange = async (e) => { const x = e.target.files[0]; if (!x) return; er(''); try { pic = await shrink(x); $('#pv').src = URL.createObjectURL(pic); $('#pv').hidden = false; $('#pt').textContent = t('غيّر الصورة', 'Change the photo'); } catch { er(t('الملف ده مش صورة، اختار صورة تانية.', 'This file is not a photo. Please choose another.')); } };
+  f.onsubmit = async (e) => { e.preventDefault(); const txt = f.elements.body.value.trim(); if (!n) return er(t('اختار عدد النجوم', 'Choose your stars')); if (txt.length < 5) return er(t('اكتب كلمتين عن إقامتك', 'Write a few words about your stay'));
+    const b = $('#go'); b.disabled = true; b.textContent = t('بيتبعت', 'Sending'); er('');
+    const stop = (x) => { er(x); b.disabled = false; b.textContent = t('ابعت رأيي', 'Send my review'); };
+    if (pic) { const r = await fetch(`${SUPABASE_URL}/functions/v1/review-photo`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'x-key': key, 'Content-Type': 'application/octet-stream' }, body: pic }).catch(() => null); if (!r?.ok) return stop(t('الصورة ما اترفعتش، جرّب تاني.', 'The photo was not uploaded, please try again.')); pic = null; }
+    try { await rpc('submit_stay_review', { p_key: key, p_body: txt, p_rating: n }); done(txt); } catch (x) { if (/done/.test(x.message)) return done(txt); stop(t('ما اتبعتش، جرّب تاني كمان شوية.', 'Not sent. Please try again in a moment.')); } };
+}
+(async () => {
+  try { D = /^[0-9a-f]{20}$/.test(key) ? await rpc('review_info', { p_key: key }) : null; }
+  catch { return say('الصفحة ما فتحتش', 'اتأكد من النت وجرّب تاني.', '<button class="b" type="button" onclick="location.reload()">جرّب تاني</button>'); }
+  if (!D) return say('اللينك ده مش شغال', 'كل ضيف بيوصله لينك خاص بحجزه. لو أجّرت مني، ابعتلي وهبعتهولك.', wa() + home());
+  if (D.lang === 'en') { EN = true; document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.title = 'Write your review | Aqar Mohareb'; }
+  if (D.state === 'done') return say(t('رأيك وصل قبل كده', 'We already have your review'), t('شكرًا ليك. لو عايز تغيّر فيه حاجة كلمني.', 'Thank you. To change something, message me.'), wa() + home());
+  if (D.state === 'early') return say(t('لسه بدري', 'A little early'), t('اللينك ده هيفتح يوم خروجك.', 'This link opens on your check-out day.'), home());
+  if (D.state === 'closed') return say(t('اللينك ده انتهى', 'This link has expired'), t('عدّى أكتر من شهرين على إقامتك.', 'More than two months have passed since your stay.'), home());
+  form();
 })();
 </script>
-<noscript><meta http-equiv="refresh" content="0;url=index.html#review"></noscript>
-</head>
-<body></body>
+</body>
 </html>

@@ -17,7 +17,7 @@ const QUERIES = {
   site: 'site_settings?select=*&id=eq.1',
   villages: 'villages?select=*,village_features(features(name,name_en,icon,sort_order))&order=sort_order',
   chalets: `chalets?select=${CHALET_COLS},villages(id,name,name_en,slug,tagline,cover_image,map_url,village_features(features(name,sort_order))),chalet_features(features(name,name_en,icon,sort_order,grp))&is_visible=eq.true&order=created_at.desc`,
-  reviews: 'reviews?select=id,name,place,body,rating,image,chalet_id,sort_order,created_at&status=eq.approved&order=sort_order,created_at.desc',
+  reviews: 'reviews?select=id,name,body,rating,image,chalet_id,stay_in,nights,reply,source,created_at,chalets(code)&status=eq.approved&source=eq.booking&order=created_at.desc',
   places: 'guide_places?select=*&is_visible=eq.true&order=sort_order',
 };
 

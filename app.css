@@ -937,6 +937,11 @@ a.mslides { display: flex; }
 .x-map { display: inline-flex; align-items: center; gap: 6px; padding: 8px 4px; font-size: 13px; letter-spacing: .5px; color: var(--olive); text-decoration: none; border-bottom: 1px solid var(--sage); }
 .x-map svg { width: 16px; height: 16px; }
 .x-rvs { display: grid; gap: 14px; }
+.gr { min-width: 0; padding: 18px; background: #fff; border: 1px solid var(--sand); font-size: 16px; line-height: 1.7; color: var(--charcoal); }
+.gr header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; } .gr b { font-weight: 600; } .gr header span { letter-spacing: 2px; white-space: nowrap; color: #89917A; }
+.gr small, .gr-n { display: block; font-size: 14px; color: #5E6052; } .gr-n { margin: 0 0 14px; }
+.gr p { margin: 10px 0 0; white-space: pre-line; overflow-wrap: anywhere; } .gr > img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-top: 14px; }
+.gr > div { margin-top: 14px; padding-inline-start: 14px; border-inline-start: 2px solid #89917A; } .gr > div b { color: #535F49; } .gr > div p { margin: 0; }
 .x-rv { margin: 0; padding: 22px 22px 18px; background: #fff; border: 1px solid var(--sand); }
 .x-stars { font-size: 13px; letter-spacing: 3px; color: var(--sage); }
 .x-rv blockquote { margin: 10px 0 12px; font-family: var(--serif); font-size: 19px; line-height: 1.7; color: var(--charcoal); }

@@ -3,6 +3,7 @@ import { $, $$, params, bar, footer, sheet, lightbox, calendarSheet, fmtRange, n
 
 import { isFav, toggleFav, me, saveMe, addReq, heartSvg, note, ACC, signInEmail } from './guest.js?v=20';
 import { placeSheet, mark } from './place.js?v=57';
+import { RV_COLS, real, rvCard, rvNote } from './rv.js?v=1';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=19';
 const p = params();
 document.body.classList.add('lux');
@@ -111,18 +112,13 @@ if (!c) {
       <b>${esc(L(g, 'name'))}</b>
       <small>${g.min ? (g.by === 'car' ? (EN ? `${g.min} min by car` : `${minTxt(g.min)} بالعربية`) : (EN ? `${g.min} min walk` : `${minTxt(g.min)} مشي`)) : esc(L(g, 'subtitle') || '')}</small></button>`).join('')}</div>${nearList.length > 4 ? `<button type="button" class="all-ph" data-nearall>${EN ? `Show all ${nearList.length} places` : `شوف كل الأماكن (${num(nearList.length)})`}</button>` : ''}</div>` : '';
 
-  // آراء الشاليه ده، ولو لسه مفيش: آراء عامة من عملاء عقار محارب
-  const RV = 'id, name, place, body, rating, image';
-  const rvAll = await staticData('reviews');
-  let { data: rvs } = rvAll ? { data: rvAll.filter((r) => r.chalet_id === c.id).slice(0, 10) } : await sb.from('reviews').select(RV).eq('status', 'approved').eq('chalet_id', c.id).order('sort_order').order('created_at', { ascending: false }).limit(10);
-  const own = !!(rvs && rvs.length);
-  if (!own) ({ data: rvs } = rvAll ? { data: rvAll.slice(0, 3) } : await sb.from('reviews').select(RV).eq('status', 'approved').order('sort_order').order('created_at', { ascending: false }).limit(3));
-  rvs = rvs || [];
-  const stars = (k) => '★'.repeat(k) + '☆'.repeat(5 - k);
-  const avg = own ? rvs.reduce((a, r) => a + r.rating, 0) / rvs.length : 0;
-  const rvHtml = rvs.length ? `<div class="block"><h2 class="h3">${own ? tr('اللي أجّروه بيقولوا', 'Guest reviews') : tr('آراء عملاء عقار محارب', 'What our guests say')}</h2>
-    ${own ? `<p style="margin:-4px 0 0;font-size:13px;color:var(--muted)"><span style="color:#B8862E;letter-spacing:1px">${stars(Math.round(avg))}</span> ${num(avg.toFixed(1))} ${tr('من ٥', '/ 5')} · ${num(rvs.length)} ${EN ? 'reviews' : rvs.length > 10 ? 'رأي' : 'آراء'}</p>` : ''}
-    <div class="rv-list">${rvs.map((r) => `<figure class="rv-c"><span style="color:#B8862E;letter-spacing:1px">${stars(r.rating)}</span><blockquote>${esc(r.body)}</blockquote>${r.image ? `<img src="${esc(img(r.image))}" alt="سكرين شوت من رسالة العميل" loading="lazy">` : ''}<figcaption><b>${esc(r.name)}</b>${r.place ? ` · ${esc(r.place)}` : ''}</figcaption></figure>`).join('')}</div></div>` : '';
+  // آراء الشاليه ده، ولو لسه مفيش: آراء من شاليهات تانية، وكل رأي مكتوب عليه شاليهه
+  const rvAll = await staticData('reviews') || (await sb.from('reviews').select(RV_COLS).eq('status', 'approved').eq('source', 'booking').order('created_at', { ascending: false }).limit(200)).data;
+  const mine = real(rvAll).filter((r) => r.chalet_id === c.id); const own = !!mine.length; const rvs = own ? mine.slice(0, 10) : real(rvAll).slice(0, 3);
+  const avg = own ? mine.reduce((a, r) => a + r.rating, 0) / mine.length : 0;
+  const rvHtml = rvs.length ? `<div class="block"><h2 class="h3">${own ? tr('اللي أجّروه بيقولوا', 'Guest reviews') : tr('آراء ضيوف شاليهات تانية', 'Reviews from our other chalets')}</h2>
+    ${mine.length > 2 ? `<p class="gr-n">${num(avg.toFixed(1))} ${tr('من ٥', 'out of 5')} · ${num(mine.length)} ${EN ? 'reviews' : mine.length > 10 ? 'رأي' : 'آراء'}</p>` : ''}${rvNote()}
+    <div class="rv-list">${rvs.map((r) => rvCard(r, !own)).join('')}</div></div>` : '';
 
   const specs = [
     ['bed', c.rooms === 0 ? tr('استوديو', 'Studio') : c.rooms != null ? num(c.rooms) : null, c.rooms === 0 ? '' : EN ? (c.rooms === 1 ? 'bedroom' : 'bedrooms') : c.rooms === 1 ? 'غرفة' : 'غرف'],
@@ -196,7 +192,6 @@ if (!c) {
           ${showCancel ? `<div class="cancel-box">${icon('shield')}<div><b>${tr('سياسة الإلغاء', 'Cancellation policy')}</b><p>${esc(T('cancelPolicy'))}</p></div></div>` : ''}
           ${rulesHtml(true)}</div>` : ''}
         ${rvHtml}
-        ${rent ? `<div class="block" style="margin-top:${rvs.length ? '10px' : '26px'}"><button type="button" class="btn btn-soft btn-block" data-write>${rvs.length ? tr('اكتب رأيك في الشاليه ده', 'Review this chalet') : tr('أجّرت الشاليه ده؟ اكتب رأيك', 'Stayed here? Leave a review')}</button></div>` : ''}
       </div>
       <div class="c-side">
         <div class="dock"><div class="wrap">
@@ -352,34 +347,6 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
     };
   }
 
-  function openReview() {
-    let rating = 5;
-    const sh = sheet(`<div class="sheet-handle"></div>
-      <div class="sheet-top"><h2>${tr('رأيك في', 'Review')} ${esc(EN && !c.title_en ? chaletHeadline(c) : L(c, 'title'))}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
-      <form class="sheet-pad" id="rvf" style="display:flex;flex-direction:column;gap:12px;padding-bottom:22px">
-        <p style="margin:0;font-size:13px;color:var(--muted)">${tr('رأيك بيساعد غيرك يختار، وهيظهر بعد مراجعته.', 'Your review helps others choose. It appears after we check it.')}</p>
-        <div class="rv-pick" role="radiogroup" aria-label="${tr('التقييم', 'Rating')}" style="display:flex;gap:6px;justify-content:center;direction:ltr">${[1, 2, 3, 4, 5].map((k) => `<button type="button" role="radio" data-n="${k}" aria-label="${k} / 5" style="width:46px;height:46px;border:0;background:none;font-size:34px;cursor:pointer;padding:0">★</button>`).join('')}</div>
-        <label class="field">${tr('اسمك', 'Your name')}<input name="name" required minlength="2" maxlength="60" autocomplete="name" placeholder="${tr('مثلاً: أحمد محمد', '')}"></label>
-        <label class="field">${tr('رقم الموبايل (اختياري — مش هيظهر لحد)', 'Phone (optional, not shown)')}<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
-        <label class="field">${tr('رأيك', 'Your review')}<textarea name="body" required minlength="5" maxlength="600" rows="4" placeholder="${tr('احكيلنا تجربتك في الشاليه…', 'Tell us about your stay')}"></textarea></label>
-        <p class="err" id="rv-err" hidden></p>
-        <button class="btn btn-dark btn-block" type="submit">${tr('ابعت رأيي', 'Send review')}</button>
-      </form>`, { label: tr('اكتب رأيك', 'Write a review') });
-    const f = $('#rvf', sh.el);
-    const paint = () => f.querySelectorAll('[data-n]').forEach((b) => { b.style.color = Number(b.dataset.n) <= rating ? '#C9A96A' : '#E4DFD5'; b.setAttribute('aria-checked', Number(b.dataset.n) === rating); });
-    paint();
-    f.querySelector('.rv-pick').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) { rating = Number(b.dataset.n); paint(); } });
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(f);
-      const btn = f.querySelector('[type=submit]');
-      btn.disabled = true; btn.textContent = tr('بيتبعت…', 'Sending');
-      const { error: er } = await sb.rpc('submit_review', { p_name: fd.get('name'), p_body: fd.get('body'), p_rating: rating, p_place: v.name || null, p_chalet: c.id, p_phone: fd.get('phone') || null });
-      if (er) { const m = $('#rv-err', sh.el); m.hidden = false; m.textContent = er.message.includes('too_many') ? tr('فيه ضغط دلوقتي، جرّب كمان شوية.', 'Too many requests. Please try again shortly.') : tr('اتأكد إنك كتبت اسمك ورأيك وجرّب تاني.', 'Please enter your name and review, then try again.'); btn.disabled = false; btn.textContent = tr('ابعت رأيي', 'Send review'); return; }
-      f.innerHTML = `<div style="text-align:center;display:flex;flex-direction:column;gap:8px;padding:10px 0"><div style="font-size:30px">✓</div><h3 style="margin:0">${tr('شكرًا ليك!', 'Thank you')}</h3><p style="margin:0;color:var(--muted)">${tr('رأيك وصل، وهيظهر بعد مراجعته.', 'Your review was received and will appear after we check it.')}</p><button class="btn btn-dark btn-block" type="button" data-close>${tr('تمام', 'Done')}</button></div>`;
-    });
-  }
-
   let rqDraft = null; // اللي الزبون كتبه في فورم الطلب، عشان ما يضيعش لما يرجع يعدل التواريخ
   const dayLabel = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(EN ? 'en-GB' : 'ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
   function openRequest() {
@@ -526,7 +493,6 @@ ${me().name ? `${tr('الاسم', 'Name')}: ${me().name}\n` : ''}${stayLines(r)}
     if (fb) { const on = toggleFav(c.id); fb.setAttribute('aria-pressed', on); note(on ? tr('اتحفظ في مفضلتك', 'Saved to your favourites') : tr('اتشال من المفضلة', 'Removed from favourites')); }
     if (e.target.closest('[data-cal]')) openCal();
     if (e.target.closest('[data-req]')) openRequest();
-    if (e.target.closest('[data-write]')) openReview();
     if (e.target.closest('[data-allph]')) {
       const sh = sheet(`<div class="sheet-handle"></div><div class="sheet-top"><h2>${tr('كل الصور', 'All photos')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)">${x()}</button></div>
         <div class="sheet-pad ph-grid">${pics.map((q, i) => `<button type="button" data-ph="${i}"><img src="${esc(thumb(q))}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>`, { label: tr('كل الصور', 'All photos') });

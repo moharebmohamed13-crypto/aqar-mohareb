@@ -951,15 +951,10 @@ async function villageForm(id) {
 }
 
 // ============ دليل القرية (سول، الماركت، الصيدلية...) ============
-// زرار «اطلب رأيه»: بيظهر بعد يوم المغادرة، وبيفتح واتساب العميل برسالة فيها لينك الرأي
+// زرار «اطلب رأيه»: من يوم المغادرة ولحد شهرين، وبيفتح الرسالة وفيها لينك الرأي الخاص بالحجز ده
 function askRv(b) {
-  const today = new Date().toISOString().slice(0, 10);
-  if (b.status !== 'active' || !b.phone || !b.check_out || b.check_out > today) return '';
-  let d = String(b.phone).replace(/\D/g, ''); if (d.startsWith('0')) d = `2${d}`;
-  const link = new URL(b.chalet_id ? `index.html?chalet=${b.chalet_id}#review` : 'index.html#review', ROOT).href;
-  const msg = `${String(b.tenant || '').startsWith('عميل واتساب') ? 'أهلًا بحضرتك' : `أهلًا ${b.tenant || ''}`}،\nنتمنى تكون استمتعت بإقامتك في لا هاسياندا.\nيسعدنا جدًا تشاركنا رأيك في دقيقة:\n${link}\n\nعقار مُحارب`;
-  if (b.lang === 'en') return `<a class="ask-rv" data-askrv href="https://wa.me/${d}?text=${encodeURIComponent(`Hello${String(b.tenant || '').startsWith('عميل واتساب') ? '' : ` ${b.tenant || ''}`},\nWe hope you enjoyed your stay in La Hacienda.\nWe would love to hear your opinion, it takes one minute:\n${link}\n\nAqar Mohareb`)}" target="_blank" rel="noopener">${icon('star')} اطلب رأيه</a>`;
-  return `<a class="ask-rv" data-askrv href="https://wa.me/${d}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${icon('star')} اطلب رأيه</a>`;
+  const t = todayISO(); if (b.status !== 'active' || !b.phone || !b.stay_key || !b.check_out || b.check_out > t || b.check_out < addDays(t, -60)) return '';
+  return `<a class="ask-rv" href="b?s=${b.stay_key}&t=review">${icon('star')} ${b.review_sent_at ? 'اطلب رأيه تاني' : 'اطلب رأيه'}</a>`;
 }
 
 const rvBtn = (b) => askRv(b).replace('class="ask-rv"', 'class="btn btn-dark rv-b"');
@@ -1677,126 +1672,37 @@ async function requestsView(open, ref) {
 }
 
 // ============ آراء العملاء ============
-const RVS = { pending: ['مستني موافقتك', 'badge-warn'], approved: ['ظاهر في الموقع', 'badge-ok'], hidden: ['مخفي', 'badge-off'] };
+const RVS = { pending: ['مستني موافقتك', 'badge-warn'], approved: ['ظاهر على الويب سايت', 'badge-ok'], hidden: ['مخفي', 'badge-off'] };
 const rvStars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 async function reviewsView() {
   const main = shell('reviews', '<div class="skeleton"></div>');
   let filter = 'pending';
-  const link = new URL('index.html#review', ROOT).href;
-  const load = async () => {
-    const { data, error } = await sb.from('reviews').select('*').order('sort_order').order('created_at', { ascending: false }).limit(500);
-    if (error) { fail(error); return []; }
-    return data;
-  };
-  let [rows, { data: chs }, { data: cts }] = await Promise.all([load(), sb.from('chalets').select('id, code, title').order('code'), sb.from('review_contacts').select('review_id, phone')]);
-  const PH = Object.fromEntries((cts || []).map((x) => [x.review_id, x.phone]));
-  const CH = chs || [];
-  const chName = (id) => { const x = CH.find((c) => c.id === id); return x ? `${x.code} · ${x.title}` : ''; };
-  let linkCh = '';
-  const linkFor = (id) => new URL(id ? `index.html?chalet=${id}#review` : 'index.html#review', ROOT).href;
+  const load = async () => { const { data, error } = await sb.from('reviews').select('*, chalets(code), bookings(tenant, phone)').order('created_at', { ascending: false }).limit(500); if (error) { fail(error); return []; } return data; };
+  let [rows, { data: cf }] = await Promise.all([load(), sb.from('bot_config').select('google_review_url').eq('id', 1).maybeSingle()]); let G = cf?.google_review_url || '';
   if (!rows.some((r) => r.status === 'pending')) filter = 'approved';
   const draw = () => {
-    const list = filter === 'all' ? rows : rows.filter((r) => r.status === filter);
-    const c = (k) => rows.filter((r) => k === 'all' || r.status === k).length;
+    const list = filter === 'all' ? rows : rows.filter((r) => r.status === filter); const c = (k) => rows.filter((r) => k === 'all' || r.status === k).length;
     main.innerHTML = `
-      <div class="admin-top"><div><h1>آراء العملاء</h1><p>الرأي اللي العميل بيكتبه من الموقع مش بيظهر غير لما توافق عليه</p></div><button class="btn btn-gold" type="button" data-new>+ إضافة رأي</button></div>
-      <section class="box" style="margin-bottom:16px">
-        <h2 style="margin-top:0">اجمع آراء من عملائك</h2>
-        <p class="hint" style="margin:0 0 10px">بعد ما العميل يخلص إقامته، اختار الشاليه اللي أجّره وابعتله اللينك على واتساب — رأيه هيتسجل على الشاليه ده.</p>
-        <label class="field" style="margin-bottom:10px">الشاليه<select data-linkch style="min-height:44px;border:1px solid #E4DFD5;border-radius:12px;padding:0 10px;font:inherit"><option value="">رأي عام (من غير شاليه)</option>${CH.map((c) => `<option value="${c.id}" ${c.id === linkCh ? 'selected' : ''}>${esc(c.code)} · ${esc(c.title)}</option>`).join('')}</select></label>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <input readonly data-linkbox value="${esc(linkFor(linkCh))}" dir="ltr" style="flex:1;min-width:220px;min-height:44px;padding:0 12px;border:1px solid #E4DFD5;border-radius:12px;background:#FAF9F6">
-          <button class="btn btn-outline" type="button" data-copy>نسخ اللينك</button>
-          <a class="btn btn-dark" target="_blank" rel="noopener" data-wa href="https://wa.me/?text=${encodeURIComponent('أهلًا! اتشرفنا بالتعامل معاك. لو تحب، اكتبلنا رأيك في تجربتك مع عقار محارب من هنا (دقيقة واحدة): ' + linkFor(linkCh))}">${icon('whatsapp')} ابعته على واتساب</a>
-        </div>
-      </section>
-      <div class="tabs" role="tablist" style="margin-bottom:16px;max-width:620px">
-        ${[['pending', 'جديدة'], ['approved', 'ظاهرة'], ['hidden', 'مخفية'], ['all', 'الكل']].map(([k, t]) => `<button role="tab" type="button" data-f="${k}" aria-selected="${filter === k}">${t} (${num(c(k))})</button>`).join('')}
-      </div>
-      <div class="req-grid">${list.length ? list.map((r) => {
-        const [lbl, cls] = RVS[r.status];
-        return `<article class="box req" data-id="${r.id}">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:17px">${esc(r.name)}</b><span class="badge ${cls}">${lbl}</span></div>
-          <div class="muted" style="font-size:13px">${esc(r.place || '')}${r.place ? ' · ' : ''}${new Date(r.created_at).toLocaleDateString('ar-EG', { dateStyle: 'medium' })} · ${r.source === 'site' ? 'من الموقع' : 'أضفته إنت'}${r.chalet_id ? ` · <b>${esc(chName(r.chalet_id))}</b>` : ' · رأي عام'}</div>
-          ${PH[r.id] ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-outline" style="min-height:38px;padding:0 12px;font-size:13px" href="tel:${esc(PH[r.id])}" dir="ltr">${icon('phone')} ${esc(PH[r.id])}</a><a class="btn btn-outline" style="min-height:38px;padding:0 12px;font-size:13px" href="https://wa.me/${waNum(PH[r.id])}" target="_blank" rel="noopener">${icon('whatsapp')} واتساب</a></div>` : ''}
-          <div style="color:#535F49;letter-spacing:2px;font-size:18px">${rvStars(r.rating)}</div>
-          <p style="margin:0;line-height:1.85;white-space:pre-line">${esc(r.body)}</p>
-          ${r.image ? `<img src="${esc(img(r.image))}" alt="" style="max-height:200px;border-radius:12px;object-fit:cover;object-position:top">` : ''}
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            ${r.status !== 'approved' ? `<button class="btn btn-dark" style="flex:1;background:#2F5A3A" type="button" data-st="approved">${r.status === 'pending' ? 'موافقة وإظهار' : 'إظهار'}</button>` : `<button class="btn btn-outline" style="flex:1" type="button" data-st="hidden">إخفاء</button>`}
-            <button class="btn btn-outline" type="button" data-edit>تعديل</button>
-            <button class="icon-btn danger" type="button" data-del aria-label="حذف" title="حذف"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
-          </div>
-        </article>`;
-      }).join('') : `<div class="empty">${filter === 'pending' ? 'مفيش آراء جديدة — ابعت لينك الآراء لعملائك' : 'مفيش آراء هنا'}</div>`}</div>`;
+      <div class="admin-top"><div><h1>آراء العملاء</h1><p>كل رأي جاي من لينك خاص بحجز. لينك كل عميل جوه رسالة «اطلب رأيه».</p></div></div>
+      <div class="tabs" role="tablist" style="margin-bottom:16px;max-width:620px">${[['pending', 'جديدة'], ['approved', 'ظاهرة'], ['hidden', 'مخفية'], ['all', 'الكل']].map(([k, t]) => `<button role="tab" type="button" data-f="${k}" aria-selected="${filter === k}">${t} (${num(c(k))})</button>`).join('')}</div>
+      <div class="req-grid">${list.length ? list.map((r) => { const [lbl, cls] = RVS[r.status]; const ph = r.bookings?.phone;
+        return `<article class="box req" data-id="${r.id}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(r.bookings?.tenant || r.name)}</b><span class="badge ${cls}">${lbl}</span></div>
+          <div class="muted">هيظهر باسم ${esc(r.name)}${r.chalets?.code ? ` · ${esc(r.chalets.code)}` : ''}${r.stay_in ? ` · ${dstr(r.stay_in)}` : ''}</div>
+          <div style="color:#535F49;letter-spacing:2px">${rvStars(r.rating)}</div><p style="margin:0;line-height:1.85;white-space:pre-line">${esc(r.body)}</p>
+          ${r.image ? `<img src="${esc(img(r.image))}" alt="صورة من العميل" style="width:100%;max-height:240px;object-fit:cover">` : ''}
+          <label class="field">ردك تحت الرأي (اختياري)<textarea data-rp rows="2" maxlength="400">${esc(r.reply || '')}</textarea></label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">${r.status !== 'approved' ? '<button class="btn btn-dark" style="flex:1" type="button" data-st="approved">اظهره على الويب سايت</button>' : '<button class="btn btn-dark" style="flex:1" type="button" data-st="approved">احفظ الرد</button>'}${r.status !== 'hidden' ? '<button class="btn btn-outline" type="button" data-st="hidden">اخفيه</button>' : ''}${ph ? `<a class="btn btn-outline" href="https://wa.me/${waNum(ph)}" target="_blank" rel="noopener" aria-label="واتساب العميل">${icon('whatsapp')}</a>` : ''}</div></article>`; }).join('') : `<div class="empty">${filter === 'pending' ? 'مفيش آراء جديدة' : 'مفيش آراء هنا'}</div>`}</div>
+      <section class="box" style="margin-top:16px"><h2 style="margin-top:0">التقييم على جوجل</h2><p class="hint" style="margin:0 0 10px">${G ? 'شغال: بعد ما العميل يبعت رأيه، بيظهرله زرار ينسخ كلامه ويفتح صفحتك على جوجل.' : 'الصق هنا لينك «طلب مراجعات» من صفحتك على جوجل، وبعدها الزرار هيظهر لكل عميل بعد ما يبعت رأيه.'}</p>
+        <form id="gform" style="display:flex;gap:8px"><input name="g" type="url" inputmode="url" dir="ltr" value="${esc(G)}" placeholder="https://g.page/r/..." aria-label="لينك التقييم على جوجل" style="flex:1;min-width:0;min-height:46px;padding:0 12px;border:1px solid #CFC7B6;background:#fff;font:inherit"><button class="btn btn-dark">احفظ</button></form></section>`;
   };
-  const editor = (r) => {
-    const d = document.createElement('dialog');
-    d.style.cssText = 'max-width:520px;width:calc(100% - 24px);border:0;border-radius:18px;padding:20px';
-    d.innerHTML = `<form method="dialog" id="rvf" style="display:flex;flex-direction:column;gap:12px">
-      <h3 style="margin:0">${r ? 'تعديل الرأي' : 'إضافة رأي'}</h3>
-      <p class="hint" style="margin:0">اكتب كلام العميل زي ما قاله بالظبط، وخد إذنه قبل ما تحط اسمه (أو اكتب أول حرف بس).</p>
-      <label class="field">اسم العميل<input name="name" required maxlength="60" value="${esc(r?.name || '')}" placeholder="مثلاً: أ. محمد"></label>
-      <label class="field">القرية أو المدينة<input name="place" maxlength="80" value="${esc(r?.place || '')}" placeholder="مثلاً: لاهاسيندا — القاهرة"></label>
-      <label class="field">على أنهي شاليه؟<select name="chalet_id"><option value="">رأي عام (من غير شاليه)</option>${CH.map((c) => `<option value="${c.id}" ${r?.chalet_id === c.id ? 'selected' : ''}>${esc(c.code)} · ${esc(c.title)}</option>`).join('')}</select></label>
-      <label class="field">التقييم<select name="rating">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}" ${(r?.rating || 5) === n ? 'selected' : ''}>${rvStars(n)}</option>`).join('')}</select></label>
-      <label class="field">الرأي<textarea name="body" required maxlength="600" rows="5">${esc(r?.body || '')}</textarea></label>
-      <div><div class="hint" style="margin-bottom:6px">سكرين شوت (اختياري) — امسح منه رقم التليفون والصورة الشخصية قبل الرفع</div>
-        <input type="file" name="file" accept="image/jpeg,image/png,image/webp">
-        ${r?.image ? `<label style="display:flex;gap:6px;align-items:center;margin-top:6px;font-size:13px"><input type="checkbox" name="rmimg"> امسح السكرين شوت الحالي</label>` : ''}</div>
-      <label class="field">الترتيب (الأصغر يظهر الأول)<input type="number" name="sort_order" value="${r?.sort_order ?? 0}"></label>
-      <div style="display:flex;gap:8px"><button class="btn btn-gold" style="flex:1" type="submit" value="ok">حفظ${r ? '' : ' وإظهار'}</button><button class="btn btn-outline" type="button" data-x>إلغاء</button></div>
-    </form>`;
-    document.body.appendChild(d);
-    d.querySelector('[data-x]').onclick = () => d.close();
-    d.addEventListener('close', () => d.remove());
-    d.querySelector('#rvf').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const row = { name: String(fd.get('name')).trim(), place: sOrNull(fd.get('place')), body: String(fd.get('body')).trim(), rating: Number(fd.get('rating')), sort_order: Number(fd.get('sort_order')) || 0, chalet_id: fd.get('chalet_id') || null };
-      e.target.classList.add('busy');
-      try {
-        const file = fd.get('file');
-        if (file && file.size) row.image = await upload(file, 'reviews');
-        else if (fd.get('rmimg')) row.image = null;
-      } catch (er) { e.target.classList.remove('busy'); return fail(er, er.message || 'مشكلة في رفع الصورة'); }
-      const { error } = r ? await sb.from('reviews').update(row).eq('id', r.id) : await sb.from('reviews').insert({ ...row, status: 'approved', source: 'admin' });
-      e.target.classList.remove('busy');
-      if (error) return fail(error, 'اتأكد إن الاسم حرفين على الأقل والرأي ٥ حروف على الأقل');
-      d.close(); toast(r ? 'اتحفظ الرأي' : 'اتضاف الرأي وظهر في الموقع');
-      rows = await load(); draw(); refreshPending();
-    });
-    d.showModal();
-  };
-  main.addEventListener('change', (e) => {
-    if (!e.target.matches('[data-linkch]')) return;
-    linkCh = e.target.value;
-    const L = linkFor(linkCh);
-    $('[data-linkbox]', main).value = L;
-    $('[data-wa]', main).href = 'https://wa.me/?text=' + encodeURIComponent('أهلًا! اتشرفنا بالتعامل معاك. لو تحب، اكتبلنا رأيك في تجربتك مع عقار محارب من هنا (دقيقة واحدة): ' + L);
-  });
+  main.addEventListener('submit', async (e) => { if (e.target.id !== 'gform') return; e.preventDefault(); const v = e.target.g.value.trim();
+    if (v && !/^https:\/\/(g\.page|maps\.app\.goo\.gl|(search|www|maps)\.google\.[a-z.]+|share\.google)\//.test(v)) return toast('ده مش لينك جوجل، انسخه من «طلب مراجعات»', true);
+    const { error } = await sb.from('bot_config').update({ google_review_url: v || null }).eq('id', 1); if (error) return fail(error); G = v; toast(v ? 'الزرار هيظهر للعملاء' : 'الزرار اتشال'); draw(); });
   main.addEventListener('click', async (e) => {
-    const f = e.target.closest('[data-f]');
-    if (f) { filter = f.dataset.f; draw(); return; }
-    if (e.target.closest('[data-new]')) return editor(null);
-    if (e.target.closest('[data-copy]')) { try { await navigator.clipboard.writeText(linkFor(linkCh)); toast('اتنسخ اللينك'); } catch { toast('انسخ اللينك يدوي من المربع', true); } return; }
-    const card = e.target.closest('[data-id]');
-    if (!card) return;
-    const r = rows.find((x) => x.id === Number(card.dataset.id));
-    if (e.target.closest('[data-edit]')) return editor(r);
-    const st = e.target.closest('[data-st]');
-    if (st) {
-      card.classList.add('busy');
-      const { error } = await sb.from('reviews').update({ status: st.dataset.st }).eq('id', r.id);
-      if (error) { card.classList.remove('busy'); return fail(error); }
-      toast(st.dataset.st === 'approved' ? 'الرأي ظهر في الموقع' : 'الرأي اتخفى');
-    } else if (e.target.closest('[data-del]')) {
-      if (!(await confirmBox('حذف الرأي؟', `هيتمسح رأي «${r.name}» نهائيًا. لو عايز تشيله من الموقع بس، دوس «إخفاء».`))) return;
-      const { error } = await sb.from('reviews').delete().eq('id', r.id);
-      if (error) return fail(error);
-      toast('اتمسح الرأي');
-    } else return;
-    rows = await load(); draw(); refreshPending();
+    const f = e.target.closest('[data-f]'); if (f) { filter = f.dataset.f; draw(); return; }
+    const st = e.target.closest('[data-st]'); const card = e.target.closest('[data-id]'); if (!st || !card) return; card.classList.add('busy');
+    const { error } = await sb.from('reviews').update({ status: st.dataset.st, reply: sOrNull(card.querySelector('[data-rp]').value) }).eq('id', Number(card.dataset.id)); if (error) { card.classList.remove('busy'); return fail(error); }
+    toast(st.dataset.st === 'approved' ? 'اتحفظ، وهيظهر على الويب سايت خلال دقايق' : 'الرأي اتخفى'); rows = await load(); draw(); refreshPending();
   });
   draw();
 }
@@ -1853,8 +1759,8 @@ async function botView() {
     if (q.error || a.error || c.error) fail(q.error || a.error || c.error);
     Q = q.data || []; A = a.data || []; C = c.data;
     const today = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-    const { data: o } = await sb.from('booking_requests').select('id, name, phone, chalet_id, lang, chalets(code, title)').eq('status', 'accepted').eq('kind', 'rent').eq('check_out', today);
-    OUT = o || [];
+    const { data: o } = await sb.from('booking_requests').select('id, name, phone, chalet_id, lang, chalets(code, title), bookings(stay_key)').eq('status', 'accepted').eq('kind', 'rent').eq('check_out', today);
+    OUT = (o || []).map((r) => ({ ...r, stay_key: [].concat(r.bookings || [])[0]?.stay_key })).filter((r) => r.stay_key);
   };
   await load();
   if (!Q.length && !OUT.length) tab = 'a';
@@ -1881,13 +1787,12 @@ async function botView() {
       <form id="tform" style="display:flex;gap:8px"><input id="tin" name="t" required maxlength="500" autocomplete="off" placeholder="اكتب رسالة العميل" style="${inp};flex:1"><button class="btn btn-dark" type="submit">إرسال</button></form>
       ${T.length ? '<button class="linklike" type="button" data-treset style="margin-top:8px">ابدأ محادثة جديدة</button>' : ''}
     </section>`;
-  const revLink = (b) => new URL(`index.html?chalet=${b.chalet_id}#review`, ROOT).href;
   const outHtml = () => OUT.length ? `<section class="box" style="margin-bottom:16px">
       <h2 style="margin-top:0">مغادرين النهارده</h2>
       <p class="hint" style="margin:0 0 10px">ابعتلهم رسالة التقييم بضغطة. (المساعد بيبعتها لوحده لو العميل كلمه النهارده)</p>
       ${OUT.map((b) => `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid #EEE">
         <span><b>${esc(b.name)}</b> · ${esc(b.chalets?.code || '')}</span>
-        <a class="btn btn-dark" style="min-height:38px" target="_blank" rel="noopener" href="https://wa.me/${waNum(b.phone)}?text=${encodeURIComponent(b.lang === 'en' ? String(C?.review_msg_en || '').split('{link}').join(revLink(b)) : String(C?.review_msg || '').split('{اللينك}').join(revLink(b)))}">${icon('whatsapp')} ابعت رسالة التقييم</a>
+        <a class="btn btn-dark" style="min-height:38px" href="b?s=${b.stay_key}&t=review">${icon('whatsapp')} ابعت رسالة التقييم</a>
       </div>`).join('')}
     </section>` : '';
   const qHtml = () => outHtml() + `<div class="req-grid">${Q.length ? Q.map((q) => `

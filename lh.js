@@ -2,6 +2,7 @@ import { SHOW, sb, img, esc, num, money, waLink, FOCUS, getSettings, BRAND, EN, 
 import { chaletVideos, cardMedia, $, $$, params, footer, socialBtns, wireCards, sheet, fmtRange, feesLine, seasonLine, peopleW, calendarSheet, nightRate, stayPrice, parse, nightsBetween, setAvail, nextFree, freeLabel, isAsk, chaletHeadline, cardImgs, shareIcon, shareChalet } from './ui.js?v=83';
 import { favs, isFav, toggleFav, me, saveMe, reqs, heartSvg, note, ACC, onAcc, signInEmail, signOutAcc, verifyCode, googleOn, signInGoogle } from './guest.js?v=20';
 import { placeSheet, mark } from './place.js?v=57';
+import { RV_COLS, real, rvCard, rvNote } from './rv.js?v=1';
 
 try { sessionStorage.setItem('aqar-lux', '1'); } catch { /* */ }
 // النصوص الثابتة في الصفحة: data-en فيها الترجمة
@@ -240,51 +241,20 @@ document.addEventListener('click', (e) => {
   }
 });
 
+let RVS = [];
 async function drawReviews() {
   const sd = await staticData('reviews');
-  const { data } = sd ? { data: sd.slice(0, 6) } : await sb.from('reviews').select('name, place, body, rating').eq('status', 'approved').order('sort_order').order('created_at', { ascending: false }).limit(6);
-  const rv = data || [];
-  // من غير آراء منشورة القسم كله مستخبي. لينك «اكتب رأيك» (#review) بيفضل شغال
+  const { data } = sd ? { data: sd } : await sb.from('reviews').select(RV_COLS).eq('status', 'approved').eq('source', 'booking').order('created_at', { ascending: false }).limit(30);
+  RVS = real(data); const rv = RVS.slice(0, 6);
+  // من غير آراء منشورة القسم كله مستخبي
   $('#rv').hidden = !rv.length;
   if (!rv.length) { $('#rv').innerHTML = ''; return; }
-  $('#rv').innerHTML = `<div class="x-head"><p class="x-k dark">${tr('آراء الضيوف', 'Guest reviews')}</p><h2>${tr('قالوا عن إقامتهم', 'In their words')}</h2><hr></div>
-    ${rv.length ? `<div class="x-rvs">${rv.map((r) => `<figure class="x-rv"><span class="x-stars" aria-label="${r.rating} / 5">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span><blockquote>${esc(r.body)}</blockquote><figcaption>${esc(r.name)}${r.place ? ` · ${esc(r.place)}` : ''}</figcaption></figure>`).join('')}</div>` : `<p class="x-rv-empty">${tr('كن أول من يشارك تجربته معنا.', 'Be the first to share your stay.')}</p>`}
-    <button type="button" class="xb line x-rv-btn" data-review>${tr('شاركنا رأيك', 'Write a review')}</button>`;
+  $('#rv').innerHTML = `<div class="x-head"><h2>${tr('آراء الضيوف', 'Guest reviews')}</h2><hr></div>${rvNote()}<div class="x-rvs">${rv.map((r) => rvCard(r)).join('')}</div>`;
 }
 
-function reviewForm() {
-  let rating = 5;
-  const sh = sheet(`<div class="sheet-handle"></div>
-    <div class="sheet-top"><h2>${tr('شاركنا تجربتك', 'Share your stay')}</h2><button class="x-btn" type="button" data-close aria-label="${tr('إغلاق', 'Close')}" style="background:var(--chip)"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <form class="sheet-pad x-rvf" id="rvf">
-      <p class="x-rvf-lead">${tr('إيه رأيك في الإقامة؟ رأيك هيظهر على الويب سايت بعد ما نراجعه.', 'How was your stay? Your review appears after we check it.')}</p>
-      <div class="x-stars-pick" role="radiogroup" aria-label="${tr('التقييم', 'Rating')}">${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" data-n="${n}" aria-label="${n} / 5">★</button>`).join('')}</div>
-      <label class="field">${tr('الاسم', 'Name')}<input name="name" required minlength="2" maxlength="60" autocomplete="name"></label>
-      <label class="field">${tr('رقم الموبايل (اختياري، مش هيظهر لحد)', 'Phone (optional, not shown)')}<input name="phone" type="tel" inputmode="tel" maxlength="20" dir="ltr" autocomplete="tel"></label>
-      <label class="field">${tr('رأيك', 'Your review')}<textarea name="body" required minlength="5" maxlength="600" rows="4"></textarea></label>
-      <button class="xb x-rvf-go" type="submit">${tr('إرسال', 'Send')}</button>
-      <p class="x-rvf-err" id="rv-err" hidden></p>
-    </form>`, { label: tr('شاركنا تجربتك', 'Share your stay'), onClose: () => { if (location.hash === '#review') history.replaceState(null, '', location.pathname + location.search); } });
-  const f = sh.el.querySelector('#rvf');
-  const paint = () => f.querySelectorAll('[data-n]').forEach((b) => { b.classList.toggle('on', Number(b.dataset.n) <= rating); b.setAttribute('aria-checked', Number(b.dataset.n) === rating); });
-  paint();
-  f.querySelector('.x-stars-pick').addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) { rating = Number(b.dataset.n); paint(); } });
-  f.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const fd = new FormData(f);
-    const btn = f.querySelector('[type=submit]');
-    btn.disabled = true; btn.textContent = tr('جارٍ الإرسال', 'Sending');
-    const { error: er } = await sb.rpc('submit_review', { p_name: fd.get('name'), p_body: fd.get('body'), p_rating: rating, p_place: null, p_phone: fd.get('phone') || null, p_chalet: (/^[0-9a-f-]{36}$/i.exec(new URLSearchParams(location.search).get('chalet') || '') || [null])[0] });
-    if (er) {
-      const m = sh.el.querySelector('#rv-err'); m.hidden = false;
-      m.textContent = er.message.includes('too_many') ? tr('يوجد ضغط الآن، حاول بعد قليل.', 'Too many requests. Please try again shortly.') : tr('تعذر الإرسال. تأكد من كتابة الاسم والرأي وحاول مرة أخرى.', 'Could not send. Please enter your name and review and try again.');
-      btn.disabled = false; btn.textContent = tr('إرسال', 'Send'); return;
-    }
-    f.innerHTML = `<div class="x-rvf-done"><h3>${tr('شكرًا لك', 'Thank you')}</h3><p>${tr('رأيك وصل، وهيظهر على الويب سايت بعد ما نراجعه.', 'We received your review. It will appear after we check it.')}</p><button class="xb" type="button" data-close>${tr('تم', 'Done')}</button></div>`;
-  });
-}
-document.addEventListener('click', (e) => { if (e.target.closest('[data-review]')) reviewForm(); });
-if (location.hash === '#review') reviewForm();
+document.addEventListener('click', (e) => { if (!e.target.closest('[data-review]')) return;
+  const t = tr('آراء الضيوف', 'Guest reviews');
+  sheet(`<div class="sheet-handle"></div><div class="sheet-top"><h2>${t}</h2>${closeBtn}</div><div class="sheet-pad">${RVS.length ? `${rvNote()}<div class="x-rvs">${RVS.map((r) => rvCard(r)).join('')}</div>` : `<p class="gr-n">${tr('لسه بنجمع الآراء. كل ضيف بيوصله لينك خاص بحجزه بعد ما يخرج، ورأيه بينزل هنا.', 'We are still collecting reviews. Each guest gets a private link after check-out, and their review appears here.')}</p>`}</div>`, { label: t }); });
 
 // ============ القوايم: تواصل ودليلك ============
 const SV = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -339,7 +309,7 @@ function contactMenu() {
     <div class="sheet-top"><h2>${tr('تواصل معنا', 'Contact us')}</h2>${closeBtn}</div>
     <div class="sheet-pad x-menu">${items}</div>`, { label: tr('تواصل معنا', 'Contact us') });
   sh.el.addEventListener('click', (e) => {
-    if (e.target.closest('[data-review]') || e.target.closest('[data-profile]') || e.target.closest('[data-favs]') || e.target.closest('[data-reqs]') || e.target.closest('[data-acc]') || e.target.closest('[data-app]')) { e.preventDefault(); /* النافذة الجديدة بتفتح فوقها، والرجوع بيرجّعك هنا */ }
+    if (e.target.closest('[data-profile]') || e.target.closest('[data-favs]') || e.target.closest('[data-reqs]') || e.target.closest('[data-acc]') || e.target.closest('[data-app]')) { e.preventDefault(); /* النافذة الجديدة بتفتح فوقها، والرجوع بيرجّعك هنا */ }
   });
 }
 

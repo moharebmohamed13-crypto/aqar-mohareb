@@ -17,7 +17,7 @@ const TPL = {
     leave: 'Today is your check-out day\n\nChalet: {chalet}\nDeposit: {deposit}\nYou get it back after the chalet is checked, if there is no damage.\n\nThank you.',
     review: 'I hope you enjoyed your stay.\n\nWrite it here, it takes one minute:\n{link}\n\nThank you.' },
 };
-const TOK = 'Ab12Cd34Ef56Gh'; const MAP = 'https://maps.app.goo.gl/abc123?g_st=iwb'; const REV = 'https://aqarmohareb.com/r?la029';
+const TOK = 'Ab12Cd34Ef56Gh'; const MAP = 'https://maps.app.goo.gl/abc123?g_st=iwb'; const REV = 'https://aqarmohareb.com/r?0a1b2c3d4e5f6a7b8c9d';
 let n = 0; const bad = [];
 const fail = (where, why, text) => bad.push(`${where}\n   ${why}\n${String(text).split('\n').map((x) => `   | ${x}`).join('\n')}`);
 const digits = (s) => s.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٬,]/g, '');

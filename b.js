@@ -291,7 +291,7 @@ async function stayPage(key, have = null) {
   if (data.status !== 'active') return ownPage({ title: 'الحجز ده اتلغى', edit });
   const t = ['arrive', 'leave', 'review'].includes(qs.get('t')) ? qs.get('t') : data.check_in >= data.today ? 'arrive' : data.check_out >= data.today ? 'leave' : 'review';
   const dep = Number(q.deposit) || 0; const rest = q.paid_full ? 0 : Math.max((Number(q.total) || 0) - (Number(q.arboun) || 0), 0);
-  const x = q.chalet.id ? String(q.chalet.code).toLowerCase().replace(/[^a-z0-9]/g, '') : ''; const rev = `https://aqarmohareb.com/r${x ? `?${x}` : ''}`;
+  const rev = `https://aqarmohareb.com/r?${q.review_key}`;
   const msg = (ar, en, over) => M({ due: rest }).fill(isEn() ? en : ar, isEn() ? over : { 'اللينك': rev });
   if (t === 'arrive') { const now = q.check_in <= q.today; const txt = msg(q.arrive_msg, q.arrive_msg_en);
     return ownPage({ title: now ? 'واصل النهارده' : q.check_in === iso1(q.today) ? 'واصل بكره' : `واصل ${fmtDay(q.check_in)}`, note: rest + dep ? noteHtml(dep ? `هتستلم منه عند الوصول، منهم ${money(dep)} تأمين` : 'هتستلم منه عند الوصول', money(rest + dep)) : '', main: waOut(now ? txt.replace('مستنينك بكره', 'مستنينك النهارده').replace('See you tomorrow', 'See you today') : txt, 'ابعتله «مستنينك»', 'btn-dark', 'arrive', 'arrive'), more: rest + dep ? waOut(M().got(), 'المبلغ وصل', 'btn-soft') : '', edit }); }
